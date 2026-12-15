@@ -2,6 +2,8 @@
 
 Turn a laptop browser into a shared multiplayer console. Friends scan a QR code and their phones become controllers tailored to each game. The inspiration was a multiplayer tennis game where phones acted as rackets. The bigger idea is one pairing flow that works across original games.
 
+The launch page is live at [grabarcade.vercel.app](https://grabarcade.vercel.app).
+
 ## Local setup
 
 Use Node.js 24 and pnpm 10.34.10.
