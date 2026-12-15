@@ -1,10 +1,81 @@
 @import "tailwindcss";
 
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(.light), :root:not(.light) *) {
+      @slot;
+    }
+  }
+}
+
+/* Brand swatches and semantic colors. Each pair lists light mode first. */
 :root {
+  color-scheme: light dark;
+
+  --brand-lime: #c4f447;
+  --brand-lemon: #ffe04b;
+  --brand-signal-red: #ff5154;
+
+  --background: light-dark(#fafaf7, #10110f);
+  --foreground: light-dark(#191b16, #f7f8f1);
+  --card: light-dark(#ffffff, #1b1d18);
+  --muted-foreground: light-dark(#55594e, #b9bdaf);
+  --border: light-dark(#d8dbd1, #373b31);
+  --primary: light-dark(#3d5900, var(--brand-lime));
+  --primary-foreground: light-dark(#ffffff, #182200);
+  --accent: light-dark(#735600, var(--brand-lemon));
+  --accent-foreground: light-dark(#ffffff, #292000);
+  --signal: light-dark(#b0242c, var(--brand-signal-red));
+  --signal-foreground: light-dark(#ffffff, #25070a);
+  --ring: var(--primary);
+}
+
+:root.light {
+  color-scheme: light;
+}
+
+:root.dark {
   color-scheme: dark;
 }
 
-body {
-  background: radial-gradient(ellipse at top right, #222c19, #11120f 55%);
-  color: #fafaf9;
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
+  --color-ring: var(--ring);
+  --color-brand-lime: var(--brand-lime);
+  --color-brand-lemon: var(--brand-lemon);
+  --color-brand-signal-red: var(--brand-signal-red);
+}
+
+@layer base {
+  html {
+    @apply bg-background text-foreground;
+  }
+
+  body {
+    @apply min-h-dvh font-sans antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 4px;
+  }
+
+  ::selection {
+    background-color: var(--signal);
+    color: var(--signal-foreground);
+  }
 }
