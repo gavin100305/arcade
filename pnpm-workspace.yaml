@@ -1,0 +1,7 @@
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+
+# Babel core 7.29.20 requires a helpers release missing from npm.
+overrides:
+  "eslint-plugin-react-hooks>@babel/core": 7.29.19
