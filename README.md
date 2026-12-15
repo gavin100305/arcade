@@ -2,6 +2,20 @@
 
 Turn a laptop browser into a shared multiplayer console. Friends scan a QR code and their phones become controllers tailored to each game. The inspiration was a multiplayer tennis game where phones acted as rackets. The bigger idea is one pairing flow that works across original games.
 
+## Local setup
+
+Use Node.js 24 and pnpm 10.34.10.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open [localhost:3000](http://localhost:3000) to see the launch page. The Next.js
+site lives at the repository root.
+
+Run `pnpm lint`, `pnpm typecheck`, and `pnpm build` before pushing.
+
 ## First experiment
 
 Open a room on a laptop, join from two phones without installing anything, pick names and colors, then play a short round. Try a simple racing game with touch steering and optional tilt. Show each player which vehicle they control. Keep the room together for a rematch.
