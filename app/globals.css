@@ -16,19 +16,19 @@
 :root {
   color-scheme: light dark;
 
-  --brand-lime: #c4f447;
   --brand-lemon: #ffe04b;
+  --brand-sand: #d9b99b;
   --brand-signal-red: #ff5154;
 
-  --background: light-dark(#fafaf7, #10110f);
-  --foreground: light-dark(#191b16, #f7f8f1);
-  --card: light-dark(#ffffff, #1b1d18);
-  --muted-foreground: light-dark(#55594e, #b9bdaf);
-  --border: light-dark(#d8dbd1, #373b31);
-  --primary: light-dark(#3d5900, var(--brand-lime));
-  --primary-foreground: light-dark(#ffffff, #182200);
-  --accent: light-dark(#735600, var(--brand-lemon));
-  --accent-foreground: light-dark(#ffffff, #292000);
+  --background: light-dark(#faf9f7, #111010);
+  --foreground: light-dark(#1c1917, #f8f5f1);
+  --card: light-dark(#ffffff, #1e1b18);
+  --muted-foreground: light-dark(#59544e, #beb8af);
+  --border: light-dark(#ddd7d0, #3b3530);
+  --primary: light-dark(#735600, var(--brand-lemon));
+  --primary-foreground: light-dark(#ffffff, #292000);
+  --accent: light-dark(#6a4d37, var(--brand-sand));
+  --accent-foreground: light-dark(#ffffff, #271a12);
   --signal: light-dark(#b0242c, var(--brand-signal-red));
   --signal-foreground: light-dark(#ffffff, #25070a);
   --ring: var(--primary);
@@ -55,8 +55,8 @@
   --color-signal: var(--signal);
   --color-signal-foreground: var(--signal-foreground);
   --color-ring: var(--ring);
-  --color-brand-lime: var(--brand-lime);
   --color-brand-lemon: var(--brand-lemon);
+  --color-brand-sand: var(--brand-sand);
   --color-brand-signal-red: var(--brand-signal-red);
 }
 
