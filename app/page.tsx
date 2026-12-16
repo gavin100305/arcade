@@ -1,17 +1,219 @@
-export default function Home() {
+"use client";
+
+import Image from "next/image";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Gamepad2, Moon, Sun, Volume2, VolumeX, UsersRound } from "lucide-react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { RoadDemo } from "./road-demo";
+import "./landing.css";
+
+const games = [
+  { id: "racing", title: "Car Racing", players: "2–4", copy: "Take the wheel in split-screen races. Steer from your phone and chase your friends through the final turn." },
+  { id: "boxing", title: "Boxing", players: "2", copy: "Read the windup, slip past a punch and land your counter. Two players, one ring, best of three." },
+  { id: "football", title: "Penalty Shootout", players: "2", copy: "Pick a corner on your phone while the keeper chooses where to dive. Both choices stay secret until the kick." },
+  { id: "bowling", title: "Bowling", players: "2–4", copy: "Swipe to roll, curve your shot and watch the pins scatter. Everyone gets a lane on the same screen." },
+  { id: "dodgeball", title: "Dodgeball", players: "4", copy: "Pair up for two against two. Duck a throw or catch the ball to bring your teammate back onto the court." },
+];
+
+const steps = [
+  ["Open a room", "One player opens Arcade on a laptop. Everyone gathers around that screen."],
+  ["Scan to join", "Each friend scans the room code with their phone camera and picks a robot in the browser."],
+  ["Pick a game", "The laptop shows the action. Every phone gets controls for the game you picked."],
+];
+
+function Wordmark() {
+  return <a className="wordmark" href="#home" aria-label="Arcade home"><span className="bot-mark" aria-hidden="true"><i /></span>Arcade</a>;
+}
+
+function Athlete({ id }: { id: string }) {
+  return <Image unoptimized fill src={`/players/${id}.webp`} alt="" draggable={false} priority={id === "wave" || id === "boxing"} />;
+}
+
+function Marquee({ select }: { select: (index: number) => void }) {
   return (
-    <main className="grid min-h-dvh place-items-center px-6 py-16">
-      <div className="w-full max-w-3xl">
-        <h1 className="text-[clamp(3rem,14vw,8rem)] font-black leading-none tracking-[-0.05em] [font-stretch:112%]">
-          Arcade<span aria-hidden="true" className="text-primary">.</span>
-        </h1>
-        <p className="mt-6 max-w-lg text-xl leading-relaxed text-muted-foreground sm:text-2xl">
-          Play together on one screen. Use your phone as the controller.
-        </p>
-        <p className="mt-10 border-t border-border pt-5 text-sm font-medium text-accent">
-          First game in development
-        </p>
+    <div className="tape">
+      {[0, 1].map((copy) => (
+        <div key={copy} aria-hidden={copy === 1} className="tape-track">
+          {games.map((game, index) => (
+            <a key={game.id} href="#games" tabIndex={copy ? -1 : 0} onClick={() => select(index)}>
+              {game.title}<span className="checkers" />
+            </a>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function HowToPlay() {
+  const [index, setIndex] = useState(0);
+  return (
+    <section className="how wrap" id="how">
+      <div className="instructions">
+        <h2>How to play</h2>
+        {steps.map(([title, copy], i) => (
+          <div className="step" key={title}>
+            <button aria-expanded={i === index} aria-controls={`step-${i}`} onClick={() => setIndex(i)}>
+              <span>{i + 1}</span>{title}<ArrowRight aria-hidden />
+            </button>
+            <p id={`step-${i}`} hidden={i !== index}>{copy}</p>
+          </div>
+        ))}
       </div>
-    </main>
+      <div className="setup" aria-hidden="true" data-step={index}>
+        <div className="laptop">
+          <div className="screen">
+            {index === 0 && <><span className="bot-mark"><i /></span>Arcade</>}
+            {index === 1 && <><div className="portrait"><Athlete id="wave" /></div><b>Player 07 joined!</b></>}
+            {index === 2 && <div className="tiny-track"><i /><i /></div>}
+          </div>
+        </div>
+        <div className="phone" key={index}>
+          {index === 0 ? <Gamepad2 /> : index === 1 ? <strong>07</strong> : <><ArrowLeft /><ArrowRight /></>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function Home() {
+  const [index, setIndex] = useState(0);
+  const [sound, setSound] = useState(false);
+  const [dark, setDark] = useState(false);
+  const [demo, setDemo] = useState(false);
+  const audio = useRef<AudioContext | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const game = games[index];
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    function syncTheme() {
+      const classes = document.documentElement.classList;
+      setDark(classes.contains("dark") || (!classes.contains("light") && media.matches));
+    }
+    syncTheme();
+    media.addEventListener("change", syncTheme);
+    return () => {
+      media.removeEventListener("change", syncTheme);
+      void audio.current?.close();
+      audio.current = null;
+    };
+  }, []);
+
+  function toggleTheme() {
+    const classes = document.documentElement.classList;
+    classes.toggle("dark", !dark);
+    classes.toggle("light", dark);
+    setDark(!dark);
+  }
+
+  function chime() {
+    if (!window.AudioContext) return;
+    const context = audio.current ??= new AudioContext();
+    if (context.state === "suspended") void context.resume();
+    [392, 523, 784].forEach((frequency, i) => {
+      const note = context.createOscillator();
+      const gain = context.createGain();
+      const time = context.currentTime + i * 0.055;
+      note.type = "triangle";
+      note.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.075, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.13);
+      note.connect(gain).connect(context.destination);
+      note.start(time);
+      note.stop(time + 0.14);
+    });
+  }
+
+  function pick(next: number) {
+    setIndex((next + games.length) % games.length);
+    if (sound) chime();
+  }
+
+  useLayoutEffect(() => {
+    gsap.registerPlugin(ScrollTrigger);
+    const motion = gsap.matchMedia();
+    motion.add("(prefers-reduced-motion: no-preference)", () => {
+      const entry = gsap.timeline({ defaults: { ease: "power3.out" } });
+      entry.from(".headline > span", { opacity: 0, yPercent: 65, rotate: 4, stagger: 0.09, duration: 0.62 })
+        .from(".mascot", { scale: 0.48, y: 95, opacity: 0, stagger: 0.11, ease: "back.out(1.6)", duration: 0.78 }, 0.15)
+        .from(".intro, .hero-actions", { y: 20, opacity: 0, stagger: 0.08, duration: 0.45 }, 0.38)
+        .from(".burst, .spark", { scale: 0, stagger: 0.05, duration: 0.35, ease: "back.out(2)" }, 0.7);
+      gsap.to(".cast", { yPercent: -22, ease: "none", scrollTrigger: {
+        trigger: ".hero", start: "top top", end: "bottom top", scrub: 0.6,
+      } });
+      gsap.from(".showcase", { y: 55, opacity: 0, duration: 0.7, scrollTrigger: {
+        trigger: ".games", start: "top 84%",
+      } });
+      gsap.from(".setup", { rotate: 5, y: 75, scale: 0.88, ease: "none", scrollTrigger: {
+        trigger: ".how", start: "top 95%", end: "center 64%", scrub: 0.5,
+      } });
+      gsap.from(".step", { opacity: 0, y: 26, stagger: 0.11, scrollTrigger: { trigger: ".how", start: "top 76%" } });
+    }, root);
+    return () => motion.revert();
+  }, []);
+
+  function playDemo() {
+    if (sound) chime();
+    setDemo(true);
+  }
+
+  return (
+    <div className="landing" ref={root} id="home">
+      <header className="navigation wrap">
+        <Wordmark />
+        <nav aria-label="Main"><a href="#games">Games</a><a href="#how">How to play</a></nav>
+        <div className="tools">
+          <button aria-label="Sound effects" title={sound ? "Mute" : "Enable sound"} aria-pressed={sound} onClick={() => {
+            if (!sound) chime();
+            setSound(!sound);
+          }}>{sound ? <Volume2 /> : <VolumeX />}</button>
+          <button aria-label="Dark mode" title="Switch theme" aria-pressed={dark} onClick={toggleTheme}>{dark ? <Sun /> : <Moon />}</button>
+        </div>
+      </header>
+      <main>
+        <section className="hero">
+          <div className="cast" aria-hidden="true">
+            <div className="mascot yellow"><div className="float"><Athlete id="wave" /></div><i className="burst" /></div>
+            <div className="mascot red"><div className="float"><Athlete id="boxing" /></div><i className="burst" /></div>
+            <i className="spark one" /><i className="spark two" />
+          </div>
+          <div className="hero-copy">
+            <h1 className="headline"><span>Phones up.</span> <span>Game on!</span></h1>
+            <p className="intro">Turn your laptop into a multiplayer console.<br />Every phone becomes a controller.</p>
+            <div className="hero-actions">
+              <button className="play" onClick={playDemo}><Gamepad2 aria-hidden />Play a demo</button>
+              <a href="#games">See the games <ArrowDown aria-hidden /></a>
+            </div>
+          </div>
+        </section>
+        <Marquee select={pick} />
+        <section className="games" id="games" aria-label="Upcoming games">
+          <div className="showcase wrap">
+            <div className="poster" key={game.id}>
+              <div className="poster-art"><Athlete id={game.id} /></div>
+            </div>
+            <div className="game-copy">
+              <div className="game-list">
+                {games.map((item, i) => <button key={item.id} aria-pressed={i === index} onClick={() => pick(i)}>{item.title}</button>)}
+              </div>
+              <div aria-live="polite">
+                <h2>{game.title}</h2>
+                <div className="availability"><UsersRound size={19} aria-hidden /> {game.players} players <span>In development</span></div>
+                <p>{game.copy}</p>
+              </div>
+              <div className="arrows">
+                <button aria-label="Previous game" onClick={() => pick(index - 1)}><ArrowLeft /></button>
+                <button aria-label="Next game" onClick={() => pick(index + 1)}><ArrowRight /></button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <HowToPlay />
+      </main>
+      <footer className="wrap"><Wordmark /><button onClick={playDemo}>Play a demo <Gamepad2 /></button><a href="#home">Back to top <ArrowUp /></a></footer>
+      {demo && <RoadDemo onClose={() => setDemo(false)} />}
+    </div>
   );
 }
