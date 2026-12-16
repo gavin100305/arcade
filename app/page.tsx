@@ -14,10 +14,10 @@ import "./landing.css";
 
 const games = [
   { id: "racing", title: "Car Racing", players: "2–4", copy: "Take the wheel in split-screen races. Steer from your phone and chase your friends through the final turn." },
-  { id: "boxing", title: "Boxing", players: "2", copy: "Read the windup, slip past a punch and land your counter. Two players, one ring, best of three." },
-  { id: "football", title: "Penalty Shootout", players: "2", copy: "Pick a corner on your phone while the keeper chooses where to dive. Both choices stay secret until the kick." },
-  { id: "bowling", title: "Bowling", players: "2–4", copy: "Swipe to roll, curve your shot and watch the pins scatter. Everyone gets a lane on the same screen." },
-  { id: "dodgeball", title: "Dodgeball", players: "4", copy: "Pair up for two against two. Duck a throw or catch the ball to bring your teammate back onto the court." },
+  { id: "boxing", athlete: "king", title: "Boxing", players: "2", copy: "Read the windup, slip past a punch and land your counter. Two players, one ring, best of three." },
+  { id: "football", athlete: "volley", title: "Penalty Shootout", players: "2", copy: "Pick a corner on your phone while the keeper chooses where to dive. Both choices stay secret until the kick." },
+  { id: "bowling", athlete: "pinny", title: "Bowling", players: "2–4", copy: "Swipe to roll, curve your shot and watch the pins scatter. Everyone gets a lane on the same screen." },
+  { id: "dodgeball", athlete: "ember", title: "Dodgeball", players: "4", copy: "Pair up for two against two. Duck a throw or catch the ball to bring your teammate back onto the court." },
 ];
 
 const steps = [
@@ -34,7 +34,7 @@ function Footer() {
   return (
     <footer>
       <div className="miniatures wrap" aria-hidden="true">
-        {["boxing", "wave", "football"].map(id => (
+        {["tank", "orbit", "dash"].map(id => (
           <span key={id}><Athlete id={id} /></span>
         ))}
       </div>
@@ -65,8 +65,8 @@ function Footer() {
   );
 }
 
-function Athlete({ id }: { id: string }) {
-  return <Image unoptimized fill src={`/players/${id}.webp`} alt="" draggable={false} priority={id === "wave" || id === "boxing"} />;
+function Athlete({ id, preload = false }: { id: string; preload?: boolean }) {
+  return <Image unoptimized fill src={`/players/${id}.webp`} alt="" draggable={false} preload={preload} />;
 }
 
 function StoryStage() {
@@ -75,8 +75,8 @@ function StoryStage() {
       <div className="lobby"><span className="bot-mark dock"><i /></span>Room 07</div>
       <b className="versus">VS</b>
       <div className="crew">
-        {["boxing", "wave", "football"].map(id => (
-          <div className={`actor ${id}`} key={id}><div><Athlete id={id} /></div></div>
+        {[["boxing", "rumble"], ["wave", "wave"], ["football", "flare"]].map(([role, id]) => (
+          <div className={`actor ${role}`} key={role}><div><Athlete id={id} preload /></div></div>
         ))}
       </div>
       <div className="race">
@@ -354,7 +354,7 @@ export default function Home() {
                 return (
                   <button className={`cover ${item.id}`} key={item.id} data-slot={slot}
                     aria-label={item.title} aria-pressed={i === index} onClick={() => pick(i)}>
-                    <Athlete id={item.id} /><span>{item.title}</span>
+                    <Athlete id={item.athlete ?? item.id} /><span>{item.title}</span>
                   </button>
                 );
               })}
