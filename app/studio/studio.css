@@ -86,6 +86,7 @@
     align-items: start;
   }
   & .viewer {
+    container-type: inline-size;
     height: calc(100svh - 76px);
     min-height: 560px;
     position: sticky;
@@ -183,7 +184,7 @@
     margin: 24px auto 32px;
   }
   & .roster button {
-    width: 164px;
+    width: 156px;
     justify-content: flex-start;
     overflow: hidden;
     height: 68px;
@@ -202,8 +203,8 @@
   }
   & .roster img {
     object-fit: contain;
-    width: 70px;
-    height: 94px;
+    width: 58px;
+    height: 85px;
     align-self: flex-start;
     rotate: -6deg;
   }
@@ -358,15 +359,46 @@
     text-decoration: underline;
   }
 }
-@media (min-width: 801px) and (max-width: 1150px) {
+@container (max-width: 1030px) {
   .studio .roster {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    margin: 12px auto 16px;
     gap: 8px;
+    margin: 18px auto 22px;
   }
   .studio .roster button {
-    height: 54px;
+    flex-direction: column;
+    gap: 0;
+    width: min(14.7cqw, 120px);
+    height: 94px;
+    font-size: 14px;
+  }
+  .studio .roster img {
+    align-self: center;
+    width: 68px;
+    height: 64px;
+    object-fit: cover;
+    object-position: top;
+    rotate: 0deg;
+  }
+  .studio .roster small {
+    display: none;
+  }
+}
+@container (max-width: 600px) {
+  .studio .roster {
+    gap: 5px;
+    margin: 14px auto 16px;
+  }
+  .studio .roster button {
+    width: min(14.7cqw, 74px);
+    height: min(17cqw, 84px);
+    border-radius: 14px;
+  }
+  .studio .roster img {
+    width: 100%;
+    height: 100%;
+  }
+  .studio .roster span {
+    display: none;
   }
 }
 @media (max-width: 800px) {
@@ -397,22 +429,6 @@
     & .tools3d {
       margin: 12px 4vw 0;
     }
-    & .roster {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      margin: 12px auto 16px;
-      gap: 8px;
-    }
-    & .roster button {
-      height: 56px;
-      width: min(46vw, 174px);
-      gap: 3px;
-      font-size: 15px;
-    }
-    & .roster img {
-      width: 55px;
-      height: 76px;
-    }
     & .hint {
       font-size: 12px;
     }
@@ -430,12 +446,6 @@
   }
 }
 @media (max-width: 360px) {
-  .studio .roster img {
-    width: 42px;
-  }
-  .studio .roster button {
-    font-size: 14px;
-  }
   .studio .title h2 {
     font-size: 24px;
   }

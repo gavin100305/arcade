@@ -112,12 +112,12 @@ export function placeBall(bot: Robot, portrait: boolean, t: number) {
       follow(bot, dodgeball, new Vector3(0, -0.14, 0.34), bot.right.hand);
       dodgeball.scale.setScalar(t < 0.75 ? 1 : Math.max(0.0001, smooth(t, 0.8, 0.92)));
     } else {
-      const flight = (t - 0.46) * Math.PI;
+      const flight = (Math.min(t, 0.62) - 0.46) * Math.PI;
       dodgeball.position.x += 0.32 * flight;
       dodgeball.position.y += flight * (1.2 - 4.9 * flight);
       dodgeball.position.z += 6 * flight;
       dodgeball.rotateX(-flight * 8);
-      dodgeball.scale.setScalar(Math.max(0.0001, 1 - smooth(t, 0.58, 0.65)));
+      dodgeball.scale.setScalar(Math.max(0.0001, 1 - smooth(t, 0.55, 0.62)));
     }
   }
 

@@ -1,7 +1,7 @@
 import * as T from "three";
 import { motionClip } from "../characters/clip";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { buildRobot, sports, forRoster, type Sport } from "../characters/robot";
+import { buildRobot, type Robot, type Sport } from "../characters/robot";
 import { pose, type Settings } from "../characters/pose";
 
 export type View = {
@@ -37,8 +37,11 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
   fill.position.set(4, 3, -5);
   const rim = new T.DirectionalLight(0xffffff, 2.4);
   rim.position.set(4, 4, -3);
-  const bots = forRoster(buildRobot);
-  scene.add(sky, key, fill, rim, ...sports.map((s) => bots[s].root));
+  const bots = new Map<Sport, Robot>();
+  scene.add(sky, key, fill, rim);
+  function visible(view: View) {
+    return view.duo ? view.pair : [view.selected];
+  }
   let view = initial;
   let time = 0,
     frame = 0,
@@ -46,11 +49,10 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
 
   function draw(now: number) {
     frame = 0;
-    const playing =
-      !view.paused && sports.some((s) => bots[s].root.visible && view.players[s].motion !== "Portrait");
+    const playing = !view.paused && visible(view).some((s) => view.players[s].motion !== "Portrait");
     if (playing && last) time += Math.min((now - last) / 1000, 0.05);
     last = playing ? now : 0;
-    for (const s of sports) if (bots[s].root.visible) pose(bots[s], view.players[s], time);
+    for (const [s, bot] of bots) pose(bot, view.players[s], time);
     renderer.render(scene, camera);
     if (playing) request();
   }
@@ -59,10 +61,11 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
   }
   controls.addEventListener("change", request);
   function reset() {
-    const distance = Math.max(6.75, (view.duo ? 10.7 : 4.7) / camera.aspect);
+    // Leave room for the overhead greeting and the ball at full arm extension.
+    const distance = Math.max(7.15, (view.duo ? 12.5 : 6.45) / camera.aspect);
     controls.maxDistance = distance * 1.8;
-    controls.target.set(0, 1.36, 0);
-    camera.position.set(0, 1.36 + distance * 0.1, distance);
+    controls.target.set(0, 1.46, 0);
+    camera.position.set(0, 1.46 + distance * 0.1, distance);
     controls.update();
     request();
   }
@@ -80,10 +83,21 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
   function update(next: View) {
     const changed = next.duo !== view.duo;
     view = next;
-    for (const sport of sports) {
-      const robot = bots[sport],
-        player = view.players[sport];
-      robot.root.visible = view.duo ? view.pair.includes(sport) : sport === view.selected;
+    const active = visible(view);
+    for (const [s, bot] of bots) {
+      if (active.includes(s)) continue;
+      scene.remove(bot.root);
+      bot.dispose();
+      bots.delete(s);
+    }
+    for (const sport of active) {
+      let robot = bots.get(sport);
+      if (!robot) {
+        robot = buildRobot(sport);
+        bots.set(sport, robot);
+        scene.add(robot.root);
+      }
+      const player = view.players[sport];
       robot.root.position.x = view.duo ? (sport === view.pair[0] ? -1.34 : 1.34) : 0;
       robot.accent.color.set(player.color);
       if (robot.root.userData.number !== player.number) {
@@ -104,7 +118,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
   return {
     update,
     reset,
-    joints: bots.racing.joints.map((j) => j.name),
+    joints: bots.get(initial.selected)!.joints.map((j) => j.name),
     zoom(factor: number) {
       const v = camera.position.sub(controls.target);
       v.setLength(T.MathUtils.clamp(v.length() * factor, controls.minDistance, controls.maxDistance));
@@ -139,7 +153,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
       observer.disconnect();
       cancelAnimationFrame(frame);
       controls.dispose();
-      sports.forEach((s) => bots[s].dispose());
+      bots.forEach((bot) => bot.dispose());
       key.shadow.dispose();
       renderer.dispose();
     },
