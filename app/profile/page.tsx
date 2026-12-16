@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, Dices, Gamepad2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Crown, Dices, Flame, Gamepad2, Star, Zap } from "lucide-react";
+import { Dropdown } from "../dropdown";
 import { Badge, Portrait, useGuest } from "./profile";
 import {
   avatarName, avatars, colours, createGuest, emptyDraft, faces, frames, games, loadGuest,
@@ -13,6 +14,9 @@ import { readRuns } from "./runs";
 import { Playfield } from "../playfield";
 import "../landing.css";
 import "./profile.css";
+
+const titleIcons = { Rookie: Star, Speedster: Zap, Hotshot: Flame, Wildcard: Dices, Captain: Crown };
+const titleOptions = titles.map(value => ({ value, label: value, icon: titleIcons[value] }));
 
 const steps = ["Player", "Style", "Game picks"];
 const headings = ["Who’s playing?", "Make it yours.", "Pick your team."];
@@ -132,10 +136,8 @@ function Editor({ guest }: { guest: Guest | null }) {
               </div>
             </div>
             <label>Title
-              <select value={draft.title ?? ""} onChange={e => change({ title: e.target.value as Guest["title"] })}>
-                <option value="" disabled>Choose a title</option>
-                {titles.map(title => <option key={title}>{title}</option>)}
-              </select>
+              <Dropdown label="Title" placeholder="Choose title" options={titleOptions}
+                value={draft.title} onChange={title => change({ title })} />
             </label>
           </div>
         </>}

@@ -62,8 +62,8 @@
   & h3, & label { display: flex; font-size: 17px; font-weight: 700; justify-content: space-between; margin-bottom: 10px; }
   & h3 span, & p, & small { color: var(--muted-foreground); font-weight: 550; }
   & [role="alert"] { color: var(--signal); margin: 12px 0; }
-  & input, & select { min-width: 0; width: 100%; border-radius: 17px; padding: 0 16px; font-size: 17px; font-weight: 600; }
-  & select, & .name-field { height: 52px; background: var(--card); border: 1px solid var(--edge); box-shadow: 0 4px 12px #42200008; }
+  & input { min-width: 0; width: 100%; border-radius: 17px; padding: 0 16px; font-size: 17px; font-weight: 600; }
+  & .name-field { height: 52px; background: var(--card); border: 1px solid var(--edge); box-shadow: 0 4px 12px #42200008; }
 }
 .name-field {
   border-radius: 18px;
@@ -108,8 +108,7 @@
   margin-top: 24px;
   gap: 6%;
   align-items: end;
-  & label { flex-direction: column; gap: 10px; margin: 0; }
-  & select { height: 44px; }
+  & label { flex-direction: column; gap: 10px; margin: 0; min-width: 0; }
 }
 .face-choices, .frame-choices {
   gap: 6px;
@@ -177,7 +176,7 @@
     margin-top: 14px;
     & h1 { font-size: clamp(32px,8vw,42px); margin-bottom: 16px; }
     & h3, & label { font-size: 15px; }
-    & button, & input, & select { scroll-margin: 170px 0 100px; }
+    & button, & input { scroll-margin: 170px 0 100px; }
   }
   .bot-picker { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 9px; }
   .style-row { gap: 20px; }
@@ -207,7 +206,8 @@
 @media(max-width: 370px) {
   .setup-steps button, .face-choices button, .frame-choices button { font-size: 11px; }
   .style-row .colour-choices button { width: 26px; }
-  .style-row select { padding-inline: 6px; font-size: 16px; }
+  .style-row .arcade-select { padding-inline: 7px; font-size: 13px; }
+  .style-row .arcade-choice { gap: 4px; }
 }
 @media(max-height: 560px) {
   .player-preview { position: static; }
