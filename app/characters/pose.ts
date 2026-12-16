@@ -243,8 +243,8 @@ function drive(bot: Robot, settings: Settings, time: number) {
     bot.right.elbow.rotation.set(-0.19, 0, -0.57 + 0.48 * Math.sin(time * 7));
     head.rotation.z = 0.13;
   }
-  for (const { front, pivot, spin, side } of kart.axles) {
+  for (const { front, pivot, spin, side, radius } of kart.axles) {
     pivot.rotation.y = front ? turn * (0.33 + side * turn * 0.04) : 0;
-    spin.rotation.x = action ? time * (front ? 14 : 12) : 0;
+    spin.rotation.x = action ? time * Math.round(5.376 / radius) : 0;
   }
 }

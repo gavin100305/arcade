@@ -29,7 +29,16 @@ export function buildRobot(sport: Sport) {
     roughness: 0.42,
     metalness: 0.06,
   });
-  const suit = sport === "inferno" ? 0x423d3d : chalk;
+  const suit = isKart(sport)
+    ? {
+        bolt: chalk,
+        inferno: 0x423d3d,
+        ghost: 0xaaa8a3,
+        diesel: 0x634435,
+        carbon: 0xb32321,
+        copper: 0xffe4b9,
+      }[sport]
+    : chalk;
   const eyes: THREE.Mesh[] = [];
   type Surface = number | typeof accent;
   const plastics = new Map<number, THREE.MeshStandardMaterial>();
