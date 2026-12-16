@@ -30,30 +30,23 @@ function Athlete({ id }: { id: string }) {
   return <Image unoptimized fill src={`/players/${id}.webp`} alt="" draggable={false} priority={id === "wave" || id === "boxing"} />;
 }
 
-const poses = ["wave", "boxing", "football", "bowling"];
-
-function Stage({ onChange }: { onChange: () => void }) {
-  const [pose, setPose] = useState(poses[0]);
+function StoryStage() {
   return (
-    <div className="stage">
-      <div className="cast" aria-hidden="true">
-        <div className="orbit" />
-        <i className="orb sun" /><i className="orb cherry" /><i className="orb pearl" />
-        <div className="platform" />
-        <div className="flight">
-          <div className="mascot">
-            <div className="float"><div className="pose" key={pose}><Athlete id={pose} /></div></div>
-          </div>
-        </div>
-      </div>
-      <div className="picker" role="group" aria-label="Choose a robot pose">
-        {poses.map(id => (
-          <button key={id} aria-label={`Show ${id} pose`} aria-pressed={pose === id}
-            onClick={() => { setPose(id); onChange(); }}>
-            <Athlete id={id} />
-          </button>
+    <div className="scene" aria-hidden="true">
+      <div className="console-frame" />
+      <div className="crew">
+        {["boxing", "wave", "football"].map(id => (
+          <div className={`actor ${id}`} key={id}><div><Athlete id={id} /></div></div>
         ))}
       </div>
+      <div className="race">
+        <div className="tiny-track"><i /><i /></div>
+      </div>
+      {[1, 2].map(player => (
+        <div className={`controller player-${player}`} key={player}>
+          <ArrowLeft /><b>P{player}</b><ArrowRight />
+        </div>
+      ))}
     </div>
   );
 }
@@ -154,85 +147,51 @@ export default function Home() {
     gsap.registerPlugin(ScrollTrigger);
     const motion = gsap.matchMedia();
     motion.add("(prefers-reduced-motion: no-preference)", () => {
-      const entry = gsap.timeline({ defaults: { ease: "power3.out" } });
-      entry.from(".headline > span", { opacity: 0, yPercent: 35, stagger: 0.09, duration: 0.62 })
-        .from(".mascot", { scale: 0.48, y: 95, opacity: 0, stagger: 0.11, ease: "back.out(1.6)", duration: 0.78 }, 0.15)
-        .from(".intro, .hero-actions", { y: 20, opacity: 0, stagger: 0.08, duration: 0.45 }, 0.38)
-        .from(".orb, .picker", { scale: 0, stagger: 0.05, duration: 0.35, ease: "back.out(2)" }, 0.7);
-      gsap.to(".atmosphere.playfield", { opacity: 1, ease: "none", scrollTrigger: {
-        trigger: ".games", start: "top bottom", end: "top top", scrub: true,
-      } });
-      gsap.to(".atmosphere.finish", { opacity: 1, ease: "none", scrollTrigger: {
-        trigger: ".how", start: "top bottom", end: "center 60%", scrub: true,
-      } });
-      gsap.to(".stage .orbit", { rotation: 35, scale: 1.25, scrollTrigger: {
-        trigger: ".hero", start: "top top", end: "bottom top", scrub: true,
-      } });
-      gsap.from(".game-copy", { y: 65, opacity: 0, scrollTrigger: {
-        trigger: ".game-copy", start: "top 98%", end: "top 55%", scrub: true,
-      } });
+      gsap.timeline({ defaults: { ease: "power3.out" } })
+        .from(".headline", { y: 42, opacity: 0, duration: .65 })
+        .from(".actor", { scale: .5, y: 80, opacity: 0, stagger: .09, duration: .72, ease: "back.out(1.6)" }, .12)
+        .from(".intro, .hero-actions", { opacity: 0, y: 18, stagger: .08, duration: .45 }, .48);
+
       gsap.from(".laptop", { rotation: 12, yPercent: 30, scale: .72, scrollTrigger: {
         trigger: ".setup", start: "top bottom", end: "center 68%", scrub: .4,
       } });
       gsap.from(".handset", { xPercent: 75, rotation: -18, yPercent: 40, scrollTrigger: {
         trigger: ".setup", start: "top 90%", end: "center 60%", scrub: .45,
       } });
-      gsap.from(".step", { opacity: 0, y: 26, stagger: 0.11, scrollTrigger: { trigger: ".how", start: "top 85%" } });
+      gsap.from(".closing > *", { y: 45, opacity: 0, stagger: .1, scrollTrigger: {
+        trigger: ".closing", start: "top 85%",
+      } });
     }, root);
 
-    motion.add({
-      moving: "(prefers-reduced-motion: no-preference)",
-      wide: "(min-width: 761px) and (min-height: 660px)",
-    }, ({ conditions }) => {
-      if (!conditions?.moving) return;
-      if (!conditions.wide) {
-        gsap.from(".poster", { scale: .65, rotation: -16, y: 65, scrollTrigger: {
-          trigger: ".games", start: "top bottom", end: "top 36%", scrub: .3,
-        } });
-        gsap.to(".stage .sun, .stage .pearl", { y: -125, stagger: .12, scrollTrigger: {
-          trigger: ".hero", start: "top top", end: "bottom top", scrub: true,
-        } });
-        gsap.to(".stage .cherry", {
-          x: () => root.current!.clientWidth * -.055,
-          y: () => root.current!.querySelector(".hero")!.clientHeight * .55,
-          scale: .65, ease: "power2.inOut",
-          scrollTrigger: {
-            trigger: ".games", start: "top 110%", end: "top 30%", scrub: .35, invalidateOnRefresh: true,
-          },
-        });
-        return;
-      }
-
-      const stage = root.current!.querySelector<HTMLElement>(".stage")!;
-      const gallery = root.current!.querySelector<HTMLElement>(".games")!;
-      const poster = gallery.querySelector<HTMLElement>(".poster")!;
-      // Measure the two resting positions, independent of the animated artwork.
-      const journey = gsap.timeline({ scrollTrigger: {
-        trigger: gallery, start: "clamp(top bottom)", end: "top top", scrub: .2, invalidateOnRefresh: true,
+    motion.add("(min-height: 540px) and (prefers-reduced-motion: no-preference)", () => {
+      const story = gsap.timeline({ defaults: { ease: "power2.inOut" }, scrollTrigger: {
+        trigger: ".story", start: "top top", end: "bottom bottom", scrub: .28,
       } });
-      journey.to(".picker, .platform, .stage .orb", { opacity: 0, scale: .8, duration: .26 }, 0)
-        .to(".flight", {
-          x: () => poster.getBoundingClientRect().left + poster.offsetWidth / 2 - stage.getBoundingClientRect().left - stage.offsetWidth / 2,
-          y: () => gallery.getBoundingClientRect().top - stage.getBoundingClientRect().top + poster.offsetTop + poster.offsetHeight / 2 - stage.offsetHeight * .38,
-          duration: .72, ease: "power1.inOut",
-        }, 0)
-        .to(".flight", { rotation: -20, scale: .66, duration: .48 }, 0)
-        .to(".flight", { rotation: 0, scale: .5, duration: .24 }, .48)
-        .to(".flight", { opacity: 0, duration: .11 }, .65)
-        .from(".poster-art", { scale: .5, rotation: 12, opacity: 0, duration: .32, ease: "back.out(1.3)" }, .68)
-        .from(".poster .orb", { scale: 0, stagger: .055, duration: .22 }, .65);
+      story.to(".opening", { yPercent: -60, opacity: 0, duration: .46 }, 0)
+        .to(".crew", { scale: .72, duration: .78 }, 0)
+        .fromTo(".console-frame", { opacity: 0, scale: 1.9 }, { opacity: 1, scale: 1, duration: .78 }, 0)
+        .to(".chapter-one", { opacity: 1, y: 0, duration: .45 }, .34)
+        .to(".chapter-one", { opacity: 0, y: -24, duration: .35 }, 1.12)
+        .to(".chapter-two", { opacity: 1, y: 0, duration: .38 }, 1.42)
+        .fromTo(".player-1", { xPercent: -160, rotation: -42 }, { xPercent: 0, rotation: -10, opacity: 1, duration: .72 }, 1.1)
+        .fromTo(".player-2", { xPercent: 160, rotation: 42 }, { xPercent: 0, rotation: 10, opacity: 1, duration: .72 }, 1.2)
+        .to(".chapter-two", { opacity: 0, y: -24, duration: .32 }, 2.18)
+        .to(".crew", { scale: .25, opacity: 0, duration: .45 }, 2.1)
+        .to(".race", { opacity: 1, scale: 1, duration: .42 }, 2.36)
+        .to(".chapter-three", { opacity: 1, y: 0, duration: .38 }, 2.48)
+        .to(".controller", { rotation: 0, duration: .45 }, 2.45)
+        .to(".race i:first-child", { top: "8%", duration: .74 }, 2.68)
+        .to(".race i:last-child", { top: "43%", duration: .74 }, 2.68);
+      gsap.to(".story-progress", { scaleX: 1, ease: "none", scrollTrigger: {
+        trigger: ".story", start: "top top", end: "bottom bottom", scrub: true,
+      } });
+    }, root);
 
-      const cycle = ScrollTrigger.create({
-        trigger: gallery, start: "top top", end: "bottom bottom",
+    motion.add("(min-width: 761px) and (min-height: 660px) and (prefers-reduced-motion: no-preference)", () => {
+      carousel.current = ScrollTrigger.create({
+        trigger: ".games", start: "top top", end: "bottom bottom",
         onUpdate: ({ progress }) => setIndex(Math.round(progress * (games.length - 1))),
       });
-      carousel.current = cycle;
-      gsap.to(".poster .orbit", { rotation: 150, ease: "none", scrollTrigger: {
-        trigger: gallery, start: "top top", end: "bottom bottom", scrub: .4,
-      } });
-      gsap.to(".playfield", { xPercent: 12, scale: 1.34, ease: "none", scrollTrigger: {
-        trigger: gallery, start: "top top", end: "bottom bottom", scrub: true,
-      } });
       return () => { carousel.current = null; };
     }, root);
     return () => motion.revert();
@@ -245,57 +204,69 @@ export default function Home() {
 
   return (
     <div className="landing" ref={root} id="home">
-      <div className="atmosphere playfield" aria-hidden="true" />
-      <div className="atmosphere finish" aria-hidden="true" />
-      <header className="navigation wrap">
-        <Wordmark />
-        <nav aria-label="Main"><a href="#games">Games</a><a href="#how">How to play</a></nav>
-        <div className="tools">
-          <button aria-label="Sound effects" title={sound ? "Mute" : "Enable sound"} aria-pressed={sound} onClick={() => {
-            if (!sound) chime();
-            setSound(!sound);
-          }}>{sound ? <Volume2 /> : <VolumeX />}</button>
-          <button aria-label="Dark mode" title="Switch theme" aria-pressed={dark} onClick={toggleTheme}>{dark ? <Sun /> : <Moon />}</button>
-        </div>
-      </header>
       <main>
-        <section className="hero wrap">
-          <Stage onChange={() => { if (sound) chime(); }} />
-          <div className="hero-copy">
-            <h1 className="headline"><span>Game night,</span> <span>anywhere.</span></h1>
-            <p className="intro">Turn your laptop into a multiplayer console.<br />Every phone becomes a controller.</p>
-            <div className="hero-actions">
-              <button className="play" onClick={playDemo}><Gamepad2 aria-hidden />Play a demo</button>
-              <a href="#games">See the games <ArrowDown aria-hidden /></a>
+        <section className="story" aria-label="Arcade introduction">
+          <div className="hero">
+            <header className="navigation wrap">
+              <Wordmark />
+              <nav aria-label="Main"><a href="#games">Games</a><a href="#how">How to play</a></nav>
+              <div className="tools">
+                <button aria-label="Sound effects" title={sound ? "Mute" : "Enable sound"} aria-pressed={sound} onClick={() => {
+                  if (!sound) chime();
+                  setSound(!sound);
+                }}>{sound ? <Volume2 /> : <VolumeX />}</button>
+                <button aria-label="Dark mode" title="Switch theme" aria-pressed={dark} onClick={toggleTheme}>{dark ? <Sun /> : <Moon />}</button>
+              </div>
+            </header>
+            <div className="story-title">
+              <div className="opening"><h1 className="headline">Game night<span>.</span></h1></div>
+              <p className="chapter chapter-one">One laptop.</p>
+              <p className="chapter chapter-two">Two phones.</p>
+              <p className="chapter chapter-three">Race your friends!</p>
             </div>
+            <StoryStage />
+            <div className="story-foot">
+              <p className="intro">Your laptop is the console. Your phones are the controllers.</p>
+              <div className="hero-actions">
+                <button className="play" onClick={playDemo}><Gamepad2 aria-hidden />Play a demo</button>
+                <a href="#games">See the games <ArrowDown aria-hidden /></a>
+              </div>
+            </div>
+            <div className="story-progress" />
           </div>
         </section>
         <section className="games" id="games" aria-label="Upcoming games">
-          <div className="showcase wrap">
-            <div className="poster" aria-hidden="true">
-              <div className="orbit" />
-              <i className="orb sun" /><i className="orb cherry" /><i className="orb pearl" />
-              <div className="poster-art"><div className="game-pose" key={game.id}><Athlete id={game.id} /></div></div>
+          <div className="showcase">
+            <div className="deck" role="group" aria-label="Choose a game">
+              {games.map((item, i) => {
+                const slot = (i - index + games.length + 2) % games.length - 2;
+                return (
+                  <button className={`cover ${item.id}`} key={item.id} data-slot={slot}
+                    aria-label={item.title} aria-pressed={i === index} onClick={() => pick(i)}>
+                    <span>0{i + 1}</span><Athlete id={item.id} />
+                  </button>
+                );
+              })}
             </div>
             <div className="game-copy">
-              <div className="game-list">
-                {games.map((item, i) => <button key={item.id} aria-pressed={i === index} onClick={() => pick(i)}>{item.title}</button>)}
-              </div>
-              <div aria-live="polite" className="game-details" key={game.id}>
-                <h2>{game.title}</h2>
-                <div className="availability"><UsersRound size={19} aria-hidden /> {game.players} players <span>In development</span></div>
-                <p>{game.copy}</p>
-              </div>
               <div className="arrows">
                 <button aria-label="Previous game" onClick={() => pick(index - 1)}><ArrowLeft /></button>
+                <h2 aria-live="polite">{game.title}</h2>
                 <button aria-label="Next game" onClick={() => pick(index + 1)}><ArrowRight /></button>
               </div>
+              <div className="availability"><UsersRound size={19} aria-hidden /> {game.players} players <span>In development</span></div>
+              <p key={game.id}>{game.copy}</p>
             </div>
           </div>
         </section>
         <HowToPlay />
+        <section className="closing">
+          <h2>Ready to steer?</h2>
+          <p>Dodge ten barriers in a quick solo race.</p>
+          <button className="play" onClick={playDemo}>Try the racing demo <ArrowRight aria-hidden /></button>
+        </section>
       </main>
-      <footer className="wrap"><Wordmark /><button onClick={playDemo}>Play a demo <Gamepad2 /></button><a href="#home">Back to top <ArrowUp /></a></footer>
+      <footer className="wrap"><Wordmark /><a href="#home">Back to top <ArrowUp /></a></footer>
       {demo && <RoadDemo onClose={() => setDemo(false)} />}
     </div>
   );
