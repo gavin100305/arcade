@@ -144,22 +144,22 @@ export function Join() {
     <section className="join-layout" aria-labelledby="join-title">
       <div className="join-intro">
         <h1 id="join-title">{player ? <>You’re <em>in.</em></> : <>Join the <em>arcade.</em></>}</h1>
-        <p>{player ? "Look at the host’s screen for the next game." : reconnect ? "Reconnect to the room on the host’s screen." : invite ? "Check your player name before joining the room." : "Scan the QR code on the host’s screen to join from your phone."}</p>
+        <p>{player ? "Look at the host’s screen for the next game." : reconnect ? "Reconnect to the room on the host’s screen." : invite ? "Check your player name before joining the room." : "Scan the QR or enter the room code on the host’s screen."}</p>
       </div>
       <section className="join-panel" aria-labelledby="join-panel-title">
         <div className="join-panelhead" aria-live="polite">{player ? <Check/> : identified ? <Gamepad2/> : <ScanLine/>}
-          <h2 id="join-panel-title">{player ? "Room joined" : reconnect ? "Restore your spot" : invite ? "Your player" : "Scan room QR"}</h2>
+          <h2 id="join-panel-title">{player ? "Room joined" : reconnect ? "Restore your spot" : invite ? "Your player" : "Choose how to join"}</h2>
         </div>
         {identified ? <>
           <div className="join-portrait"><Image src={`/avatars/${avatar}-${player ? "happy" : guest?.expression.toLowerCase() ?? "focused"}.webp`} alt="" width={280} height={280}/></div>
           {player ? <div className="join-member"><strong>{player.name}</strong><p><span className={'join-dot dot-' + player.color}/> {player.color} player</p>
             <button className="join-secondary" disabled={busy} onClick={leave}>{busy ? "Leaving…" : "Leave room"}</button></div>
           : reconnect ? <><button className="join-primary" disabled={busy} onClick={() => setRetry(n => n + 1)}>{busy ? "Reconnecting…" : "Reconnect"}</button>
-            <button className="join-back" onClick={reset} disabled={busy}><ArrowLeft size={16}/> Scan another code</button></>
+            <button className="join-back" onClick={reset} disabled={busy}><ArrowLeft size={16}/> Use another invite</button></>
           : <form onSubmit={event => { event.preventDefault(); void join(); }}>
             <label htmlFor="player-name">Player name</label><input id="player-name" required maxLength={48} value={name} onChange={e => setName(e.target.value)} autoComplete="nickname" disabled={busy}/>
             <button className="join-primary" disabled={busy}>{busy ? "Joining…" : "Join room"} <ArrowRight/></button>
-            <button className="join-back" type="button" onClick={reset} disabled={busy}><ArrowLeft size={16}/> Scan another code</button>
+            <button className="join-back" type="button" onClick={reset} disabled={busy}><ArrowLeft size={16}/> Use another invite</button>
           </form>}
         </> : <Scanner accept={accept}/>}
         {notice && <p className="join-notice" role="status">{notice}</p>}

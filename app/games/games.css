@@ -148,3 +148,10 @@ body:has(.game-dialog[open]) { overflow: hidden; }
   .library-filters kbd { display: none; }
   .library-filters > :is(button,label) { padding: 0 12px; gap: 6px; font-size: 14px; }
 }
+.host-code {
+  display: grid;
+  gap: 3px;
+  margin: 16px 0;
+  & small { font-weight: 700; color: var(--accent); }
+  & strong { font: 740 clamp(30px,7vw,39px)/1.1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+}

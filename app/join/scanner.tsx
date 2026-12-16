@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Camera, Link2, ScanLine, X } from "lucide-react";
+import { ArrowRight, Camera, Hash, Link2, ScanLine, X } from "lucide-react";
 
 export function Scanner({ accept }: { accept: (raw: string) => boolean }) {
+  const [manual, setManual] = useState(false);
+  const [code, setCode] = useState("");
+  const [checking, setChecking] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const [running, setRunning] = useState(false);
   const [live, setLive] = useState(false);
@@ -91,7 +94,53 @@ export function Scanner({ accept }: { accept: (raw: string) => boolean }) {
     };
   }, [running, accept]);
 
+  async function resolveCode() {
+    if (checking || code.length !== 8) return;
+    setChecking(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/pairing/code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      if (!response.ok) {
+        setNotice(response.status === 429 ? "Wait a minute before trying another code."
+          : response.status === 404 ? "Code not found or expired. Check the host’s screen and try again."
+          : "Room lookup is unavailable. Try again shortly.");
+        return;
+      }
+      const { room, invite } = await response.json();
+      const hash = new URLSearchParams({ room, invite });
+      if (!accept(location.origin + "/join#" + hash)) setNotice("Ask the host to refresh the code.");
+    } catch {
+      setNotice("Check your connection and try again.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
   return <>
+    <div className="join-method" role="group" aria-label="Join method">
+      <button aria-pressed={!manual} disabled={checking} onClick={() => { setManual(false); setNotice(""); }}>
+        <ScanLine size={17}/>Scan QR
+      </button>
+      <button aria-pressed={manual} disabled={checking} onClick={() => {
+        setRunning(false); setLive(false); setManual(true); setNotice("");
+      }}><Hash size={17}/>Room code</button>
+    </div>
+    {manual ? <form className="join-code" onSubmit={event => { event.preventDefault(); void resolveCode(); }}>
+      <label htmlFor="room-code">Enter the 8-digit room code</label>
+      <input id="room-code" type="text" inputMode="numeric" autoComplete="one-time-code"
+        placeholder="0000 0000" required value={code.replace(/^(\d{4})(\d+)/, "$1 $2")}
+        disabled={checking} onChange={event => {
+          setNotice("");
+          setCode(event.target.value.replace(/\D/g, "").slice(0, 8));
+        }}/>
+      <button className="join-primary" disabled={checking || code.length !== 8}>
+        {checking ? "Checking…" : "Continue"}<ArrowRight/>
+      </button>
+    </form> : <>
     <div className="join-viewfinder">
       <Image src="/avatars/wave-focused.webp" alt="" width={320} height={320} loading="eager" />
       <video ref={video} muted playsInline autoPlay className={live ? "is-live" : ""} />
@@ -117,6 +166,7 @@ export function Scanner({ accept }: { accept: (raw: string) => boolean }) {
         <button className="join-secondary">Use invite</button>
       </form>
     </details>
+    </>}
     {notice && <p role="status" className="join-notice">{notice}</p>}
   </>;
 }

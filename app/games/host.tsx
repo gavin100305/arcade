@@ -4,7 +4,7 @@ import { QrCode, RefreshCw, X } from "lucide-react";
 import { validId, validToken } from "../join/invite";
 
 type Room = { id: string; capacity: number; players: { id: string; name: string }[] };
-type Invite = { qrCode: string; joinUrl: string; expiresAt: number };
+type Invite = { code: string; qrCode: string; joinUrl: string; expiresAt: number };
 type Session = { room: Room; invite: Invite; hostToken: string };
 const api = "/api/pairing/rooms";
 const key = "arcade.host.v1";
@@ -103,10 +103,14 @@ export function Host() {
     }}><QrCode size={19}/>{session ? "My room" : "Host room"}</button>
     <dialog className="game-dialog host-dialog" ref={dialog} aria-labelledby="room-title" onClose={() => setOpen(false)}>
       <button className="close-game" aria-label="Hide room" onClick={() => dialog.current?.close()}><X/></button>
-      <h2 id="room-title">Scan to join</h2>
-      <p>Open your phone camera and scan this code.</p>
+      <h2 id="room-title">Join my room</h2>
+      <p>Scan with your phone or enter the room code.</p>
       {session && <>
-        {seconds > 0 ? <Image unoptimized src={session.invite.qrCode} alt="Room invitation QR code" width={230} height={230}/> :
+        {seconds > 0 && session.invite.code && <div className="host-code">
+          <small>Room code</small>
+          <strong>{session.invite.code.slice(0,4)} {session.invite.code.slice(4)}</strong>
+        </div>}
+        {seconds > 0 ? <Image unoptimized src={session.invite.qrCode} alt="Room invitation QR code" width={205} height={205}/> :
           <p>Invite expired</p>}
         <button className="refresh-code" disabled={busy} onClick={() => update("renew")}>
           <RefreshCw size={16}/>New code {seconds > 0 && `· ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}

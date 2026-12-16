@@ -87,7 +87,7 @@ export function Scene({ game, player }: { game: Game; player?: string }) {
   return <div className={`game-scene ${game.id}`} aria-hidden="true">
     <Scenery id={game.id}/>
     {rival && rival !== lead && <Image unoptimized className="opponent" src={`/players/${rival}.webp`} alt="" width={300} height={300}/>}
-    <Image unoptimized key={lead} className="lead" src={`/${racing ? "karts" : "players"}/${lead}.webp`} alt="" width={360} height={360}/>
+    <Image unoptimized loading={racing ? "eager" : "lazy"} key={lead} className="lead" src={`/${racing ? "karts" : "players"}/${lead}.webp`} alt="" width={360} height={360}/>
     {game.id === "dodgeball" && <span className="flying-ball"/>}
   </div>;
 }
