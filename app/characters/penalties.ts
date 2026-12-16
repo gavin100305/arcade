@@ -9,7 +9,19 @@ export const squad = {
 } as const;
 export type Player = keyof typeof squad;
 export const shots = ["Power", "Hop", "Stutter", "Chip", "Curve"] as const;
-export const saves = ["High catch", "Low save", "Reach left", "Reach right"] as const;
+const dives = {
+  "Dive left": -1, "Dive right": 1,
+  "Low dive left": -1, "Low dive right": 1,
+  "Jump save": 0,
+} as const;
+type Dive = keyof typeof dives;
+export function isDive(move: string | null): move is Dive {
+  return move !== null && Object.hasOwn(dives, move);
+}
+export function diveSide(move: Dive) {
+  return dives[move];
+}
+export const saves = [...Object.keys(dives) as Dive[], "High catch", "Low save", "Reach left", "Reach right"] as const;
 export type Penalty = (typeof shots)[number] | (typeof saves)[number];
 export function isPlayer(id: string): id is Player {
   return Object.hasOwn(squad, id);
@@ -76,6 +88,64 @@ export function penaltyPhase(style: Penalty, time: number) {
   return elapsed < end ? 0.42 * elapsed / end : (elapsed - 2) / Math.PI;
 }
 
+// The hips carry the whole skeleton. Keep take-off, contact and landing on
+// the same timeline so scrubbing and GLB sampling give identical results.
+function divePose(bot: Robot, move: Dive, t: number) {
+  const { athlete, left, right, head, body } = bot;
+  const side = dives[move];
+  const low = move.startsWith("Low");
+  const step = (a: number, b: number) => smooth(t, a, b);
+  const load = step(0, 0.13) - step(0.13, 0.21);
+  const flight = MathUtils.clamp((t - 0.21) / 0.34, 0, 1);
+  const air = 4 * flight * (1 - flight);
+  const roll = step(0.16, low ? 0.38 : 0.53) - step(0.63, 0.83);
+  const stretch = step(0.13, 0.35) - step(0.44, 0.64);
+  const gather = step(0.44, 0.64) - step(0.72, 0.91);
+  const landed = step(0.55, 0.61) - step(0.61, 0.83);
+  const recovery = step(0.66, 0.78) - step(0.78, 0.95);
+  const bend = 0.23 + 0.53 * load + 0.56 * recovery + (side ? 0 : 0.49 * landed);
+  const standing = 1.114 - 0.931 * (1 - Math.cos(bend));
+  const drop = side ? step(0.21, 0.55) - step(0.61, 0.84) : 0;
+  athlete.position.x = side * (0.14 * load + 1.52 * (step(0.13, 0.62) - step(0.71, 0.99)));
+  athlete.position.y = MathUtils.lerp(standing, 0.75, drop) + air * (low ? 0.07 : side ? 0.65 : 0.78);
+  athlete.rotation.z = -side * (1.46 * roll + 0.17 * load);
+  body.rotation.set(0.21 * load + 0.19 * gather, 0, -side * 0.09 * roll);
+  head.rotation.set(-0.48 * stretch, 0, side * 0.21 * roll);
+  for (const leg of [left, right]) {
+    const trail = leg.side !== side ? 1 : 0.4;
+    leg.upper.rotation.set(-bend + air * trail * 0.58, 0, leg.side * (0.16 - 0.13 * roll));
+    leg.lower.rotation.x = 2 * bend + trail * air * 0.48;
+    leg.foot.rotation.x = -bend;
+    leg.shoulder.rotation.set(-0.64 - 2.25 * stretch - 0.61 * gather,
+      -leg.side * 0.12, leg.side * 0.69 * (1 - stretch - gather));
+    leg.elbow.rotation.x = -0.57 + 0.48 * stretch - 0.29 * gather;
+  }
+}
+
+function palms(bot: Robot) {
+  const middle = bot.left.hand.localToWorld(new Vector3(0, -0.155, 0));
+  middle.lerp(bot.right.hand.localToWorld(new Vector3(0, -0.155, 0)), 0.5);
+  return bot.root.worldToLocal(middle);
+}
+
+const contact = 0.4;
+function dive(bot: Robot, move: Dive, t: number) {
+  const ball = bot.football;
+  // Aim the incoming ball at the future interception point, not the moving hands.
+  if (t < contact) {
+    divePose(bot, move, contact);
+    const target = palms(bot);
+    const u = MathUtils.clamp((t - 0.14) / (contact - 0.14), 0, 1);
+    ball.position.set(target.x * u, MathUtils.lerp(0.65, target.y, u) + 0.38 * u * (1 - u),
+      target.z + 3.1 * (1 - u));
+    ball.rotation.set((1 - u) * 5, 0, 0);
+  } else ball.rotation.set(0, 0, 0);
+  divePose(bot, move, t);
+  if (t >= contact) ball.position.copy(palms(bot));
+  ball.position.z += 0.06;
+  ball.scale.setScalar(Math.max(0.0001, smooth(t, 0.14, 0.22) - smooth(t, 0.67, 0.78)));
+}
+
 export function penaltyPose(bot: Robot, style: Penalty, t: number, portrait: boolean) {
   const { athlete, body, head, left, right, football } = bot;
   const pulse = (a: number, b: number, c: number) => smooth(t, a, b) - smooth(t, b, c);
@@ -85,6 +155,7 @@ export function penaltyPose(bot: Robot, style: Penalty, t: number, portrait: boo
   };
   football.scale.setScalar(1);
   if (isKeeper(bot.player)) {
+    if (isDive(style) && !portrait) return dive(bot, style, t);
     const high = style === "High catch" && !portrait;
     if (portrait) athlete.rotation.y = style === "Low save" ? -0.36 : 0.41;
     const side = style === "Reach left" ? -1 : style === "Reach right" ? 1 : 0;
@@ -103,9 +174,7 @@ export function penaltyPose(bot: Robot, style: Penalty, t: number, portrait: boo
       leg.elbow.rotation.x = -0.57;
     }
     // Catch between the palms in model space, including in side-by-side previews.
-    const middle = left.hand.localToWorld(football.position.set(0, -0.155, 0));
-    middle.lerp(right.hand.localToWorld(new Vector3(0, -0.155, 0)), 0.5);
-    bot.root.worldToLocal(middle);
+    football.position.copy(palms(bot));
     const incoming = portrait ? 0 : 1 - smooth(t, 0.14, 0.39);
     football.position.z += 0.06 + 2.6 * incoming;
     football.rotation.set(4 * incoming, 0.2, 0);

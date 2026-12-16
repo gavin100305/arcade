@@ -1,4 +1,4 @@
-import { penaltyDuration } from "./penalties";
+import { isDive, penaltyDuration } from "./penalties";
 import { moveDuration } from "./boxing";
 import { AnimationClip, QuaternionKeyframeTrack, VectorKeyframeTrack } from "three";
 import { pose, type Settings } from "./pose";
@@ -14,6 +14,7 @@ export function motionClip(bot: Robot, settings: Settings) {
   const times = Array.from({ length: frames + 1 }, (_, i) => (duration * i) / frames);
   const balls = [bot.football, bot.bowling, bot.dodgeball].filter((b) => b.visible);
   const parts = [...bot.joints, ...(bot.wheel.visible ? [bot.wheel] : []), ...balls];
+  if (isDive(penalty)) parts.push(bot.athlete);
   const moving = [bot.athlete, ...balls];
   if (bot.kart) {
     parts.push(bot.kart.chassis, ...bot.kart.axles.flatMap(({ pivot, spin }) => [pivot, spin]));

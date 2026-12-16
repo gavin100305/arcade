@@ -67,6 +67,7 @@ function samplePose(bot: Robot, settings: Settings, time: number, phase: number)
   const swing = Math.sin(time * 2);
   for (const joint of bot.joints) joint.rotation.set(0, 0, 0);
   athlete.rotation.set(0, 0, 0);
+  athlete.position.x = 0;
   athlete.position.z = 0;
   athlete.position.y = portrait ? 1.055 : 1.114;
   body.rotation.z = portrait ? 0.021 : beat * 0.02;
