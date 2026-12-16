@@ -16,14 +16,15 @@ import {
   Users,
 } from "lucide-react";
 import { defaults, type Angles, type Settings } from "../characters/pose";
+import { isKart, karts } from "../characters/kart";
 import { roster, sports, forRoster, type Sport } from "../characters/robot";
 import type { createStage, View } from "./stage";
 import "./studio.css";
 
 const initial: View = {
   players: forRoster(defaults),
-  pair: ["dodgeball", "wave"],
-  selected: "dodgeball",
+  pair: ["bolt", "inferno"],
+  selected: "bolt",
   duo: false,
   paused: false,
   light: "Studio",
@@ -71,7 +72,12 @@ export default function Studio() {
     if (pair.includes(s)) setView({ ...view, selected: s });
     else setView({ ...view, selected: s, pair: pair[0] === selected ? [selected, s] : [s, selected] });
   }
+  const garage = isKart(selected);
   const current = players[selected];
+  function switchMode() {
+    if (garage) setView({ ...view, selected: "racing", pair: ["racing", "boxing"], duo: false });
+    else setView({ ...view, selected: "bolt", pair: ["bolt", "inferno"], duo: false });
+  }
   function edit(delta: Partial<Settings>) {
     setView({ ...view, players: { ...players, [selected]: { ...current, ...delta } } });
   }
@@ -121,6 +127,14 @@ export default function Studio() {
           Arcade
         </Link>
         <h1>Character studio</h1>
+        <div className="modes" role="group" aria-label="Studio">
+          <button aria-pressed={!garage} onClick={() => garage && switchMode()}>
+            Characters
+          </button>
+          <button aria-pressed={garage} onClick={() => !garage && switchMode()}>
+            Garage
+          </button>
+        </div>
         <button
           className="save"
           title="Export the selected robot and its current motion"
@@ -138,6 +152,11 @@ export default function Studio() {
               <Users size={17} /> Compare
             </button>
             <div>
+              {garage && (
+                <button title="Chase view" aria-label="Chase view" onClick={() => stage.current?.reset(true)}>
+                  <Move3d />
+                </button>
+              )}
               <button aria-label="Zoom out" onClick={() => stage.current?.zoom(1.15)}>
                 <Minus />
               </button>
@@ -162,23 +181,30 @@ export default function Studio() {
           <p className="hint">
             <Move3d size={17} /> Drag to orbit · Scroll or pinch to zoom
           </p>
-          <div className="roster">
-            {sports.map((s) => (
-              <button
-                key={s}
-                aria-label={roster[s].name + " #" + players[s].number}
-                title={roster[s].name + " #" + players[s].number}
-                aria-pressed={s === selected}
-                data-partner={duo && pair.includes(s) && s !== selected}
-                onClick={() => choose(s)}
-              >
-                <Image alt="" src={"/players/" + s + ".webp"} width={68} height={72} />
-                <span>
-                  {roster[s].name}
-                  <small>#{players[s].number}</small>
-                </span>
-              </button>
-            ))}
+          <div className={garage ? "roster grid-karts" : "roster"}>
+            {sports
+              .filter((s) => isKart(s) === garage)
+              .map((s) => (
+                <button
+                  key={s}
+                  aria-label={roster[s].name + " #" + players[s].number}
+                  title={roster[s].name + " #" + players[s].number}
+                  aria-pressed={s === selected}
+                  data-partner={duo && pair.includes(s) && s !== selected}
+                  onClick={() => choose(s)}
+                >
+                  <Image
+                    alt=""
+                    src={(garage ? "/karts/" : "/players/") + s + ".webp"}
+                    width={68}
+                    height={72}
+                  />
+                  <span>
+                    {roster[s].name}
+                    <small>#{players[s].number}</small>
+                  </span>
+                </button>
+              ))}
           </div>
         </section>
         <section className="editor" aria-label="Edit selected character">
@@ -232,18 +258,28 @@ export default function Studio() {
                 onBlur={() => edit({ number: current.number.padStart(2, "0") })}
               />
             </label>
-            <label>
-              Equipment
-              <select value={current.gear} onChange={(e) => edit({ gear: e.target.value as Sport | "none" })}>
-                <option value="racing">Steering wheel</option>
-                <option value="boxing">Boxing gloves</option>
-                <option value="football">Football</option>
-                <option value="bowling">Bowling ball</option>
-                <option value="dodgeball">Dodgeball</option>
-                <option value="wave">Open hand</option>
-                <option value="none">No gear</option>
-              </select>
-            </label>
+            {garage ? (
+              <label>
+                Kart
+                <input type="text" readOnly value={karts[selected].style} />
+              </label>
+            ) : (
+              <label>
+                Equipment
+                <select
+                  value={current.gear}
+                  onChange={(e) => edit({ gear: e.target.value as Sport | "none" })}
+                >
+                  <option value="racing">Steering wheel</option>
+                  <option value="boxing">Boxing gloves</option>
+                  <option value="football">Football</option>
+                  <option value="bowling">Bowling ball</option>
+                  <option value="dodgeball">Dodgeball</option>
+                  <option value="wave">Open hand</option>
+                  <option value="none">No gear</option>
+                </select>
+              </label>
+            )}
           </div>
           <fieldset>
             <legend>Expression</legend>
@@ -272,6 +308,25 @@ export default function Studio() {
                 });
               }}
             />
+            {garage && (
+              <div className="steer">
+                <label htmlFor="steering">Steer</label>
+                <input
+                  id="steering"
+                  type="range"
+                  min="-100"
+                  max="100"
+                  value={-current.steering * 100}
+                  onChange={(e) =>
+                    edit({
+                      steering: -Number(e.target.value) / 100,
+                      motion: current.motion === "Action" ? "Portrait" : current.motion,
+                    })
+                  }
+                />
+                <button onClick={() => edit({ steering: 0, motion: "Portrait" })}>Centre</button>
+              </div>
+            )}
             {current.motion === "Wave" && current.gear === "racing" && (
               <small>Wheel hidden while waving</small>
             )}

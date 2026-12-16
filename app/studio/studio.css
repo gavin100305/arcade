@@ -450,3 +450,87 @@
     font-size: 24px;
   }
 }
+
+.studio {
+  & .modes {
+    display: flex;
+    background: var(--soft);
+    border-radius: 30px;
+    padding: 4px;
+    gap: 2px;
+  }
+  & .modes button {
+    font-size: 15px;
+    font-weight: 650;
+    padding: 7px 16px;
+    border-radius: 25px;
+    color: var(--muted-foreground);
+  }
+  & .modes [aria-pressed="true"] {
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow: 0 2px 5px #11090015;
+  }
+  & .steer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+    font-size: 14px;
+  }
+  & .steer input {
+    min-width: 0;
+    flex: 1;
+    accent-color: var(--primary);
+  }
+  & .steer button {
+    color: var(--primary);
+  }
+  & .grid-karts button {
+    flex-direction: row;
+    width: min(43cqw, 185px);
+    height: 74px;
+    gap: 3px;
+    font-size: 16px;
+    border-radius: 20px;
+  }
+  & .grid-karts img {
+    width: 51%;
+    height: 100%;
+    object-fit: contain;
+    align-self: center;
+    rotate: 0deg;
+  }
+  & .grid-karts span,
+  & .grid-karts small {
+    display: block;
+  }
+}
+@media (max-width: 940px) {
+  .studio h1 {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .studio header {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 10px;
+    gap: 8px;
+  }
+  .studio .modes {
+    order: 3;
+    width: 100%;
+  }
+  .studio .modes button {
+    flex: 1;
+  }
+  .studio .grid-karts button {
+    height: 58px;
+    font-size: 14px;
+  }
+  .studio .tools3d div button {
+    width: 34px;
+  }
+}

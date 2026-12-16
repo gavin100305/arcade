@@ -1,4 +1,5 @@
 import * as T from "three";
+import { isKart } from "../characters/kart";
 import { motionClip } from "../characters/clip";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { buildRobot, type Robot, type Sport } from "../characters/robot";
@@ -37,6 +38,34 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
   fill.position.set(4, 3, -5);
   const rim = new T.DirectionalLight(0xffffff, 2.4);
   rim.position.set(4, 4, -3);
+  // Soft contact shadows sit on the studio floor, outside exported vehicles.
+  const surface = document.createElement("canvas");
+  surface.width = surface.height = 128;
+  const ctx = surface.getContext("2d")!;
+  const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gradient.addColorStop(0, "#180e09b0");
+  gradient.addColorStop(0.55, "#180e0966");
+  gradient.addColorStop(1, "#180e0900");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 128, 128);
+  const shadowMap = new T.CanvasTexture(surface);
+  const shade = new T.MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false });
+  const ground = new T.PlaneGeometry(1, 1);
+  const floor = new T.Group();
+  function shadow(x: number, z: number, w: number, d: number) {
+    const patch = new T.Mesh(ground, shade);
+    patch.position.set(x, 0.001, z);
+    patch.rotation.x = -Math.PI / 2;
+    patch.scale.set(w, d, 1);
+    floor.add(patch);
+  }
+  shadow(0, 0, 3.7, 4.6);
+  for (const side of [-1, 1]) for (const z of [-0.94, 0.94]) shadow(side * 1.04, z, 0.82, 0.95);
+  floor.name = "Floor";
+  function disposeRobot(robot: Robot) {
+    robot.root.getObjectByName("Floor")?.removeFromParent();
+    robot.dispose();
+  }
   const bots = new Map<Sport, Robot>();
   scene.add(sky, key, fill, rim);
   function visible(view: View) {
@@ -60,7 +89,20 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
     if (!frame) frame = requestAnimationFrame(draw);
   }
   controls.addEventListener("change", request);
-  function reset() {
+  function reset(chase = false) {
+    if (isKart(view.selected)) {
+      const distance = Math.max(6.65, (view.duo ? 14 : 7.9) / camera.aspect);
+      controls.maxDistance = distance * 2;
+      controls.target.set(0, 1.06, 0);
+      camera.position.set(
+        view.duo || chase ? 0 : -distance * 0.64,
+        1.06 + distance * (chase ? 0.44 : 0.35),
+        distance * (chase ? -1 : view.duo ? 1 : 0.82),
+      );
+      controls.update();
+      request();
+      return;
+    }
     // Leave room for the overhead greeting and the ball at full arm extension.
     const distance = Math.max(7.15, (view.duo ? 12.5 : 6.45) / camera.aspect);
     controls.maxDistance = distance * 1.8;
@@ -81,24 +123,27 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   function update(next: View) {
-    const changed = next.duo !== view.duo;
+    const changed = next.duo !== view.duo || isKart(view.selected) !== isKart(next.selected);
     view = next;
     const active = visible(view);
     for (const [s, bot] of bots) {
       if (active.includes(s)) continue;
       scene.remove(bot.root);
-      bot.dispose();
+      disposeRobot(bot);
       bots.delete(s);
     }
     for (const sport of active) {
       let robot = bots.get(sport);
       if (!robot) {
         robot = buildRobot(sport);
+        if (robot.kart) robot.root.add(floor.clone());
         bots.set(sport, robot);
         scene.add(robot.root);
       }
       const player = view.players[sport];
-      robot.root.position.x = view.duo ? (sport === view.pair[0] ? -1.34 : 1.34) : 0;
+      const side = view.duo ? (sport === view.pair[0] ? -1 : 1) : 0;
+      robot.root.position.x = side * (robot.kart ? 1.9 : 1.34);
+      robot.root.rotation.y = robot.kart ? -side * 0.48 : 0;
       robot.accent.color.set(player.color);
       if (robot.root.userData.number !== player.number) {
         robot.setNumber(player.number);
@@ -153,7 +198,10 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
       observer.disconnect();
       cancelAnimationFrame(frame);
       controls.dispose();
-      bots.forEach((bot) => bot.dispose());
+      bots.forEach(disposeRobot);
+      ground.dispose();
+      shade.dispose();
+      shadowMap.dispose();
       key.shadow.dispose();
       renderer.dispose();
     },
