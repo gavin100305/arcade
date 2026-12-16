@@ -12,6 +12,10 @@
 
 </div>
 
+<picture>
+  <img alt="Arcade’s Game night hero with three game characters" src="docs/arcade-hero.png">
+</picture>
+
 ## Overview
 
 Arcade is a browser-based party game console. The laptop is the shared screen; each player joins from a phone by scanning a QR code. No app installation is needed.
