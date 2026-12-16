@@ -1,42 +1,81 @@
+<div align="center">
+
 # Arcade
 
-Turn a laptop browser into a shared multiplayer console. Friends scan a QR code and their phones become controllers tailored to each game. The inspiration was a multiplayer tennis game where phones acted as rackets. The bigger idea is one pairing flow that works across original games.
+**Turn a laptop into a game console. Use your phones as the controllers.**
 
-The launch page is live at [grabarcade.vercel.app](https://grabarcade.vercel.app).
+[![Next.js](https://img.shields.io/badge/Next.js-App_Router-26211C?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-UI-149ECA?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Typed-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
-## Local setup
+[Open Arcade](https://grabarcade.vercel.app) · [Try the games](https://grabarcade.vercel.app/games) · [Run locally](#quick-start)
 
-Use Node.js 24 and pnpm 10.34.10.
+</div>
 
-```sh
+## Overview
+
+Arcade is a browser-based party game console. The laptop is the shared screen; each player joins from a phone by scanning a QR code. No app installation is needed.
+
+The project is an early prototype. Its game library, solo racing demo, and room pairing flow are available to try. Multiplayer gameplay across the games is still planned.
+
+## What works
+
+- **Game library.** Browse five games in a searchable menu with animated preview scenes. Save favourites for quick access.
+- **Solo racing demo.** Try a short driving demo with keyboard controls on the host screen.
+- **Host room screen.** Open a room on the laptop and show its QR code for guests to scan.
+- **Phone pairing.** Visit [`/join`](https://grabarcade.vercel.app/join) on a phone to scan a room QR code, choose a player name, and join the lobby. Camera scanning requires HTTPS or localhost; the phone’s Camera app can also open the invite link.
+- **Room membership.** Join, reconnect, and leave a room. The lobby shows the players who have joined.
+
+The five game concepts are Car Racing, Boxing, Penalty Shootout, Bowling, and Dodgeball. Their previews and controller ideas are present in the library; those games do not yet have multiplayer gameplay.
+
+## Planned
+
+- Playable multiplayer rounds for the five games, with phone controls matched to each game.
+- Live room updates and reconnect behavior during a game.
+- Rematches and shared game state across the host screen and player phones.
+
+## Quick start
+
+### Requirements
+
+- Node.js 24
+- pnpm 10.34.10
+
+### Install and run
+
+```bash
+git clone https://github.com/gavin100305/arcade.git
+cd arcade
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [localhost:3000](http://localhost:3000) to see the launch page. The Next.js
-site lives at the repository root.
+Open [http://localhost:3000](http://localhost:3000). Visit `/games` for the game library. To try phone pairing locally, open Arcade on your laptop, then open the same local origin on a phone on the same network. For camera scanning, use HTTPS or localhost; on a LAN HTTP address, scan with the phone’s Camera app or paste the invite link.
 
-Run `pnpm lint`, `pnpm typecheck`, and `pnpm build` before pushing.
+The development server stores rooms in memory when no Redis credentials are configured. Rooms are cleared when the server restarts. See the [QR pairing guide](docs/pairing.md) for LAN setup, invite behavior, API details, and optional Vercel storage configuration.
 
-See the [QR pairing API guide](docs/pairing.md) for laptop and phone integration,
-local testing and Vercel storage setup.
+## Pairing flow
 
-## First experiment
+1. Open a room on the host screen.
+2. Scan its QR code with a phone, or open the invite in the phone browser.
+3. Choose a player name and join the lobby.
+4. Return to the host screen to see the room roster.
 
-The first five games are Car Racing, Boxing, Penalty Shootout, Bowling, and
-Dodgeball. They share the characters, materials, and interface described in the
-[game visual style guide](docs/design/game-visual-style.md).
+Pairing currently handles room membership and the lobby. It does not yet connect players to a multiplayer game round. See the [pairing API guide](docs/pairing.md) for the route reference and implementation details.
 
-Open a room on a laptop, join from two phones without installing anything, pick names and colors, then play a short round. Try a simple racing game with touch steering and optional tilt. Show each player which vehicle they control. Keep the room together for a rematch.
+## Built with
 
-Test on iOS and Android. Check input latency, simultaneous presses, screen rotation, permission denial and reconnecting after a phone locks. Make touch controls usable without motion sensors or haptics.
+- [Next.js](https://nextjs.org/) App Router and [React](https://react.dev/)
+- [TypeScript](https://www.typescriptlang.org/)
+- [Three.js](https://threejs.org/) for interactive scenes
+- [jsQR](https://github.com/cozmo/jsQR) for in-browser QR decoding
 
-## Open design choices
+## Inspiration
 
-Consider a browser game loop on the host, a small room service and WebSockets for inputs. Keep scores and game state authoritative on the host. Use short-lived pairing links, cap room size and clear stuck inputs when someone disconnects. Choose the stack after trying the interaction.
+Arcade’s phone-control concept was inspired by [SPIN Tennis](https://codex-24-tt.vercel.app/), where phones act as tennis rackets. Arcade explores that shared-screen, phone-controller idea across a library of original game concepts.
 
-## Where it could go
+## Author
 
-Give the console a distinctive startup sound, tactile game library and player avatars. Try a drawing game or a mystery where phones reveal private clues. Once two games work, extract the shared controller and room APIs into an SDK. Community publishing, achievements and audience-scale play are later possibilities.
+Created by **Gavin Soares**.
 
-Car Racing is the first gameplay prototype. The site currently hosts the launch page.
+[@gavin100305 on GitHub](https://github.com/gavin100305)
