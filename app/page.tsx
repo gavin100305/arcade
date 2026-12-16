@@ -1,6 +1,6 @@
 "use client";
 
-import { themeShot } from "./theme-shot";
+import { flushSync } from "react-dom";
 import { Playfield } from "./playfield";
 import { followPage } from "./mascot";
 import { Cockpit } from "./cockpit";
@@ -66,10 +66,7 @@ function StoryStage() {
       <b className="versus">VS</b>
       <div className="crew">
         {["boxing", "wave", "football"].map(id => (
-          <div className={`actor ${id}`} key={id}><div>
-              <Athlete id={id} />
-              {id !== "wave" && <span className="gesture"><i /></span>}
-            </div></div>
+          <div className={`actor ${id}`} key={id}><div><Athlete id={id} /></div></div>
         ))}
       </div>
       <div className="race">
@@ -122,7 +119,7 @@ export default function Home() {
   const [sound, setSound] = useState(false);
   const [dark, setDark] = useState(false);
   const [demo, setDemo] = useState(false);
-  const transition = useRef<{ cancel: () => void; applied: boolean } | null>(null);
+  const transition = useRef<{ effect: ViewTransition; applied: boolean } | null>(null);
   const audio = useRef<AudioContext | null>(null);
   const swipe = useRef<number | null>(null);
   const carousel = useRef<ScrollTrigger | null>(null);
@@ -138,7 +135,7 @@ export default function Home() {
     syncTheme();
     media.addEventListener("change", syncTheme);
     return () => {
-      transition.current?.cancel();
+      transition.current?.effect.skipTransition();
       media.removeEventListener("change", syncTheme);
       void audio.current?.close();
       audio.current = null;
@@ -153,27 +150,49 @@ export default function Home() {
   }
 
   function toggleTheme() {
-    const active = transition.current;
-    if (active) {
-      active.cancel();
-      transition.current = null;
-      if (active.applied) applyTheme();
-      return;
-    }
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (sound) chime();
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       applyTheme();
       return;
     }
 
-    const cancel = themeShot(root.current!, dark, () => {
-      if (transition.current) transition.current.applied = true;
-      if (sound) chime();
-      applyTheme();
-    }, () => {
-      cancel();
+    // A second tap should immediately reverse a switch in progress.
+    if (transition.current) {
+      const interrupted = transition.current;
+      interrupted.effect.skipTransition();
       transition.current = null;
+      const classes = document.documentElement.classList;
+      classes.remove("switching");
+      if (interrupted.applied) applyTheme();
+      return;
+    }
+
+    const html = document.documentElement;
+    html.classList.add("switching");
+    const change = document.startViewTransition(() => {
+      if (transition.current?.effect !== change) return;
+      transition.current.applied = true;
+      flushSync(applyTheme);
     });
-    transition.current = { cancel, applied: false };
+    transition.current = { effect: change, applied: false };
+    // Skipping before the first frame rejects ready with AbortError.
+    void change.ready.then(() => {
+      const frames = Array.from({ length: 41 }, (_, step) => {
+        const edge = Array.from({ length: 4 }, (_, column) => {
+          const progress = Math.max(0, Math.min(1, (step - (3 - column) * 5) / 25));
+          const height = 100 * progress * progress * (3 - 2 * progress);
+          return `${column * 25}% ${height}%, ${(column + 1) * 25}% ${height}%`;
+        });
+        return { clipPath: `polygon(0 0, ${edge.join(",")}, 100% 0)` };
+      });
+      html.animate(frames, { duration: 820, pseudoElement: "::view-transition-new(root)" });
+    }, () => change.skipTransition());
+    void change.finished.finally(() => {
+      if (transition.current?.effect === change) {
+        transition.current = null;
+        html.classList.remove("switching");
+      }
+    });
   }
 
   function chime() {
@@ -268,8 +287,6 @@ export default function Home() {
   return (
     <div className="landing" ref={root} id="home">
       <Playfield />
-      <span className="shot boxing" aria-hidden="true" />
-      <span className="shot football" aria-hidden="true" />
       <div className="guide" aria-hidden="true">
         <span className="bot-mark"><i /></span>
         <span className="fins" /><span className="antenna" />
@@ -285,11 +302,7 @@ export default function Home() {
                   if (!sound) chime();
                   setSound(!sound);
                 }}>{sound ? <Volume2 /> : <VolumeX />}</button>
-                <button className="theme-button" aria-label="Dark mode" title="Switch theme" aria-pressed={dark} onClick={toggleTheme}>{dark ? <Sun /> : <Moon />}
-                  {Array.from({ length: 8 }, (_, i) => (
-                    <span key={i} aria-hidden="true" style={{ rotate: `${45 * i}deg` }}><i className="ray" /></span>
-                  ))}
-                </button>
+                <button aria-label="Dark mode" title="Switch theme" aria-pressed={dark} onClick={toggleTheme}>{dark ? <Sun /> : <Moon />}</button>
               </div>
             </header>
             <div className="story-title">

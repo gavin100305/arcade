@@ -317,36 +317,12 @@
   .closing .play { margin-top: 22px; }
 }
 
-.actor .gesture { position: absolute; visibility: hidden; background-size: 400% 300%; }
-.gesture i { position: absolute; }
-.boxing .gesture { background-image: url("/players/boxing-move.webp"); }
-.football .gesture { background-image: url("/players/football-move.webp"); }
-.actor .performing img { visibility: hidden; }
-.actor .performing .gesture { visibility: visible; }
-.actor .performing { animation-play-state: paused; }
-.shot {
-  position: fixed;
-  pointer-events: none;
-  z-index: 9;
-  opacity: 0;
-  translate: -50% -50%;
-  background: center / contain no-repeat;
+/* Reveal the new theme in four staggered columns from the switch side. */
+.switching::view-transition-old(root),
+.switching::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
-.shot.boxing { background-image: url("/players/boxing-prop.webp"); }
-.shot.football { background-image: url("/players/football-prop.webp"); }
-.tools .theme-button { position: relative; transition: background-color .15s; }
-.theme-button > span { position: absolute; inset: 0; pointer-events: none; }
-.ray {
-  position: absolute;
-  top: -6px;
-  left: calc(50% - 2px);
-  width: 4px;
-  height: 13px;
-  border-radius: 4px;
-  background: var(--lemon);
-  opacity: 0;
-}
-.theme-button span:nth-child(odd) .ray { background: var(--red); }
 
 footer.wrap {
   display: grid;
