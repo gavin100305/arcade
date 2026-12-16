@@ -10,6 +10,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Gamepad2, Moon
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { RoadDemo } from "./road-demo";
+import { Profile } from "./profile/profile";
 import "./landing.css";
 
 const games = [
@@ -313,6 +314,7 @@ export default function Home() {
                   setSound(!sound);
                 }}>{sound ? <Volume2 /> : <VolumeX />}</button>
                 <button aria-label="Dark mode" title="Switch theme" aria-pressed={dark} onClick={toggleTheme}>{dark ? <Sun /> : <Moon />}</button>
+                <Profile tick={() => { if (sound) chime(); }} />
               </div>
             </header>
             <div className="story-title">
