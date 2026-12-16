@@ -183,7 +183,8 @@ export function boxingMotion(bot: Robot, id: Fighter, portrait: boolean, action:
 }
 
 export const moves = ["Block", "Duck", "Weave", "Dodge left", "Pull back", "Dodge right", "Jab", "Cross", "Uppercut"] as const;
-export type Move = (typeof moves)[number] | "Signature";
+export const arcadeMoves = ["Front kick", "Side kick", "Stomp", "Hammer slam", "Jump slam", "Body slam"] as const;
+export type Move = (typeof moves)[number] | (typeof arcadeMoves)[number] | "Signature";
 export const neutralStance = { lean: 0, twist: 0, crouch: 0 };
 export const moveDuration = Math.PI / 2;
 
@@ -217,6 +218,51 @@ export function fight(bot: Robot, move: Move, time: number) {
     arm.elbow.rotation.x += 0.32 * load + (uppercut ? 0.55 : 1.46) * hit;
   }
   plantFeet(bot, bend);
+}
+
+// Apply after the stance so the planted leg keeps its bend while the other leg lifts.
+export function arcadeMotion(bot: Robot, move: Move, time: number) {
+  const { body, head, left, right, athlete } = bot;
+  const t = (time % moveDuration) / moveDuration;
+  const step = (a: number, b: number) => T.MathUtils.smoothstep(t, a, b);
+  const windup = step(0, 0.27) - step(0.28, 0.48);
+  const impact = step(0.28, 0.48) - step(0.51, 0.79);
+  const recover = step(0.51, 0.7) - step(0.7, 0.96);
+  if (move === "Front kick" || move === "Side kick" || move === "Stomp") {
+    const side = move === "Side kick";
+    const leg = side ? left : right;
+    const lift = windup + 0.46 * recover;
+    const extend = move === "Stomp" ? 0 : impact;
+    const balance = lift + extend;
+    if (move === "Stomp") plantFeet(bot, -left.upper.rotation.x + 0.24 * impact);
+    leg.upper.rotation.x -= 1.2 * lift + (side ? 0 : 1.45) * extend;
+    leg.upper.rotation.z += side ? 1.46 * extend + 0.34 * lift : 0;
+    leg.lower.rotation.x *= 1 - extend;
+    leg.lower.rotation.x += 0.92 * lift;
+    leg.foot.rotation.x += 0.23 * lift;
+    body.rotation.z += leg.side * (side ? 0.46 : 0.2) * balance;
+    body.rotation.x -= 0.22 * balance;
+    head.rotation.z -= leg.side * 0.19 * balance;
+    const counter = side ? right : left;
+    counter.shoulder.rotation.z += counter.side * 1.1 * balance;
+    counter.elbow.rotation.x += 0.84 * balance;
+  } else if (move === "Hammer slam" || move === "Jump slam" || move === "Body slam") {
+    const jump = move === "Jump slam";
+    const grab = move === "Body slam";
+    const air = T.MathUtils.clamp((t - 0.18) / 0.35, 0, 1);
+    const reach = step(0, 0.14) - step(0.14, 0.3);
+    const bend = -right.upper.rotation.x + 0.32 * reach + 0.61 * impact;
+    plantFeet(bot, Math.min(1.06, bend));
+    if (jump) athlete.position.y += 0.38 * 4 * air * (1 - air);
+    body.rotation.x += 0.24 * reach - 0.3 * windup + 0.94 * impact;
+    body.rotation.y += grab ? 0.66 * windup - 0.75 * impact : 0;
+    head.rotation.x -= 0.45 * impact;
+    for (const arm of [left, right]) {
+      arm.shoulder.rotation.x += -0.5 * reach - (grab ? 1.05 : 1.95) * windup - 0.56 * impact;
+      arm.shoulder.rotation.y -= arm.side * (grab ? 0.31 : 0.15) * (windup + impact);
+      arm.elbow.rotation.x += 0.8 * reach + 1.22 * windup + 1.35 * impact;
+    }
+  }
 }
 
 function plantFeet(bot: Robot, bend: number) {
