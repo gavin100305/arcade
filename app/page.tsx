@@ -33,7 +33,7 @@ function Wordmark() {
 function Footer() {
   return (
     <footer>
-      <div className="miniatures" aria-hidden="true">
+      <div className="miniatures wrap" aria-hidden="true">
         {["boxing", "wave", "football"].map(id => (
           <span key={id}><Athlete id={id} /></span>
         ))}
