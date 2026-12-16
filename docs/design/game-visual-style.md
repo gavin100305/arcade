@@ -2,7 +2,11 @@
 
 Arcade shares one cast of stylized athletes across five miniature sports venues. The visual signature is a big jersey number above a single dark stripe, repeated on uniforms, cars, scoreboards, and phones.
 
-The [uniform study](./arcade-uniform-study.html) uses hand-drawn shapes to show how the same athlete reads in three sports. It establishes silhouettes and color placement for the 3D models.
+![Racing style reference with a miniature circuit and four numbered cars](./arcade-racing-style.png)
+
+This still frame is the first in-game art reference. The cut-corner venue base, thick court markings, matte surfaces, and number plates carry across all five games. The dramatic angle is for the study. The racing prototype can move higher if cars or corners need more clearance during play.
+
+The reference was modeled by hand in [Three.js](https://threejs.org/) with a [static layout](./racing-style-study.html) and [scene source](./racing-style-study.mjs). It shows the visual treatment and scoreboard placement.
 
 ## Players and equipment
 

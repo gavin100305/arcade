@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arcade · Racing style study</title>
+<style>
+  @font-face { font-family: Anybody; src: url("../../app/fonts/anybody-latin.woff2"); font-weight: 100 900; }
+  @font-face { font-family: Atkinson; src: url("../../app/fonts/atkinson-hyperlegible-next-latin.woff2"); font-weight: 200 800; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #1c1916; color: #faf9f7; }
+  body { font-family: Atkinson, sans-serif; }
+  #frame { position: relative; margin: auto; max-width: 1440px; aspect-ratio: 8 / 5; overflow: hidden; container-type: inline-size; }
+  canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+  header, .standing, .player, .lap { position: absolute; z-index: 1; }
+  header { top: 4.7cqw; left: 4.3cqw; }
+  .brand { display: inline-flex; gap: .55cqw; align-items: center; font: 800 1.38cqw Anybody, sans-serif; }
+  .brand i { display: inline-block; width: 1.06cqw; height: 1.06cqw; background: #ffe04b; clip-path: polygon(25% 0, 100% 0, 100% 75%, 75% 100%, 0 100%, 0 25%); }
+  h1 { margin: .9cqw 0 0; font: 850 3.7cqw/.95 Anybody, sans-serif; letter-spacing: -.07em; }
+  .standing { top: 4.7cqw; right: 4.3cqw; width: 13.4cqw; font-size: 1.0cqw; }
+  .standing h2 { margin: 0 0 .4cqw; color: #d9b99b; font: 800 .85cqw Anybody, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+  .standing div { display: grid; grid-template-columns: 1.2cqw 2.25cqw 1fr; gap: .4cqw; align-items: center; padding: .39cqw 0; border-bottom: 1px solid #61584e; }
+  .standing .first { color: #ffe04b; }
+  .number { color: #111010; padding: .09cqw .22cqw; background: var(--number-color); font-weight: 800; text-align: center; clip-path: polygon(10% 0,100% 0,100% 80%,90% 100%,0 100%,0 20%); }
+  .player { bottom: 4.25cqw; left: 4.3cqw; display: flex; align-items: center; gap: .85cqw; }
+  .player .number { display: grid; place-items: center; width: 4.2cqw; height: 3.15cqw; font: 850 1.8cqw Anybody, sans-serif; }
+  .player strong { display: block; font: 750 1.27cqw Anybody, sans-serif; }
+  small { color: #d9b99b; font-size: .88cqw; }
+  .lap { bottom: 4.25cqw; right: 4.3cqw; text-align: right; }
+  .lap b { display: block; font: 800 2.1cqw Anybody, sans-serif; }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+</head>
+<body>
+<main id="frame" aria-label="Racing art direction study">
+  <header><div class="brand"><i></i>Arcade</div><h1>Car Racing</h1></header>
+  <aside class="standing" aria-label="Race standings">
+    <h2>Standings</h2>
+    <div class="first"><span>1</span><b class="number" style="--number-color:#ffe04b">07</b><b>Gavin</b></div>
+    <div><span>2</span><b class="number" style="--number-color:#ff5154">12</b><b>Sam</b></div>
+    <div><span>3</span><b class="number" style="--number-color:#d9b99b">24</b><b>Mina</b></div>
+    <div><span>4</span><b class="number" style="--number-color:#faf9f7">31</b><b>Alex</b></div>
+  </aside>
+  <div class="player"><span class="number" style="--number-color:#ffe04b">07</span><div><strong>Gavin</strong><small>Your car</small></div></div>
+  <div class="lap"><small>Lap</small><b>2 / 3</b></div>
+</main>
+<script type="module" src="./racing-style-study.mjs"></script>
+</body>
+</html>
