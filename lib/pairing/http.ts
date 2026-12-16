@@ -1,3 +1,4 @@
+import { networkInterfaces } from "node:os";
 import { PairingError } from "./errors";
 import { COLORS, DEFAULT_CAPACITY, PairingRooms, type Color } from "./rooms";
 import { getRoomStore } from "./storage";
@@ -54,6 +55,14 @@ export function pairingOrigin(request: Request) {
   const origin = new URL(process.env.ARCADE_PAIRING_ORIGIN || request.url);
   if (!["http:", "https:"].includes(origin.protocol) || origin.username || origin.password) {
     throw new Error("Invalid pairing origin");
+  }
+  // Next dev normalizes request.url to localhost, even on LAN requests.
+  // Only accept a matching interface on this machine as the alternate host.
+  if (process.env.NODE_ENV === "development" && !process.env.ARCADE_PAIRING_ORIGIN) {
+    const address = request.headers.get("host")?.split(":")[0];
+    if (address && Object.values(networkInterfaces()).some(entries =>
+      entries?.some(entry => entry.family === "IPv4" && !entry.internal && entry.address === address)
+    )) origin.hostname = address;
   }
   return origin.origin;
 }
