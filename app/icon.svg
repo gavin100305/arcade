@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <linearGradient id="shell" x2="0" y2="1">
+    <stop stop-color="#ffe881"/>
+    <stop offset="1" stop-color="#ffc712"/>
+  </linearGradient>
+  <rect y="3" width="32" height="26" rx="9" fill="url(#shell)"/>
+  <rect x="3" y="8" width="26" height="16" rx="4" fill="#171513"/>
+  <g fill="white">
+    <rect x="9" y="12" width="4" height="8" rx="1"/>
+    <rect x="19" y="12" width="4" height="8" rx="1"/>
+  </g>
+</svg>
