@@ -1,3 +1,4 @@
+import { bowlers, bowlingKit, isBowler, stripeBall } from "./bowling";
 import { squad, isPlayer, kit } from "./penalties";
 import { fighters, isFighter, dressFighter } from "./boxing";
 import { buildKart, karts, isKart } from "./kart";
@@ -12,6 +13,7 @@ export const roster = {
   ...karts,
   ...fighters,
   ...squad,
+  ...bowlers,
   racing: { name: "Racer", color: "#ffb800", number: "07" },
   boxing: { name: "Boxer", color: "#ff302e", number: "12" },
   football: { name: "Footballer", color: "#fff8ee", number: "10" },
@@ -34,7 +36,8 @@ export function buildRobot(sport: Sport) {
     metalness: 0.06,
   });
   const player = isPlayer(sport) ? sport : null;
-  const suit = player ? squad[player].suit : isFighter(sport)
+  const bowler = isBowler(sport) ? sport : null;
+  const suit = bowler ? bowlers[bowler].suit : player ? squad[player].suit : isFighter(sport)
     ? fighters[sport].suit
     : isKart(sport)
       ? {
@@ -206,7 +209,8 @@ export function buildRobot(sport: Sport) {
       ico.dispose();
     }
     if (bowling.visible && !bowling.children.length) {
-      part(bowling, new THREE.SphereGeometry(0.35, 48, 32), carbon, [0, 0, 0]);
+      part(bowling, new THREE.SphereGeometry(0.35, 48, 32), bowler ? bowlers[bowler].ball : carbon, [0, 0, 0]);
+      if (bowler) stripeBall(bowling, bowler);
       const hole = new THREE.SphereGeometry(0.046, 24, 16);
       for (const point of [
         [-0.08, -0.3, 0.16],
@@ -217,6 +221,7 @@ export function buildRobot(sport: Sport) {
       }
     }
   }
+  if (bowler) bowlingKit(bowler, head, body, [left, right], shell, accent);
   if (player) kit(player, head, body, [left, right], accent, shell);
   const fighter = isFighter(sport) ? sport : null;
   if (fighter)
@@ -245,6 +250,7 @@ export function buildRobot(sport: Sport) {
     kart,
     fighter,
     player,
+    bowler,
     athlete,
     body,
     head,

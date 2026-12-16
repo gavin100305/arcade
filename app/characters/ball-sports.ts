@@ -1,3 +1,4 @@
+import type { Delivery } from "./bowling";
 import { MathUtils, Quaternion, Matrix4, Vector3 } from "three";
 import type { Robot } from "./robot";
 
@@ -41,7 +42,7 @@ export function footballPose(bot: Robot, portrait: boolean, t: number) {
   b.foot.rotation.x += 0.27 * strike;
 }
 
-export function bowlingPose(bot: Robot, portrait: boolean, t: number) {
+export function bowlingPose(bot: Robot, portrait: boolean, t: number, delivery: Delivery) {
   const { athlete, right: a, left: b, head, body } = bot;
   if (portrait) {
     athlete.rotation.set(0, 0.4, -0.18);
@@ -53,12 +54,49 @@ export function bowlingPose(bot: Robot, portrait: boolean, t: number) {
     a.lower.rotation.x = 0.36;
     b.upper.rotation.set(0.23, 0, 0.22);
     b.lower.rotation.x = 0.61;
+    switch (bot.bowler) {
+      case "cherry":
+        athlete.rotation.set(0, 0.1, -0.18);
+        a.shoulder.rotation.z = -0.76;
+        b.shoulder.rotation.z = 1.51;
+        b.elbow.rotation.z = 0.65;
+        b.upper.rotation.x = 0.6;
+        b.lower.rotation.x = 0.9;
+        break;
+      case "vinyl":
+        athlete.rotation.set(0.02, -0.29, 0.08);
+        a.elbow.rotation.x = -1.28;
+        a.shoulder.rotation.z = -0.72;
+        b.shoulder.rotation.set(0, 0, 1.31);
+        b.elbow.rotation.z = 1.74;
+        a.upper.rotation.z = -0.42;
+        b.upper.rotation.z = 0.47;
+        break;
+      case "pinny":
+        athlete.rotation.set(-0.04, 0.36, -0.12);
+        a.shoulder.rotation.x = 0.16;
+        b.shoulder.rotation.z = 2.2;
+        b.elbow.rotation.z = 0.32;
+        a.upper.rotation.x = -0.83;
+        break;
+      case "ace":
+        athlete.rotation.set(0.11, 0.19, 0.22);
+        a.shoulder.rotation.set(0.28, 0, -1.18);
+        a.elbow.rotation.x = -0.59;
+        b.shoulder.rotation.z = 1.39;
+        a.lower.rotation.x = 0.91;
+        b.upper.rotation.set(-0.82, 0, 0.4);
+        break;
+    }
     return;
   }
   const swing = smooth(t, 0.06, 0.28) - smooth(t, 0.28, 0.46);
   const followThrough = smooth(t, 0.46, 0.62) - smooth(t, 0.68, 0.91);
   const reach = smooth(t, 0.09, 0.4) - smooth(t, 0.64, 0.91);
-  const bend = 1.105 * reach;
+  const hook = hookSide(delivery);
+  const power = delivery === "Power roll";
+  const loft = delivery === "Loft";
+  const bend = (loft ? 0.88 : 1.105) * reach;
   // Fold both legs while keeping the soles down for the release.
   athlete.position.y = 1.114 - 0.931 * (1 - Math.cos(bend));
   for (const leg of [a, b]) {
@@ -67,12 +105,17 @@ export function bowlingPose(bot: Robot, portrait: boolean, t: number) {
     leg.foot.rotation.x = -bend;
   }
   body.rotation.x = 0.5 * reach;
-  body.rotation.z = -0.12 * reach;
+  body.rotation.z = -0.12 * reach + hook * 0.025 * reach;
+  body.rotation.y = 0.26 * swing - hook * 0.26 * followThrough;
   head.rotation.x = -0.38 * reach;
   b.shoulder.rotation.z += 1.1 * reach;
   a.shoulder.rotation.set(-0.32 + 1.35 * swing - 1.92 * followThrough, 0, -0.42 + 0.2 * reach);
   a.elbow.rotation.x = -1.38 * (1 - reach) - 0.22 * reach;
   a.hand.rotation.x = 0.94 * reach;
+  a.hand.rotation.z = hook * 0.53 * reach;
+  a.shoulder.rotation.z += hook * 0.29 * followThrough;
+  a.shoulder.rotation.x += power ? 0.48 * swing - 0.27 * followThrough : loft ? -0.46 * followThrough : 0;
+  b.shoulder.rotation.z += power ? 0.33 * swing : 0;
 }
 
 export function dodgeballPose(bot: Robot, portrait: boolean, t: number) {
@@ -105,7 +148,11 @@ export function dodgeballPose(bot: Robot, portrait: boolean, t: number) {
   b.shoulder.rotation.set(-0.18 - 1.07 * wind + 0.65 * throwArm, 0, 0.4 + 0.53 * wind);
 }
 
-export function placeBall(bot: Robot, portrait: boolean, t: number) {
+function hookSide(delivery: Delivery) {
+  return delivery === "Hook left" ? -1 : delivery === "Hook right" ? 1 : 0;
+}
+
+export function placeBall(bot: Robot, portrait: boolean, t: number, delivery: Delivery) {
   const { football, bowling, dodgeball } = bot;
   if (dodgeball.visible) {
     if (t <= 0.46 || t >= 0.75) {
@@ -140,11 +187,17 @@ export function placeBall(bot: Robot, portrait: boolean, t: number) {
       if (t >= 0.75) bowling.scale.setScalar(Math.max(0.0001, smooth(t, 0.81, 0.93)));
       return;
     }
-    const distance = Math.min(2.6, (t - 0.46) * 9);
-    bowling.position.y = Math.max(0.35, bowling.position.y - 5 * (t - 0.46) ** 2 * Math.PI ** 2);
+    const flight = (t - 0.46) * Math.PI;
+    const distance = Math.min(2.6, flight * (delivery === "Power roll" ? 4.4 : 2.9));
+    const side = hookSide(delivery);
+    const turn = side * smooth(distance, 0.45, 2.6);
+    const lift = delivery === "Loft" ? 1.68 : 0;
+    bowling.position.y = Math.max(0.35, bowling.position.y + flight * (lift - 4.905 * flight));
+    bowling.position.x += 0.85 * turn;
     bowling.position.z += distance;
-    bowling.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), distance / 0.35));
-    bowling.scale.setScalar(Math.max(0.0001, 1 - smooth(t, 0.66, 0.75)));
+    const axis = new Vector3(1, side * 0.38, -turn * 0.45).normalize();
+    bowling.quaternion.premultiply(new Quaternion().setFromAxisAngle(axis, distance / 0.35));
+    bowling.scale.setScalar(Math.max(0.0001, 1 - smooth(distance, 1.94, 2.6)));
   }
 }
 export { cycle };

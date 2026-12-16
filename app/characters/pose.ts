@@ -1,3 +1,4 @@
+import { bowlers, isBowler, type Delivery } from "./bowling";
 import { isPlayer, isKeeper, squad, penaltyPhase, penaltyPose, type Penalty } from "./penalties";
 import { isFighter, boxingMotion, neutralStance, adjustStance, arcadeMotion, fight, type Move } from "./boxing";
 import { footballPose, bowlingPose, dodgeballPose, placeBall, cycle } from "./ball-sports";
@@ -11,12 +12,13 @@ export function defaults(sport: Sport) {
   return {
     ...roster[sport],
     steering: 0,
+    delivery: (isBowler(sport) ? bowlers[sport].roll : "Straight") as Delivery,
     penalty: (isPlayer(sport) ? squad[sport].style : sport === "football" ? "Power" : null) as Penalty | null,
     move: "Signature" as Move,
     stance: { ...neutralStance },
     motion: "Portrait" as Motion,
     face: "Calm" as Expression,
-    gear: (isPlayer(sport) ? "football" : isFighter(sport) ? "boxing" : sport) as Sport | "none",
+    gear: (isBowler(sport) ? "bowling" : isPlayer(sport) ? "football" : isFighter(sport) ? "boxing" : sport) as Sport | "none",
     offsets: {} as Record<string, Angles>,
   };
 }
@@ -133,7 +135,7 @@ function samplePose(bot: Robot, settings: Settings, time: number, phase: number)
       a.shoulder.rotation.z = -1.96;
     }
   } else if (gear === "bowling" || gear === "dodgeball") {
-    if (gear === "bowling") bowlingPose(bot, portrait, phase);
+    if (gear === "bowling") bowlingPose(bot, portrait, phase, settings.delivery);
     else dodgeballPose(bot, portrait, phase);
     if (wave) {
       b.shoulder.rotation.set(-0.38, 0, 2.2);
@@ -198,7 +200,7 @@ function samplePose(bot: Robot, settings: Settings, time: number, phase: number)
     joint.rotateY(MathUtils.degToRad(angles[1]));
     joint.rotateZ(MathUtils.degToRad(angles[2]));
   }
-  if (!penalty) placeBall(bot, portrait, phase);
+  if (!penalty) placeBall(bot, portrait, phase, settings.delivery);
 }
 
 // The mascot springs into its familiar one-handed greeting and settles back on both feet.
