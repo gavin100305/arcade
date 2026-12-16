@@ -33,7 +33,14 @@ function Wordmark() {
 function Footer() {
   return (
     <footer className="wrap">
-      <Wordmark />
+      <div className="footer-team">
+        <Wordmark />
+        <div className="miniatures" aria-hidden="true">
+          {["boxing", "wave", "football"].map(id => (
+            <span key={id}><Athlete id={id} /></span>
+          ))}
+        </div>
+      </div>
       <nav aria-label="Footer">
         <a href="#games">Games</a>
         <a href="#how">How to play</a>
@@ -106,9 +113,12 @@ function HowToPlay({ play }: { play: () => void }) {
         </div>
       </div>
       <div className="closing">
-        <h2>Ready to steer?</h2>
-        <p>Dodge ten barriers in a quick solo race.</p>
-        <button className="play" onClick={play}>Try the racing demo <ArrowRight aria-hidden /></button>
+        <div className="driver"><Athlete id="racing" /></div>
+        <div>
+          <h2>Ready to steer?</h2>
+          <p>Dodge ten barriers in a solo race.</p>
+        </div>
+        <button className="play" onClick={play}><span>Try the <span className="race-label">racing </span>demo</span> <ArrowRight aria-hidden /></button>
       </div>
     </section>
   );
