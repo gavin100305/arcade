@@ -531,15 +531,7 @@
   & .options button:hover {
     color: var(--foreground);
   }
-  & .signature {
-    margin-top: 8px;
-    width: 100%;
-    background: var(--primary);
-    color: #191612;
-    font-weight: 650;
-    border-radius: 12px;
-    padding: 10px;
-  }
+  & fieldset { margin-top: 20px; }
   & .stance-title {
     display: flex;
     justify-content: space-between;
@@ -567,4 +559,26 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
+}
+
+.studio .signature {
+  margin-top: 8px;
+  width: 100%;
+  height: 46px;
+  background: var(--brand-lemon);
+  color: #191612;
+  font-weight: 650;
+  border-radius: 12px;
+  font-size: 14px;
+}
+@media (max-width: 800px) and (min-height: 600px) {
+  .studio[data-mode="Boxing"] .viewer {
+    position: sticky;
+    z-index: 2;
+    height: 46svh;
+    min-height: 0;
+  }
+  .studio[data-mode="Boxing"] .hint { display: none; }
+  .studio[data-mode="Boxing"] .editor { scroll-margin-top: 46svh; }
+  .studio[data-mode="Boxing"] .editor :is(button, input, select) { scroll-margin-top: 48svh; }
 }

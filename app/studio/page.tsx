@@ -16,7 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import { defaults, type Angles, type Settings } from "../characters/pose";
-import { fighters, isFighter, moves, neutralStance } from "../characters/boxing";
+import { fighters, isFighter, moves, arcadeMoves, neutralStance } from "../characters/boxing";
 import { isKart, karts } from "../characters/kart";
 import { roster, sports, forRoster, type Sport } from "../characters/robot";
 import type { createStage, View } from "./stage";
@@ -158,7 +158,7 @@ export default function Studio() {
     }
   }
   return (
-    <main className="studio">
+    <main className="studio" data-mode={mode}>
       <header>
         <Link href="/" aria-label="Arcade home">
           <i />
@@ -300,7 +300,9 @@ export default function Studio() {
             {mode === "Boxing" ? (
               <label>
                 Signature move
-                <input type="text" readOnly value={isFighter(selected) ? fighters[selected].move : "Jab"} />
+                <button className="signature" onClick={() => playMotion("Action")}>
+                  <Play size={14} /> {isFighter(selected) ? fighters[selected].move : "Jab"}
+                </button>
               </label>
             ) : garage ? (
               <label>
@@ -348,20 +350,17 @@ export default function Studio() {
             />
             {mode === "Boxing" && (
               <div className="fight-controls">
-                <div className="options" role="group" aria-label="Boxing moves">
-                  {moves.map((move) => (
-                    <button
-                      key={move}
-                      aria-pressed={current.motion === "Action" && current.move === move}
-                      onClick={() => playMotion("Action", move)}
-                    >
-                      {move}
-                    </button>
-                  ))}
-                </div>
-                <button className="signature" onClick={() => playMotion("Action")}>
-                  <Play size={14} /> {isFighter(selected) ? fighters[selected].move : "Signature jab"}
-                </button>
+                {([["Boxing moves", moves], ["Arcade moves", arcadeMoves]] as const).map(([label, list]) => (
+                  <fieldset key={label}>
+                    <legend>{label}</legend>
+                    <Choices
+                      label={label}
+                      values={list}
+                      value={current.motion === "Action" ? current.move : "Signature"}
+                      onChange={(move) => playMotion("Action", move)}
+                    />
+                  </fieldset>
+                ))}
                 <div className="stance-title">
                   Stance
                   <button onClick={() => edit({ stance: { ...neutralStance } })}>Reset stance</button>
