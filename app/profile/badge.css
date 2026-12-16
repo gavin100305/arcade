@@ -1,0 +1,68 @@
+.guest-badge {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 3%;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--border), 0 5px 16px #2b130710;
+  overflow: hidden;
+}
+.guest-badge[data-frame="Gold"] {
+  background: linear-gradient(135deg,#be7200,#ffeb83 28%,#d68707 53%,#ffe488 78%,#d58104);
+  padding: 5%;
+}
+.guest-badge[data-frame="Rally"] {
+  background: repeating-conic-gradient(#211d1b 0deg 10deg,#fff6dd 10deg 20deg);
+  padding: 5%;
+}
+.guest-badge > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+}
+.guest-badge img { width: 100%; height: 100%; filter: drop-shadow(0 5px 6px #35100029); }
+[data-scene="Finish line"] {
+  background: repeating-conic-gradient(from 0deg,#e9a42d 0 25%,#ffdc60 0 50%) 0 0 / 28% 28%;
+}
+[data-scene="Spotlight"] {
+  background: conic-gradient(from 142deg at 23% 0%,#fff3cc55 0 32deg,transparent 32deg),
+    conic-gradient(from 187deg at 78% 0%,#fff3cc55 0 32deg,transparent 32deg), #75323b;
+}
+[data-scene="Sunset"] {
+  background: radial-gradient(circle at 67% 37%,#fff0a2 0 21%,transparent 21.6%),
+    linear-gradient(166deg,transparent 57%,#bd402b 57.5%),linear-gradient(#f77456,#ffcc76);
+}
+[data-scene="Hardcourt"] {
+  background: radial-gradient(circle at 62% 90%,transparent 0 52%,#ffdac9 52.5% 54%,transparent 54.5%),
+    linear-gradient(58deg,transparent 38%,#ffdac9 38.5% 40%,transparent 40.5%),#e64e48;
+}
+[data-scene="Lanes"] {
+  background: repeating-linear-gradient(120deg,#342923 0 11%,#ff9e43 11% 14%,#ffdf93 14% 19%,#e84430 19% 26%);
+}
+[data-scene="Classic"] { background: #dec3a8; }
+
+
+.guest-badge > span { display: grid; place-items: center; }
+.guest-badge > span:not([data-scene]) { background: light-dark(#ece8df,#322e2a); }
+.guest-badge svg { width: 54%; height: 54%; color: var(--muted-foreground); }
+.tools .guest-trigger {
+  display: grid;
+  place-items: center;
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 4px 18px #53290f0d;
+}
+.tools .guest-trigger:hover { transform: translateY(-3px); }
+@media (max-width: 760px) {
+  .tools .guest-trigger { width: 40px; height: 40px; }
+}
+@media (max-width: 365px) {
+  .navigation .tools { gap: 6px; }
+  .navigation .wordmark { font-size: 22px; }
+}

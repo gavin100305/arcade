@@ -10,6 +10,8 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Gamepad2, Moon
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { RoadDemo } from "./road-demo";
+import { useRouter } from "next/navigation";
+import { loadGuest } from "./profile/guest";
 import { Profile } from "./profile/profile";
 import "./landing.css";
 
@@ -121,6 +123,7 @@ function HowToPlay() {
 }
 
 export default function Home() {
+  const router = useRouter();
   const [index, setIndex] = useState(0);
   const [sound, setSound] = useState(false);
   const [dark, setDark] = useState(false);
@@ -131,6 +134,16 @@ export default function Home() {
   const carousel = useRef<ScrollTrigger | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const game = games[index];
+
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("play") === "1" && loadGuest()?.confirmed) {
+      const frame = requestAnimationFrame(() => {
+        setDemo(true);
+        window.history.replaceState(null, "", "/");
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+  }, []);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -290,6 +303,11 @@ export default function Home() {
     return () => motion.revert();
   }, []);
 
+  function startPlaying() {
+    if (loadGuest()?.confirmed) playDemo();
+    else router.push("/profile?play=1");
+  }
+
   function playDemo() {
     if (sound) chime();
     setDemo(true);
@@ -332,7 +350,7 @@ export default function Home() {
                 <p className="play-line">Steer from your phone. Watch the race on the laptop.</p>
               </div>
               <div className="hero-actions">
-                <button className="play" onClick={playDemo}><Gamepad2 aria-hidden />Play a demo</button>
+                <button className="play" onClick={startPlaying}><Gamepad2 aria-hidden />Let’s play</button>
                 <a href="#games">See the games <ArrowDown aria-hidden /></a>
               </div>
             </div>
