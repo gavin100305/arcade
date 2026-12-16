@@ -40,9 +40,9 @@ function Stage({ onChange }: { onChange: () => void }) {
         <div className="orbit" />
         <i className="orb sun" /><i className="orb cherry" /><i className="orb pearl" />
         <div className="platform" />
-        <div className="mascot">
+        <div className="flight"><div className="mascot">
           <div className="float"><div className="pose" key={pose}><Athlete id={pose} /></div></div>
-        </div>
+        </div></div>
       </div>
       <div className="picker" role="group" aria-label="Choose a robot pose">
         {poses.map(id => (
@@ -79,9 +79,9 @@ function HowToPlay() {
             {index === 2 && <div className="tiny-track"><i /><i /></div>}
           </div>
         </div>
-        <div className="phone" key={index}>
+        <div className="handset"><div className="phone" key={index}>
           {index === 0 ? <Gamepad2 /> : index === 1 ? <strong>07</strong> : <><ArrowLeft /><ArrowRight /></>}
-        </div>
+        </div></div>
       </div>
     </section>
   );
@@ -93,6 +93,7 @@ export default function Home() {
   const [dark, setDark] = useState(false);
   const [demo, setDemo] = useState(false);
   const audio = useRef<AudioContext | null>(null);
+  const carousel = useRef<ScrollTrigger | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const game = games[index];
 
@@ -137,7 +138,13 @@ export default function Home() {
   }
 
   function pick(next: number) {
-    setIndex((next + games.length) % games.length);
+    const selected = (next + games.length) % games.length;
+    const cycle = carousel.current;
+    if (cycle) {
+      const top = cycle.start + (cycle.end - cycle.start) * selected / (games.length - 1);
+      window.scrollTo({ top, behavior: "instant" });
+    }
+    setIndex(selected);
     if (sound) chime();
   }
 
@@ -150,16 +157,72 @@ export default function Home() {
         .from(".mascot", { scale: 0.48, y: 95, opacity: 0, stagger: 0.11, ease: "back.out(1.6)", duration: 0.78 }, 0.15)
         .from(".intro, .hero-actions", { y: 20, opacity: 0, stagger: 0.08, duration: 0.45 }, 0.38)
         .from(".orb, .picker", { scale: 0, stagger: 0.05, duration: 0.35, ease: "back.out(2)" }, 0.7);
-      gsap.to(".cast", { yPercent: -10, ease: "none", scrollTrigger: {
-        trigger: ".hero", start: "top top", end: "bottom top", scrub: 0.6,
+      gsap.to(".atmosphere.playfield", { opacity: 1, ease: "none", scrollTrigger: {
+        trigger: ".games", start: "top bottom", end: "top top", scrub: true,
       } });
-      gsap.from(".showcase", { y: 55, opacity: 0, duration: 0.7, scrollTrigger: {
-        trigger: ".games", start: "top 84%",
+      gsap.to(".atmosphere.finish", { opacity: 1, ease: "none", scrollTrigger: {
+        trigger: ".how", start: "top bottom", end: "center 60%", scrub: true,
       } });
-      gsap.from(".setup", { y: 75, scale: 0.88, ease: "none", scrollTrigger: {
-        trigger: ".how", start: "top 95%", end: "center 64%", scrub: 0.5,
+      gsap.to(".stage .orbit", { rotation: 35, scale: 1.25, scrollTrigger: {
+        trigger: ".hero", start: "top top", end: "bottom top", scrub: true,
       } });
-      gsap.from(".step", { opacity: 0, y: 26, stagger: 0.11, scrollTrigger: { trigger: ".how", start: "top 76%" } });
+      gsap.from(".game-copy", { y: 65, opacity: 0, scrollTrigger: {
+        trigger: ".game-copy", start: "top 98%", end: "top 55%", scrub: true,
+      } });
+      gsap.from(".laptop", { rotation: 12, yPercent: 30, scale: .72, scrollTrigger: {
+        trigger: ".setup", start: "top bottom", end: "center 68%", scrub: .4,
+      } });
+      gsap.from(".handset", { xPercent: 75, rotation: -18, yPercent: 40, scrollTrigger: {
+        trigger: ".setup", start: "top 90%", end: "center 60%", scrub: .45,
+      } });
+      gsap.from(".step", { opacity: 0, y: 26, stagger: 0.11, scrollTrigger: { trigger: ".how", start: "top 85%" } });
+    }, root);
+
+    motion.add({
+      moving: "(prefers-reduced-motion: no-preference)",
+      wide: "(min-width: 761px) and (min-height: 660px)",
+    }, ({ conditions }) => {
+      if (!conditions?.moving) return;
+      if (!conditions.wide) {
+        gsap.from(".poster", { scale: .65, rotation: -16, y: 65, scrollTrigger: {
+          trigger: ".games", start: "top bottom", end: "top 36%", scrub: .3,
+        } });
+        gsap.to(".stage .orb", { y: -125, stagger: .12, scrollTrigger: {
+          trigger: ".hero", start: "top top", end: "bottom top", scrub: true,
+        } });
+        return;
+      }
+
+      const stage = root.current!.querySelector<HTMLElement>(".stage")!;
+      const gallery = root.current!.querySelector<HTMLElement>(".games")!;
+      const poster = gallery.querySelector<HTMLElement>(".poster")!;
+      // Measure the two resting positions, independent of the animated artwork.
+      const journey = gsap.timeline({ scrollTrigger: {
+        trigger: gallery, start: "top bottom", end: "top top", scrub: .2, invalidateOnRefresh: true,
+      } });
+      journey.to(".picker, .platform, .stage .orb", { opacity: 0, scale: .8, duration: .26 }, 0)
+        .to(".flight", {
+          x: () => poster.getBoundingClientRect().left + poster.offsetWidth / 2 - stage.getBoundingClientRect().left - stage.offsetWidth / 2,
+          y: () => gallery.getBoundingClientRect().top - stage.getBoundingClientRect().top + poster.offsetTop + poster.offsetHeight / 2 - stage.offsetHeight * .38,
+          duration: 1, ease: "power1.inOut",
+        }, 0)
+        .to(".flight", { rotation: -22, scale: .56, duration: .5 }, 0)
+        .to(".flight", { rotation: 0, scale: .85, opacity: 0, duration: .25 }, .5)
+        .from(".poster-art", { scale: .35, rotation: 20, opacity: 0, duration: .38, ease: "back.out(1.3)" }, .62)
+        .from(".poster .orb", { scale: 0, stagger: .055, duration: .22 }, .65);
+
+      const cycle = ScrollTrigger.create({
+        trigger: gallery, start: "top top", end: "bottom bottom",
+        onUpdate: ({ progress }) => setIndex(Math.round(progress * (games.length - 1))),
+      });
+      carousel.current = cycle;
+      gsap.to(".poster .orbit", { rotation: 150, ease: "none", scrollTrigger: {
+        trigger: gallery, start: "top top", end: "bottom bottom", scrub: .4,
+      } });
+      gsap.to(".playfield", { xPercent: 26, scale: 1.3, ease: "none", scrollTrigger: {
+        trigger: gallery, start: "top top", end: "bottom bottom", scrub: true,
+      } });
+      return () => { carousel.current = null; };
     }, root);
     return () => motion.revert();
   }, []);
@@ -171,6 +234,8 @@ export default function Home() {
 
   return (
     <div className="landing" ref={root} id="home">
+      <div className="atmosphere playfield" aria-hidden="true" />
+      <div className="atmosphere finish" aria-hidden="true" />
       <header className="navigation wrap">
         <Wordmark />
         <nav aria-label="Main"><a href="#games">Games</a><a href="#how">How to play</a></nav>
@@ -196,14 +261,16 @@ export default function Home() {
         </section>
         <section className="games" id="games" aria-label="Upcoming games">
           <div className="showcase wrap">
-            <div className="poster" key={game.id}>
-              <div className="poster-art"><Athlete id={game.id} /></div>
+            <div className="poster" aria-hidden="true">
+              <div className="orbit" />
+              <i className="orb sun" /><i className="orb cherry" /><i className="orb pearl" />
+              <div className="poster-art"><div className="game-pose" key={game.id}><Athlete id={game.id} /></div></div>
             </div>
             <div className="game-copy">
               <div className="game-list">
                 {games.map((item, i) => <button key={item.id} aria-pressed={i === index} onClick={() => pick(i)}>{item.title}</button>)}
               </div>
-              <div aria-live="polite">
+              <div aria-live="polite" className="game-details" key={game.id}>
                 <h2>{game.title}</h2>
                 <div className="availability"><UsersRound size={19} aria-hidden /> {game.players} players <span>In development</span></div>
                 <p>{game.copy}</p>
