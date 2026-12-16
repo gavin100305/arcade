@@ -97,6 +97,7 @@ export function buildRobot(sport: Sport) {
   shell(head, [0.356, 0.048, 0.041], [0, 0.119, 0.36], chalk, 0.019);
   for (const side of [-1, 1]) {
     const eye: THREE.Mesh = shell(head, [0.064, 0.118, 0.036], [side * 0.107, -0.002, 0.395], chalk, 0.018);
+    eye.name = side < 0 ? "RightEye" : "LeftEye";
     eye.material = glow;
     eyes.push(eye);
     cap(head, 0.142, 0.072, [side * 0.397, -0.015, 0], carbon);

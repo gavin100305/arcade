@@ -1,4 +1,5 @@
 import * as T from "three";
+import { motionClip } from "../characters/clip";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { buildRobot, type Sport } from "../characters/robot";
 import { pose, type Settings } from "../characters/pose";
@@ -57,7 +58,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
   }
   controls.addEventListener("change", request);
   function reset() {
-    const distance = Math.max(6.75, (view.duo ? 9.7 : 4.7) / camera.aspect);
+    const distance = Math.max(6.75, (view.duo ? 10.7 : 4.7) / camera.aspect);
     controls.maxDistance = distance * 1.8;
     controls.target.set(0, 1.36, 0);
     camera.position.set(0, 1.36 + distance * 0.1, distance);
@@ -82,7 +83,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
       const robot = bots[sport],
         player = view.players[sport];
       robot.root.visible = view.duo || sport === view.selected;
-      robot.root.position.x = view.duo ? (sport === "racing" ? -1.14 : 1.14) : 0;
+      robot.root.position.x = view.duo ? (sport === "racing" ? -1.34 : 1.34) : 0;
       robot.accent.color.set(player.color);
       if (robot.root.userData.number !== player.number) {
         robot.setNumber(player.number);
@@ -110,16 +111,28 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
       controls.update();
     },
     async download() {
-      const model = bots[view.selected].root.clone();
-      model.position.x = 0;
-      const name = model.name + "-" + model.userData.number;
-      const { GLTFExporter } = await import("three/addons/exporters/GLTFExporter.js");
-      const data = await new GLTFExporter().parseAsync(model, { binary: true, trs: true });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(new Blob([data as ArrayBuffer], { type: "model/gltf-binary" }));
-      link.download = name + ".glb";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      const selected = view.selected;
+      const settings = view.players[selected];
+      const snapshot = buildRobot(selected);
+      snapshot.accent.color.set(settings.color);
+      snapshot.setNumber(settings.number);
+      const model = snapshot.root;
+      model.userData.number = settings.number;
+      try {
+        pose(snapshot, settings, time);
+        const animations = motionClip(snapshot, settings);
+        pose(snapshot, settings, time);
+        const name = model.name + "-" + model.userData.number;
+        const { GLTFExporter } = await import("three/addons/exporters/GLTFExporter.js");
+        const data = await new GLTFExporter().parseAsync(model, { binary: true, trs: true, animations });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([data as ArrayBuffer], { type: "model/gltf-binary" }));
+        link.download = name + ".glb";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      } finally {
+        snapshot.dispose();
+      }
     },
     dispose() {
       observer.disconnect();

@@ -116,7 +116,12 @@ export default function Studio() {
           Arcade
         </Link>
         <h1>Character studio</h1>
-        <button className="save" disabled={!joints.length || saving} onClick={download}>
+        <button
+          className="save"
+          title="Export the selected robot and its current motion"
+          disabled={!joints.length || saving}
+          onClick={download}
+        >
           <Download size={17} />
           {saving ? "Saving…" : "Export GLB"}
         </button>

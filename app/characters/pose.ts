@@ -45,7 +45,7 @@ export function pose(bot: Robot, settings: Settings, time: number) {
   const wave = motion === "Wave";
   const action = motion === "Action";
   const boxing = gear === "boxing";
-  const beat = Math.sin(time * 2.8);
+  const beat = Math.sin(time * 3);
   const swing = Math.sin(time * 2);
   for (const joint of bot.joints) joint.rotation.set(0, 0, 0);
   athlete.rotation.set(0, 0, 0);
@@ -107,6 +107,15 @@ export function pose(bot: Robot, settings: Settings, time: number) {
     a.shoulder.rotation.set(-0.58 - 0.94 * jab, 0.32 * (1 - jab), -0.39 * (1 - jab));
     a.elbow.rotation.x = -1.78 + 1.72 * jab;
     head.rotation.y = -0.26 * jab;
+  } else if (action && !wheel.visible) {
+    body.rotation.y = 0.18 * swing;
+    a.shoulder.rotation.x = -0.85 * swing;
+    b.shoulder.rotation.x = 0.85 * swing;
+    a.elbow.rotation.x = b.elbow.rotation.x = -1;
+    a.upper.rotation.x = 0.52 * swing;
+    b.upper.rotation.x = -0.52 * swing;
+    a.lower.rotation.x = 0.62 * Math.max(0, -Math.cos(time * 2));
+    b.lower.rotation.x = 0.62 * Math.max(0, Math.cos(time * 2));
   } else if (action && wheel.visible) {
     body.rotation.z = swing * 0.09;
     head.rotation.y = -swing * 0.34;
