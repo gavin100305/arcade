@@ -1,3 +1,4 @@
+import { penaltyDuration } from "./penalties";
 import { moveDuration } from "./boxing";
 import { AnimationClip, QuaternionKeyframeTrack, VectorKeyframeTrack } from "three";
 import { pose, type Settings } from "./pose";
@@ -7,7 +8,8 @@ import type { Robot } from "./robot";
 export function motionClip(bot: Robot, settings: Settings) {
   if (settings.motion === "Portrait") return [];
   const custom = settings.gear === "boxing" && settings.motion === "Action" && settings.move !== "Signature";
-  const duration = custom ? moveDuration : 2 * Math.PI;
+  const penalty = settings.gear === "football" && settings.motion === "Action" ? settings.penalty : null;
+  const duration = custom ? moveDuration : penalty ? penaltyDuration(penalty) : 2 * Math.PI;
   const frames = Math.ceil(duration * 30);
   const times = Array.from({ length: frames + 1 }, (_, i) => (duration * i) / frames);
   const balls = [bot.football, bot.bowling, bot.dodgeball].filter((b) => b.visible);
@@ -32,5 +34,5 @@ export function motionClip(bot: Robot, settings: Settings) {
     ...moving.map((part, i) => new VectorKeyframeTrack(part.name + ".position", times, positions[i])),
     ...scalable.map((eye, i) => new VectorKeyframeTrack(eye.name + ".scale", times, scales[i])),
   ];
-  return [new AnimationClip(custom ? settings.move : settings.motion, duration, tracks).optimize()];
+  return [new AnimationClip(custom ? settings.move : penalty ?? settings.motion, duration, tracks).optimize()];
 }

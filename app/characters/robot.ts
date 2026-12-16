@@ -1,3 +1,4 @@
+import { squad, isPlayer, kit } from "./penalties";
 import { fighters, isFighter, dressFighter } from "./boxing";
 import { buildKart, karts, isKart } from "./kart";
 import * as THREE from "three";
@@ -10,6 +11,7 @@ const sand = 0xba7955;
 export const roster = {
   ...karts,
   ...fighters,
+  ...squad,
   racing: { name: "Racer", color: "#ffb800", number: "07" },
   boxing: { name: "Boxer", color: "#ff302e", number: "12" },
   football: { name: "Footballer", color: "#fff8ee", number: "10" },
@@ -31,7 +33,8 @@ export function buildRobot(sport: Sport) {
     roughness: 0.42,
     metalness: 0.06,
   });
-  const suit = isFighter(sport)
+  const player = isPlayer(sport) ? sport : null;
+  const suit = player ? squad[player].suit : isFighter(sport)
     ? fighters[sport].suit
     : isKart(sport)
       ? {
@@ -214,6 +217,7 @@ export function buildRobot(sport: Sport) {
       }
     }
   }
+  if (player) kit(player, head, body, [left, right], accent, shell);
   const fighter = isFighter(sport) ? sport : null;
   if (fighter)
     dressFighter(fighter, { head, hips: athlete, right: right.glove, left: left.glove, shell, accent });
@@ -240,6 +244,7 @@ export function buildRobot(sport: Sport) {
     root,
     kart,
     fighter,
+    player,
     athlete,
     body,
     head,

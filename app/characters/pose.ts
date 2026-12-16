@@ -1,3 +1,4 @@
+import { isPlayer, isKeeper, squad, penaltyPhase, penaltyPose, type Penalty } from "./penalties";
 import { isFighter, boxingMotion, neutralStance, adjustStance, arcadeMotion, fight, type Move } from "./boxing";
 import { footballPose, bowlingPose, dodgeballPose, placeBall, cycle } from "./ball-sports";
 import { MathUtils, Vector3 } from "three";
@@ -10,11 +11,12 @@ export function defaults(sport: Sport) {
   return {
     ...roster[sport],
     steering: 0,
+    penalty: (isPlayer(sport) ? squad[sport].style : sport === "football" ? "Power" : null) as Penalty | null,
     move: "Signature" as Move,
     stance: { ...neutralStance },
     motion: "Portrait" as Motion,
     face: "Calm" as Expression,
-    gear: (isFighter(sport) ? "boxing" : sport) as Sport | "none",
+    gear: (isPlayer(sport) ? "football" : isFighter(sport) ? "boxing" : sport) as Sport | "none",
     offsets: {} as Record<string, Angles>,
   };
 }
@@ -58,12 +60,14 @@ function samplePose(bot: Robot, settings: Settings, time: number, phase: number)
   const wave = motion === "Wave";
   const action = motion === "Action";
   const boxing = gear === "boxing";
+  const penalty = gear === "football" && (action || isKeeper(bot.player)) ? settings.penalty : null;
   bot.fingers.visible = gear === "wave";
   a.hand.scale.setScalar(bot.fingers.visible ? 1.27 : 1);
   const beat = Math.sin(time * 3);
   const swing = Math.sin(time * 2);
   for (const joint of bot.joints) joint.rotation.set(0, 0, 0);
   athlete.rotation.set(0, 0, 0);
+  athlete.position.z = 0;
   athlete.position.y = portrait ? 1.055 : 1.114;
   body.rotation.z = portrait ? 0.021 : beat * 0.02;
   head.rotation.set(0.005, portrait ? 0.12 : swing * 0.14, portrait ? -0.045 : beat * 0.035);
@@ -112,8 +116,21 @@ function samplePose(bot: Robot, settings: Settings, time: number, phase: number)
   }
   if (bot.kart) {
     drive(bot, settings, time);
+  } else if (penalty) {
+    penaltyPose(bot, penalty, action ? penaltyPhase(penalty, time) : 0, portrait);
+    if (wave) a.shoulder.rotation.z = -2.2 + 0.32 * Math.sin(time * 7);
   } else if (gear === "football" && !wave) {
     footballPose(bot, portrait, phase);
+    if (portrait && bot.player === "flare") {
+      athlete.rotation.y = -0.12;
+      a.upper.rotation.z = -0.55;
+      b.upper.rotation.z = 0.54;
+    }
+    if (portrait && bot.player === "volley") {
+      athlete.rotation.set(0.04, 0.43, -0.21);
+      b.upper.rotation.set(-1.26, 0.11, 0.62);
+      a.shoulder.rotation.z = -1.96;
+    }
   } else if (gear === "bowling" || gear === "dodgeball") {
     if (gear === "bowling") bowlingPose(bot, portrait, phase);
     else dodgeballPose(bot, portrait, phase);
@@ -180,7 +197,7 @@ function samplePose(bot: Robot, settings: Settings, time: number, phase: number)
     joint.rotateY(MathUtils.degToRad(angles[1]));
     joint.rotateZ(MathUtils.degToRad(angles[2]));
   }
-  placeBall(bot, portrait, phase);
+  if (!penalty) placeBall(bot, portrait, phase);
 }
 
 // The mascot springs into its familiar one-handed greeting and settles back on both feet.
