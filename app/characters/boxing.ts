@@ -179,10 +179,61 @@ export function boxingMotion(bot: Robot, id: Fighter, portrait: boolean, action:
     b.elbow.rotation.x = -1.52 + 0.68 * second;
     bend += 0.31 * load;
   }
-  athlete.position.y = 1.114 - 0.931 * (1 - Math.cos(bend));
-  for (const leg of [a, b]) {
+  plantFeet(bot, bend);
+}
+
+export const moves = ["Block", "Duck", "Weave", "Dodge left", "Pull back", "Dodge right", "Jab", "Cross", "Uppercut"] as const;
+export type Move = (typeof moves)[number] | "Signature";
+export const neutralStance = { lean: 0, twist: 0, crouch: 0 };
+export const moveDuration = Math.PI / 2;
+
+// Screen-relative directions. Return to the same guard at both ends of every clip.
+export function fight(bot: Robot, move: Move, time: number) {
+  const { body, head, left, right } = bot;
+  const t = (time % moveDuration) / moveDuration;
+  const step = (a: number, b: number) => T.MathUtils.smoothstep(t, a, b);
+  const hold = step(0.04, 0.26) - step(0.6, 0.92);
+  const load = step(0, 0.2) - step(0.2, 0.38);
+  const hit = step(0.2, 0.38) - step(0.4, 0.7);
+  const block = move === "Block" ? hold : 0;
+  const duck = move === "Duck" ? hold : move === "Weave" ? Math.sin(Math.PI * t) ** 4 : 0;
+  const slip = move === "Weave" ? Math.sin(2 * Math.PI * t) * Math.sin(Math.PI * t) * 1.4
+    : move === "Dodge left" ? hold : move === "Dodge right" ? -hold : 0;
+  const pull = move === "Pull back" ? hold : 0;
+  const lift = move === "Uppercut" ? load : 0;
+  const bend = 0.22 + 0.48 * duck + 0.18 * Math.abs(slip) + 0.4 * lift + 0.1 * block;
+  body.rotation.set(0.36 * duck - 0.39 * pull + 0.12 * block, -0.24 * slip, 0.49 * slip);
+  head.rotation.set(-0.23 * duck + 0.25 * pull, 0.18 * slip, -0.23 * slip);
+  for (const arm of [left, right]) {
+    arm.shoulder.rotation.set(-1.03 - 0.32 * block, -arm.side * (0.12 + 0.23 * block), arm.side * 0.07);
+    arm.elbow.rotation.x = -1.55 + 0.21 * block;
+  }
+  if (move === "Jab" || move === "Cross" || move === "Uppercut") {
+    const arm = move === "Cross" ? right : left;
+    const uppercut = move === "Uppercut";
+    body.rotation.y = arm.side * (0.2 * load - (move === "Cross" ? 0.56 : 0.36) * hit);
+    head.rotation.y = -0.7 * body.rotation.y;
+    arm.shoulder.rotation.x += (uppercut ? 0.62 : 0.16) * load - (uppercut ? 0.9 : 0.54) * hit;
+    arm.elbow.rotation.x += 0.32 * load + (uppercut ? 0.55 : 1.46) * hit;
+  }
+  plantFeet(bot, bend);
+}
+
+function plantFeet(bot: Robot, bend: number) {
+  bot.athlete.position.y = 1.114 - 0.931 * (1 - Math.cos(bend));
+  for (const leg of [bot.right, bot.left]) {
     leg.upper.rotation.x = -bend;
     leg.lower.rotation.x = 2 * bend;
     leg.foot.rotation.x = -bend;
   }
+}
+
+export function adjustStance(bot: Robot, stance: typeof neutralStance) {
+  const lean = T.MathUtils.degToRad(stance.lean);
+  const twist = T.MathUtils.degToRad(stance.twist);
+  bot.body.rotation.z += lean;
+  bot.body.rotation.y += twist;
+  bot.head.rotation.z -= lean * 0.55;
+  bot.head.rotation.y -= twist * 0.7;
+  if (stance.crouch) plantFeet(bot, Math.min(0.95, -bot.right.upper.rotation.x + stance.crouch * 0.005));
 }

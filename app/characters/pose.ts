@@ -1,4 +1,4 @@
-import { isFighter, boxingMotion } from "./boxing";
+import { isFighter, boxingMotion, neutralStance, adjustStance, fight, type Move } from "./boxing";
 import { footballPose, bowlingPose, dodgeballPose, placeBall, cycle } from "./ball-sports";
 import { MathUtils, Vector3 } from "three";
 import { roster, type Robot, type Sport } from "./robot";
@@ -10,6 +10,8 @@ export function defaults(sport: Sport) {
   return {
     ...roster[sport],
     steering: 0,
+    move: "Signature" as Move,
+    stance: { ...neutralStance },
     motion: "Portrait" as Motion,
     face: "Calm" as Expression,
     gear: (isFighter(sport) ? "boxing" : sport) as Sport | "none",
@@ -122,6 +124,8 @@ function samplePose(bot: Robot, settings: Settings, time: number, phase: number)
     }
   } else if (gear === "wave" && !wave) {
     mascotPose(bot, portrait, phase, time);
+  } else if (boxing && action && settings.move !== "Signature") {
+    fight(bot, settings.move, time);
   } else if (bot.fighter && boxing && !wave) {
     boxingMotion(bot, bot.fighter, portrait, action, time);
   } else if (portrait && boxing) {
@@ -157,6 +161,7 @@ function samplePose(bot: Robot, settings: Settings, time: number, phase: number)
     body.rotation.z = swing * 0.09;
     head.rotation.y = -swing * 0.34;
   }
+  if (boxing && !portrait && !wave) adjustStance(bot, settings.stance);
   const blink = portrait ? 1 : Math.min(1, Math.abs((time % 3.8) - 3.6) * 13 + 0.06);
   eyes.forEach((eye, i) => {
     const direction = i ? 1 : -1;
