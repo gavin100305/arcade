@@ -1,0 +1,298 @@
+"use client";
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import {
+  Check,
+  ChevronDown,
+  Download,
+  Focus,
+  Minus,
+  Move3d,
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
+  Users,
+} from "lucide-react";
+import { defaults, type Angles, type Settings } from "../characters/pose";
+import { roster, type Sport } from "../characters/robot";
+import type { createStage, View } from "./stage";
+import "./studio.css";
+
+const initial: View = {
+  players: { racing: defaults("racing"), boxing: defaults("boxing") },
+  selected: "racing",
+  duo: false,
+  paused: false,
+  light: "Studio",
+};
+const colors = {
+  Gold: "#ffb800",
+  "Signal red": "#ff302e",
+  Chalk: "#fff8ee",
+  Apricot: "#ffa85a",
+  Sand: "#d6ad89",
+};
+const sports = ["racing", "boxing"] as const;
+
+function Choices<T extends string>({
+  label,
+  values,
+  value,
+  onChange,
+}: {
+  label: string;
+  values: readonly T[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="options" role="group" aria-label={label}>
+      {values.map((option) => (
+        <button key={option} aria-pressed={value === option} onClick={() => onChange(option)}>
+          {option}
+        </button>
+      ))}
+    </div>
+  );
+}
+export default function Studio() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const stage = useRef<ReturnType<typeof createStage> | null>(null);
+  const [view, setView] = useState(initial);
+  const [joints, setJoints] = useState<string[]>([]);
+  const [joint, setJoint] = useState("Head");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const { selected, duo, players } = view;
+  const current = players[selected];
+  function edit(delta: Partial<Settings>) {
+    setView({ ...view, players: { ...players, [selected]: { ...current, ...delta } } });
+  }
+  useEffect(() => {
+    let active = true;
+    import("./stage")
+      .then(({ createStage }) => {
+        if (!active) return;
+        let instance: ReturnType<typeof createStage>;
+        try {
+          instance = createStage(canvas.current!, initial);
+        } catch {
+          setError("The 3D viewer needs WebGL 2. Try enabling hardware acceleration and reload.");
+          return;
+        }
+        stage.current = instance;
+        setJoints(instance.joints);
+      })
+      .catch(() => {
+        if (active) setError("Could not load the studio. Please reload.");
+      });
+    return () => {
+      active = false;
+      stage.current?.dispose();
+      stage.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    stage.current?.update(view);
+  }, [view, joints]);
+  const angles = current.offsets[joint] ?? [0, 0, 0];
+  async function download() {
+    setSaving(true);
+    try {
+      await stage.current?.download();
+    } catch {
+      setError("Could not export the model. Please retry.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <main className="studio">
+      <header>
+        <Link href="/" aria-label="Arcade home">
+          <i />
+          Arcade
+        </Link>
+        <h1>Character studio</h1>
+        <button className="save" disabled={!joints.length || saving} onClick={download}>
+          <Download size={17} />
+          {saving ? "Saving…" : "Export GLB"}
+        </button>
+      </header>
+      <div className="workbench">
+        <section className="viewer" aria-label="3D preview">
+          <div className="tools3d">
+            <button aria-pressed={duo} onClick={() => setView({ ...view, duo: !duo })}>
+              <Users size={17} /> Show both
+            </button>
+            <div>
+              <button aria-label="Zoom out" onClick={() => stage.current?.zoom(1.15)}>
+                <Minus />
+              </button>
+              <button aria-label="Reset camera" onClick={() => stage.current?.reset()}>
+                <Focus />
+              </button>
+              <button aria-label="Zoom in" onClick={() => stage.current?.zoom(0.85)}>
+                <Plus />
+              </button>
+            </div>
+          </div>
+          <div className="render">
+            <strong className={duo ? "pair" : ""} aria-hidden="true">
+              {duo ? players.racing.number + " " + players.boxing.number : current.number}
+            </strong>
+            <canvas ref={canvas} aria-label={duo ? "Racer and Boxer" : current.name} />
+            {error && <p role="alert">{error}</p>}
+          </div>
+          <p className="hint">
+            <Move3d size={17} /> Drag to orbit · Scroll or pinch to zoom
+          </p>
+          <div className="roster">
+            {sports.map((s) => (
+              <button key={s} aria-pressed={s === selected} onClick={() => setView({ ...view, selected: s })}>
+                <Image alt="" src={"/players/" + s + ".webp"} width={68} height={72} />
+                <span>
+                  {roster[s].name}
+                  <small>#{players[s].number}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+        <section className="editor" aria-label="Edit selected character">
+          <div className="title">
+            <h2>
+              {current.name} <span>#{current.number}</span>
+            </h2>
+            <button
+              onClick={() => edit(defaults(selected))}
+              title="Reset character"
+              aria-label="Reset character"
+            >
+              <RotateCcw size={18} />
+            </button>
+          </div>
+          <fieldset>
+            <legend>Shell colour</legend>
+            <div className="palette">
+              {Object.entries(colors).map(([name, hex]) => (
+                <button
+                  key={hex}
+                  style={{ background: hex }}
+                  aria-label={name}
+                  title={name}
+                  aria-pressed={current.color === hex}
+                  onClick={() => edit({ color: hex })}
+                >
+                  {current.color === hex && <Check size={18} />}
+                </button>
+              ))}
+              <label title="Custom colour">
+                <Plus size={17} />
+                <input
+                  aria-label="Custom colour"
+                  type="color"
+                  value={current.color}
+                  onChange={(e) => edit({ color: e.target.value })}
+                />
+              </label>
+            </div>
+          </fieldset>
+          <div className="fields">
+            <label>
+              Number
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                value={current.number}
+                onChange={(e) => edit({ number: e.target.value.replace(/\D/g, "") })}
+                onBlur={() => edit({ number: current.number.padStart(2, "0") })}
+              />
+            </label>
+            <label>
+              Equipment
+              <select value={current.gear} onChange={(e) => edit({ gear: e.target.value as Sport | "none" })}>
+                <option value="racing">Steering wheel</option>
+                <option value="boxing">Boxing gloves</option>
+                <option value="none">No gear</option>
+              </select>
+            </label>
+          </div>
+          <fieldset>
+            <legend>Expression</legend>
+            <Choices
+              label="Expression"
+              values={["Calm", "Focused", "Happy", "Surprised"] as const}
+              value={current.face}
+              onChange={(face) => edit({ face })}
+            />
+          </fieldset>
+          <fieldset>
+            <legend>Motion</legend>
+            <button className="pause" onClick={() => setView({ ...view, paused: !view.paused })}>
+              {view.paused ? <Play /> : <Pause />}
+              {view.paused ? "Resume" : "Pause"}
+            </button>
+            <Choices
+              label="Motion"
+              values={["Portrait", "Idle", "Action", "Wave"] as const}
+              value={current.motion}
+              onChange={(motion) => {
+                setView({
+                  ...view,
+                  paused: false,
+                  players: { ...players, [selected]: { ...current, motion } },
+                });
+              }}
+            />
+            {current.motion === "Wave" && current.gear === "racing" && (
+              <small>Wheel hidden while waving</small>
+            )}
+          </fieldset>
+          <fieldset>
+            <legend>Lighting</legend>
+            <Choices
+              label="Lighting"
+              values={["Studio", "Soft", "Rim"] as const}
+              value={view.light}
+              onChange={(light) => setView({ ...view, light })}
+            />
+          </fieldset>
+          <details>
+            <summary>
+              Adjust joints <ChevronDown size={16} />
+            </summary>
+            <select aria-label="Joint" value={joint} onChange={(e) => setJoint(e.target.value)}>
+              {joints.map((name) => (
+                <option key={name} value={name}>
+                  {name.replace(/([a-z])([A-Z])/g, "$1 $2")}
+                </option>
+              ))}
+            </select>
+            {["X", "Y", "Z"].map((axis, i) => (
+              <label key={axis}>
+                {axis}
+                <input
+                  type="range"
+                  min="-180"
+                  max="180"
+                  value={angles[i]}
+                  onChange={(e) => {
+                    const change: Angles = [...angles];
+                    change[i] = +e.target.value;
+                    edit({ offsets: { ...current.offsets, [joint]: change } });
+                  }}
+                />
+                <output>{angles[i]}°</output>
+              </label>
+            ))}
+            <button onClick={() => edit({ offsets: {} })}>Reset all joints</button>
+          </details>
+        </section>
+      </div>
+    </main>
+  );
+}
