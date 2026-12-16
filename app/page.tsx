@@ -40,9 +40,11 @@ function Stage({ onChange }: { onChange: () => void }) {
         <div className="orbit" />
         <i className="orb sun" /><i className="orb cherry" /><i className="orb pearl" />
         <div className="platform" />
-        <div className="flight"><div className="mascot">
-          <div className="float"><div className="pose" key={pose}><Athlete id={pose} /></div></div>
-        </div></div>
+        <div className="flight">
+          <div className="mascot">
+            <div className="float"><div className="pose" key={pose}><Athlete id={pose} /></div></div>
+          </div>
+        </div>
       </div>
       <div className="picker" role="group" aria-label="Choose a robot pose">
         {poses.map(id => (
@@ -187,9 +189,17 @@ export default function Home() {
         gsap.from(".poster", { scale: .65, rotation: -16, y: 65, scrollTrigger: {
           trigger: ".games", start: "top bottom", end: "top 36%", scrub: .3,
         } });
-        gsap.to(".stage .orb", { y: -125, stagger: .12, scrollTrigger: {
+        gsap.to(".stage .sun, .stage .pearl", { y: -125, stagger: .12, scrollTrigger: {
           trigger: ".hero", start: "top top", end: "bottom top", scrub: true,
         } });
+        gsap.to(".stage .cherry", {
+          x: () => root.current!.clientWidth * -.055,
+          y: () => root.current!.querySelector(".hero")!.clientHeight * .55,
+          scale: .65, ease: "power2.inOut",
+          scrollTrigger: {
+            trigger: ".games", start: "top 110%", end: "top 30%", scrub: .35, invalidateOnRefresh: true,
+          },
+        });
         return;
       }
 
@@ -198,17 +208,18 @@ export default function Home() {
       const poster = gallery.querySelector<HTMLElement>(".poster")!;
       // Measure the two resting positions, independent of the animated artwork.
       const journey = gsap.timeline({ scrollTrigger: {
-        trigger: gallery, start: "top bottom", end: "top top", scrub: .2, invalidateOnRefresh: true,
+        trigger: gallery, start: "clamp(top bottom)", end: "top top", scrub: .2, invalidateOnRefresh: true,
       } });
       journey.to(".picker, .platform, .stage .orb", { opacity: 0, scale: .8, duration: .26 }, 0)
         .to(".flight", {
           x: () => poster.getBoundingClientRect().left + poster.offsetWidth / 2 - stage.getBoundingClientRect().left - stage.offsetWidth / 2,
           y: () => gallery.getBoundingClientRect().top - stage.getBoundingClientRect().top + poster.offsetTop + poster.offsetHeight / 2 - stage.offsetHeight * .38,
-          duration: 1, ease: "power1.inOut",
+          duration: .72, ease: "power1.inOut",
         }, 0)
-        .to(".flight", { rotation: -22, scale: .56, duration: .5 }, 0)
-        .to(".flight", { rotation: 0, scale: .85, opacity: 0, duration: .25 }, .5)
-        .from(".poster-art", { scale: .35, rotation: 20, opacity: 0, duration: .38, ease: "back.out(1.3)" }, .62)
+        .to(".flight", { rotation: -20, scale: .66, duration: .48 }, 0)
+        .to(".flight", { rotation: 0, scale: .5, duration: .24 }, .48)
+        .to(".flight", { opacity: 0, duration: .11 }, .65)
+        .from(".poster-art", { scale: .5, rotation: 12, opacity: 0, duration: .32, ease: "back.out(1.3)" }, .68)
         .from(".poster .orb", { scale: 0, stagger: .055, duration: .22 }, .65);
 
       const cycle = ScrollTrigger.create({
@@ -219,7 +230,7 @@ export default function Home() {
       gsap.to(".poster .orbit", { rotation: 150, ease: "none", scrollTrigger: {
         trigger: gallery, start: "top top", end: "bottom bottom", scrub: .4,
       } });
-      gsap.to(".playfield", { xPercent: 26, scale: 1.3, ease: "none", scrollTrigger: {
+      gsap.to(".playfield", { xPercent: 12, scale: 1.34, ease: "none", scrollTrigger: {
         trigger: gallery, start: "top top", end: "bottom bottom", scrub: true,
       } });
       return () => { carousel.current = null; };
