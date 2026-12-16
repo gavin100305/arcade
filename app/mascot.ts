@@ -2,63 +2,78 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 export function followPage(page: HTMLElement) {
-  const mascot = page.querySelector<HTMLElement>(".guide")!;
-  const header = page.querySelector<HTMLElement>("header .dock")!;
-  const footer = page.querySelector<HTMLElement>("footer .dock")!;
-  const games = page.querySelector<HTMLElement>(".games")!;
-  const size = () => Math.min(94, Math.max(44, innerWidth * .067));
+  const find = (selector: string) => page.querySelector<HTMLElement>(selector)!;
+  const mascot = find(".guide");
+  const header = find("header .dock");
+  const room = find(".lobby .dock");
+  const player = find(".player-1 .dock");
+  const race = find(".race-dock");
+  const game = find(".game-dock");
+  const how = find(".how-dock");
+  const footer = find("footer .dock");
 
-  // Both wordmarks reserve space for the same fixed, moving face.
   function measure() {
-    const start = header.getBoundingClientRect();
-    const finish = footer.getBoundingClientRect();
+    const top = (element: HTMLElement) => element.getBoundingClientRect().top + scrollY;
+    const story = find(".story");
+    const games = find(".games");
     const limit = ScrollTrigger.maxScroll(window);
-    const width = innerWidth;
-    const height = innerHeight;
-    const gallery = games.getBoundingClientRect().top + scrollY;
-    const left = Math.max(size() * .64, width * .052);
-    const right = width - left;
-    const bottom = height - finish.height / 2 - (document.documentElement.scrollHeight - finish.bottom - scrollY);
-    const dock = { x: finish.left + finish.width / 2, y: bottom, width: finish.width, angle: 0, wings: 0 };
-    const launch = { x: start.left + start.width / 2, y: header.closest("header")!.clientHeight / 2, width: start.width, angle: 0, wings: 0 };
-    const small = width <= 760;
-    const flight = { width: size(), wings: 1 };
-    const points = [
-      { at: 0, ...launch },
-      { at: Math.min(gallery * .12, height * .38), ...launch },
-      { at: gallery * .33, ...flight, x: left, y: height * (small ? .17 : .38), angle: -12 },
-      { at: gallery * .72, ...flight, x: left, y: height * (small ? .24 : .69), angle: 14 },
-      { at: gallery, ...flight, x: left, y: height * .18, angle: -14 },
-      { at: gallery + games.offsetHeight * .45, ...flight, x: left, y: height * .82, angle: 10 },
-      { at: gallery + games.offsetHeight * .75, ...flight, x: right, y: height * .94, angle: 18 },
-      { at: limit - Math.min(height * .45, (limit - gallery) * .2), ...flight, x: right, y: height * .81, angle: -8 },
-      { at: limit, ...dock },
-    ].filter(point => point.at <= limit).sort((a,b) => a.at - b.at);
+    const storyLength = Math.max(0, story.offsetHeight - find(".hero").offsetHeight);
+    const galleryEnd = top(games) + games.offsetHeight - find(".showcase").offsetHeight;
+    const instructions = Math.min(top(how) - innerHeight * .32, limit - innerHeight * .17);
 
-    return () => {
-      const position = gsap.utils.clamp(0, limit, scrollY);
-      const index = points.findIndex(point => point.at >= position);
-      const a = points[Math.max(index - 1, 0)];
-      const b = points[index];
-      const t = (position - a.at) / (b.at - a.at || 1);
-      const value = gsap.utils.interpolate(a, b, t * t * (3 - 2 * t));
-      gsap.set(mascot, {
-        x: value.x, y: value.y, xPercent: -50, yPercent: -50, rotation: value.angle,
-        fontSize: value.width / 1.32, "--flight": value.wings,
-      });
-    };
+    // The first stops follow the same time scale as the scrubbed hero.
+    const chapter = (time: number, target: HTMLElement) => ({ at: storyLength * time / 3.42, target });
+    return [
+      { at: 0, target: header },
+      ...(storyLength ? [
+        chapter(.34, header), chapter(.84, room), chapter(1.09, room),
+        chapter(1.83, player), chapter(2.13, player), chapter(2.81, race),
+        chapter(3.42, race),
+      ] : []),
+      { at: top(games) - innerHeight * .18, target: game },
+      { at: Math.max(top(games), galleryEnd), target: game },
+      { at: instructions, target: how },
+      { at: limit - innerHeight * .12, target: how },
+      { at: limit, target: footer },
+    ].filter(stop => stop.at >= 0 && stop.at <= limit).sort((a,b) => a.at - b.at);
   }
 
-  let draw = measure();
+  let stops = measure();
+  function draw() {
+    const y = Math.max(0, scrollY);
+    const next = stops.findIndex(stop => stop.at >= y);
+    const b = stops[next] ?? stops[stops.length - 1];
+    const a = next > 0 ? stops[next - 1] : b;
+    const t = (y - a.at) / (b.at - a.at || 1);
+    const progress = t * t * (3 - 2 * t);
+    const from = a.target.getBoundingClientRect();
+    const to = b.target.getBoundingClientRect();
+    const mix = (start: number, end: number) => start + (end - start) * progress;
+    const flight = a.target === b.target ? 0 : Math.sin(progress * Math.PI);
+    const width = mix(from.width, to.width) + flight * Math.min(28, innerWidth * .038);
+    gsap.set(mascot, {
+      x: mix(from.left + from.width / 2, to.left + to.width / 2),
+      y: mix(from.top + from.height / 2, to.top + to.height / 2) - flight * 38,
+      xPercent: -50, yPercent: -50, rotation: flight * (to.left > from.left ? 12 : -12),
+      fontSize: width / 1.32, "--flight": flight,
+    });
+  }
+
+  // Read the labels after GSAP has placed them for the current scroll position.
+  let frame = 0;
+  function schedule() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(draw);
+  }
+  const trigger = ScrollTrigger.create({
+    start: 0, end: "max", onUpdate: schedule,
+    onRefresh() { stops = measure(); schedule(); },
+  });
   draw();
   page.classList.add("travelling");
-  const trigger = ScrollTrigger.create({
-    start: 0, end: "max",
-    onRefresh() { draw = measure(); draw(); },
-    onUpdate() { draw(); },
-  });
   return () => {
     trigger.kill();
+    cancelAnimationFrame(frame);
     page.classList.remove("travelling");
   };
 }

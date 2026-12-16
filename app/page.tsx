@@ -1,11 +1,11 @@
 "use client";
 
-import { flushSync } from "react-dom";
+import { Playfield, ripple } from "./playfield";
 import { followPage } from "./mascot";
 import { Cockpit } from "./cockpit";
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Gamepad2, Moon, Sun, Volume2, VolumeX, UsersRound } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Gamepad2, Moon, Sun, Volume2, VolumeX } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { RoadDemo } from "./road-demo";
@@ -36,7 +36,7 @@ function Athlete({ id }: { id: string }) {
 function StoryStage() {
   return (
     <div className="scene" aria-hidden="true">
-      <div className="lobby"><span className="bot-mark"><i /></span>Room 07</div>
+      <div className="lobby"><span className="bot-mark dock"><i /></span>Room 07</div>
       <b className="versus">VS</b>
       <div className="crew">
         {["boxing", "wave", "football"].map(id => (
@@ -45,10 +45,11 @@ function StoryStage() {
       </div>
       <div className="race">
         <Cockpit story />
+        <span className="bot-mark dock race-dock"><i /></span>
       </div>
       {[1, 2].map(player => (
         <div className={`controller player-${player}`} key={player}>
-          <span className="bot-mark"><i /></span><b>Player {player}</b>
+          <span className={player === 1 ? "bot-mark dock" : "bot-mark"}><i /></span><b>Player {player}</b>
         </div>
       ))}
     </div>
@@ -60,7 +61,7 @@ function HowToPlay({ play }: { play: () => void }) {
   return (
     <section className="how wrap" id="how">
       <div className="instructions">
-        <h2>How to play</h2>
+        <h2><span className="bot-mark dock how-dock" aria-hidden="true"><i /></span>How to play</h2>
         <ol>
           {steps.map(([title, copy], i) => (
             <li key={title}>
@@ -121,30 +122,11 @@ export default function Home() {
   }
 
   function toggleTheme() {
-    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      applyTheme();
-      return;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      ripple(root.current!);
+      if (sound) chime();
     }
-    const face = root.current!.querySelector(".guide")!.getBoundingClientRect();
-    const x = face.left + face.width / 2;
-    const y = face.top + face.height / 2;
-    const reach = Math.hypot(innerWidth, innerHeight);
-    // Open the new theme through the two lights in the robot visor.
-    const frames = Array.from({ length: 36 }, (_, i) => {
-      const t = i / 35;
-      const gap = face.width * .18 + Math.sin(t * Math.PI) * innerWidth * .2;
-      const w = face.width * .05 + reach * t ** 3;
-      const h = face.height * .15 + reach * t ** 2;
-      const eyes = [-1, 1].map(side =>
-        `radial-gradient(ellipse ${w}px ${h}px at ${x + side * gap}px ${y}px, black 99%, transparent 100%)`
-      );
-      return { maskImage: eyes.join(",") };
-    });
-    if (sound) chime();
-    const change = document.startViewTransition(() => flushSync(applyTheme));
-    void change.ready.then(() => document.documentElement.animate(frames, {
-      duration: 880, easing: "cubic-bezier(.3,.45,.25,1)", pseudoElement: "::view-transition-new(root)",
-    }), () => {});
+    applyTheme();
   }
 
   function chime() {
@@ -193,12 +175,12 @@ export default function Home() {
 
     motion.add("(min-height: 540px) and (prefers-reduced-motion: no-preference)", () => {
       const story = gsap.timeline({ defaults: { ease: "power2.inOut" }, scrollTrigger: {
-        trigger: ".story", start: "top top", end: "bottom bottom", scrub: .28,
+        trigger: ".story", start: "top top", end: "bottom bottom", scrub: true,
       } });
       story.to(".opening", { yPercent: -60, opacity: 0, duration: .46 }, 0)
         .to(".actor.wave", { yPercent: 12, scale: .82, duration: .7 }, 0)
-        .to(".actor.boxing", { xPercent: 8, rotation: 15, duration: .72 }, 0)
-        .to(".actor.football", { xPercent: -8, rotation: -18, duration: .72 }, 0)
+        .to(".actor.boxing", { xPercent: -4, rotation: 15, duration: .72 }, 0)
+        .to(".actor.football", { xPercent: 4, rotation: -18, duration: .72 }, 0)
         .fromTo(".lobby", { opacity: 0, scale: .4 }, { opacity: 1, scale: 1, duration: .55 }, .32)
         .to(".lobby, .actor.wave", { scale: .2, opacity: 0, duration: .45 }, 1.06)
         .to(".versus", { opacity: 1, scale: 1, duration: .44 }, 1.47)
@@ -238,7 +220,7 @@ export default function Home() {
 
   return (
     <div className="landing" ref={root} id="home">
-      <div className="playfield" aria-hidden="true" />
+      <Playfield />
       <div className="guide" aria-hidden="true">
         <span className="bot-mark"><i /></span>
         <span className="fins" /><span className="antenna" />
@@ -307,7 +289,7 @@ export default function Home() {
                 <h2 aria-live="polite">{game.title}</h2>
                 <button aria-label="Next game" onClick={() => pick(index + 1)}><ArrowRight /></button>
               </div>
-              <div className="availability"><UsersRound size={19} aria-hidden /> {game.players} players <span>In development</span></div>
+              <div className="availability"><span className="bot-mark dock game-dock" aria-hidden="true"><i /></span> {game.players} players <span>In development</span></div>
               <p key={game.id}>{game.copy}</p>
             </div>
           </div>

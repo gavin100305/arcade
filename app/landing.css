@@ -68,7 +68,7 @@
 .hero-actions a:hover svg { transform: translateY(5px); }
 .landing h2 { font: 640 clamp(52px, 6vw, 105px)/.96 var(--display); letter-spacing: -.04em; }
 .availability { gap: 8px; font-size: 17px; color: var(--accent); }
-.availability span { border-left: 1px solid #827970; padding-left: 14px; margin-left: 6px; }
+.availability span:last-child { border-left: 1px solid #827970; padding-left: 14px; margin-left: 6px; }
 
 .hero, .showcase { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .hero { position: relative; min-height: max(540px,100svh); overflow: hidden; }
@@ -148,8 +148,8 @@
   .story-title { margin-top: 5svh; }
   .headline { font-size: 14.7vw; }
   .chapter { font-size: 9vw; }
-  .player-1 { left: -6%; }
-  .player-2 { right: -6%; }
+  .player-1 { left: 1%; }
+  .player-2 { right: 1%; }
   .controller { bottom: -18%; }
   .story-foot { margin-top: 9svh; }
   .intro { max-width: 27ch; margin: auto; }
@@ -180,22 +180,51 @@
 }
 
 
-.playfield, .playfield::before {
+.playfield {
   position: fixed; inset: 0; pointer-events: none; z-index: -1;
 }
 .playfield {
   background: radial-gradient(ellipse at 13% 75%, #ff51541c, transparent 50%),
     radial-gradient(ellipse at 80% 20%, #ffe04b2b, transparent 54%);
 }
-.playfield::before {
-  content: ""; background: url("/controls.svg") repeat; opacity: .42;
+.symbols {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 12px 208px, #a588676b 1.5px, transparent 2px),
+    radial-gradient(circle at 121px 24px, #a588676b 1.5px, transparent 2px),
+    radial-gradient(circle at 242px 124px, #a588676b 1.5px, transparent 2px),
+    radial-gradient(circle at 57px 99px, #a588676b 1.5px, transparent 2px);
+  background-size: 280px 240px;
   mask-image: linear-gradient(90deg, black, #0006 42% 58%, black);
 }
 @keyframes blink { 95%,100% { transform: scaleY(1); } 97% { transform: scaleY(.16); } }
 @media (max-width: 760px) {
   .cover[data-slot="0"] { scale: .92; }
 }
-::view-transition-new(root), ::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+.control { position: absolute; background-image: url("/controls.svg"); opacity: .42; }
+@media (prefers-reduced-motion: no-preference) {
+  html, .landing, .intro, .instructions p, .closing p, .availability, .game-copy p, .lobby, .controller {
+    transition: color .58s ease, background-color .58s ease;
+  }
+}
+.race-dock { position: absolute; top: 7%; left: 5%; font-size: 4cqw; }
+.how-dock { font-size: .54em; margin-right: .35em; vertical-align: middle; }
+.game-dock { font-size: 1.18em; }
+
+@media (min-width: 1101px) {
+  .scene { width: min(69vw,87svh); }
+  .actor.boxing { left: max(-32%, calc(22% - 34vw)); }
+  .actor.football { right: max(-32%, calc(22% - 34vw)); }
+  .chapter { font-size: min(10vw, 14svh); }
+  .story-foot { margin-top: 4svh; }
+  .player-1 { left: 1%; }
+  .player-2 { right: 1%; }
+}
+@media (max-width: 760px) {
+  .how .instructions h2 { font-size: min(10vw,48px); }
+  .availability { font-size: 14px; }
+}
 
 .guide {
   display: none;
@@ -244,7 +273,7 @@
   align-items: center;
   gap: 5vw;
 }
-.instructions h2 { font-size: clamp(44px,5.6vw,100px); }
+.instructions h2 { font-size: clamp(32px,4.75vw,78px); }
 .instructions ol { margin-top: 2em; display: grid; gap: clamp(16px,2vw,34px); }
 .instructions li { display: flex; align-items: flex-start; gap: 18px; }
 .instructions li span {
