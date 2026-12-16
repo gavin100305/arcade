@@ -1,3 +1,4 @@
+import { court, courtBall, courtKit, isCourtPlayer } from "./dodgeball";
 import { bowlers, bowlingKit, isBowler, stripeBall } from "./bowling";
 import { squad, isPlayer, kit } from "./penalties";
 import { fighters, isFighter, dressFighter } from "./boxing";
@@ -14,6 +15,7 @@ export const roster = {
   ...fighters,
   ...squad,
   ...bowlers,
+  ...court,
   racing: { name: "Racer", color: "#ffb800", number: "07" },
   boxing: { name: "Boxer", color: "#ff302e", number: "12" },
   football: { name: "Footballer", color: "#fff8ee", number: "10" },
@@ -37,8 +39,10 @@ export function buildRobot(sport: Sport) {
   });
   const player = isPlayer(sport) ? sport : null;
   const bowler = isBowler(sport) ? sport : null;
-  const suit = bowler ? bowlers[bowler].suit : player ? squad[player].suit : isFighter(sport)
-    ? fighters[sport].suit
+  const courtPlayer = isCourtPlayer(sport) ? sport : null;
+  const uniform = roster[sport];
+  const suit = "suit" in uniform
+    ? uniform.suit
     : isKart(sport)
       ? {
           bolt: chalk,
@@ -187,7 +191,8 @@ export function buildRobot(sport: Sport) {
   function equipBall(gear: Sport | "none") {
     dodgeball.visible = gear === "dodgeball";
     if (dodgeball.visible && !dodgeball.children.length) {
-      part(dodgeball, new THREE.SphereGeometry(0.35, 48, 32), 0xff302e, [0, 0, 0]);
+      part(dodgeball, new THREE.SphereGeometry(0.35, 48, 32), courtPlayer ? court[courtPlayer].ball : 0xff302e, [0, 0, 0]);
+      if (courtPlayer) courtBall(dodgeball, courtPlayer);
     }
     football.visible = gear === "football";
     bowling.visible = gear === "bowling";
@@ -221,6 +226,7 @@ export function buildRobot(sport: Sport) {
       }
     }
   }
+  if (courtPlayer) courtKit(courtPlayer, head, body, [left, right], shell, accent);
   if (bowler) bowlingKit(bowler, head, body, [left, right], shell, accent);
   if (player) kit(player, head, body, [left, right], accent, shell);
   const fighter = isFighter(sport) ? sport : null;
@@ -251,6 +257,7 @@ export function buildRobot(sport: Sport) {
     fighter,
     player,
     bowler,
+    courtPlayer,
     athlete,
     body,
     head,

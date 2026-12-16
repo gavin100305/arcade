@@ -1,3 +1,4 @@
+import { courtPortrait, isCourtPlayer } from "./dodgeball";
 import { bowlers, isBowler, type Delivery } from "./bowling";
 import { isPlayer, isKeeper, squad, penaltyPhase, penaltyPose, type Penalty } from "./penalties";
 import { isFighter, boxingMotion, neutralStance, adjustStance, arcadeMotion, fight, type Move } from "./boxing";
@@ -18,7 +19,7 @@ export function defaults(sport: Sport) {
     stance: { ...neutralStance },
     motion: "Portrait" as Motion,
     face: "Calm" as Expression,
-    gear: (isBowler(sport) ? "bowling" : isPlayer(sport) ? "football" : isFighter(sport) ? "boxing" : sport) as Sport | "none",
+    gear: (isCourtPlayer(sport) ? "dodgeball" : isBowler(sport) ? "bowling" : isPlayer(sport) ? "football" : isFighter(sport) ? "boxing" : sport) as Sport | "none",
     offsets: {} as Record<string, Angles>,
   };
 }
@@ -136,7 +137,10 @@ function samplePose(bot: Robot, settings: Settings, time: number, phase: number)
     }
   } else if (gear === "bowling" || gear === "dodgeball") {
     if (gear === "bowling") bowlingPose(bot, portrait, phase, settings.delivery);
-    else dodgeballPose(bot, portrait, phase);
+    else {
+      dodgeballPose(bot, portrait, phase);
+      if (portrait) courtPortrait(bot);
+    }
     if (wave) {
       b.shoulder.rotation.set(-0.38, 0, 2.2);
       b.elbow.rotation.set(-0.19, 0, 0.57 + 0.48 * Math.sin(time * 7));
