@@ -124,6 +124,12 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
   observer.observe(canvas);
   function update(next: View) {
     const changed = next.duo !== view.duo || isKart(view.selected) !== isKart(next.selected);
+    const player = next.players[next.selected];
+    const previous = view.players[next.selected];
+    if (player.gear === "boxing" && (player.move !== previous.move || player.motion !== previous.motion)) {
+      time = 0;
+      last = 0;
+    }
     view = next;
     const active = visible(view);
     for (const [s, bot] of bots) {
@@ -187,7 +193,8 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
         const data = await new GLTFExporter().parseAsync(model, { binary: true, trs: true, animations });
         const link = document.createElement("a");
         link.href = URL.createObjectURL(new Blob([data as ArrayBuffer], { type: "model/gltf-binary" }));
-        link.download = name + ".glb";
+        const suffix = settings.gear === "boxing" && animations.length ? "-" + animations[0].name.replaceAll(" ", "-") : "";
+        link.download = name + suffix + ".glb";
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 10000);
       } finally {

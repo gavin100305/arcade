@@ -16,7 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import { defaults, type Angles, type Settings } from "../characters/pose";
-import { fighters, isFighter } from "../characters/boxing";
+import { fighters, isFighter, moves, neutralStance } from "../characters/boxing";
 import { isKart, karts } from "../characters/kart";
 import { roster, sports, forRoster, type Sport } from "../characters/robot";
 import type { createStage, View } from "./stage";
@@ -97,6 +97,13 @@ export default function Studio() {
   }
   const garage = isKart(selected);
   const current = players[selected];
+  function playMotion(motion: Settings["motion"], move: Settings["move"] = "Signature") {
+    setView({
+      ...view,
+      paused: false,
+      players: { ...players, [selected]: { ...current, motion, move } },
+    });
+  }
   function switchMode(next: Mode) {
     if (mode === next) return;
     const [first, second] = groups[next];
@@ -337,14 +344,49 @@ export default function Studio() {
               label="Motion"
               values={["Portrait", "Idle", "Action", "Wave"] as const}
               value={current.motion}
-              onChange={(motion) => {
-                setView({
-                  ...view,
-                  paused: false,
-                  players: { ...players, [selected]: { ...current, motion } },
-                });
-              }}
+              onChange={(motion) => playMotion(motion)}
             />
+            {mode === "Boxing" && (
+              <div className="fight-controls">
+                <div className="options" role="group" aria-label="Boxing moves">
+                  {moves.map((move) => (
+                    <button
+                      key={move}
+                      aria-pressed={current.motion === "Action" && current.move === move}
+                      onClick={() => playMotion("Action", move)}
+                    >
+                      {move}
+                    </button>
+                  ))}
+                </div>
+                <button className="signature" onClick={() => playMotion("Action")}>
+                  <Play size={14} /> {isFighter(selected) ? fighters[selected].move : "Signature jab"}
+                </button>
+                <div className="stance-title">
+                  Stance
+                  <button onClick={() => edit({ stance: { ...neutralStance } })}>Reset stance</button>
+                </div>
+                {(["lean", "twist", "crouch"] as const).map((key) => {
+                  const limit = key === "lean" ? 20 : key === "twist" ? 30 : 100;
+                  return (
+                    <label key={key}>
+                      {key}
+                      <input
+                        type="range"
+                        min={key === "crouch" ? 0 : -limit}
+                        max={limit}
+                        value={current.stance[key]}
+                        onChange={(e) => edit({
+                          motion: current.motion === "Action" ? "Action" : "Idle",
+                          stance: { ...current.stance, [key]: e.target.valueAsNumber },
+                        })}
+                      />
+                      <output>{current.stance[key]}{key === "crouch" ? "%" : "°"}</output>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
             {garage && (
               <div className="steer">
                 <label htmlFor="steering">Steer</label>

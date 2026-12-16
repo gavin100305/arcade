@@ -522,3 +522,49 @@
     font-size: 14px;
   }
 }
+.studio .fight-controls {
+  margin-top: 12px;
+  & .options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  & .options button:hover {
+    color: var(--foreground);
+  }
+  & .signature {
+    margin-top: 8px;
+    width: 100%;
+    background: var(--primary);
+    color: #191612;
+    font-weight: 650;
+    border-radius: 12px;
+    padding: 10px;
+  }
+  & .stance-title {
+    display: flex;
+    justify-content: space-between;
+    margin: 22px 0 8px;
+    font-weight: 650;
+  }
+  & .stance-title button {
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+  & label {
+    display: grid;
+    grid-template-columns: 58px 1fr 42px;
+    gap: 8px;
+    align-items: center;
+    text-transform: capitalize;
+    font-size: 14px;
+    padding: 6px 0;
+  }
+  & input {
+    width: 100%;
+    accent-color: var(--primary);
+  }
+  & output {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
