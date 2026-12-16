@@ -6,7 +6,7 @@ import { followPage } from "./mascot";
 import { Cockpit } from "./cockpit";
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Gamepad2, Moon, Sun, Volume2, VolumeX } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Gamepad2, Moon, Play, Sun, Volume2, VolumeX } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { RoadDemo } from "./road-demo";
@@ -32,32 +32,35 @@ function Wordmark() {
 
 function Footer() {
   return (
-    <footer className="wrap">
-      <div className="footer-team">
-        <Wordmark />
-        <div className="miniatures" aria-hidden="true">
-          {["boxing", "wave", "football"].map(id => (
-            <span key={id}><Athlete id={id} /></span>
-          ))}
-        </div>
+    <footer>
+      <div className="miniatures" aria-hidden="true">
+        {["boxing", "wave", "football"].map(id => (
+          <span key={id}><Athlete id={id} /></span>
+        ))}
       </div>
-      <nav aria-label="Footer">
-        <a href="#games">Games</a>
-        <a href="#how">How to play</a>
-        <a href="https://github.com/gavin100305" target="_blank" rel="noopener noreferrer">
-          GitHub <ArrowUpRight aria-hidden />
+      <div className="footer-content wrap">
+        <div>
+          <Wordmark />
+          <p>Built by Gavin Soares</p>
+        </div>
+        <div className="footer-links">
+          <nav aria-label="Footer">
+            <a href="#games">Games</a>
+            <a href="#how">How to play</a>
+            <a href="https://github.com/gavin100305" target="_blank" rel="noopener noreferrer">
+              GitHub <ArrowUpRight aria-hidden />
+            </a>
+          </nav>
+          <p>Phone controls inspired by{" "}
+            <a href="https://codex-24-tt.vercel.app/" target="_blank" rel="noopener noreferrer">
+              SPIN Tennis <ArrowUpRight aria-hidden />
+            </a>
+          </p>
+        </div>
+        <a className="return-home" href="#home" aria-label="Back to top" title="Back to top">
+          <ArrowUp aria-hidden />
         </a>
-      </nav>
-      <a className="return-home" href="#home" aria-label="Back to top" title="Back to top">
-        <ArrowUp aria-hidden />
-      </a>
-      <p className="author">Built by Gavin Soares</p>
-      <p className="credit">
-        Phone controls inspired by{" "}
-        <a href="https://codex-24-tt.vercel.app/" target="_blank" rel="noopener noreferrer">
-          SPIN Tennis <ArrowUpRight aria-hidden />
-        </a>
-      </p>
+      </div>
     </footer>
   );
 }
@@ -89,7 +92,7 @@ function StoryStage() {
   );
 }
 
-function HowToPlay({ play }: { play: () => void }) {
+function HowToPlay() {
   const [lane, setLane] = useState(1);
   return (
     <section className="how wrap" id="how">
@@ -111,14 +114,6 @@ function HowToPlay({ play }: { play: () => void }) {
           <span aria-live="polite">{["Left lane", "Try steering", "Right lane"][lane]}</span>
           <button aria-label="Practice steering right" disabled={lane === 2} onClick={() => setLane(lane + 1)}><ArrowRight /></button>
         </div>
-      </div>
-      <div className="closing">
-        <div className="driver"><Athlete id="racing" /></div>
-        <div>
-          <h2>Ready to steer?</h2>
-          <p>Dodge ten barriers in a solo race.</p>
-        </div>
-        <button className="play" onClick={play}><span>Try the <span className="race-label">racing </span>demo</span> <ArrowRight aria-hidden /></button>
       </div>
     </section>
   );
@@ -370,7 +365,16 @@ export default function Home() {
             </div>
           </div>
         </section>
-        <HowToPlay play={playDemo} />
+        <HowToPlay />
+        <section className="closing" aria-labelledby="race-title">
+          <div className="wrap">
+            <h2 id="race-title">Ready to steer?</h2>
+            <p>One solo run. Ten barriers to dodge.</p>
+            <button className="play" onClick={playDemo}>
+              <Play fill="currentColor" aria-hidden />Try the racing demo
+            </button>
+          </div>
+        </section>
       </main>
       <Footer />
       {demo && <RoadDemo onClose={() => setDemo(false)} />}
