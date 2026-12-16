@@ -1,5 +1,7 @@
 "use client";
 
+import { flushSync } from "react-dom";
+import { Cockpit } from "./cockpit";
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Gamepad2, Moon, Sun, Volume2, VolumeX, UsersRound } from "lucide-react";
@@ -33,18 +35,19 @@ function Athlete({ id }: { id: string }) {
 function StoryStage() {
   return (
     <div className="scene" aria-hidden="true">
-      <div className="console-frame" />
+      <div className="lobby"><span className="bot-mark"><i /></span>Room 07</div>
+      <b className="versus">VS</b>
       <div className="crew">
         {["boxing", "wave", "football"].map(id => (
           <div className={`actor ${id}`} key={id}><div><Athlete id={id} /></div></div>
         ))}
       </div>
       <div className="race">
-        <div className="tiny-track"><i /><i /></div>
+        <Cockpit />
       </div>
       {[1, 2].map(player => (
         <div className={`controller player-${player}`} key={player}>
-          <ArrowLeft /><b>P{player}</b><ArrowRight />
+          <span className="bot-mark"><i /></span><b>Player {player}</b>
         </div>
       ))}
     </div>
@@ -67,16 +70,10 @@ function HowToPlay() {
         ))}
       </div>
       <div className="setup" aria-hidden="true" data-step={index}>
-        <div className="laptop">
-          <div className="screen">
-            {index === 0 && <><span className="bot-mark"><i /></span>Arcade</>}
-            {index === 1 && <><div className="portrait"><Athlete id="wave" /></div><b>Player 07 joined!</b></>}
-            {index === 2 && <div className="tiny-track"><i /><i /></div>}
-          </div>
+        <div className="setup-art" key={index}>
+          <Athlete id={["wave", "boxing", "racing"][index]} />
+          <strong>{["Room 07", "Player 2 joined!", "Ready!"][index]}</strong>
         </div>
-        <div className="handset"><div className="phone" key={index}>
-          {index === 0 ? <Gamepad2 /> : index === 1 ? <strong>07</strong> : <><ArrowLeft /><ArrowRight /></>}
-        </div></div>
       </div>
     </section>
   );
@@ -108,11 +105,31 @@ export default function Home() {
     };
   }, []);
 
-  function toggleTheme() {
+  function applyTheme() {
     const classes = document.documentElement.classList;
     classes.toggle("dark", !dark);
     classes.toggle("light", dark);
     setDark(!dark);
+  }
+
+  function toggleTheme() {
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      applyTheme();
+      return;
+    }
+    const change = document.startViewTransition(() => flushSync(applyTheme));
+    // A staggered sweep of pixel columns, starting at the theme switch.
+    const columns = 22;
+    const frames = Array.from({ length: 32 }, (_, step) => {
+      const edge = Array.from({ length: columns }, (_, i) => {
+        const height = Math.max(0, Math.min(100, (step - (columns - i) * .57 - i % 3) * 7));
+        return `${i * 100 / columns}% ${height}%, ${(i + 1) * 100 / columns}% ${height}%`;
+      });
+      return { clipPath: `polygon(0 0, ${edge.join(",")}, 100% 0)` };
+    });
+    void change.ready.then(() => document.documentElement.animate(frames, {
+      duration: 820, easing: "cubic-bezier(.35,0,.2,1)", pseudoElement: "::view-transition-new(root)",
+    }), () => {});
   }
 
   function chime() {
@@ -153,12 +170,18 @@ export default function Home() {
         .from(".actor", { scale: .5, y: 80, opacity: 0, stagger: .09, duration: .72, ease: "back.out(1.6)" }, .12)
         .from(".intro, .hero-actions", { opacity: 0, y: 18, stagger: .08, duration: .45 }, .48);
 
-      gsap.from(".laptop", { rotation: 12, yPercent: 30, scale: .72, scrollTrigger: {
-        trigger: ".setup", start: "top bottom", end: "center 68%", scrub: .4,
+      gsap.from(".setup", { rotation: 12, scale: .65, scrollTrigger: {
+        trigger: ".how", start: "top bottom", end: "center 62%", scrub: .4,
       } });
-      gsap.from(".handset", { xPercent: 75, rotation: -18, yPercent: 40, scrollTrigger: {
-        trigger: ".setup", start: "top 90%", end: "center 60%", scrub: .45,
+      const guide = gsap.timeline({ scrollTrigger: {
+        trigger: ".games", start: "top bottom", end: "max", scrub: .35,
       } });
+      guide.fromTo(".guide", { opacity: 0, x: "50vw", y: "35svh", scale: .4 },
+        { opacity: 1, x: "90vw", y: "12svh", scale: 1, rotation: 20, duration: 1 })
+        .to(".guide", { x: "93vw", y: "72svh", rotation: -10, duration: 1.6 })
+        .to(".guide", { x: "7vw", y: "16svh", rotation: -30, duration: 1.2 })
+        .to(".guide", { x: "10vw", y: "78svh", rotation: 15, duration: 1 })
+        .to(".guide", { x: "50vw", y: "88svh", opacity: 0, duration: .65 });
       gsap.from(".closing > *", { y: 45, opacity: 0, stagger: .1, scrollTrigger: {
         trigger: ".closing", start: "top 85%",
       } });
@@ -169,8 +192,13 @@ export default function Home() {
         trigger: ".story", start: "top top", end: "bottom bottom", scrub: .28,
       } });
       story.to(".opening", { yPercent: -60, opacity: 0, duration: .46 }, 0)
-        .to(".crew", { scale: .72, duration: .78 }, 0)
-        .fromTo(".console-frame", { opacity: 0, scale: 1.9 }, { opacity: 1, scale: 1, duration: .78 }, 0)
+        .to(".actor.wave", { yPercent: 12, scale: .82, duration: .7 }, 0)
+        .to(".actor.boxing", { xPercent: 8, rotation: 15, duration: .72 }, 0)
+        .to(".actor.football", { xPercent: -8, rotation: -18, duration: .72 }, 0)
+        .fromTo(".lobby", { opacity: 0, scale: .4 }, { opacity: 1, scale: 1, duration: .55 }, .32)
+        .to(".lobby, .actor.wave", { scale: .2, opacity: 0, duration: .45 }, 1.06)
+        .to(".versus", { opacity: 1, scale: 1, duration: .44 }, 1.47)
+        .to(".versus, .controller", { opacity: 0, scale: .5, duration: .35 }, 2.15)
         .to(".chapter-one", { opacity: 1, y: 0, duration: .45 }, .34)
         .to(".chapter-one", { opacity: 0, y: -24, duration: .35 }, 1.12)
         .to(".chapter-two", { opacity: 1, y: 0, duration: .38 }, 1.42)
@@ -180,18 +208,13 @@ export default function Home() {
         .to(".crew", { scale: .25, opacity: 0, duration: .45 }, 2.1)
         .to(".race", { opacity: 1, scale: 1, duration: .42 }, 2.36)
         .to(".chapter-three", { opacity: 1, y: 0, duration: .38 }, 2.48)
-        .to(".controller", { rotation: 0, duration: .45 }, 2.45)
-        .to(".race i:first-child", { top: "8%", duration: .74 }, 2.68)
-        .to(".race i:last-child", { top: "43%", duration: .74 }, 2.68);
+        .to(".race", { scale: 1.08, duration: .74 }, 2.68);
       story.to(".first-line", { opacity: 0, duration: .24 }, .09)
         .to(".room-line", { opacity: 1, duration: .3 }, .34)
         .to(".room-line", { opacity: 0, duration: .28 }, 1.12)
         .to(".join-line", { opacity: 1, duration: .32 }, 1.42)
         .to(".join-line", { opacity: 0, duration: .28 }, 2.18)
         .to(".play-line", { opacity: 1, duration: .32 }, 2.48);
-      gsap.to(".story-progress", { scaleX: 1, ease: "none", scrollTrigger: {
-        trigger: ".story", start: "top top", end: "bottom bottom", scrub: true,
-      } });
     }, root);
 
     motion.add("(min-width: 761px) and (min-height: 660px) and (prefers-reduced-motion: no-preference)", () => {
@@ -211,6 +234,8 @@ export default function Home() {
 
   return (
     <div className="landing" ref={root} id="home">
+      <div className="playfield" aria-hidden="true" />
+      <div className="guide" aria-hidden="true"><span className="bot-mark"><i /></span></div>
       <main>
         <section className="story" aria-label="Arcade introduction">
           <div className="hero">
@@ -227,15 +252,15 @@ export default function Home() {
             </header>
             <div className="story-title">
               <div className="opening"><h1 className="headline">Game night<span>.</span></h1></div>
-              <p className="chapter chapter-one">One laptop.</p>
-              <p className="chapter chapter-two">Two phones.</p>
+              <p className="chapter chapter-one">Open a room.</p>
+              <p className="chapter chapter-two">Friends join.</p>
               <p className="chapter chapter-three">Race your friends!</p>
             </div>
             <StoryStage />
             <div className="story-foot">
               <div className="intro">
                 <p className="first-line">Your laptop is the console. Your phones are the controllers.</p>
-                <p className="room-line">Open a room in your browser and share the screen.</p>
+                <p className="room-line">Start Arcade on one laptop and gather around.</p>
                 <p className="join-line">Scan the room code to join. No app to install.</p>
                 <p className="play-line">Steer from your phone. Watch the race on the laptop.</p>
               </div>
@@ -244,11 +269,12 @@ export default function Home() {
                 <a href="#games">See the games <ArrowDown aria-hidden /></a>
               </div>
             </div>
-            <div className="story-progress" />
+
           </div>
         </section>
         <section className="games" id="games" aria-label="Upcoming games">
           <div className="showcase">
+            <div className="arena-number" aria-hidden="true" key={game.id}>0{index+1}</div>
             <div className="deck" role="group" aria-label="Choose a game"
               onTouchStart={event => { swipe.current = event.touches[0].clientX; }}
               onTouchCancel={() => { swipe.current = null; }}
@@ -263,7 +289,7 @@ export default function Home() {
                 return (
                   <button className={`cover ${item.id}`} key={item.id} data-slot={slot}
                     aria-label={item.title} aria-pressed={i === index} onClick={() => pick(i)}>
-                    <span>0{i + 1}</span><Athlete id={item.id} />
+                    <Athlete id={item.id} /><span>{item.title}</span>
                   </button>
                 );
               })}
@@ -281,9 +307,12 @@ export default function Home() {
         </section>
         <HowToPlay />
         <section className="closing">
+          <div className="finish-art" aria-hidden="true"><Cockpit /></div>
+          <div className="finish-copy">
           <h2>Ready to steer?</h2>
           <p>Dodge ten barriers in a quick solo race.</p>
           <button className="play" onClick={playDemo}>Try the racing demo <ArrowRight aria-hidden /></button>
+          </div>
         </section>
       </main>
       <footer className="wrap"><Wordmark /><a href="#home">Back to top <ArrowUp /></a></footer>
