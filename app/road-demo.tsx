@@ -84,8 +84,8 @@ export function RoadDemo({ onClose }: { onClose: () => void }) {
         <h2 id="demo-title">Lane dodge</h2>
         <button onClick={onClose} aria-label="Close demo"><X /></button>
       </div>
-      <div className="demo-road" aria-hidden="true">
-        <div className="kart" style={{ left: `${(position + 0.5) * 100 / 3}%` }}>07</div>
+      <div className="demo-road">
+        <div className="kart" aria-hidden="true" style={{ left: `${(position + 0.5) * 100 / 3}%` }}>07</div>
         {status === "playing" && <div className="barrier" ref={obstacle} />}
         {status !== "playing" && (
           <div className="start-panel">
