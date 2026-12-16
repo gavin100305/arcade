@@ -18,6 +18,7 @@ import {
 import { defaults, type Angles, type Settings } from "../characters/pose";
 import { fighters, isFighter, moves, arcadeMoves, neutralStance } from "../characters/boxing";
 import { isPlayer, isKeeper, shots, saves, squad, type Penalty } from "../characters/penalties";
+import { court, defenses, throws, isCourtPlayer } from "../characters/dodgeball";
 import { bowlers, isBowler, deliveries } from "../characters/bowling";
 import { isKart, karts } from "../characters/kart";
 import { roster, sports, forRoster, type Sport } from "../characters/robot";
@@ -26,20 +27,28 @@ import "./studio.css";
 
 const initial: View = {
   players: forRoster(defaults),
-  pair: ["cherry", "vinyl"],
-  selected: "cherry",
+  pair: ["dash", "ember"],
+  selected: "dash",
   duo: false,
   paused: false,
   light: "Studio",
 };
 const groups = {
-  Characters: sports.filter((s) => !isKart(s) && !isFighter(s) && !isPlayer(s) && !isBowler(s)),
+  Characters: sports.filter((s) => !isKart(s) && !isFighter(s) && !isPlayer(s) && !isBowler(s) && !isCourtPlayer(s)),
   Garage: sports.filter(isKart),
   Penalties: [...sports.filter(isPlayer), "football" as const],
   Bowling: [...sports.filter(isBowler), "bowling" as const],
+  Dodgeball: [...sports.filter(isCourtPlayer), "dodgeball" as const],
   Boxing: [...sports.filter(isFighter), "boxing" as const],
 };
 type Mode = keyof typeof groups;
+const courtColors = {
+  Lemon: court.dash.color,
+  Flame: court.ember.color,
+  Pearl: court.orbit.color,
+  Graphite: court.tank.color,
+  Sand: roster.dodgeball.color,
+};
 const bowlingColors = {
   Crimson: bowlers.cherry.color,
   Ink: bowlers.vinyl.color,
@@ -102,7 +111,7 @@ export default function Studio() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<ReturnType<typeof createStage> | null>(null);
   const [view, setView] = useState(initial);
-  const [mode, setMode] = useState<Mode>("Bowling");
+  const [mode, setMode] = useState<Mode>("Dodgeball");
   const [joints, setJoints] = useState<string[]>([]);
   const [joint, setJoint] = useState("Head");
   const [error, setError] = useState("");
@@ -115,12 +124,14 @@ export default function Studio() {
   }
   const garage = isKart(selected);
   const current = players[selected];
+  const signaturePlay = isCourtPlayer(selected) ? court[selected].play : "Overhand";
   const signatureRoll = isBowler(selected) ? bowlers[selected].roll : "Straight";
   const palette = {
     Characters: colors,
     Garage: kartColors,
     Penalties: penaltyColors,
     Bowling: bowlingColors,
+    Dodgeball: courtColors,
     Boxing: boxingColors,
   }[mode];
   function playMotion(motion: Settings["motion"], move: Settings["move"] = "Signature") {
@@ -130,7 +141,7 @@ export default function Studio() {
       players: { ...players, [selected]: { ...current, motion, move } },
     });
   }
-  function playSport(action: { penalty: Penalty } | { delivery: Settings["delivery"] }) {
+  function playSport(action: { penalty: Penalty } | { delivery: Settings["delivery"] } | { courtMove: Settings["courtMove"] }) {
     setView({
       ...view,
       paused: false,
@@ -140,7 +151,10 @@ export default function Studio() {
   function switchMode(next: Mode) {
     if (mode === next) return;
     const [first, second] = groups[next];
-    const original = next === "Penalties" ? "football" : next === "Boxing" ? "boxing" : next === "Bowling" ? "bowling" : null;
+    const original = {
+      Characters: null, Garage: null, Penalties: "football", Boxing: "boxing",
+      Bowling: "bowling", Dodgeball: "dodgeball",
+    }[next] as Sport | null;
     setMode(next);
     setView({
       ...view,
@@ -331,7 +345,14 @@ export default function Studio() {
                 onBlur={() => edit({ number: current.number.padStart(2, "0") })}
               />
             </label>
-            {mode === "Bowling" ? (
+            {mode === "Dodgeball" ? (
+              <label>
+                Signature play
+                <button className="signature" onClick={() => playSport({ courtMove: signaturePlay })}>
+                  <Play size={14} /> {signaturePlay}
+                </button>
+              </label>
+            ) : mode === "Bowling" ? (
               <label>
                 Signature roll
                 <button className="signature" onClick={() => playSport({ delivery: signatureRoll })}>
@@ -394,6 +415,21 @@ export default function Studio() {
               value={current.motion}
               onChange={(motion) => playMotion(motion)}
             />
+            {mode === "Dodgeball" && (
+              <div className="fight-controls">
+                {([["Throws", throws], ["Defense", defenses]] as const).map(([label, list]) => (
+                  <fieldset key={label}>
+                    <legend>{label}</legend>
+                    <Choices
+                      label={label}
+                      values={list}
+                      value={current.courtMove}
+                      onChange={(courtMove) => playSport({ courtMove })}
+                    />
+                  </fieldset>
+                ))}
+              </div>
+            )}
             {mode === "Bowling" && (
               <div className="fight-controls">
                 <fieldset>

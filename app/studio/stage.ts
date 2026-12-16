@@ -76,7 +76,11 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
   // Reserve space on the side of each save, even when both keepers dive inward.
   function framing(state: View) {
     const lanes = visible(state).map((sport) => {
-      const { motion, penalty } = state.players[sport];
+      const { motion, penalty, gear, courtMove } = state.players[sport];
+      if (gear === "dodgeball" && motion === "Action") {
+        const side = courtMove === "Dodge left" ? -1 : courtMove === "Dodge right" ? 1 : 0;
+        return { side: side * 0.52, jump: courtMove === "Jump throw", width: side ? 4.05 : 3.15 };
+      }
       const dive = motion === "Action" && isKeeper(sport) && isDive(penalty) ? penalty : null;
       const side = dive ? diveSide(dive) : 0;
       return { side, jump: dive === "Jump save", width: side ? 5.15 : 2.68 };
@@ -159,8 +163,10 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
       || before.width !== after.width || before.jump !== after.jump;
     const player = next.players[next.selected];
     const previous = view.players[next.selected];
-    if ((player.gear === "boxing" || player.gear === "football" || player.gear === "bowling") &&
-        (player.move !== previous.move || player.motion !== previous.motion || player.penalty !== previous.penalty || player.delivery !== previous.delivery)) {
+    if (["boxing", "football", "bowling", "dodgeball"].includes(player.gear) &&
+        (player.move !== previous.move || player.motion !== previous.motion ||
+         player.penalty !== previous.penalty || player.delivery !== previous.delivery ||
+         player.courtMove !== previous.courtMove)) {
       time = 0;
       last = 0;
     }
@@ -232,7 +238,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
         const data = await new GLTFExporter().parseAsync(model, { binary: true, trs: true, animations });
         const link = document.createElement("a");
         link.href = URL.createObjectURL(new Blob([data as ArrayBuffer], { type: "model/gltf-binary" }));
-        const suffix = (settings.gear === "boxing" || settings.gear === "bowling" || settings.penalty) && animations.length ? "-" + animations[0].name.replaceAll(" ", "-") : "";
+        const suffix = ["boxing", "football", "bowling", "dodgeball"].includes(settings.gear) && animations.length ? "-" + animations[0].name.replaceAll(" ", "-") : "";
         link.download = name + suffix + ".glb";
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 10000);

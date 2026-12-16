@@ -493,7 +493,7 @@
     rotate: 0deg;
   }
 }
-@media (max-width: 940px) {
+@media (max-width: 1040px) {
   .studio header {
     height: auto;
     flex-wrap: wrap;
@@ -511,7 +511,7 @@
     width: 34px;
   }
 }
-@media (max-width: 1160px) {
+@media (max-width: 1260px) {
   .studio h1 {
     display: none;
   }
@@ -572,15 +572,15 @@
   font-size: 14px;
 }
 @media (max-width: 800px) and (min-height: 600px) {
-  .studio:is([data-mode="Boxing"], [data-mode="Penalties"], [data-mode="Bowling"]) .viewer {
+  .studio:is([data-mode="Boxing"], [data-mode="Penalties"], [data-mode="Bowling"], [data-mode="Dodgeball"]) .viewer {
     position: sticky;
     z-index: 2;
     height: 46svh;
     min-height: 0;
   }
-  .studio:is([data-mode="Boxing"], [data-mode="Penalties"], [data-mode="Bowling"]) .hint { display: none; }
-  .studio:is([data-mode="Boxing"], [data-mode="Penalties"], [data-mode="Bowling"]) .editor { scroll-margin-top: 46svh; }
-  .studio:is([data-mode="Boxing"], [data-mode="Penalties"], [data-mode="Bowling"]) .editor :is(button, input, select) { scroll-margin-top: 48svh; }
+  .studio:is([data-mode="Boxing"], [data-mode="Penalties"], [data-mode="Bowling"], [data-mode="Dodgeball"]) .hint { display: none; }
+  .studio:is([data-mode="Boxing"], [data-mode="Penalties"], [data-mode="Bowling"], [data-mode="Dodgeball"]) .editor { scroll-margin-top: 46svh; }
+  .studio:is([data-mode="Boxing"], [data-mode="Penalties"], [data-mode="Bowling"], [data-mode="Dodgeball"]) .editor :is(button, input, select) { scroll-margin-top: 48svh; }
 }
 
 @media (max-width: 520px) {
@@ -589,6 +589,7 @@
     font-size: 13px;
   }
 }
+.studio[data-mode="Dodgeball"] .fight-controls .options,
 .studio .options[aria-label="Bowling delivery"],
 .studio[data-mode="Penalties"] .options[aria-label="Penalty action"] {
   grid-template-columns: repeat(2, 1fr);
@@ -597,7 +598,7 @@
 .studio .options[aria-label="Bowling delivery"] button:first-child {
   grid-column: 1 / -1;
 }
-@media (max-width: 385px) {
+@media (max-width: 540px) {
   .studio .modes {
     flex-wrap: wrap;
     border-radius: 16px;
