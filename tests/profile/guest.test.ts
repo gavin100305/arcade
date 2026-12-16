@@ -1,7 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { avatars, createGuest, faces, parseGuest, validName } from "../../app/profile/guest";
+import { avatars, createGuest, emptyDraft, faces, parseGuest, validName } from "../../app/profile/guest";
+
+const draft = { username: "Mango", avatar: "orbit", background: "Sunset", color: "yellow",
+  expression: "Happy", title: "Rookie", frame: "Simple", favourites: {} } as const;
+
+test("setup has no automatic selections and cannot save an incomplete guest", () => {
+  assert.deepEqual(emptyDraft(), { username: "", favourites: {} });
+  assert.throws(() => createGuest(emptyDraft()));
+  const first = createGuest(draft);
+  const legacy = parseGuest(JSON.stringify({ ...first, confirmed: undefined }));
+  assert.equal(legacy?.confirmed, false);
+  const saved = createGuest(draft, legacy);
+  assert.equal(saved.id, first.id);
+  assert.equal(saved.confirmed, true);
+});
 
 test("every bot has all profile expressions", () => {
   assert.equal(new Set(avatars).size, 27);
@@ -11,8 +25,8 @@ test("every bot has all profile expressions", () => {
 });
 
 test("guest identity survives renames and independent character choices", () => {
-  const guest = createGuest();
-  assert.notEqual(createGuest().id, guest.id);
+  const guest = createGuest(draft);
+  assert.notEqual(createGuest(draft).id, guest.id);
   guest.username = "Turbo Toast";
   guest.avatar = "king";
   guest.favourites.Boxing = "bandit";
@@ -20,11 +34,11 @@ test("guest identity survives renames and independent character choices", () => 
 });
 
 test("repair invalid options while retaining the original guest ID", () => {
-  const guest = createGuest();
-  const recovered = parseGuest(JSON.stringify({ ...guest, avatar: "../oops", favourites: { Racing: "king" } }));
+  const guest = createGuest(draft);
+  const recovered = parseGuest(JSON.stringify({ ...guest, favourites: { Racing: "king" } }));
   assert.equal(recovered?.id, guest.id);
-  assert.equal(recovered?.avatar, "wave");
-  assert.equal(recovered?.favourites.Racing, "bolt");
+  assert.equal(parseGuest(JSON.stringify({ ...guest, avatar: "../oops" })), null);
+  assert.equal(recovered?.favourites.Racing, undefined);
   assert.equal(parseGuest("{"), null);
   assert.equal(parseGuest("null"), null);
   assert(!validName("  "));

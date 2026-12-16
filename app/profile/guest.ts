@@ -25,6 +25,7 @@ export function avatarName(id: Avatar) {
 
 export type Guest = {
   version: 1;
+  confirmed: boolean;
   id: string;
   createdAt: number;
   username: string;
@@ -34,7 +35,7 @@ export type Guest = {
   frame: (typeof frames)[number];
   title: (typeof titles)[number];
   color: keyof typeof colours;
-  favourites: { [K in Game]: (typeof teams)[K][number] };
+  favourites: { [K in Game]?: (typeof teams)[K][number] };
 };
 
 function pick<T>(items: readonly T[]) {
@@ -47,21 +48,28 @@ export function nickname() {
 export function validName(value: string) {
   return value.trim().length > 0 && [...value.trim()].length <= 24 && !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(value);
 }
-export function createGuest(): Guest {
+export type Draft = Partial<Guest> & Pick<Guest, "username" | "favourites">;
+
+export function emptyDraft(): Draft {
+  return { username: "", favourites: {} };
+}
+
+export function ready(draft: Draft): draft is Draft & Omit<Guest, "version" | "confirmed" | "id" | "createdAt"> {
+  return !!(validName(draft.username) && draft.avatar && draft.background &&
+    draft.expression && draft.frame && draft.color && draft.title);
+}
+
+export function createGuest(draft: Draft, previous: Guest | null = null): Guest {
+  if (!ready(draft)) throw new Error("Finish choosing your profile first.");
   // getRandomValues also works on a phone visiting the laptop over LAN HTTP.
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return {
+    ...draft,
     version: 1,
-    id: Array.from(bytes, b => b.toString(16).padStart(2, "0")).join(""),
-    createdAt: Date.now(),
-    username: nickname(),
-    avatar: pick(avatars),
-    background: pick(scenes),
-    expression: "Calm",
-    frame: "Simple",
-    title: "Rookie",
-    color: "yellow",
-    favourites: { Racing: "bolt", Boxing: "king", Penalties: "flare", Bowling: "cherry", Dodgeball: "dash" },
+    confirmed: true,
+    id: previous?.id ?? Array.from(bytes, b => b.toString(16).padStart(2, "0")).join(""),
+    createdAt: previous?.createdAt ?? Date.now(),
+    username: draft.username.trim(),
   };
 }
 
@@ -74,18 +82,20 @@ export function parseGuest(raw: string | null): Guest | null {
   let data;
   try { data = JSON.parse(raw); } catch { return null; }
   if (data?.version !== 1 || typeof data.id !== "string" || !/^[0-9a-f]{32}$/.test(data.id)) return null;
+  if (!avatars.some(id => id === data.avatar) || typeof data.username !== "string" || !validName(data.username)) return null;
   return {
     version: 1,
+    confirmed: data.confirmed === true,
     id: data.id,
     createdAt: Number.isSafeInteger(data.createdAt) && data.createdAt > 0 && data.createdAt <= Date.now() ? data.createdAt : Date.now(),
-    username: typeof data.username === "string" && validName(data.username) ? data.username.trim() : nickname(),
+    username: data.username.trim(),
     avatar: option(avatars, data.avatar),
     background: option(scenes, data.background),
     expression: option(faces, data.expression),
     frame: option(frames, data.frame),
     title: option(titles, data.title),
     color: option(Object.keys(colours) as Guest["color"][], data.color),
-    favourites: Object.fromEntries(games.map(game => [game, option(teams[game], data.favourites?.[game])])) as Guest["favourites"],
+    favourites: Object.fromEntries(games.filter(game => teams[game].some(id => id === data.favourites?.[game])).map(game => [game, data.favourites[game]])) as Guest["favourites"],
   };
 }
 
@@ -96,8 +106,6 @@ export function saveGuest(guest: Guest) {
   } catch { return false; }
 }
 export function loadGuest() {
-  let guest: Guest | null = null;
-  try { guest = parseGuest(localStorage.getItem(storageKey)); } catch { /* Storage can be blocked. */ }
-  guest ??= createGuest();
-  return { guest, persisted: saveGuest(guest) };
+  try { return parseGuest(localStorage.getItem(storageKey)); }
+  catch { return null; }
 }
