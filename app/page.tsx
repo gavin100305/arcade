@@ -30,18 +30,28 @@ function Athlete({ id }: { id: string }) {
   return <Image unoptimized fill src={`/players/${id}.webp`} alt="" draggable={false} priority={id === "wave" || id === "boxing"} />;
 }
 
-function Marquee({ select }: { select: (index: number) => void }) {
+const poses = ["wave", "boxing", "football", "bowling"];
+
+function Stage({ onChange }: { onChange: () => void }) {
+  const [pose, setPose] = useState(poses[0]);
   return (
-    <div className="tape">
-      {[0, 1].map((copy) => (
-        <div key={copy} aria-hidden={copy === 1} className="tape-track">
-          {games.map((game, index) => (
-            <a key={game.id} href="#games" tabIndex={copy ? -1 : 0} onClick={() => select(index)}>
-              {game.title}<span className="checkers" />
-            </a>
-          ))}
+    <div className="stage">
+      <div className="cast" aria-hidden="true">
+        <div className="orbit" />
+        <i className="orb sun" /><i className="orb cherry" /><i className="orb pearl" />
+        <div className="platform" />
+        <div className="mascot">
+          <div className="float"><div className="pose" key={pose}><Athlete id={pose} /></div></div>
         </div>
-      ))}
+      </div>
+      <div className="picker" role="group" aria-label="Choose a robot pose">
+        {poses.map(id => (
+          <button key={id} aria-label={`Show ${id} pose`} aria-pressed={pose === id}
+            onClick={() => { setPose(id); onChange(); }}>
+            <Athlete id={id} />
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -136,17 +146,17 @@ export default function Home() {
     const motion = gsap.matchMedia();
     motion.add("(prefers-reduced-motion: no-preference)", () => {
       const entry = gsap.timeline({ defaults: { ease: "power3.out" } });
-      entry.from(".headline > span", { opacity: 0, yPercent: 65, rotate: 4, stagger: 0.09, duration: 0.62 })
+      entry.from(".headline > span", { opacity: 0, yPercent: 35, stagger: 0.09, duration: 0.62 })
         .from(".mascot", { scale: 0.48, y: 95, opacity: 0, stagger: 0.11, ease: "back.out(1.6)", duration: 0.78 }, 0.15)
         .from(".intro, .hero-actions", { y: 20, opacity: 0, stagger: 0.08, duration: 0.45 }, 0.38)
-        .from(".burst, .spark", { scale: 0, stagger: 0.05, duration: 0.35, ease: "back.out(2)" }, 0.7);
-      gsap.to(".cast", { yPercent: -22, ease: "none", scrollTrigger: {
+        .from(".orb, .picker", { scale: 0, stagger: 0.05, duration: 0.35, ease: "back.out(2)" }, 0.7);
+      gsap.to(".cast", { yPercent: -10, ease: "none", scrollTrigger: {
         trigger: ".hero", start: "top top", end: "bottom top", scrub: 0.6,
       } });
       gsap.from(".showcase", { y: 55, opacity: 0, duration: 0.7, scrollTrigger: {
         trigger: ".games", start: "top 84%",
       } });
-      gsap.from(".setup", { rotate: 5, y: 75, scale: 0.88, ease: "none", scrollTrigger: {
+      gsap.from(".setup", { y: 75, scale: 0.88, ease: "none", scrollTrigger: {
         trigger: ".how", start: "top 95%", end: "center 64%", scrub: 0.5,
       } });
       gsap.from(".step", { opacity: 0, y: 26, stagger: 0.11, scrollTrigger: { trigger: ".how", start: "top 76%" } });
@@ -173,14 +183,10 @@ export default function Home() {
         </div>
       </header>
       <main>
-        <section className="hero">
-          <div className="cast" aria-hidden="true">
-            <div className="mascot yellow"><div className="float"><Athlete id="wave" /></div><i className="burst" /></div>
-            <div className="mascot red"><div className="float"><Athlete id="boxing" /></div><i className="burst" /></div>
-            <i className="spark one" /><i className="spark two" />
-          </div>
+        <section className="hero wrap">
+          <Stage onChange={() => { if (sound) chime(); }} />
           <div className="hero-copy">
-            <h1 className="headline"><span>Phones up.</span> <span>Game on!</span></h1>
+            <h1 className="headline"><span>Game night,</span> <span>anywhere.</span></h1>
             <p className="intro">Turn your laptop into a multiplayer console.<br />Every phone becomes a controller.</p>
             <div className="hero-actions">
               <button className="play" onClick={playDemo}><Gamepad2 aria-hidden />Play a demo</button>
@@ -188,7 +194,6 @@ export default function Home() {
             </div>
           </div>
         </section>
-        <Marquee select={pick} />
         <section className="games" id="games" aria-label="Upcoming games">
           <div className="showcase wrap">
             <div className="poster" key={game.id}>
