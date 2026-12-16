@@ -1,10 +1,10 @@
 "use client";
 
-import { animateLogo } from "./logo-flight";
+import { flushSync } from "react-dom";
 import { Cockpit } from "./cockpit";
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Gamepad2, Laptop, ScanLine, Moon, Sun, Volume2, VolumeX, UsersRound } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Gamepad2, Moon, Sun, Volume2, VolumeX, UsersRound } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { RoadDemo } from "./road-demo";
@@ -55,27 +55,26 @@ function StoryStage() {
 }
 
 function HowToPlay() {
-  const icons = [Laptop, ScanLine, Gamepad2];
+  const [index, setIndex] = useState(0);
   return (
     <section className="how wrap" id="how">
-      <h2>How to play</h2>
-      <ol className="setup-route">
-        {steps.map(([title, copy], index) => {
-          const Icon = icons[index];
-          return (
-            <li className="setup-stop" key={title}>
-              <div className="setup-scene" aria-hidden="true">
-                <Icon />
-                <div><Athlete id={["wave", "boxing", "racing"][index]} /></div>
-              </div>
-              <div className="setup-caption">
-                <h3>{title}</h3>
-                <p>{copy}</p>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+      <div className="instructions">
+        <h2>How to play</h2>
+        {steps.map(([title, copy], i) => (
+          <div className="step" key={title}>
+            <button aria-expanded={i === index} aria-controls={`step-${i}`} onClick={() => setIndex(i)}>
+              <span>{i + 1}</span>{title}<ArrowRight aria-hidden />
+            </button>
+            <p id={`step-${i}`} hidden={i !== index}>{copy}</p>
+          </div>
+        ))}
+      </div>
+      <div className="setup" aria-hidden="true" data-step={index}>
+        <div className="setup-art" key={index}>
+          <Athlete id={["wave", "boxing", "racing"][index]} />
+          <strong>{["Room 07", "Player 2 joined!", "Ready!"][index]}</strong>
+        </div>
+      </div>
     </section>
   );
 }
@@ -85,7 +84,6 @@ export default function Home() {
   const [sound, setSound] = useState(false);
   const [dark, setDark] = useState(false);
   const [demo, setDemo] = useState(false);
-  const themeSwitch = useRef(false);
   const audio = useRef<AudioContext | null>(null);
   const swipe = useRef<number | null>(null);
   const carousel = useRef<ScrollTrigger | null>(null);
@@ -114,33 +112,24 @@ export default function Home() {
     setDark(!dark);
   }
 
-  async function toggleTheme() {
-    if (themeSwitch.current) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  function toggleTheme() {
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       applyTheme();
       return;
     }
-
-    const cover = root.current!.querySelector<HTMLElement>(".theme-switch")!;
-    themeSwitch.current = true;
-    cover.classList.add("is-active");
-    try {
-      if (sound) chime();
-      const enter = cover.animate(
-        [{ clipPath: "inset(50% 0 round 64px)" }, { clipPath: "inset(0 round 0px)" }],
-        { duration: 290, easing: "cubic-bezier(.3,.85,.3,1)", fill: "forwards" },
-      );
-      await enter.finished;
-      applyTheme();
-      await cover.animate(
-        [{ clipPath: "inset(0 round 0px)" }, { clipPath: "inset(50% 0 round 64px)" }],
-        { delay: 180, duration: 390, easing: "cubic-bezier(.62,0,.52,1)", fill: "forwards" },
-      ).finished;
-    } finally {
-      cover.classList.remove("is-active");
-      cover.getAnimations().forEach(animation => animation.cancel());
-      themeSwitch.current = false;
-    }
+    const change = document.startViewTransition(() => flushSync(applyTheme));
+    // A staggered sweep of pixel columns, starting at the theme switch.
+    const columns = 22;
+    const frames = Array.from({ length: 32 }, (_, step) => {
+      const edge = Array.from({ length: columns }, (_, i) => {
+        const height = Math.max(0, Math.min(100, (step - (columns - i) * .57 - i % 3) * 7));
+        return `${i * 100 / columns}% ${height}%, ${(i + 1) * 100 / columns}% ${height}%`;
+      });
+      return { clipPath: `polygon(0 0, ${edge.join(",")}, 100% 0)` };
+    });
+    void change.ready.then(() => document.documentElement.animate(frames, {
+      duration: 820, easing: "cubic-bezier(.35,0,.2,1)", pseudoElement: "::view-transition-new(root)",
+    }), () => {});
   }
 
   function chime() {
@@ -181,14 +170,22 @@ export default function Home() {
         .from(".actor", { scale: .5, y: 80, opacity: 0, stagger: .09, duration: .72, ease: "back.out(1.6)" }, .12)
         .from(".intro, .hero-actions", { opacity: 0, y: 18, stagger: .08, duration: .45 }, .48);
 
-      const stopFlight = animateLogo(root.current!);
-      gsap.from(".setup-stop", { y: 34, stagger: .14, scrollTrigger: {
-        trigger: ".setup-route", start: "top 92%", end: "center 65%", scrub: .35,
+      gsap.from(".setup", { rotation: 12, scale: .65, scrollTrigger: {
+        trigger: ".how", start: "top bottom", end: "center 62%", scrub: .4,
       } });
+      const guide = gsap.timeline({ scrollTrigger: {
+        trigger: ".games", start: "top bottom", end: "max", scrub: .35,
+      } });
+      guide.fromTo(".guide", { opacity: 0, x: "50vw", y: "35svh", scale: .4 },
+        { opacity: 1, x: "90vw", y: "12svh", scale: 1, rotation: 20, duration: 1 })
+        .to(".guide", { x: "95vw", y: "78svh", rotation: -10, duration: 1.9 })
+        .to(".guide", { x: "94vw", y: "8svh", rotation: -15, duration: .85 })
+        .to(".guide", { x: "6vw", y: "8svh", rotation: -25, duration: .65 })
+        .to(".guide", { x: "5vw", y: "75svh", rotation: 15, duration: .65 })
+        .to(".guide", { x: "22vw", y: "88svh", opacity: 0, duration: .4 });
       gsap.from(".closing > *", { y: 45, opacity: 0, stagger: .1, scrollTrigger: {
         trigger: ".closing", start: "top 85%",
       } });
-      return stopFlight;
     }, root);
 
     motion.add("(min-height: 540px) and (prefers-reduced-motion: no-preference)", () => {
@@ -239,14 +236,10 @@ export default function Home() {
   return (
     <div className="landing" ref={root} id="home">
       <div className="playfield" aria-hidden="true" />
-      <div className="guide" aria-hidden="true">
-        <span className="bot-mark"><i /></span><span className="thrusters"><i /><i /></span>
-      </div>
-      <div className="theme-switch" aria-hidden="true"><span className="bot-mark"><i /></span></div>
+      <div className="guide" aria-hidden="true"><span className="bot-mark"><i /></span></div>
       <main>
         <section className="story" aria-label="Arcade introduction">
           <div className="hero">
-            <div className="hero-court" aria-hidden="true"><i /><i /><i /></div>
             <header className="navigation wrap">
               <Wordmark />
               <nav aria-label="Main"><a href="#games">Games</a><a href="#how">How to play</a></nav>
