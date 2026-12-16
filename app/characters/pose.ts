@@ -1,0 +1,131 @@
+import { MathUtils, Vector3 } from "three";
+import { roster, type Robot, type Sport } from "./robot";
+
+export type Motion = "Portrait" | "Idle" | "Action" | "Wave";
+export type Expression = "Calm" | "Focused" | "Happy" | "Surprised";
+export type Angles = [number, number, number];
+export function defaults(sport: Sport) {
+  return {
+    ...roster[sport],
+    motion: "Portrait" as Motion,
+    face: "Calm" as Expression,
+    gear: sport as Sport | "none",
+    offsets: {} as Record<string, Angles>,
+  };
+}
+export type Settings = ReturnType<typeof defaults>;
+
+// Solve the two arm segments in torso space with the elbow pointing down and out.
+function grip(limb: Robot["left"], angle: number) {
+  const { side, shoulder, elbow } = limb;
+  const delta = new Vector3(side * 0.52 * Math.cos(angle), 0.02 + side * 0.52 * Math.sin(angle), 0.56).sub(
+    shoulder.position,
+  );
+  const distance = delta.length();
+  const axis = delta.normalize();
+  const pole = new Vector3(side * 0.3, -1, 0);
+  pole.addScaledVector(axis, -pole.dot(axis)).normalize();
+  const along = (0.344 ** 2 - 0.347 ** 2 + distance ** 2) / (2 * distance);
+  const upper = axis
+    .clone()
+    .multiplyScalar(along)
+    .addScaledVector(pole, Math.sqrt(Math.max(0, 0.344 ** 2 - along ** 2)));
+  const lower = axis.multiplyScalar(distance).sub(upper);
+  const down = new Vector3(0, -1, 0);
+  shoulder.quaternion.setFromUnitVectors(down, upper.normalize());
+  elbow.quaternion
+    .setFromUnitVectors(down, lower.normalize())
+    .premultiply(shoulder.quaternion.clone().invert());
+}
+
+export function pose(bot: Robot, settings: Settings, time: number) {
+  const { athlete, body, head, eyes, right: a, left: b, wheel } = bot;
+  const { motion, gear, face, offsets } = settings;
+  const portrait = motion === "Portrait";
+  const wave = motion === "Wave";
+  const action = motion === "Action";
+  const boxing = gear === "boxing";
+  const beat = Math.sin(time * 2.8);
+  const swing = Math.sin(time * 2);
+  for (const joint of bot.joints) joint.rotation.set(0, 0, 0);
+  athlete.rotation.set(0, 0, 0);
+  athlete.position.y = portrait ? 1.055 : 1.114;
+  body.rotation.z = portrait ? 0.021 : beat * 0.02;
+  head.rotation.set(0.005, portrait ? 0.12 : swing * 0.14, portrait ? -0.045 : beat * 0.035);
+  wheel.visible = gear === "racing" && !wave;
+  wheel.position.z = portrait ? 0.66 : 0.56;
+  wheel.rotation.z = portrait ? 0 : swing * (action ? 0.36 : 0.055);
+  for (const limb of [a, b]) {
+    const { side, shoulder, elbow, glove, palm, upper, lower, foot } = limb;
+    glove.visible = boxing;
+    palm.visible = !boxing;
+    shoulder.rotation.set(-0.07, 0, side * 0.22);
+    elbow.rotation.x = -0.26;
+    upper.rotation.z = side * 0.08;
+    foot.rotation.z = -side * 0.08;
+    if (portrait) {
+      upper.rotation.set(
+        ...((side < 0
+          ? boxing
+            ? [-0.89, 0.04, -0.39]
+            : [-0.5, 0.2, -0.15]
+          : boxing
+            ? [0.37, 0, 0.38]
+            : [0.1, 0, 0.17]) as Angles),
+      );
+      lower.rotation.x = side < 0 ? (boxing ? 0.77 : 0.46) : boxing ? 0.3 : 0.33;
+      foot.rotation.set(side < 0 ? -0.069 : -0.126, 0, 0);
+    }
+    if (wheel.visible) {
+      if (portrait) {
+        shoulder.rotation.x = -0.74;
+        shoulder.rotation.z = 0;
+        elbow.rotation.x = -1.06;
+      } else grip(limb, wheel.rotation.z);
+    } else if (boxing) {
+      shoulder.rotation.set(-0.58 + 0.045 * beat, -side * 0.32, side * 0.39);
+      elbow.rotation.x = -1.78;
+    }
+  }
+  if (portrait && boxing) {
+    athlete.rotation.set(-0.03, -0.46, 0.25);
+    body.rotation.y = -0.35;
+    head.rotation.set(0.09, 0.25, -0.09);
+    a.shoulder.rotation.set(-1.19, 0.23, -0.3);
+    a.elbow.rotation.x = -0.53;
+    b.shoulder.rotation.set(-0.72, -0.31, 0.59);
+    b.elbow.rotation.x = -1.88;
+  } else if (portrait) {
+    athlete.rotation.set(0.05, 0.38, -0.14);
+  } else if (wave) {
+    a.shoulder.rotation.set(-0.38, 0, -2.2);
+    a.elbow.rotation.set(-0.19, 0, -0.57 + 0.48 * Math.sin(time * 7));
+    head.rotation.z = 0.13;
+  } else if (action && boxing) {
+    const jab = Math.max(0, Math.sin(time * 4)) ** 5;
+    body.rotation.y = 0.42 * jab;
+    a.shoulder.rotation.set(-0.58 - 0.94 * jab, 0.32 * (1 - jab), -0.39 * (1 - jab));
+    a.elbow.rotation.x = -1.78 + 1.72 * jab;
+    head.rotation.y = -0.26 * jab;
+  } else if (action && wheel.visible) {
+    body.rotation.z = swing * 0.09;
+    head.rotation.y = -swing * 0.34;
+  }
+  const blink = portrait ? 1 : Math.min(1, Math.abs((time % 3.8) - 3.6) * 13 + 0.06);
+  eyes.forEach((eye, i) => {
+    const direction = i ? 1 : -1;
+    eye.rotation.z = direction * (face === "Focused" ? 0.4 : face === "Happy" ? -0.48 : 0);
+    eye.scale.set(
+      face === "Surprised" ? 1.38 : 1,
+      blink * { Calm: 1, Focused: 0.48, Happy: 0.6, Surprised: 1.25 }[face],
+      1,
+    );
+  });
+  for (const joint of bot.joints) {
+    const angles = offsets[joint.name];
+    if (!angles) continue;
+    joint.rotateX(MathUtils.degToRad(angles[0]));
+    joint.rotateY(MathUtils.degToRad(angles[1]));
+    joint.rotateZ(MathUtils.degToRad(angles[2]));
+  }
+}
