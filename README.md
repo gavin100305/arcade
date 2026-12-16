@@ -18,6 +18,9 @@ site lives at the repository root.
 
 Run `pnpm lint`, `pnpm typecheck`, and `pnpm build` before pushing.
 
+See the [QR pairing API guide](docs/pairing.md) for laptop and phone integration,
+local testing and Vercel storage setup.
+
 ## First experiment
 
 The first five games are Car Racing, Boxing, Penalty Shootout, Bowling, and

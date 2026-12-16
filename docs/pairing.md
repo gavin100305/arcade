@@ -1,0 +1,66 @@
+# QR pairing API
+
+The laptop creates a room and displays its QR code. A scan opens `/join#room=<id>&invite=<token>`. The current `GET /join` handler returns JSON with the room API prefix and palette. When the phone UI is added, replace `app/join/route.ts` with that page. It should read `location.hash` and send the fragment values to the join endpoint. Fragments stay out of HTTP requests. Clear the fragment with `history.replaceState` after the phone has saved its pairing details.
+
+## Local development
+
+Run `pnpm install --frozen-lockfile` and `pnpm dev`. With no Redis credentials, the development server keeps rooms in memory. Restarting the server clears them. The memory store is scoped to one server process.
+
+For a phone on the same network, start with `pnpm dev --hostname 0.0.0.0` and open Arcade on the laptop using its LAN IP, for example `http://192.168.1.12:3000`. The scan URL uses the origin of the create request. Set `ARCADE_PAIRING_ORIGIN=http://192.168.1.12:3000` in `.env.local` if the host is accessing Arcade on localhost or the dev proxy reports a different origin. Restart the dev server after changing it.
+
+## HTTP integration
+
+Use the same origin as Arcade. All timestamps are Unix milliseconds. The room lasts two hours from creation, and each invite lasts five minutes or until the room expires. Capacity defaults to four and accepts integers from one to eight.
+
+| Method and path | Credentials and request | Success |
+| --- | --- | --- |
+| `POST /api/pairing/rooms` | JSON `{}` or `{"capacity":4}` | `201` with `{room, hostToken, invite}` |
+| `GET /api/pairing/rooms/{roomId}` | Host bearer | `200` with `{room}` |
+| `POST /api/pairing/rooms/{roomId}/invite` | Host bearer, empty body | `200` with `{invite}`. Replaces the previous invitation immediately. |
+| `POST /api/pairing/rooms/{roomId}/players` | Player bearer and JSON `{"inviteToken":"…","name":"Jo","color":"purple"}` | `201` with `{player}`, or `200` for a retry with the same player bearer |
+| `GET /api/pairing/rooms/{roomId}/players/{playerId}` | That player's bearer | `200` with `{player}` for reconnect |
+| `DELETE /api/pairing/rooms/{roomId}/players/{playerId}` | That player's bearer | `204`. Releases the slot and color and revokes access to that membership. |
+| `DELETE /api/pairing/rooms/{roomId}` | Host bearer | `204`, including repeat requests while the closed record exists. Clears all player data in the room. |
+
+Send credentials in `Authorization: Bearer <token>` and JSON bodies with `Content-Type: application/json`. The response objects have these fields.
+
+- Room has `id`, `capacity`, `expiresAt`, `inviteExpiresAt` and `players`.
+- Invite has `joinUrl`, `qrCode` and `expiresAt`. Use `qrCode` as an image source. It is a PNG data URL that encodes `joinUrl`.
+- Player has `id`, `name`, `color` and `joinedAt`. Names are trimmed and must fit on one line in up to 24 Unicode code points. Colors are `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple` and `pink`. Omit `color` to take the first available color.
+
+Keep the host token in the laptop session and display only the invite QR to guests. On the phone, generate a 32-byte random bearer before the first join attempt and store it with the room ID. Generate a fresh bearer for each room. One browser-compatible generator is:
+
+```js
+const bytes = crypto.getRandomValues(new Uint8Array(32));
+const playerToken = btoa(String.fromCharCode(...bytes))
+  .replaceAll("+", "-")
+  .replaceAll("/", "_")
+  .replace(/=+$/, "");
+```
+
+Keep the returned player ID with the bearer. If the join response is lost, retry with the same bearer and join body to recover the original player ID. A joined phone can reconnect after the QR expires or the host replaces it. A membership reserves its slot until explicit leave, room closure or room expiry. The roster tracks membership and has no live connection indicator.
+
+Keep credentials out of logs, analytics and query strings. Storage keeps credential hashes. Pairing responses use `Cache-Control: no-store`. Render player names as text. Anyone with a current invite can take an available slot.
+
+Errors use `{"error":{"code":"…","message":"…"}}`. Handle these codes in the client:
+
+- `400` for invalid JSON, invite format, name, color or capacity. JSON bodies are limited to 4 KiB (`413`) and require the JSON content type (`415`).
+- `401` for missing or invalid credentials, including reconnect or leave after a player has already left.
+- `404 room_not_found` for an unknown or expired room. A malformed ID returns `404 not_found`.
+- `409 room_full` or `color_taken`. A second phone cannot claim a reserved color or exceed capacity, even when requests arrive together.
+- `410 invite_expired` for an expired, replaced or incorrect invitation. `410 room_closed` means the host closed the room.
+- `503 storage_unavailable` or `room_busy`. Retry with a short backoff. For a phone join, keep the same player bearer.
+
+## Vercel storage
+
+Connect an Upstash Redis database from the Vercel Marketplace and redeploy with the injected `KV_REST_API_URL` and `KV_REST_API_TOKEN`. For manual configuration, use `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, which take precedence as a pair. Use the read/write token and keep both values server-side. Connect separate databases for Preview and Production to isolate their rooms. Configure the database with a primary region near the Vercel function region and no extra read regions. [Upstash Vercel integration](https://upstash.com/docs/redis/howto/vercelintegration) · [Upstash Redis regions](https://upstash.com/docs/redis/features/globaldatabase)
+
+Pairing uses a shared Redis key per room, with an absolute expiry and atomic updates. Vercel deployments and production-mode servers return `503` when Redis credentials are missing or unusable. To test against a development database, put either credential pair in `.env.local`. Set `ARCADE_PAIRING_ORIGIN` to the public HTTPS origin if a reverse proxy affects the request origin. On standard Vercel deployments it can be left unset so preview QR links use their preview origin.
+
+## Verification
+
+Run `pnpm test:pairing` for expiry, authorization, storage, concurrency and QR decoding tests. With a development server running, include the HTTP route test with:
+
+```sh
+ARCADE_PAIRING_TEST_ORIGIN=http://localhost:3000 pnpm test:pairing
+```
