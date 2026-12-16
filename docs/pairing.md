@@ -1,6 +1,8 @@
 # QR pairing API
 
-The laptop creates a room and displays its QR code. A scan opens `/join#room=<id>&invite=<token>`. The current `GET /join` handler returns JSON with the room API prefix and palette. When the phone UI is added, replace `app/join/route.ts` with that page. It should read `location.hash` and send the fragment values to the join endpoint. Fragments stay out of HTTP requests. Clear the fragment with `history.replaceState` after the phone has saved its pairing details.
+The laptop creates a room and displays its QR code. A scan opens `/join#room=<id>&invite=<token>`. The phone reads the fragment locally and clears it after saving the membership in session storage. Opening `/join` again in that tab restores the player. Choose **Leave room** to release the slot.
+
+On the phone, open **Camera** and tap the detected link, or open `/join` on the same origin and choose **Open camera**. The in-page scanner uses the rear camera when available and decodes frames locally with jsQR, including on iOS Safari. Camera access requires HTTPS or localhost. On a LAN HTTP address, use the phone’s Camera app or **Paste an invite link** with the complete link including the fragment. Scanned and pasted links must match the current origin. Confirm or edit the suggested profile name and choose **Join room**. The server assigns an available player color.
 
 ## Local development
 

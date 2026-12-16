@@ -1,0 +1,169 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, Check, Gamepad2, Radio, ScanLine } from "lucide-react";
+import { loadGuest, nickname, validName, type Guest } from "../profile/guest";
+import { forgetMembership, newBearer, parseInvite, readMembership, saveMembership, type Membership } from "./invite";
+import { Scanner } from "./scanner";
+
+type Invite = NonNullable<ReturnType<typeof parseInvite>>;
+type Player = { id: string; name: string; color: string };
+const messages: Record<string, string> = {
+  room_closed: "The host closed this room. Scan a new invite to play.",
+  room_not_found: "This room has expired. Ask the host for a new invite.",
+  invite_expired: "This invite has expired. Scan the latest QR on the host’s screen.",
+  room_full: "This room is full. Try again when a spot opens.",
+  invalid_player: "Your spot has been released. Scan the host’s QR to rejoin.",
+  invalid_name: "Enter a player name of up to 24 characters on one line.",
+  storage_unavailable: "The room service is temporarily unavailable. Try again shortly.",
+  room_busy: "The room is busy. Try again in a moment.",
+};
+
+export function Join() {
+  const [guest, setGuest] = useState<Guest | null>(null);
+  const [name, setName] = useState("");
+  const [invite, setInvite] = useState<Invite | null>(null);
+  const [player, setPlayer] = useState<Player | null>(null);
+  const [membership, setMembership] = useState<Membership | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const lock = useRef(false);
+  const accept = useCallback((raw: string) => {
+    const next = parseInvite(raw, location.origin);
+    if (!next || lock.current) return false;
+    setBusy(false);
+    setPlayer(null);
+    setInvite(next);
+    setMembership(readMembership(next.room));
+    setNotice("");
+    return true;
+  }, []);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const profile = loadGuest();
+      setGuest(profile);
+      setName(profile?.username ?? nickname());
+      readLocation();
+    });
+    function readLocation() {
+      if (location.hash || location.search) {
+        if (!accept(location.href)) setNotice("This invite link is incomplete. Scan the host’s QR again.");
+      } else setMembership(readMembership());
+    }
+    window.addEventListener("hashchange", readLocation);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", readLocation);
+    };
+  }, [accept]);
+
+  const reconnect = !!membership?.playerId && !player;
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (!membership?.playerId || !reconnect) return;
+    const current = membership;
+    const controller = new AbortController();
+    async function restore() {
+      setBusy(true);
+      try {
+        const response = await fetch(`/api/pairing/rooms/${current.room}/players/${current.playerId}`, {
+          headers: { Authorization: `Bearer ${current.bearer}` }, signal: controller.signal, cache: "no-store",
+        });
+        const result = await response.json();
+        if (controller.signal.aborted) return;
+        if (!response.ok) {
+          if ([401,404,410].includes(response.status)) { forgetMembership(current.room); setMembership(null); }
+          setNotice(messages[result.error?.code] ?? "Couldn’t restore your spot. Try again.");
+          return;
+        }
+        history.replaceState(history.state, "", "/join");
+        setPlayer(result.player);
+        setInvite(null);
+        setNotice("");
+      } catch {
+        if (!controller.signal.aborted) setNotice("Check your connection and try again.");
+      } finally { if (!controller.signal.aborted) setBusy(false); }
+    }
+    void restore();
+    return () => controller.abort();
+  }, [membership, reconnect, retry]);
+
+  async function join() {
+    if (lock.current || !invite) return;
+    if (!validName(name)) { setNotice(messages.invalid_name); return; }
+    lock.current = true;
+    setBusy(true);
+    setNotice("");
+    try {
+      const entry = readMembership(invite.room) ?? { room: invite.room, bearer: newBearer() };
+      try { saveMembership(entry); }
+      catch { setNotice("Allow session storage in this browser so Arcade can save your spot."); return; }
+      const response = await fetch(`/api/pairing/rooms/${entry.room}/players`, {
+        method: "POST", headers: { Authorization: `Bearer ${entry.bearer}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ inviteToken: invite.invite, name: name.trim() }),
+      });
+      const result = await response.json();
+      if (!response.ok) { setNotice(messages[result.error?.code] ?? "Couldn’t join the room. Try again."); return; }
+      const saved = { ...entry, playerId: result.player.id };
+      saveMembership(saved);
+      setPlayer(result.player);
+      setMembership(saved);
+      setInvite(null);
+      history.replaceState(history.state, "", "/join");
+    } catch { setNotice("Couldn’t finish joining. Check your connection and try again."); }
+    finally { lock.current = false; setBusy(false); }
+  }
+
+  function reset() {
+    setPlayer(null); setMembership(null); setInvite(null); setNotice("");
+    history.replaceState(history.state, "", "/join");
+  }
+
+  async function leave() {
+    if (!membership || lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      const response = await fetch(`/api/pairing/rooms/${membership.room}/players/${membership.playerId}`, {
+        method: "DELETE", headers: { Authorization: `Bearer ${membership.bearer}` },
+      });
+      if (!response.ok && ![401,404,410].includes(response.status)) throw new Error();
+      forgetMembership(membership.room);
+      reset();
+    } catch { setNotice("Couldn’t leave the room. Check your connection and try again."); }
+    finally { lock.current = false; setBusy(false); }
+  }
+
+  const identified = !!(invite || reconnect || player);
+  const avatar = guest?.avatar ?? "wave";
+  return <main className="join-shell">
+    <header className="join-bar"><Link href="/" aria-label="Arcade home"><span className="join-logo" aria-hidden="true"><i/></span> Arcade</Link><span><Radio size={16}/> Room pairing</span></header>
+    <section className="join-layout" aria-labelledby="join-title">
+      <div className="join-intro">
+        <h1 id="join-title">{player ? <>You’re <em>in.</em></> : <>Join the <em>arcade.</em></>}</h1>
+        <p>{player ? "Look at the host’s screen for the next game." : reconnect ? "Reconnect to the room on the host’s screen." : invite ? "Check your player name before joining the room." : "Scan the QR code on the host’s screen to join from your phone."}</p>
+      </div>
+      <section className="join-panel" aria-labelledby="join-panel-title">
+        <div className="join-panelhead" aria-live="polite">{player ? <Check/> : identified ? <Gamepad2/> : <ScanLine/>}
+          <h2 id="join-panel-title">{player ? "Room joined" : reconnect ? "Restore your spot" : invite ? "Your player" : "Scan room QR"}</h2>
+        </div>
+        {identified ? <>
+          <div className="join-portrait"><Image src={`/avatars/${avatar}-${player ? "happy" : guest?.expression.toLowerCase() ?? "focused"}.webp`} alt="" width={280} height={280}/></div>
+          {player ? <div className="join-member"><strong>{player.name}</strong><p><span className={'join-dot dot-' + player.color}/> {player.color} player</p>
+            <button className="join-secondary" disabled={busy} onClick={leave}>{busy ? "Leaving…" : "Leave room"}</button></div>
+          : reconnect ? <><button className="join-primary" disabled={busy} onClick={() => setRetry(n => n + 1)}>{busy ? "Reconnecting…" : "Reconnect"}</button>
+            <button className="join-back" onClick={reset} disabled={busy}><ArrowLeft size={16}/> Scan another code</button></>
+          : <form onSubmit={event => { event.preventDefault(); void join(); }}>
+            <label htmlFor="player-name">Player name</label><input id="player-name" required maxLength={48} value={name} onChange={e => setName(e.target.value)} autoComplete="nickname" disabled={busy}/>
+            <button className="join-primary" disabled={busy}>{busy ? "Joining…" : "Join room"} <ArrowRight/></button>
+            <button className="join-back" type="button" onClick={reset} disabled={busy}><ArrowLeft size={16}/> Scan another code</button>
+          </form>}
+        </> : <Scanner accept={accept}/>}
+        {notice && <p className="join-notice" role="status">{notice}</p>}
+      </section>
+    </section>
+  </main>;
+}

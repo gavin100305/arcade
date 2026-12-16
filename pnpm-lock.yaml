@@ -17,6 +17,9 @@ importers:
       gsap:
         specifier: ^3.15.1
         version: 3.15.1
+      jsqr:
+        specifier: ^1.4.0
+        version: 1.4.0
       lucide-react:
         specifier: ^1.93.0
         version: 1.93.0(@types/react@19.3.4)(react@19.3.1)
@@ -63,9 +66,6 @@ importers:
       eslint-config-next:
         specifier: 16.5.1
         version: 16.5.1(@typescript-eslint/parser@8.76.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
-      jsqr:
-        specifier: ^1.4.0
-        version: 1.4.0
       pngjs:
         specifier: ^7.0.0
         version: 7.0.0

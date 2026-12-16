@@ -45,7 +45,8 @@ test("pairing HTTP routes support create, scan, join, roster, reconnect, leave a
     assert.ok(inviteToken);
     const bootstrap = await request(scan.pathname, "GET");
     assert.equal(bootstrap.status, 200);
-    assert.equal((await bootstrap.json()).roomApi, base);
+    assert.match(bootstrap.headers.get("content-type") ?? "", /^text\/html/);
+    assert.match(await bootstrap.text(), /Open camera/);
 
     const playerToken = randomBytes(32).toString("base64url");
     const otherToken = randomBytes(32).toString("base64url");
