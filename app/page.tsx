@@ -1,6 +1,7 @@
 "use client";
 
 import { flushSync } from "react-dom";
+import { followPage } from "./mascot";
 import { Cockpit } from "./cockpit";
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -25,7 +26,7 @@ const steps = [
 ];
 
 function Wordmark() {
-  return <a className="wordmark" href="#home" aria-label="Arcade home"><span className="bot-mark" aria-hidden="true"><i /></span>Arcade</a>;
+  return <a className="wordmark" href="#home" aria-label="Arcade home"><span className="bot-mark dock" aria-hidden="true"><i /></span>Arcade</a>;
 }
 
 function Athlete({ id }: { id: string }) {
@@ -54,26 +55,33 @@ function StoryStage() {
   );
 }
 
-function HowToPlay() {
-  const [index, setIndex] = useState(0);
+function HowToPlay({ play }: { play: () => void }) {
+  const [lane, setLane] = useState(1);
   return (
     <section className="how wrap" id="how">
       <div className="instructions">
         <h2>How to play</h2>
-        {steps.map(([title, copy], i) => (
-          <div className="step" key={title}>
-            <button aria-expanded={i === index} aria-controls={`step-${i}`} onClick={() => setIndex(i)}>
-              <span>{i + 1}</span>{title}<ArrowRight aria-hidden />
-            </button>
-            <p id={`step-${i}`} hidden={i !== index}>{copy}</p>
-          </div>
-        ))}
+        <ol>
+          {steps.map(([title, copy], i) => (
+            <li key={title}>
+              <span>{i + 1}</span>
+              <div><h3>{title}</h3><p>{copy}</p></div>
+            </li>
+          ))}
+        </ol>
       </div>
-      <div className="setup" aria-hidden="true" data-step={index}>
-        <div className="setup-art" key={index}>
-          <Athlete id={["wave", "boxing", "racing"][index]} />
-          <strong>{["Room 07", "Player 2 joined!", "Ready!"][index]}</strong>
+      <div className="practice">
+        <Cockpit lane={lane} />
+        <div className="practice-controls">
+          <button aria-label="Practice steering left" disabled={lane === 0} onClick={() => setLane(lane - 1)}><ArrowLeft /></button>
+          <span aria-live="polite">{["Left lane", "Try steering", "Right lane"][lane]}</span>
+          <button aria-label="Practice steering right" disabled={lane === 2} onClick={() => setLane(lane + 1)}><ArrowRight /></button>
         </div>
+      </div>
+      <div className="closing">
+        <h2>Ready to steer?</h2>
+        <p>Dodge ten barriers in a quick solo race.</p>
+        <button className="play" onClick={play}>Try the racing demo <ArrowRight aria-hidden /></button>
       </div>
     </section>
   );
@@ -117,18 +125,25 @@ export default function Home() {
       applyTheme();
       return;
     }
-    const change = document.startViewTransition(() => flushSync(applyTheme));
-    // A staggered sweep of pixel columns, starting at the theme switch.
-    const columns = 22;
-    const frames = Array.from({ length: 32 }, (_, step) => {
-      const edge = Array.from({ length: columns }, (_, i) => {
-        const height = Math.max(0, Math.min(100, (step - (columns - i) * .57 - i % 3) * 7));
-        return `${i * 100 / columns}% ${height}%, ${(i + 1) * 100 / columns}% ${height}%`;
-      });
-      return { clipPath: `polygon(0 0, ${edge.join(",")}, 100% 0)` };
+    const face = root.current!.querySelector(".guide")!.getBoundingClientRect();
+    const x = face.left + face.width / 2;
+    const y = face.top + face.height / 2;
+    const reach = Math.hypot(innerWidth, innerHeight);
+    // Open the new theme through the two lights in the robot visor.
+    const frames = Array.from({ length: 36 }, (_, i) => {
+      const t = i / 35;
+      const gap = face.width * .18 + Math.sin(t * Math.PI) * innerWidth * .2;
+      const w = face.width * .05 + reach * t ** 3;
+      const h = face.height * .15 + reach * t ** 2;
+      const eyes = [-1, 1].map(side =>
+        `radial-gradient(ellipse ${w}px ${h}px at ${x + side * gap}px ${y}px, black 99%, transparent 100%)`
+      );
+      return { maskImage: eyes.join(",") };
     });
+    if (sound) chime();
+    const change = document.startViewTransition(() => flushSync(applyTheme));
     void change.ready.then(() => document.documentElement.animate(frames, {
-      duration: 820, easing: "cubic-bezier(.35,0,.2,1)", pseudoElement: "::view-transition-new(root)",
+      duration: 880, easing: "cubic-bezier(.3,.45,.25,1)", pseudoElement: "::view-transition-new(root)",
     }), () => {});
   }
 
@@ -170,22 +185,10 @@ export default function Home() {
         .from(".actor", { scale: .5, y: 80, opacity: 0, stagger: .09, duration: .72, ease: "back.out(1.6)" }, .12)
         .from(".intro, .hero-actions", { opacity: 0, y: 18, stagger: .08, duration: .45 }, .48);
 
-      gsap.from(".setup", { rotation: 12, scale: .65, scrollTrigger: {
-        trigger: ".how", start: "top bottom", end: "center 62%", scrub: .4,
+      gsap.from(".instructions li", { y: 22, opacity: 0, stagger: .12, scrollTrigger: {
+        trigger: ".how", start: "top 88%",
       } });
-      const guide = gsap.timeline({ scrollTrigger: {
-        trigger: ".games", start: "top bottom", end: "max", scrub: .35,
-      } });
-      guide.fromTo(".guide", { opacity: 0, x: "50vw", y: "35svh", scale: .4 },
-        { opacity: 1, x: "90vw", y: "12svh", scale: 1, rotation: 20, duration: 1 })
-        .to(".guide", { x: "95vw", y: "78svh", rotation: -10, duration: 1.9 })
-        .to(".guide", { x: "94vw", y: "8svh", rotation: -15, duration: .85 })
-        .to(".guide", { x: "6vw", y: "8svh", rotation: -25, duration: .65 })
-        .to(".guide", { x: "5vw", y: "75svh", rotation: 15, duration: .65 })
-        .to(".guide", { x: "22vw", y: "88svh", opacity: 0, duration: .4 });
-      gsap.from(".closing > *", { y: 45, opacity: 0, stagger: .1, scrollTrigger: {
-        trigger: ".closing", start: "top 85%",
-      } });
+      return followPage(root.current!);
     }, root);
 
     motion.add("(min-height: 540px) and (prefers-reduced-motion: no-preference)", () => {
@@ -236,7 +239,10 @@ export default function Home() {
   return (
     <div className="landing" ref={root} id="home">
       <div className="playfield" aria-hidden="true" />
-      <div className="guide" aria-hidden="true"><span className="bot-mark"><i /></span></div>
+      <div className="guide" aria-hidden="true">
+        <span className="bot-mark"><i /></span>
+        <span className="fins" /><span className="antenna" />
+      </div>
       <main>
         <section className="story" aria-label="Arcade introduction">
           <div className="hero">
@@ -306,15 +312,7 @@ export default function Home() {
             </div>
           </div>
         </section>
-        <HowToPlay />
-        <section className="closing">
-          <div className="finish-art" aria-hidden="true"><Cockpit /></div>
-          <div className="finish-copy">
-            <h2>Ready to steer?</h2>
-            <p>Dodge ten barriers in a quick solo race.</p>
-            <button className="play" onClick={playDemo}>Try the racing demo <ArrowRight aria-hidden /></button>
-          </div>
-        </section>
+        <HowToPlay play={playDemo} />
       </main>
       <footer className="wrap"><Wordmark /><a href="#home">Back to top <ArrowUp /></a></footer>
       {demo && <RoadDemo onClose={() => setDemo(false)} />}

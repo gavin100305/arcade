@@ -65,7 +65,8 @@ export function drawTrack(canvas: HTMLCanvasElement, time: number, lane: number,
   } else {
     for (const side of [1, -1]) {
       ctx.save();
-      ctx.translate(500 + side * 116, 285 + Math.sin(time / 540 + side) * 26);
+      const base = 285 + Math.sin(time / 540 + side) * 26;
+      ctx.translate(x(side * 284, (base - 185) / 230), base);
       ctx.scale(side === 1 ? .85 : 1.04, side === 1 ? .85 : 1.04);
       rect(ink, -72, -29, 144, 38, 12);
       rect(side === 1 ? ivory : red, -67, -53, 134, 49, 8);
@@ -97,7 +98,7 @@ export function drawTrack(canvas: HTMLCanvasElement, time: number, lane: number,
   ctx.restore();
 }
 
-export function Cockpit({ story = false }: { story?: boolean }) {
+export function Cockpit({ story = false, lane = 1 }: { story?: boolean, lane?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current!;
@@ -105,7 +106,7 @@ export function Cockpit({ story = false }: { story?: boolean }) {
     let frame = 0;
     let visible = false;
     function paint(time: number) {
-      drawTrack(canvas, time, 1 + Math.sin(time / 970) * .16);
+      drawTrack(canvas, time, story ? 1 + Math.sin(time / 970) * .16 : lane);
       if (!reduced.matches) frame = requestAnimationFrame(paint);
     }
     function sync() {
@@ -125,6 +126,6 @@ export function Cockpit({ story = false }: { story?: boolean }) {
       reduced.removeEventListener("change", sync);
       cancelAnimationFrame(frame);
     };
-  }, [story]);
+  }, [story, lane]);
   return <canvas width="1000" height="500" ref={ref} aria-hidden="true" />;
 }
