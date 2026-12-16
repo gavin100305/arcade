@@ -1,0 +1,49 @@
+.game-scene {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 600/340;
+  width: 100%;
+  background: linear-gradient(#fa8256,#ffde8a 60%);
+  &.boxing { background: linear-gradient(#34191e,#ef4036 55%); }
+  &.football { background: linear-gradient(#e67542,#ffda7c 52%); }
+  &.bowling { background: linear-gradient(#4d2222,#a94837); }
+  &.dodgeball { background: linear-gradient(#fa5747,#ff9e58); }
+  & .scenery { position: absolute; inset: 0; width: 100%; height: 100%; }
+  & img { position: absolute; object-fit: contain; filter: drop-shadow(0 8px 4px #29121750); }
+  & .lead { width: 60%; height: 94%; left: 20%; bottom: 3%; }
+  & .opponent { width: 42%; height: 76%; right: 5%; bottom: 12%; }
+  &.racing .lead { width: 58%; left: 21%; height: 94%; }
+  &.boxing .lead { left: 3%; width: 48%; }
+  &.boxing .opponent { scale: -1 1; right: 7%; height: 82%; bottom: 7%; }
+  &.football .lead { left: 1%; }
+  &.football .opponent { width: 28%; height: 48%; bottom: 29%; right: 21%; }
+  &.bowling .lead { left: 4%; }
+  &.dodgeball .lead { left: 0%; }
+  &.dodgeball .opponent { scale: -1 1; width: 37%; bottom: 20%; height: 68%; }
+  & .flying-ball { position: absolute; width: 13%; aspect-ratio: 1; left: 49%; top: 54%; border-radius: 50%; background: radial-gradient(circle at 30% 20%, #ffb778, #ec3124 43%, #781e17 90%); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  :is(.cartridge:hover,.cartridge:focus-within,.preview-running) .game-scene {
+    & .lead { animation: sidestep 1.6s ease-in-out infinite; }
+    & .opponent { animation: sidestep 1.6s ease-in-out -.75s infinite reverse; }
+    &.racing .lead { animation: corner 2.1s ease-in-out infinite, motor .14s linear infinite alternate; }
+    & .ridge { animation: hills 2.1s ease-in-out infinite; }
+    & .curb { animation: dash .35s linear infinite; }
+    & .beam { transform-origin: 80px 50px; animation: sweep 2s ease-in-out infinite alternate; }
+    &.boxing .opponent { animation: lunge 1.75s ease-in-out infinite; }
+    &.football .opponent { animation: dive 1.8s ease-in-out infinite; }
+    & .pin { animation-name: strike; animation-duration: 2s; animation-iteration-count: infinite; }
+    & .flying-ball { animation: volley 1.6s ease-in-out infinite; }
+  }
+}
+@keyframes motor { to { translate: 0 1.2%; } }
+@keyframes corner { 50% { transform: translateX(13%) rotate(-4deg) scale(1.08); } }
+@keyframes hills { 50% { transform: translateX(-59px); } }
+@keyframes dash { to { stroke-dashoffset: 64; } }
+@keyframes sweep { to { transform: rotate(18deg); } }
+@keyframes sidestep { 45% { transform: translate(7%,-3%) rotate(-5deg); } 70% { transform: translate(-2%,2%) rotate(3deg); } }
+@keyframes lunge { 25%,70% { transform: translateX(0); } 44% { transform: translate(29%,-4%) rotate(12deg); } }
+@keyframes dive { 55% { transform: translate(46%,-24%) rotate(49deg); } }
+@keyframes strike { 0%,30%,100% { transform: none; } 55%,74% { transform: translate(45px,-12px) rotate(70deg); } }
+@keyframes volley { 0%,100% { transform: translate(-180%,42%); } 45% { transform: translate(205%,-131%) scale(.6); } 75% { transform: translate(0,-150%) scale(1.25); } }

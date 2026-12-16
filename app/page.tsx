@@ -1,6 +1,7 @@
 "use client";
 
 import { flushSync } from "react-dom";
+import { games } from "./games/catalogue";
 import { Playfield } from "./playfield";
 import { followPhone } from "./phone-motion";
 import { KartPreview } from "./cockpit";
@@ -13,14 +14,6 @@ import { useRouter } from "next/navigation";
 import { loadGuest } from "./profile/guest";
 import { Profile } from "./profile/profile";
 import "./landing.css";
-
-const games = [
-  { id: "racing", title: "Car Racing", players: "2–4", copy: "Take the wheel in split-screen races. Steer from your phone and chase your friends through the final turn." },
-  { id: "boxing", athlete: "king", title: "Boxing", players: "2", copy: "Read the windup, slip past a punch and land your counter. Two players, one ring, best of three." },
-  { id: "football", athlete: "volley", title: "Penalty Shootout", players: "2", copy: "Pick a corner on your phone while the keeper chooses where to dive. Both choices stay secret until the kick." },
-  { id: "bowling", athlete: "pinny", title: "Bowling", players: "2–4", copy: "Swipe to roll, curve your shot and watch the pins scatter. Everyone gets a lane on the same screen." },
-  { id: "dodgeball", athlete: "ember", title: "Dodgeball", players: "4", copy: "Pair up for two against two. Duck a throw or catch the ball to bring your teammate back onto the court." },
-];
 
 const steps = [
   ["Open a room", "One player opens Arcade on a laptop. Everyone gathers around that screen."],
