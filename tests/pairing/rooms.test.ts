@@ -1,0 +1,124 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { test } from "node:test";
+import jsQR from "jsqr";
+import { PNG } from "pngjs";
+import { INVITE_TTL, PairingRooms, ROOM_TTL } from "../../lib/pairing/rooms";
+import { MemoryRoomStore } from "../../lib/pairing/storage";
+
+const origin = "http://192.168.1.12:3000";
+
+function fixture() {
+  let time = Date.now();
+  const now = () => time;
+  const store = new MemoryRoomStore(now);
+  return { store, rooms: new PairingRooms(store, now), advance: (ms: number) => { time += ms; } };
+}
+
+function inviteFrom(joinUrl: string) {
+  return new URLSearchParams(new URL(joinUrl).hash.slice(1)).get("invite")!;
+}
+
+function token() {
+  return randomBytes(32).toString("base64url");
+}
+
+test("the PNG decodes to the scan link, and room storage keeps only credential hashes", async () => {
+  const { rooms, store } = fixture();
+  const { room, invite, hostToken } = await rooms.create(4, origin);
+  const url = new URL(invite.joinUrl);
+  assert.equal(url.origin, origin);
+  assert.equal(url.pathname, "/join");
+  assert.equal(url.search, "");
+  assert.equal(new URLSearchParams(url.hash.slice(1)).get("room"), room.id);
+  assert.ok(!invite.joinUrl.includes(hostToken));
+
+  const prefix = "data:image/png;base64,";
+  assert.ok(invite.qrCode.startsWith(prefix));
+  const image = PNG.sync.read(Buffer.from(invite.qrCode.slice(prefix.length), "base64"));
+  const decoded = jsQR(new Uint8ClampedArray(image.data), image.width, image.height);
+  assert.equal(decoded?.data, invite.joinUrl);
+
+  const inviteToken = inviteFrom(invite.joinUrl);
+  const playerToken = token();
+  const { player } = await rooms.join(room.id, inviteToken, playerToken, "Kai", "blue");
+  const snapshot = (await store.read(room.id))!;
+  for (const secret of [hostToken, inviteToken, playerToken]) {
+    assert.ok(!snapshot.includes(secret));
+  }
+  assert.deepEqual((await rooms.roster(room.id, hostToken)).players, [player]);
+});
+
+test("concurrent joins respect capacity, color uniqueness and retry identity", async () => {
+  const { rooms } = fixture();
+  const { room, invite, hostToken } = await rooms.create(2, origin);
+  const inviteToken = inviteFrom(invite.joinUrl);
+  const playerToken = token();
+
+  const retries = await Promise.all([
+    rooms.join(room.id, inviteToken, playerToken, "Kai", "blue"),
+    rooms.join(room.id, inviteToken, playerToken, "Kai", "blue"),
+  ]);
+  assert.deepEqual(retries.map((result) => result.created).sort(), [false, true]);
+  assert.deepEqual(retries[0].player, retries[1].player);
+  await assert.rejects(rooms.join(room.id, inviteToken, token(), "Jules", "blue"), { code: "color_taken" });
+
+  const results = await Promise.allSettled([
+    rooms.join(room.id, inviteToken, token(), "Jules"),
+    rooms.join(room.id, inviteToken, token(), "Robin"),
+    rooms.join(room.id, inviteToken, token(), "Alex"),
+  ]);
+  assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+  for (const result of results) {
+    if (result.status === "rejected") assert.equal(result.reason.code, "room_full");
+  }
+  assert.equal((await rooms.roster(room.id, hostToken)).players.length, 2);
+
+  await rooms.leave(room.id, retries[0].player.id, playerToken);
+  await assert.rejects(rooms.reconnect(room.id, retries[0].player.id, playerToken), { code: "invalid_player" });
+  const replacement = await rooms.join(room.id, inviteToken, token(), "Sam", "blue");
+  assert.equal(replacement.player.color, "blue");
+  assert.notEqual(replacement.player.id, retries[0].player.id);
+});
+
+test("invite expiry and rotation preserve memberships, and room expiry ends them", async () => {
+  const { rooms, store, advance } = fixture();
+  const { room, invite, hostToken } = await rooms.create(4, origin);
+  const playerToken = token();
+  const inviteToken = inviteFrom(invite.joinUrl);
+  const { player } = await rooms.join(room.id, inviteToken, playerToken, "Kai");
+
+  advance(INVITE_TTL);
+  await assert.rejects(rooms.join(room.id, inviteToken, token(), "Sam"), { code: "invite_expired" });
+  assert.deepEqual(await rooms.reconnect(room.id, player.id, playerToken), player);
+
+  const refreshed = await rooms.renewInvite(room.id, hostToken, origin);
+  await assert.rejects(rooms.join(room.id, inviteToken, token(), "Sam"), { code: "invite_expired" });
+  assert.equal((await rooms.join(room.id, inviteFrom(refreshed.joinUrl), token(), "Sam")).created, true);
+
+  advance(ROOM_TTL - 2 * INVITE_TTL);
+  assert.equal((await rooms.renewInvite(room.id, hostToken, origin)).expiresAt, room.expiresAt);
+
+  advance(INVITE_TTL);
+  await assert.rejects(rooms.reconnect(room.id, player.id, playerToken), { code: "room_not_found" });
+  assert.equal(await store.read(room.id), null);
+});
+
+test("close requires the host and leaves no player data in storage", async () => {
+  const { rooms, store } = fixture();
+  const { room, invite, hostToken } = await rooms.create(4, origin);
+  const playerToken = token();
+  const inviteToken = inviteFrom(invite.joinUrl);
+  const { player } = await rooms.join(room.id, inviteToken, playerToken, "Kai");
+
+  await assert.rejects(rooms.roster(room.id, inviteToken), { code: "invalid_host" });
+  await assert.rejects(rooms.close(room.id, playerToken), { code: "invalid_host" });
+  await assert.rejects(rooms.reconnect(room.id, player.id, hostToken), { code: "invalid_player" });
+  await Promise.all([rooms.close(room.id, hostToken), rooms.close(room.id, hostToken)]);
+  await assert.rejects(rooms.join(room.id, inviteToken, token(), "Sam"), { code: "room_closed" });
+  await assert.rejects(rooms.reconnect(room.id, player.id, playerToken), { code: "room_closed" });
+  await assert.rejects(rooms.roster(room.id, hostToken), { code: "room_closed" });
+  assert.deepEqual(Object.keys(JSON.parse((await store.read(room.id))!)).sort(), [
+    "expiresAt", "hostHash", "id", "status",
+  ]);
+});
