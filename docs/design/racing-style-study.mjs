@@ -7,6 +7,11 @@ const cream = 0xfaf9f7;
 const sand = 0xd9b99b;
 const yellow = 0xffe04b;
 const red = 0xff5154;
+const view = new URLSearchParams(location.search).get("view");
+const frame = document.querySelector("#frame");
+frame.dataset.view = view ?? "overview";
+if (view === "cockpit") frame.ariaLabel = "First-person view from Gavin’s race car";
+if (view === "driver") frame.ariaLabel = "Gavin’s 3D racing character and uniform";
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x171615);
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -15,7 +20,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.18;
-document.querySelector("#frame").append(renderer.domElement);
+frame.append(renderer.domElement);
 
 const camera = new THREE.OrthographicCamera(-19.35, 19.35, 12.09375, -12.09375, .1, 160);
 camera.position.set(12, 25, 27);
@@ -196,13 +201,153 @@ function car(t, lane, color, number) {
   pen.fillText(number, 64, 47);
   const texture = new THREE.CanvasTexture(label);
   texture.colorSpace = THREE.SRGBColorSpace;
-  const plate = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture }));
-  plate.position.y = 1.22;
-  plate.scale.set(.92, .69, 1);
+  const plate = view === "cockpit"
+    ? new THREE.Mesh(new THREE.PlaneGeometry(.57, .43), new THREE.MeshBasicMaterial({ map: texture, transparent: true }))
+    : new THREE.Sprite(new THREE.SpriteMaterial({ map: texture }));
+  if (view === "cockpit") {
+    plate.position.set(0, .475, -.844);
+    plate.rotation.y = Math.PI;
+  } else {
+    plate.position.y = 1.22;
+    plate.scale.set(.92, .69, 1);
+  }
   root.add(plate);
 }
-car(.923, -.45, yellow, "07");
-car(.865, .61, red, "12");
-car(.22, -.63, sand, "24");
-car(.17, .52, cream, "31");
-renderer.render(scene, camera);
+function segment(color, start, end, top, bottom, parent, sides = 10) {
+  const a = new THREE.Vector3(...start);
+  const b = new THREE.Vector3(...end);
+  const direction = b.clone().sub(a);
+  const part = mesh(new THREE.CylinderGeometry(top, bottom, direction.length(), sides), color, parent);
+  part.position.copy(a).addScaledVector(direction, .5);
+  part.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+  return part;
+}
+
+function cockpit(t) {
+  const point = trackPoint(t, -.35, .08);
+  const tangent = track.getTangentAt(t);
+  const seat = new THREE.Group();
+  seat.position.copy(point);
+  seat.rotation.y = Math.atan2(tangent.x, tangent.z);
+  scene.add(seat);
+
+  box(yellow, [1.56, .34, 1.6], [0, .48, .97], seat);
+  box(ink, [1.4, .25, .22], [0, .69, .61], seat);
+  box(ink, [.18, .48, 1.38], [-.70, .54, .54], seat);
+  box(ink, [.18, .48, 1.38], [.70, .54, .54], seat);
+  box(0x332f2a, [.35, .19, .23], [0, .81, .50], seat);
+  for (let index = 0; index < 5; index++) {
+    box(index < 3 ? yellow : red, [.045, .027, .02], [-.124 + index * .062, .86, .374], seat);
+  }
+
+  const wheel = new THREE.Group();
+  wheel.position.set(0, .73, .26);
+  wheel.rotation.x = -.08;
+  seat.add(wheel);
+  mesh(new THREE.TorusGeometry(.274, .039, 10, 32), ink, wheel);
+  box(0x5d5348, [.46, .071, .046], [0, 0, 0], wheel);
+  box(0x5d5348, [.07, .26, .046], [0, -.1, 0], wheel);
+  box(yellow, [.067, .039, .053], [0, .266, 0], wheel);
+  mesh(new THREE.CylinderGeometry(.09, .09, .043, 8), ink, wheel).rotation.x = Math.PI / 2;
+  for (const side of [-1, 1]) {
+    segment(cream, [side * .53, .34, -.28], [side * .30, .674, .205], .084, .13, seat);
+    const hand = mesh(new THREE.SphereGeometry(1, 10, 8), yellow, seat);
+    hand.position.set(side * .265, .72, .229);
+    hand.scale.set(.10, .119, .093);
+  }
+
+  seat.updateMatrixWorld();
+  const eye = new THREE.PerspectiveCamera(61, 1440 / 900, .045, 115);
+  eye.position.copy(seat.localToWorld(new THREE.Vector3(0, 1.26, -.55)));
+  eye.lookAt(seat.localToWorld(new THREE.Vector3(.04, .90, 5.8)));
+  const sky = new THREE.Color(0x5e554d);
+  scene.background = sky;
+  scene.fog = new THREE.Fog(sky, 14, 50);
+  renderer.render(scene, eye);
+}
+
+function showDriver() {
+  const studio = new THREE.Scene();
+  studio.background = new THREE.Color(0x211e1b);
+  studio.add(ambient.clone(), key.clone());
+  box(0x24211e, [80, .08, 80], [0, -.12, 0], studio);
+  const driver = new THREE.Group();
+  driver.rotation.y = -.18;
+  driver.position.y = -.11;
+  studio.add(driver);
+  const cloth = 0xe4d8c5;
+  const skin = 0xab7653;
+
+  const jacket = mesh(new THREE.CylinderGeometry(.45, .34, .81, 8), cloth, driver);
+  jacket.scale.z = .67;
+  jacket.rotation.y = Math.PI / 8;
+  jacket.position.y = 1.81;
+  box(ink, [.65, .14, .49], [0, 1.46, .014], driver);
+  box(yellow, [.49, .39, .035], [0, 1.92, .29], driver);
+  box(ink, [.53, .085, .036], [0, 1.675, .272], driver);
+
+  for (const side of [-1, 1]) {
+    const shoulder = [side * .391, 2.10, .005];
+    const elbow = [side * .538, 1.67, .055];
+    const wrist = [side * .551, 1.30, .112];
+    segment(cloth, shoulder, elbow, .151, .177, driver);
+    segment(cloth, elbow, wrist, .104, .151, driver);
+    segment(ink, [side * .55, 1.34, .104], [side * .554, 1.26, .119], .112, .115, driver);
+    const glove = mesh(new THREE.CapsuleGeometry(.115, .085, 3, 10), yellow, driver);
+    glove.position.set(side * .555, 1.19, .122);
+    glove.rotation.z = side * .07;
+    segment(ink, [side * .205, 1.49, 0], [side * .227, .79, .025], .159, .206, driver, 8);
+    segment(ink, [side * .227, .79, .025], [side * .25, .26, .038], .121, .159, driver, 8);
+    box(yellow, [.237, .083, .23], [side * .245, .32, .051], driver);
+    box(ink, [.31, .203, .47], [side * .252, .182, .158], driver);
+    box(cream, [.312, .077, .475], [side * .252, .073, .158], driver);
+  }
+
+  segment(ink, [0, 2.10, 0], [0, 2.31, 0], .191, .185, driver);
+  const helmet = mesh(new THREE.SphereGeometry(1, 16, 10), yellow, driver);
+  helmet.position.set(0, 2.59, -.008);
+  helmet.scale.set(.411, .448, .405);
+  const opening = mesh(new THREE.SphereGeometry(1, 12, 8), ink, driver);
+  opening.position.set(0, 2.585, .277);
+  opening.scale.set(.341, .195, .130);
+  const face = mesh(new THREE.SphereGeometry(1, 12, 8), skin, driver);
+  face.position.set(0, 2.575, .352);
+  face.scale.set(.254, .124, .062);
+  for (const side of [-1, 1]) {
+    box(ink, [.047, .06, .022], [side * .09, 2.60, .406], driver);
+  }
+  box(cream, [.41, .065, .075], [0, 2.737, .328], driver);
+  const bib = document.createElement("canvas");
+  bib.width = 128;
+  bib.height = 100;
+  const pen = bib.getContext("2d");
+  pen.font = "900 80px system-ui";
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  pen.fillStyle = "#111010";
+  pen.fillText("07", 64, 50);
+  const fabric = new THREE.CanvasTexture(bib);
+  fabric.colorSpace = THREE.SRGBColorSpace;
+  const print = new THREE.Mesh(new THREE.PlaneGeometry(.395, .309), new THREE.MeshBasicMaterial({ map: fabric, transparent: true }));
+  print.position.set(0, 1.923, .311);
+  driver.add(print);
+  const portrait = new THREE.OrthographicCamera(-3.7, 3.7, 2.3125, -2.3125, .1, 85);
+  portrait.position.set(3.1, 2.69, 8);
+  portrait.lookAt(-.97, 1.56, 0);
+  renderer.render(studio, portrait);
+}
+
+if (view === "driver") {
+  showDriver();
+} else if (view === "cockpit") {
+  car(.864, .51, red, "12");
+  car(.901, -.55, sand, "24");
+  car(.935, .58, cream, "31");
+  cockpit(.814);
+} else {
+  car(.923, -.45, yellow, "07");
+  car(.865, .61, red, "12");
+  car(.22, -.63, sand, "24");
+  car(.17, .52, cream, "31");
+  renderer.render(scene, camera);
+}

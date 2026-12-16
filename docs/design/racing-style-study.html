@@ -28,6 +28,15 @@
   small { color: #d9b99b; font-size: .88cqw; }
   .lap { bottom: 4.25cqw; right: 4.3cqw; text-align: right; }
   .lap b { display: block; font: 800 2.1cqw Anybody, sans-serif; }
+  .speed, .driver-identity { display: none; position: absolute; z-index: 1; }
+  #frame[data-view="cockpit"] :is(header, .standing),
+  #frame[data-view="driver"] :is(header, .standing, .player, .lap) { display: none; }
+  #frame[data-view="cockpit"] .lap { top: 4.25cqw; bottom: auto; }
+  #frame[data-view="cockpit"] .speed { display: block; right: 4.3cqw; bottom: 4.25cqw; text-align: right; }
+  .speed b { display: block; font: 800 3.5cqw/.9 Anybody, sans-serif; }
+  #frame[data-view="driver"] .driver-identity { display: block; left: 6cqw; top: 18cqw; }
+  .driver-identity .number { display: inline-block; padding: .5cqw 1.1cqw; font: 850 2cqw Anybody, sans-serif; }
+  .driver-identity p { margin: .85cqw 0; color: #d9b99b; font-size: 1.35cqw; }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 </head>
@@ -43,6 +52,8 @@
   </aside>
   <div class="player"><span class="number" style="--number-color:#ffe04b">07</span><div><strong>Gavin</strong><small>Your car</small></div></div>
   <div class="lap"><small>Lap</small><b>2 / 3</b></div>
+  <div class="speed"><b>84</b><small>km/h</small></div>
+  <div class="driver-identity"><span class="number" style="--number-color:#ffe04b">07</span><h1>Gavin</h1><p>Racing uniform</p></div>
 </main>
 <script type="module" src="./racing-style-study.mjs"></script>
 </body>

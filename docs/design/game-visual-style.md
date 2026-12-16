@@ -2,13 +2,17 @@
 
 Arcade shares one cast of stylized athletes across five miniature sports venues. The visual signature is a big jersey number above a single dark stripe, repeated on uniforms, cars, scoreboards, and phones.
 
-![Racing style reference with a miniature circuit and four numbered cars](./arcade-racing-style.png)
+![A first-person view from Gavin's race car](./arcade-cockpit-style.png)
 
-This still frame is the first in-game art reference. The cut-corner venue base, thick court markings, matte surfaces, and number plates carry across all five games. The dramatic angle is for the study. The racing prototype can move higher if cars or corners need more clearance during play.
+Race from inside the car. Show the steering wheel, the driver's gloves, and a clear view of the road ahead. Use a steady camera and keep the dashboard low so drivers can read the next turn. Other cars carry small number plates at bumper height.
 
-The reference was modeled by hand in [Three.js](https://threejs.org/) with a [static layout](./racing-style-study.html) and [scene source](./racing-style-study.mjs). It shows the visual treatment and scoreboard placement.
+The laptop gives each driver their own viewport. A two-driver race can use two stacked views. Plan a four-quadrant layout for four drivers. The phone remains a controller. The still shows one driver's view at full size to make the camera and equipment easy to judge. Validate visibility again at actual split-screen sizes.
+
+Keep the [track overview](./arcade-racing-style.png) for the lobby or race intro. The cut-corner venue base, thick court markings, matte surfaces, and number plates carry across all five games. Both views use the same hand-modeled [Three.js scene](./racing-style-study.mjs) and [layout](./racing-style-study.html).
 
 ## Players and equipment
+
+![A 3D model of Gavin wearing the number 07 racing uniform](./arcade-driver-style.png)
 
 - Build one shared character model with a cut-corner head shape, straight jersey seams, simple faces, and clearly separated limbs. Start around three and a half heads tall. Use the same silhouette and animation skeleton across the lineup.
 - Keep each player's jersey number and stripe pattern recognizable when they switch games. Equipment changes with the sport. The driver wears a helmet, the boxer wears oversized gloves, and the bowler carries a ball. A car carries its driver's number where the overhead camera can see it.
@@ -26,7 +30,7 @@ The reference was modeled by hand in [Three.js](https://threejs.org/) with a [st
 
 | Game | Shared laptop view | Sport-specific equipment |
 | --- | --- | --- |
-| Car Racing | Elevated view of the whole track, with each numbered car readable in traffic | Low, numbered cars, thick lane lines, and rubber barriers |
+| Car Racing | Split-screen first-person cockpit views during the race; overhead track preview before the start | Low, numbered cars, thick lane lines, helmets, and rubber barriers |
 | Boxing | Side-on view that keeps both fighters and their windups visible | Padded corners, ropes, and oversized gloves |
 | Penalty Shootout | Centered view with the full goal in frame and space for the score | Molded goal frame, net, boots, and keeper gloves |
 | Bowling | View down parallel lanes so each player can see their own roll and the other scores | Warm wood-look lane inserts, round pins, and matte balls |
