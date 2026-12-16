@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshStandardMaterial, SphereGeometry, TorusGeometry } from "three";
+import { Group, MathUtils, Vector3, Mesh, MeshStandardMaterial, SphereGeometry, TorusGeometry } from "three";
 import type { Robot } from "./robot";
 
 export const throws = ["Overhand", "Sidearm", "Jump throw", "Curve"] as const;
@@ -111,4 +111,76 @@ export function courtPortrait(bot: Robot) {
       left.upper.rotation.set(-0.27, 0, 0.38);
       break;
   }
+}
+
+export function isDefense(move: CourtMove): move is (typeof defenses)[number] {
+  return defenses.some((name) => name === move);
+}
+
+export function throwStyle(bot: Robot, move: CourtMove, t: number) {
+  const { body, head, right, athlete } = bot;
+  const step = (start: number, end: number) => MathUtils.smoothstep(t, start, end);
+  const swing = step(0.1, 0.32) - step(0.48, 0.83);
+  if (move === "Jump throw") {
+    const u = MathUtils.clamp((t - 0.27) / 0.36, 0, 1);
+    const air = 4 * u * (1 - u);
+    const bend = 0.6 * (step(0, 0.18) - step(0.18, 0.27) + step(0.63, 0.7) - step(0.7, 0.9));
+    athlete.position.y += 0.46 * air - 0.931 * (1 - Math.cos(bend));
+    for (const leg of [right, bot.left]) {
+      leg.upper.rotation.x = -bend + leg.side * 0.55 * air;
+      leg.lower.rotation.x = 2 * bend + 0.48 * air;
+      leg.foot.rotation.x = -bend;
+    }
+    right.shoulder.rotation.x -= 0.19 * air;
+  } else if (move === "Sidearm") {
+    body.rotation.z = 0.31 * swing;
+    head.rotation.z = -0.22 * swing;
+    right.shoulder.rotation.z -= 0.71 * swing;
+    right.hand.rotation.z = -0.67 * swing;
+  } else if (move === "Curve") {
+    body.rotation.y -= 0.36 * swing;
+    right.hand.rotation.z = 1.35 * (step(0.31, 0.46) - step(0.6, 0.81));
+    right.elbow.rotation.z = -0.41 * swing;
+  }
+}
+
+type Defense = (typeof defenses)[number];
+export function evade(bot: Robot, move: Defense, t: number) {
+  const { athlete, body, head, right, left } = bot;
+  const shift = MathUtils.smoothstep(t, 0.1, 0.31) - MathUtils.smoothstep(t, 0.57, 0.84);
+  const side = move === "Dodge left" ? -1 : move === "Dodge right" ? 1 : 0;
+  const duck = move === "Duck" ? shift : 0;
+  const catchBall = move === "Catch" ? shift : 0;
+  const bend = 0.18 + 0.23 * shift + 0.72 * duck;
+  athlete.position.y = 1.114 - 0.931 * (1 - Math.cos(bend));
+  athlete.position.x = side * 1.05 * shift;
+  body.rotation.set(0.97 * duck, 0, -side * 0.57 * shift);
+  head.rotation.set(-0.43 * duck, 0, side * 0.22 * shift);
+  for (const limb of [right, left]) {
+    limb.upper.rotation.set(-bend, 0, limb.side * 0.16 - side * 0.35 * shift);
+    limb.lower.rotation.x = 2 * bend;
+    limb.foot.rotation.x = -bend;
+    limb.shoulder.rotation.set(-0.48 - 0.72 * catchBall, -limb.side * 0.12, limb.side * 0.47 * (1 - catchBall - Math.abs(side) * shift));
+    limb.elbow.rotation.x = -0.76;
+  }
+}
+
+// Incoming balls pass behind a ducking or sidestepping player. A successful
+// catch instead follows the midpoint of the wrists, including manual joint edits.
+export function incoming(bot: Robot, move: Defense, t: number) {
+  const { dodgeball: ball, left, right, root } = bot;
+  const smooth = MathUtils.smoothstep;
+  const caught = move === "Catch";
+  const travel = MathUtils.clamp((t - 0.15) / 0.3, 0, 1);
+  if (caught) {
+    const middle = left.hand.localToWorld(new Vector3(0, -0.14, 0));
+    middle.lerp(right.hand.localToWorld(new Vector3(0, -0.14, 0)), 0.5);
+    root.worldToLocal(middle);
+    ball.position.set(0, 1.6, 3.6).lerp(middle, travel);
+    ball.position.z += 0.09;
+  } else {
+    ball.position.set(0, move === "Duck" ? 2.66 : 2.18, 4.5 - 10 * t);
+  }
+  ball.rotation.set(-5 * (caught ? travel : t * 3), 0, 0.32);
+  ball.scale.setScalar(Math.max(0.0001, smooth(t, 0.15, 0.23) - smooth(t, 0.58, 0.7)));
 }

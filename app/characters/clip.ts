@@ -10,7 +10,8 @@ export function motionClip(bot: Robot, settings: Settings) {
   const custom = settings.gear === "boxing" && settings.motion === "Action" && settings.move !== "Signature";
   const penalty = settings.gear === "football" && settings.motion === "Action" ? settings.penalty : null;
   const delivery = settings.gear === "bowling" && settings.motion === "Action" ? settings.delivery : null;
-  const duration = custom ? moveDuration : penalty ? penaltyDuration(penalty) : delivery ? Math.PI : 2 * Math.PI;
+  const courtMove = settings.gear === "dodgeball" && settings.motion === "Action" ? settings.courtMove : null;
+  const duration = custom ? moveDuration : penalty ? penaltyDuration(penalty) : delivery || courtMove ? Math.PI : 2 * Math.PI;
   const frames = Math.ceil(duration * 30);
   const times = Array.from({ length: frames + 1 }, (_, i) => (duration * i) / frames);
   const balls = [bot.football, bot.bowling, bot.dodgeball].filter((b) => b.visible);
@@ -36,5 +37,5 @@ export function motionClip(bot: Robot, settings: Settings) {
     ...moving.map((part, i) => new VectorKeyframeTrack(part.name + ".position", times, positions[i])),
     ...scalable.map((eye, i) => new VectorKeyframeTrack(eye.name + ".scale", times, scales[i])),
   ];
-  return [new AnimationClip(custom ? settings.move : penalty ?? delivery ?? settings.motion, duration, tracks).optimize()];
+  return [new AnimationClip(custom ? settings.move : penalty ?? delivery ?? courtMove ?? settings.motion, duration, tracks).optimize()];
 }

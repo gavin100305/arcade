@@ -1,4 +1,4 @@
-import { courtPortrait, isCourtPlayer } from "./dodgeball";
+import { court, courtPortrait, isCourtPlayer, isDefense, evade, incoming, throwStyle, type CourtMove } from "./dodgeball";
 import { bowlers, isBowler, type Delivery } from "./bowling";
 import { isPlayer, isKeeper, squad, penaltyPhase, penaltyPose, type Penalty } from "./penalties";
 import { isFighter, boxingMotion, neutralStance, adjustStance, arcadeMotion, fight, type Move } from "./boxing";
@@ -13,6 +13,7 @@ export function defaults(sport: Sport) {
   return {
     ...roster[sport],
     steering: 0,
+    courtMove: (isCourtPlayer(sport) ? court[sport].play : "Overhand") as CourtMove,
     delivery: (isBowler(sport) ? bowlers[sport].roll : "Straight") as Delivery,
     penalty: (isPlayer(sport) ? squad[sport].style : sport === "football" ? "Power" : null) as Penalty | null,
     move: "Signature" as Move,
@@ -52,7 +53,7 @@ export function pose(bot: Robot, settings: Settings, time: number) {
   const phase = action ? cycle(time) : 0;
   bot.equipBall(gear);
   // Sample the exact release frame before the follow-through, even when seeking.
-  if ((gear === "bowling" || gear === "dodgeball") && phase > 0.46 && phase < 0.75)
+  if ((gear === "bowling" || (gear === "dodgeball" && !isDefense(settings.courtMove))) && phase > 0.46 && phase < 0.75)
     samplePose(bot, settings, 0.46 * Math.PI, 0.46);
   samplePose(bot, settings, time, phase);
 }
@@ -63,6 +64,7 @@ function samplePose(bot: Robot, settings: Settings, time: number, phase: number)
   const wave = motion === "Wave";
   const action = motion === "Action";
   const boxing = gear === "boxing";
+  const defense = gear === "dodgeball" && action && isDefense(settings.courtMove) ? settings.courtMove : null;
   const penalty = gear === "football" && (action || isKeeper(bot.player)) ? settings.penalty : null;
   bot.fingers.visible = gear === "wave";
   a.hand.scale.setScalar(bot.fingers.visible ? 1.27 : 1);
@@ -137,9 +139,11 @@ function samplePose(bot: Robot, settings: Settings, time: number, phase: number)
     }
   } else if (gear === "bowling" || gear === "dodgeball") {
     if (gear === "bowling") bowlingPose(bot, portrait, phase, settings.delivery);
+    else if (defense) evade(bot, defense, phase);
     else {
       dodgeballPose(bot, portrait, phase);
       if (portrait) courtPortrait(bot);
+      if (action) throwStyle(bot, settings.courtMove, phase);
     }
     if (wave) {
       b.shoulder.rotation.set(-0.38, 0, 2.2);
@@ -204,7 +208,8 @@ function samplePose(bot: Robot, settings: Settings, time: number, phase: number)
     joint.rotateY(MathUtils.degToRad(angles[1]));
     joint.rotateZ(MathUtils.degToRad(angles[2]));
   }
-  if (!penalty) placeBall(bot, portrait, phase, settings.delivery);
+  if (defense) incoming(bot, defense, phase);
+  else if (!penalty) placeBall(bot, portrait, phase, settings.delivery, settings.courtMove);
 }
 
 // The mascot springs into its familiar one-handed greeting and settles back on both feet.

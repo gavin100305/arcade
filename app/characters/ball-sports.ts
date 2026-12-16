@@ -1,3 +1,4 @@
+import type { CourtMove } from "./dodgeball";
 import type { Delivery } from "./bowling";
 import { MathUtils, Quaternion, Matrix4, Vector3 } from "three";
 import type { Robot } from "./robot";
@@ -152,7 +153,7 @@ function hookSide(delivery: Delivery) {
   return delivery === "Hook left" ? -1 : delivery === "Hook right" ? 1 : 0;
 }
 
-export function placeBall(bot: Robot, portrait: boolean, t: number, delivery: Delivery) {
+export function placeBall(bot: Robot, portrait: boolean, t: number, delivery: Delivery, move: CourtMove) {
   const { football, bowling, dodgeball } = bot;
   if (dodgeball.visible) {
     if (t <= 0.46 || t >= 0.75) {
@@ -160,10 +161,12 @@ export function placeBall(bot: Robot, portrait: boolean, t: number, delivery: De
       dodgeball.scale.setScalar(t < 0.75 ? 1 : Math.max(0.0001, smooth(t, 0.8, 0.92)));
     } else {
       const flight = (Math.min(t, 0.62) - 0.46) * Math.PI;
-      dodgeball.position.x += 0.32 * flight;
+      const curve = move === "Curve";
+      dodgeball.position.x += curve ? flight * (4.4 - 10 * flight) : (move === "Sidearm" ? 1.6 : 0.32) * flight;
       dodgeball.position.y += flight * (1.2 - 4.9 * flight);
       dodgeball.position.z += 6 * flight;
       dodgeball.rotateX(-flight * 8);
+      if (curve) dodgeball.rotateY(flight * 12);
       dodgeball.scale.setScalar(Math.max(0.0001, 1 - smooth(t, 0.55, 0.62)));
     }
   }
