@@ -1,6 +1,7 @@
 "use client";
 
-import { Playfield, ripple } from "./playfield";
+import { flushSync } from "react-dom";
+import { Playfield } from "./playfield";
 import { followPage } from "./mascot";
 import { Cockpit } from "./cockpit";
 import Image from "next/image";
@@ -93,6 +94,7 @@ export default function Home() {
   const [sound, setSound] = useState(false);
   const [dark, setDark] = useState(false);
   const [demo, setDemo] = useState(false);
+  const transition = useRef<{ effect: ViewTransition; applied: boolean } | null>(null);
   const audio = useRef<AudioContext | null>(null);
   const swipe = useRef<number | null>(null);
   const carousel = useRef<ScrollTrigger | null>(null);
@@ -122,11 +124,39 @@ export default function Home() {
   }
 
   function toggleTheme() {
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      ripple(root.current!);
-      if (sound) chime();
+    if (sound) chime();
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      applyTheme();
+      return;
     }
-    applyTheme();
+
+    // A second tap should immediately reverse a switch in progress.
+    if (transition.current) {
+      const interrupted = transition.current;
+      interrupted.effect.skipTransition();
+      transition.current = null;
+      const classes = document.documentElement.classList;
+      classes.remove("switching");
+      if (interrupted.applied) applyTheme();
+      return;
+    }
+
+    const html = document.documentElement;
+    html.classList.add("switching");
+    const change = document.startViewTransition(() => {
+      if (transition.current?.effect !== change) return;
+      transition.current.applied = true;
+      flushSync(applyTheme);
+    });
+    transition.current = { effect: change, applied: false };
+    // Skipping before the first frame rejects ready with AbortError.
+    void change.ready.catch(() => change.skipTransition());
+    void change.finished.finally(() => {
+      if (transition.current?.effect === change) {
+        transition.current = null;
+        html.classList.remove("switching");
+      }
+    });
   }
 
   function chime() {

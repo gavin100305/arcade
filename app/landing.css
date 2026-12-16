@@ -203,11 +203,6 @@
   .cover[data-slot="0"] { scale: .92; }
 }
 .control { position: absolute; background-image: url("/controls.svg"); opacity: .42; }
-@media (prefers-reduced-motion: no-preference) {
-  html, .landing, .intro, .instructions p, .closing p, .availability, .game-copy p, .lobby, .controller {
-    transition: color .58s ease, background-color .58s ease;
-  }
-}
 .race-dock { position: absolute; top: 7%; left: 5%; font-size: 4cqw; }
 .how-dock { font-size: .54em; margin-right: .35em; vertical-align: middle; }
 .game-dock { font-size: 1.18em; }
@@ -320,4 +315,48 @@
   .instructions ol { margin-top: 22px; }
   .closing { display: flex; flex-direction: column; text-align: center; padding-top: 38px; }
   .closing .play { margin-top: 22px; }
+}
+
+/* Keep the actors in front of the changing stage lights. */
+.switching .crew { view-transition-name: cast; }
+.switching .guide { view-transition-name: visor; }
+.switching .tools button { transition: none; }
+.switching::view-transition-group(*) { animation-duration: 740ms; }
+.switching::view-transition-old(root),
+.switching::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.switching::view-transition-new(root) {
+  mask-image: radial-gradient(ellipse at center, black 57%, transparent 70%);
+  mask-size: 340% 340%;
+  mask-repeat: no-repeat;
+  animation: lights-on 740ms cubic-bezier(.55,.05,.18,1) both;
+}
+.switching.dark::view-transition-new(root) { animation-name: lights-out; }
+.switching::view-transition-old(cast),
+.switching::view-transition-old(visor) { display: none; }
+.switching::view-transition-new(cast) {
+  animation: lift-off 660ms cubic-bezier(.35,0,.25,1) both;
+}
+.switching::view-transition-new(visor) {
+  animation: visor-blink 580ms ease both;
+}
+@keyframes lights-on {
+  from { mask-position: 146% 104%; }
+  to { mask-position: 50% 50%; }
+}
+@keyframes lights-out {
+  from { mask-position: -46% -4%; }
+  to { mask-position: 50% 50%; }
+}
+@keyframes lift-off {
+  0%, 100% { transform: none; }
+  22% { transform: translateY(1%) scale(.99); }
+  53% { transform: translateY(-4%) scale(1.025); }
+}
+@keyframes visor-blink {
+  0%, 100% { transform: none; }
+  28% { transform: scale(1.12,.2); }
+  54% { transform: scale(.94,1.15); }
 }
