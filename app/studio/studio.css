@@ -183,7 +183,7 @@
     margin: 24px auto 32px;
   }
   & .roster button {
-    width: 154px;
+    width: 164px;
     justify-content: flex-start;
     overflow: hidden;
     height: 68px;
@@ -193,6 +193,9 @@
     font-weight: 750;
     text-align: left;
     box-shadow: 0 6px 20px #3015080a;
+  }
+  & .roster [data-partner="true"] {
+    border-color: var(--brand-lemon);
   }
   & .roster [aria-pressed="true"] {
     border-color: var(--foreground);
@@ -355,6 +358,17 @@
     text-decoration: underline;
   }
 }
+@media (min-width: 801px) and (max-width: 1150px) {
+  .studio .roster {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    margin: 12px auto 16px;
+    gap: 8px;
+  }
+  .studio .roster button {
+    height: 54px;
+  }
+}
 @media (max-width: 800px) {
   .studio {
     & header {
@@ -378,18 +392,20 @@
     & .viewer {
       position: relative;
       height: 65svh;
-      min-height: 430px;
+      min-height: 490px;
     }
     & .tools3d {
       margin: 12px 4vw 0;
     }
     & .roster {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
       margin: 12px auto 16px;
       gap: 8px;
     }
     & .roster button {
       height: 56px;
-      width: min(43vw, 154px);
+      width: min(46vw, 174px);
       gap: 3px;
       font-size: 15px;
     }
@@ -411,5 +427,16 @@
     & .options button {
       font-size: 13px;
     }
+  }
+}
+@media (max-width: 360px) {
+  .studio .roster img {
+    width: 42px;
+  }
+  .studio .roster button {
+    font-size: 14px;
+  }
+  .studio .title h2 {
+    font-size: 24px;
   }
 }

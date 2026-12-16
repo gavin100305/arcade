@@ -1,0 +1,107 @@
+import { MathUtils, Quaternion, Matrix4, Vector3 } from "three";
+import type { Robot } from "./robot";
+
+// Keep both balls in the model's coordinate system even when the grip opens.
+// This gives the exported animation a single continuous translation track.
+function follow(bot: Robot, ball: Robot["football"], offset: Vector3, anchor: Robot["athlete"]) {
+  anchor.updateWorldMatrix(true, false);
+  const local = new Matrix4().copy(bot.root.matrixWorld).invert().multiply(anchor.matrixWorld);
+  ball.position.copy(offset).applyMatrix4(local);
+  ball.quaternion.setFromRotationMatrix(local);
+}
+const smooth = MathUtils.smoothstep;
+const cycle = (time: number) => (time % Math.PI) / Math.PI;
+
+export function footballPose(bot: Robot, portrait: boolean, t: number) {
+  const { athlete, right: a, left: b, body, head } = bot;
+  if (portrait) {
+    athlete.rotation.set(-0.02, -0.34, 0.24);
+    a.shoulder.rotation.set(-0.29, 0, -1.15);
+    b.shoulder.rotation.set(0.2, 0, 1.18);
+    a.elbow.rotation.x = -0.33;
+    b.elbow.rotation.x = -0.3;
+    a.upper.rotation.set(0.21, 0, -0.28);
+    a.lower.rotation.x = 0.24;
+    b.upper.rotation.set(-1.41, 0, 0.29);
+    b.lower.rotation.x = 0.16;
+    return;
+  }
+  const wind = smooth(t, 0.08, 0.29) - smooth(t, 0.29, 0.44);
+  const strike = smooth(t, 0.34, 0.49) - smooth(t, 0.54, 0.8);
+  const balance = wind + strike;
+  body.rotation.z = 0.19 * balance;
+  body.rotation.y = 0.25 * wind - 0.32 * strike;
+  head.rotation.x = 0.24 * (1 - strike);
+  a.shoulder.rotation.z -= 0.95 * balance;
+  b.shoulder.rotation.z += 0.92 * balance;
+  a.shoulder.rotation.x -= wind * 0.6 - strike * 0.45;
+  b.shoulder.rotation.x += wind * 0.35 - strike * 0.4;
+  b.upper.rotation.x = 0.65 * wind - 1.4 * strike;
+  b.lower.rotation.x = 0.81 * wind + 0.12 * strike;
+  b.foot.rotation.x += 0.27 * strike;
+}
+
+export function bowlingPose(bot: Robot, portrait: boolean, t: number) {
+  const { athlete, right: a, left: b, head, body } = bot;
+  if (portrait) {
+    athlete.rotation.set(0, 0.4, -0.18);
+    a.shoulder.rotation.set(-0.35, 0, -0.45);
+    b.shoulder.rotation.set(-0.25, 0, 0.98);
+    a.elbow.rotation.x = -1.57;
+    b.elbow.rotation.x = -0.3;
+    a.upper.rotation.set(-0.4, 0, -0.2);
+    a.lower.rotation.x = 0.36;
+    b.upper.rotation.set(0.23, 0, 0.22);
+    b.lower.rotation.x = 0.61;
+    return;
+  }
+  const swing = smooth(t, 0.06, 0.28) - smooth(t, 0.28, 0.46);
+  const followThrough = smooth(t, 0.46, 0.62) - smooth(t, 0.68, 0.91);
+  const reach = smooth(t, 0.09, 0.4) - smooth(t, 0.64, 0.91);
+  const bend = 1.105 * reach;
+  // Fold both legs while keeping the soles down for the release.
+  athlete.position.y = 1.114 - 0.931 * (1 - Math.cos(bend));
+  for (const leg of [a, b]) {
+    leg.upper.rotation.x = -bend;
+    leg.lower.rotation.x = 2 * bend;
+    leg.foot.rotation.x = -bend;
+  }
+  body.rotation.x = 0.5 * reach;
+  body.rotation.z = -0.12 * reach;
+  head.rotation.x = -0.38 * reach;
+  b.shoulder.rotation.z += 1.1 * reach;
+  a.shoulder.rotation.set(-0.32 + 1.35 * swing - 1.92 * followThrough, 0, -0.42 + 0.2 * reach);
+  a.elbow.rotation.x = -1.38 * (1 - reach) - 0.22 * reach;
+  a.hand.rotation.x = 0.94 * reach;
+}
+
+export function placeBall(bot: Robot, portrait: boolean, t: number) {
+  const { football, bowling } = bot;
+
+  if (football.visible) {
+    football.scale.setScalar(1);
+    if (portrait) {
+      follow(bot, football, new Vector3(0.32, -0.02, 1.58), bot.athlete);
+      return;
+    }
+    const u = Math.max(0, t - 0.392);
+    const travel = Math.min(1, u / 0.15);
+    football.position.set(0.3 + 0.28 * travel, 0.34 + travel * (1.2 - 0.56 * travel), 0.71 + 3 * travel);
+    football.rotation.set(-travel * 5, travel * 1.4, 0);
+    football.scale.setScalar(Math.max(0.0001, 1 - smooth(t, 0.49, 0.542) + smooth(t, 0.81, 0.93)));
+  }
+  if (bowling.visible) {
+    bowling.scale.setScalar(1);
+    if (t <= 0.46 || t >= 0.75) {
+      follow(bot, bowling, new Vector3(0, -0.14, 0.34), bot.right.hand);
+      if (t >= 0.75) bowling.scale.setScalar(Math.max(0.0001, smooth(t, 0.81, 0.93)));
+      return;
+    }
+    const distance = Math.min(2.6, (t - 0.46) * 9);
+    bowling.position.y = Math.max(0.35, bowling.position.y - 5 * (t - 0.46) ** 2 * Math.PI ** 2);
+    bowling.position.z += distance;
+    bowling.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), distance / 0.35));
+    bowling.scale.setScalar(Math.max(0.0001, 1 - smooth(t, 0.66, 0.75)));
+  }
+}
+export { cycle };

@@ -16,13 +16,14 @@ import {
   Users,
 } from "lucide-react";
 import { defaults, type Angles, type Settings } from "../characters/pose";
-import { roster, type Sport } from "../characters/robot";
+import { roster, sports, forRoster, type Sport } from "../characters/robot";
 import type { createStage, View } from "./stage";
 import "./studio.css";
 
 const initial: View = {
-  players: { racing: defaults("racing"), boxing: defaults("boxing") },
-  selected: "racing",
+  players: forRoster(defaults),
+  pair: ["football", "bowling"],
+  selected: "football",
   duo: false,
   paused: false,
   light: "Studio",
@@ -34,7 +35,6 @@ const colors = {
   Apricot: "#ffa85a",
   Sand: "#d6ad89",
 };
-const sports = ["racing", "boxing"] as const;
 
 function Choices<T extends string>({
   label,
@@ -65,7 +65,12 @@ export default function Studio() {
   const [joint, setJoint] = useState("Head");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const { selected, duo, players } = view;
+  const { selected, duo, players, pair } = view;
+  function choose(s: Sport) {
+    // Keep the current selection alongside a newly chosen teammate.
+    if (pair.includes(s)) setView({ ...view, selected: s });
+    else setView({ ...view, selected: s, pair: pair[0] === selected ? [selected, s] : [s, selected] });
+  }
   const current = players[selected];
   function edit(delta: Partial<Settings>) {
     setView({ ...view, players: { ...players, [selected]: { ...current, ...delta } } });
@@ -130,7 +135,7 @@ export default function Studio() {
         <section className="viewer" aria-label="3D preview">
           <div className="tools3d">
             <button aria-pressed={duo} onClick={() => setView({ ...view, duo: !duo })}>
-              <Users size={17} /> Show both
+              <Users size={17} /> Compare
             </button>
             <div>
               <button aria-label="Zoom out" onClick={() => stage.current?.zoom(1.15)}>
@@ -146,9 +151,12 @@ export default function Studio() {
           </div>
           <div className="render">
             <strong className={duo ? "pair" : ""} aria-hidden="true">
-              {duo ? players.racing.number + " " + players.boxing.number : current.number}
+              {duo ? pair.map((s) => players[s].number).join(" ") : current.number}
             </strong>
-            <canvas ref={canvas} aria-label={duo ? "Racer and Boxer" : current.name} />
+            <canvas
+              ref={canvas}
+              aria-label={duo ? pair.map((s) => players[s].name).join(" and ") : current.name}
+            />
             {error && <p role="alert">{error}</p>}
           </div>
           <p className="hint">
@@ -156,7 +164,12 @@ export default function Studio() {
           </p>
           <div className="roster">
             {sports.map((s) => (
-              <button key={s} aria-pressed={s === selected} onClick={() => setView({ ...view, selected: s })}>
+              <button
+                key={s}
+                aria-pressed={s === selected}
+                data-partner={duo && pair.includes(s) && s !== selected}
+                onClick={() => choose(s)}
+              >
                 <Image alt="" src={"/players/" + s + ".webp"} width={68} height={72} />
                 <span>
                   {roster[s].name}
@@ -222,6 +235,8 @@ export default function Studio() {
               <select value={current.gear} onChange={(e) => edit({ gear: e.target.value as Sport | "none" })}>
                 <option value="racing">Steering wheel</option>
                 <option value="boxing">Boxing gloves</option>
+                <option value="football">Football</option>
+                <option value="bowling">Bowling ball</option>
                 <option value="none">No gear</option>
               </select>
             </label>

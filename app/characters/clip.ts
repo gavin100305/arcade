@@ -8,17 +8,23 @@ export function motionClip(bot: Robot, settings: Settings) {
   const duration = 2 * Math.PI;
   const frames = Math.ceil(duration * 30);
   const times = Array.from({ length: frames + 1 }, (_, i) => (duration * i) / frames);
-  const parts = [...bot.joints, ...(bot.wheel.visible ? [bot.wheel] : [])];
+  const balls = [bot.football, bot.bowling].filter((b) => b.visible);
+  const parts = [...bot.joints, ...(bot.wheel.visible ? [bot.wheel] : []), ...balls];
+  const moving = [bot.athlete, ...balls];
+  const positions = moving.map(() => [] as number[]);
+  const scalable = [...bot.eyes, ...balls];
   const rotations = parts.map(() => [] as number[]);
-  const scales = bot.eyes.map(() => [] as number[]);
+  const scales = scalable.map(() => [] as number[]);
   for (const t of times) {
     pose(bot, settings, t);
     parts.forEach((part, i) => rotations[i].push(...part.quaternion.toArray()));
-    bot.eyes.forEach((eye, i) => scales[i].push(...eye.scale.toArray()));
+    moving.forEach((part, i) => positions[i].push(...part.position.toArray()));
+    scalable.forEach((eye, i) => scales[i].push(...eye.scale.toArray()));
   }
   const tracks = [
     ...parts.map((part, i) => new QuaternionKeyframeTrack(part.name + ".quaternion", times, rotations[i])),
-    ...bot.eyes.map((eye, i) => new VectorKeyframeTrack(eye.name + ".scale", times, scales[i])),
+    ...moving.map((part, i) => new VectorKeyframeTrack(part.name + ".position", times, positions[i])),
+    ...scalable.map((eye, i) => new VectorKeyframeTrack(eye.name + ".scale", times, scales[i])),
   ];
   return [new AnimationClip(settings.motion, duration, tracks).optimize()];
 }

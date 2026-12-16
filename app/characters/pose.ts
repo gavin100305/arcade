@@ -1,3 +1,4 @@
+import { footballPose, bowlingPose, placeBall, cycle } from "./ball-sports";
 import { MathUtils, Vector3 } from "three";
 import { roster, type Robot, type Sport } from "./robot";
 
@@ -39,6 +40,15 @@ function grip(limb: Robot["left"], angle: number) {
 }
 
 export function pose(bot: Robot, settings: Settings, time: number) {
+  const { gear, motion } = settings;
+  const action = motion === "Action";
+  const phase = action ? cycle(time) : 0;
+  bot.equipBall(gear);
+  // Sample the exact release frame before the follow-through, even when seeking.
+  if (gear === "bowling" && phase > 0.46 && phase < 0.75) samplePose(bot, settings, 0.46 * Math.PI, 0.46);
+  samplePose(bot, settings, time, phase);
+}
+function samplePose(bot: Robot, settings: Settings, time: number, phase: number) {
   const { athlete, body, head, eyes, right: a, left: b, wheel } = bot;
   const { motion, gear, face, offsets } = settings;
   const portrait = motion === "Portrait";
@@ -87,7 +97,16 @@ export function pose(bot: Robot, settings: Settings, time: number) {
       elbow.rotation.x = -1.78;
     }
   }
-  if (portrait && boxing) {
+  if (gear === "football" && !wave) {
+    footballPose(bot, portrait, phase);
+  } else if (gear === "bowling") {
+    bowlingPose(bot, portrait, phase);
+    if (wave) {
+      b.shoulder.rotation.set(-0.38, 0, 2.2);
+      b.elbow.rotation.set(-0.19, 0, 0.57 + 0.48 * Math.sin(time * 7));
+      head.rotation.z = -0.13;
+    }
+  } else if (portrait && boxing) {
     athlete.rotation.set(-0.03, -0.46, 0.25);
     body.rotation.y = -0.35;
     head.rotation.set(0.09, 0.25, -0.09);
@@ -137,4 +156,5 @@ export function pose(bot: Robot, settings: Settings, time: number) {
     joint.rotateY(MathUtils.degToRad(angles[1]));
     joint.rotateZ(MathUtils.degToRad(angles[2]));
   }
+  placeBall(bot, portrait, phase);
 }

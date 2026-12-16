@@ -1,13 +1,14 @@
 import * as T from "three";
 import { motionClip } from "../characters/clip";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { buildRobot, type Sport } from "../characters/robot";
+import { buildRobot, sports, forRoster, type Sport } from "../characters/robot";
 import { pose, type Settings } from "../characters/pose";
 
 export type View = {
   players: Record<Sport, Settings>;
   selected: Sport;
   duo: boolean;
+  pair: [Sport, Sport];
   light: "Studio" | "Soft" | "Rim";
   paused: boolean;
 };
@@ -36,13 +37,13 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
   fill.position.set(4, 3, -5);
   const rim = new T.DirectionalLight(0xffffff, 2.4);
   rim.position.set(4, 4, -3);
-  const bots = { racing: buildRobot("racing"), boxing: buildRobot("boxing") };
-  scene.add(sky, key, fill, rim, bots.racing.root, bots.boxing.root);
+  const bots = forRoster(buildRobot);
+  scene.add(sky, key, fill, rim, ...sports.map((s) => bots[s].root));
   let view = initial;
   let time = 0,
     frame = 0,
     last = 0;
-  const sports = ["racing", "boxing"] as const;
+
   function draw(now: number) {
     frame = 0;
     const playing =
@@ -82,8 +83,8 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
     for (const sport of sports) {
       const robot = bots[sport],
         player = view.players[sport];
-      robot.root.visible = view.duo || sport === view.selected;
-      robot.root.position.x = view.duo ? (sport === "racing" ? -1.34 : 1.34) : 0;
+      robot.root.visible = view.duo ? view.pair.includes(sport) : sport === view.selected;
+      robot.root.position.x = view.duo ? (sport === view.pair[0] ? -1.34 : 1.34) : 0;
       robot.accent.color.set(player.color);
       if (robot.root.userData.number !== player.number) {
         robot.setNumber(player.number);
@@ -138,8 +139,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
       observer.disconnect();
       cancelAnimationFrame(frame);
       controls.dispose();
-      bots.racing.dispose();
-      bots.boxing.dispose();
+      sports.forEach((s) => bots[s].dispose());
       key.shadow.dispose();
       renderer.dispose();
     },

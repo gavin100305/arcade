@@ -8,8 +8,14 @@ const sand = 0xba7955;
 export const roster = {
   racing: { name: "Racer", color: "#ffb800", number: "07" },
   boxing: { name: "Boxer", color: "#ff302e", number: "12" },
+  football: { name: "Footballer", color: "#fff8ee", number: "10" },
+  bowling: { name: "Bowler", color: "#ffa85a", number: "03" },
 };
 export type Sport = keyof typeof roster;
+export const sports = Object.keys(roster) as Sport[];
+export function forRoster<T>(create: (sport: Sport) => T) {
+  return Object.fromEntries(sports.map((s) => [s, create(s)])) as Record<Sport, T>;
+}
 
 export function buildRobot(sport: Sport) {
   const root = new THREE.Group();
@@ -141,6 +147,41 @@ export function buildRobot(sport: Sport) {
   shell(wheel, [0.94, 0.09, 0.095], [0, 0, 0], carbon);
   shell(wheel, [0.094, 0.48, 0.09], [0, -0.25, 0], carbon);
   shell(wheel, [0.115, 0.158, 0.15], [0, 0.52, 0], accent);
+  // Only allocate the detailed balls when a player equips them.
+  const football = pivot(root, "Football", [0, 0, 0]);
+  const bowling = pivot(root, "BowlingBall", [0, 0, 0]);
+  function equipBall(gear: Sport | "none") {
+    football.visible = gear === "football";
+    bowling.visible = gear === "bowling";
+    if (football.visible && !football.children.length) {
+      part(football, new THREE.SphereGeometry(0.34, 48, 32), chalk, [0, 0, 0]);
+      // Each icosahedron corner belongs to five faces. Draw its pentagon once.
+      const ico = new THREE.IcosahedronGeometry(0.34, 0);
+      const vertices = ico.attributes.position;
+      const seen = new Set<string>();
+      const patch = new THREE.CircleGeometry(0.127, 5);
+      for (let i = 0; i < vertices.count; i++) {
+        const point = new THREE.Vector3().fromBufferAttribute(vertices, i);
+        const key = point.toArray().join();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const spot = part(football, patch, carbon, point.toArray());
+        spot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), point.normalize());
+      }
+      ico.dispose();
+    }
+    if (bowling.visible && !bowling.children.length) {
+      part(bowling, new THREE.SphereGeometry(0.35, 48, 32), carbon, [0, 0, 0]);
+      const hole = new THREE.SphereGeometry(0.046, 24, 16);
+      for (const point of [
+        [-0.08, -0.3, 0.16],
+        [0.08, -0.3, 0.16],
+        [0.01, -0.34, -0.025],
+      ] as XYZ[]) {
+        part(bowling, hole, 0x070605, point);
+      }
+    }
+  }
   const joints = [
     body,
     head,
@@ -157,6 +198,22 @@ export function buildRobot(sport: Sport) {
     });
     materials.forEach((m) => m.dispose());
   }
-  return { root, athlete, body, head, eyes, wheel, right, left, joints, accent, setNumber, dispose };
+  return {
+    root,
+    athlete,
+    body,
+    head,
+    eyes,
+    wheel,
+    football,
+    bowling,
+    equipBall,
+    right,
+    left,
+    joints,
+    accent,
+    setNumber,
+    dispose,
+  };
 }
 export type Robot = ReturnType<typeof buildRobot>;
