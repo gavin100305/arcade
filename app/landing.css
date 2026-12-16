@@ -180,27 +180,17 @@
 }
 
 
-:root.dark { --show-controls: none; --show-grille: block; }
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) { --show-controls: none; --show-grille: block; }
-}
 .playfield {
   position: fixed; inset: 0; pointer-events: none; z-index: -1;
-  background: radial-gradient(ellipse at 50% 46%, light-dark(transparent, #232222), transparent 68%),
-    radial-gradient(ellipse at 13% 75%, light-dark(#ff51541c, transparent), transparent 50%),
-    radial-gradient(ellipse at 80% 20%, light-dark(#ffe04b2b, transparent), transparent 54%);
+  background: radial-gradient(ellipse at 13% 75%, light-dark(#ff51541c, #fff4f008), transparent 50%),
+    radial-gradient(ellipse at 80% 20%, light-dark(#ffe04b2b, #fff9eb0c), transparent 54%);
 }
-/* Keep the cabinet grille at the edges, clear of the central stage. */
-.playfield::before {
-  content: "";
-  display: var(--show-grille, none);
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, #ffffff16 1px, transparent 1.4px) 0 0 / 9px 9px;
-  mask-image: radial-gradient(ellipse, transparent 44%, black 110%);
+/* Tint the whole pattern together, including the raised controls' shadows. */
+:root.dark .symbols { filter: grayscale(1) opacity(.46); }
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .symbols { filter: grayscale(1) opacity(.46); }
 }
 .symbols {
-  display: var(--show-controls, block);
   position: absolute;
   inset: 0;
   overflow: hidden;

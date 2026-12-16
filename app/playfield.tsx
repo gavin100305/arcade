@@ -26,10 +26,6 @@ export function Playfield() {
     const host = field.current!;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     function fill() {
-      if (!host.clientWidth) {
-        host.replaceChildren();
-        return;
-      }
       const group = document.createDocumentFragment();
       for (let y = 0; y < innerHeight; y += 240) {
         for (let x = 0; x < innerWidth; x += 280) {
