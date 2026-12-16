@@ -493,11 +493,6 @@
     rotate: 0deg;
   }
 }
-@media (max-width: 940px) {
-  .studio h1 {
-    display: none;
-  }
-}
 @media (max-width: 680px) {
   .studio header {
     height: auto;
@@ -514,5 +509,16 @@
   }
   .studio .tools3d div button {
     width: 34px;
+  }
+}
+@media (max-width: 1080px) {
+  .studio h1 {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  .studio .modes button {
+    padding-inline: 9px;
+    font-size: 14px;
   }
 }

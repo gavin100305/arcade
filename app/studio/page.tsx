@@ -16,6 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import { defaults, type Angles, type Settings } from "../characters/pose";
+import { fighters, isFighter } from "../characters/boxing";
 import { isKart, karts } from "../characters/kart";
 import { roster, sports, forRoster, type Sport } from "../characters/robot";
 import type { createStage, View } from "./stage";
@@ -23,11 +24,24 @@ import "./studio.css";
 
 const initial: View = {
   players: forRoster(defaults),
-  pair: ["ghost", "diesel"],
-  selected: "ghost",
+  pair: ["king", "bandit"],
+  selected: "king",
   duo: false,
   paused: false,
   light: "Studio",
+};
+const groups = {
+  Characters: sports.filter((s) => !isKart(s) && !isFighter(s)),
+  Garage: sports.filter(isKart),
+  Boxing: [...sports.filter(isFighter), "boxing" as const],
+};
+type Mode = keyof typeof groups;
+const boxingColors = {
+  Gold: fighters.king.color,
+  Graphite: fighters.bandit.color,
+  Ivory: fighters.lucky.color,
+  Tangerine: fighters.rumble.color,
+  Red: roster.boxing.color,
 };
 const kartColors = {
   Gold: karts.bolt.color,
@@ -70,6 +84,7 @@ export default function Studio() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<ReturnType<typeof createStage> | null>(null);
   const [view, setView] = useState(initial);
+  const [mode, setMode] = useState<Mode>("Boxing");
   const [joints, setJoints] = useState<string[]>([]);
   const [joint, setJoint] = useState("Head");
   const [error, setError] = useState("");
@@ -82,9 +97,17 @@ export default function Studio() {
   }
   const garage = isKart(selected);
   const current = players[selected];
-  function switchMode() {
-    if (garage) setView({ ...view, selected: "racing", pair: ["racing", "boxing"], duo: false });
-    else setView({ ...view, selected: "ghost", pair: ["ghost", "diesel"], duo: false });
+  function switchMode(next: Mode) {
+    if (mode === next) return;
+    const [first, second] = groups[next];
+    setMode(next);
+    setView({
+      ...view,
+      selected: first,
+      pair: [first, second],
+      duo: false,
+      players: next === "Boxing" ? { ...players, boxing: { ...players.boxing, gear: "boxing" } } : players,
+    });
   }
   function edit(delta: Partial<Settings>) {
     setView({ ...view, players: { ...players, [selected]: { ...current, ...delta } } });
@@ -136,12 +159,11 @@ export default function Studio() {
         </Link>
         <h1>Character studio</h1>
         <div className="modes" role="group" aria-label="Studio">
-          <button aria-pressed={!garage} onClick={() => garage && switchMode()}>
-            Characters
-          </button>
-          <button aria-pressed={garage} onClick={() => !garage && switchMode()}>
-            Garage
-          </button>
+          {(Object.keys(groups) as Mode[]).map((group) => (
+            <button key={group} aria-pressed={mode === group} onClick={() => switchMode(group)}>
+              {group}
+            </button>
+          ))}
         </div>
         <button
           className="save"
@@ -190,29 +212,22 @@ export default function Studio() {
             <Move3d size={17} /> Drag to orbit · Scroll or pinch to zoom
           </p>
           <div className={garage ? "roster grid-karts" : "roster"}>
-            {sports
-              .filter((s) => isKart(s) === garage)
-              .map((s) => (
-                <button
-                  key={s}
-                  aria-label={roster[s].name + " #" + players[s].number}
-                  title={roster[s].name + " #" + players[s].number}
-                  aria-pressed={s === selected}
-                  data-partner={duo && pair.includes(s) && s !== selected}
-                  onClick={() => choose(s)}
-                >
-                  <Image
-                    alt=""
-                    src={(garage ? "/karts/" : "/players/") + s + ".webp"}
-                    width={68}
-                    height={72}
-                  />
-                  <span>
-                    {roster[s].name}
-                    <small>#{players[s].number}</small>
-                  </span>
-                </button>
-              ))}
+            {groups[mode].map((s) => (
+              <button
+                key={s}
+                aria-label={roster[s].name + " #" + players[s].number}
+                title={roster[s].name + " #" + players[s].number}
+                aria-pressed={s === selected}
+                data-partner={duo && pair.includes(s) && s !== selected}
+                onClick={() => choose(s)}
+              >
+                <Image alt="" src={(garage ? "/karts/" : "/players/") + s + ".webp"} width={68} height={72} />
+                <span>
+                  {roster[s].name}
+                  <small>#{players[s].number}</small>
+                </span>
+              </button>
+            ))}
           </div>
         </section>
         <section className="editor" aria-label="Edit selected character">
@@ -231,20 +246,27 @@ export default function Studio() {
           <fieldset>
             <legend>Shell colour</legend>
             <div className="palette">
-              {Object.entries(garage ? kartColors : colors).map(([name, hex]) => (
-                <button
-                  key={hex}
-                  style={{ background: hex }}
-                  aria-label={name}
-                  title={name}
-                  aria-pressed={current.color === hex}
-                  onClick={() => edit({ color: hex })}
-                >
-                  {current.color === hex && (
-                    <Check size={18} color={hex === karts.carbon.color ? "white" : undefined} />
-                  )}
-                </button>
-              ))}
+              {Object.entries(garage ? kartColors : mode === "Boxing" ? boxingColors : colors).map(
+                ([name, hex]) => (
+                  <button
+                    key={hex}
+                    style={{ background: hex }}
+                    aria-label={name}
+                    title={name}
+                    aria-pressed={current.color === hex}
+                    onClick={() => edit({ color: hex })}
+                  >
+                    {current.color === hex && (
+                      <Check
+                        size={18}
+                        color={
+                          hex === karts.carbon.color || hex === fighters.bandit.color ? "white" : undefined
+                        }
+                      />
+                    )}
+                  </button>
+                ),
+              )}
               <label title="Custom colour">
                 <Plus size={17} />
                 <input
@@ -268,7 +290,12 @@ export default function Studio() {
                 onBlur={() => edit({ number: current.number.padStart(2, "0") })}
               />
             </label>
-            {garage ? (
+            {mode === "Boxing" ? (
+              <label>
+                Signature move
+                <input type="text" readOnly value={isFighter(selected) ? fighters[selected].move : "Jab"} />
+              </label>
+            ) : garage ? (
               <label>
                 Kart
                 <input type="text" readOnly value={karts[selected].style} />
