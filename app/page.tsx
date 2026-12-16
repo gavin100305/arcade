@@ -3,7 +3,7 @@
 import { flushSync } from "react-dom";
 import { Playfield } from "./playfield";
 import { followPage } from "./mascot";
-import { Cockpit } from "./cockpit";
+import { KartPreview } from "./cockpit";
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Gamepad2, Moon, Play, Sun, Volume2, VolumeX } from "lucide-react";
@@ -80,7 +80,7 @@ function StoryStage() {
         ))}
       </div>
       <div className="race">
-        <Cockpit story />
+        <KartPreview story />
         <span className="bot-mark dock race-dock"><i /></span>
       </div>
       {[1, 2].map(player => (
@@ -108,7 +108,7 @@ function HowToPlay() {
         </ol>
       </div>
       <div className="practice">
-        <Cockpit lane={lane} />
+        <KartPreview lane={lane} />
         <div className="practice-controls">
           <button aria-label="Practice steering left" disabled={lane === 0} onClick={() => setLane(lane - 1)}><ArrowLeft /></button>
           <span aria-live="polite">{["Left lane", "Try steering", "Right lane"][lane]}</span>

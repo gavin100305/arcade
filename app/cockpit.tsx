@@ -2,8 +2,9 @@ import { useEffect, useRef } from "react";
 
 const ink = "#211f21", yellow = "#ffda36", red = "#ff5146", ivory = "#fff6df";
 
-// The camera sits above one lane. Depth grows from the horizon to the hood.
-export function drawTrack(canvas: HTMLCanvasElement, time: number, lane: number, obstacle?: number, progress = 0) {
+// The playable demo uses the cockpit. Landing previews follow the kart.
+type Chase = { kart: HTMLImageElement; turn: number };
+export function drawTrack(canvas: HTMLCanvasElement, time: number, lane: number, obstacle?: number, progress = 0, chase?: Chase) {
   const ctx = canvas.getContext("2d")!;
   const w = canvas.width, h = canvas.height;
   const rect = (color: string, x: number, y: number, width: number, height: number, radius = 0) => {
@@ -33,7 +34,7 @@ export function drawTrack(canvas: HTMLCanvasElement, time: number, lane: number,
     }
   }
   rect("#efad64", 0, 185, w, h - 185);
-  const shift = (lane - 1) * 284;
+  const shift = (lane - 1) * 284 * (chase ? .4 : 1);
   const x = (offset: number, d: number) => 500 + (offset - shift) * d;
   const y = (d: number) => 185 + d * 230;
   function strip(color: string, a: number, b: number, near = 1.6, far = 0) {
@@ -52,6 +53,29 @@ export function drawTrack(canvas: HTMLCanvasElement, time: number, lane: number,
       rect(yellow, post - 26 * depth, y(depth) - 130 * depth, 64 * depth, 58 * depth);
       shape(ink, post - side * 16 * depth, y(depth) - 101 * depth, post + side * 22 * depth, y(depth) - 122 * depth, post + side * 22 * depth, y(depth) - 80 * depth);
     }
+  }
+  if (chase) {
+    const { kart, turn } = chase;
+    if (!kart.naturalWidth) return;
+    const depth = 1.21;
+    const center = x((lane - 1) * 284, depth);
+    const width = 235;
+    const height = width * kart.naturalHeight / kart.naturalWidth;
+    ctx.save();
+    ctx.translate(center, y(depth));
+    const shadow = ctx.createRadialGradient(0, 0, 10, 0, 0, 143);
+    shadow.addColorStop(0, "#110b0ae6");
+    shadow.addColorStop(.67, "#110b0a9c");
+    shadow.addColorStop(1, "#110b0a00");
+    ctx.save();
+    ctx.scale(1, .22);
+    ctx.fillStyle = shadow;
+    ctx.fillRect(-145, -145, 290, 290);
+    ctx.restore();
+    ctx.rotate(turn * .08);
+    ctx.drawImage(kart, -width / 2, -height + Math.sin(time / 58) * 1.4, width, height);
+    ctx.restore();
+    return;
   }
   if (obstacle !== undefined) {
     const d = .12 + progress ** 2 * 1.54;
@@ -98,21 +122,34 @@ export function drawTrack(canvas: HTMLCanvasElement, time: number, lane: number,
   ctx.restore();
 }
 
-export function Cockpit({ story = false, lane = 1 }: { story?: boolean, lane?: number }) {
+export function KartPreview({ story = false, lane = 1 }: { story?: boolean, lane?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const position = useRef(lane);
   useEffect(() => {
     const canvas = ref.current!;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const kart = new Image();
     let frame = 0;
     let visible = false;
-    function paint(time: number) {
-      drawTrack(canvas, time, story ? 1 + Math.sin(time / 970) * .16 : lane);
+    let previous = 0;
+    function paint(now: number) {
+      const time = reduced.matches ? 0 : now;
+      const target = story ? 1 + Math.sin(time / 1100) * .86 : lane;
+      const dt = previous ? Math.min(now - previous, 60) : 16;
+      previous = now;
+      position.current += (target - position.current) * (reduced.matches ? 1 : 1 - Math.exp(-dt / 115));
+      const turn = Math.max(-1, Math.min(1, target - position.current));
+      drawTrack(canvas, time, position.current, undefined, 0, { kart, turn });
       if (!reduced.matches) frame = requestAnimationFrame(paint);
     }
     function sync() {
       cancelAnimationFrame(frame);
-      if (visible && (!story || window.scrollY > window.innerHeight * 1.55)) paint(performance.now());
+      if (visible && kart.naturalWidth && (!story || window.scrollY > window.innerHeight * 1.55)) {
+        frame = requestAnimationFrame(paint);
+      }
     }
+    kart.onload = sync;
+    kart.src = "/karts/bolt-rear.webp";
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       sync();
@@ -121,6 +158,7 @@ export function Cockpit({ story = false, lane = 1 }: { story?: boolean, lane?: n
     reduced.addEventListener("change", sync);
     observer.observe(canvas);
     return () => {
+      kart.onload = null;
       observer.disconnect();
       window.removeEventListener("scroll", sync);
       reduced.removeEventListener("change", sync);
