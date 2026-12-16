@@ -1,3 +1,4 @@
+import { buildKart, karts, isKart } from "./kart";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
@@ -6,6 +7,7 @@ const chalk = 0xfff9f1;
 type XYZ = [number, number, number];
 const sand = 0xba7955;
 export const roster = {
+  ...karts,
   racing: { name: "Racer", color: "#ffb800", number: "07" },
   boxing: { name: "Boxer", color: "#ff302e", number: "12" },
   football: { name: "Footballer", color: "#fff8ee", number: "10" },
@@ -27,6 +29,7 @@ export function buildRobot(sport: Sport) {
     roughness: 0.42,
     metalness: 0.06,
   });
+  const suit = sport === "inferno" ? 0x423d3d : chalk;
   const eyes: THREE.Mesh[] = [];
   type Surface = number | typeof accent;
   const plastics = new Map<number, THREE.MeshStandardMaterial>();
@@ -78,20 +81,23 @@ export function buildRobot(sport: Sport) {
     );
     mesh.position.set(0, -0.014, 0.288);
     parent.add(mesh);
-    return (number: string) => {
-      brush.clearRect(0, 0, 256, 144);
-      brush.fillText(number, 128, 80);
-      texture.needsUpdate = true;
+    return {
+      numberMaterial: mesh.material,
+      setNumber: (number: string) => {
+        brush.clearRect(0, 0, 256, 144);
+        brush.fillText(number, 128, 80);
+        texture.needsUpdate = true;
+      },
     };
   }
 
   const athlete = pivot(root, "Hips", [0, 1.055, 0]);
   const body = pivot(athlete, "Waist", [0, 0.52, 0]);
   shell(athlete, [0.67, 0.28, 0.433], [0, 0.08, 0], carbon, 0.082);
-  shell(body, [0.93, 0.7, 0.52], [0, 0.028, 0], chalk, 0.134);
+  shell(body, [0.93, 0.7, 0.52], [0, 0.028, 0], suit, 0.134);
   shell(body, [0.78, 0.245, 0.075], [0, 0.177, 0.247], accent, 0.068);
   shell(body, [0.42, 0.222, 0.062], [0, -0.014, 0.253], chalk, 0.038);
-  const setNumber = decal(body);
+  const { setNumber, numberMaterial } = decal(body);
   setNumber(roster[sport].number);
   shell(body, [0.51, 0.062, 0.058], [0, -0.202, 0.254], carbon, 0.019);
   shell(body, [0.29, 0.137, 0.31], [0, 0.429, 0], carbon, 0.044);
@@ -117,7 +123,7 @@ export function buildRobot(sport: Sport) {
     const prefix = side === -1 ? "Right" : "Left";
     const shoulder = pivot(body, prefix + "Shoulder", [side * 0.52, 0.24, 0]);
     cap(shoulder, 0.125, 0.2, [0, 0, 0], carbon);
-    shell(shoulder, [0.235, 0.28, 0.24], [0, -0.182, 0], chalk, 0.065);
+    shell(shoulder, [0.235, 0.28, 0.24], [0, -0.182, 0], suit, 0.065);
     const elbow = pivot(shoulder, prefix + "Elbow", [0, -0.344, 0]);
     cap(elbow, 0.105, 0.216, [0, 0, 0], carbon);
     shell(elbow, [0.228, 0.28, 0.224], [0, -0.183, 0], accent, 0.068);
@@ -195,6 +201,9 @@ export function buildRobot(sport: Sport) {
       }
     }
   }
+  const kart = isKart(sport)
+    ? buildKart(sport, { root, athlete, body, head, wheel, accent, numberMaterial })
+    : null;
   const joints = [
     body,
     head,
@@ -213,6 +222,7 @@ export function buildRobot(sport: Sport) {
   }
   return {
     root,
+    kart,
     athlete,
     body,
     head,

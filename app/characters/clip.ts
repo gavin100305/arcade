@@ -11,6 +11,10 @@ export function motionClip(bot: Robot, settings: Settings) {
   const balls = [bot.football, bot.bowling, bot.dodgeball].filter((b) => b.visible);
   const parts = [...bot.joints, ...(bot.wheel.visible ? [bot.wheel] : []), ...balls];
   const moving = [bot.athlete, ...balls];
+  if (bot.kart) {
+    parts.push(bot.kart.chassis, ...bot.kart.axles.flatMap(({ pivot, spin }) => [pivot, spin]));
+    moving.push(bot.kart.chassis);
+  }
   const positions = moving.map(() => [] as number[]);
   const scalable = [...bot.eyes, ...balls];
   const rotations = parts.map(() => [] as number[]);

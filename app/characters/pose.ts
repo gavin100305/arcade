@@ -8,6 +8,7 @@ export type Angles = [number, number, number];
 export function defaults(sport: Sport) {
   return {
     ...roster[sport],
+    steering: 0,
     motion: "Portrait" as Motion,
     face: "Calm" as Expression,
     gear: sport as Sport | "none",
@@ -17,11 +18,9 @@ export function defaults(sport: Sport) {
 export type Settings = ReturnType<typeof defaults>;
 
 // Solve the two arm segments in torso space with the elbow pointing down and out.
-function grip(limb: Robot["left"], angle: number) {
+function grip(limb: Robot["left"], target: Vector3) {
   const { side, shoulder, elbow } = limb;
-  const delta = new Vector3(side * 0.52 * Math.cos(angle), 0.02 + side * 0.52 * Math.sin(angle), 0.56).sub(
-    shoulder.position,
-  );
+  const delta = target.sub(shoulder.position);
   const distance = delta.length();
   const axis = delta.normalize();
   const pole = new Vector3(side * 0.3, -1, 0);
@@ -66,7 +65,7 @@ function samplePose(bot: Robot, settings: Settings, time: number, phase: number)
   body.rotation.z = portrait ? 0.021 : beat * 0.02;
   head.rotation.set(0.005, portrait ? 0.12 : swing * 0.14, portrait ? -0.045 : beat * 0.035);
   wheel.visible = gear === "racing" && !wave;
-  wheel.position.z = portrait ? 0.66 : 0.56;
+  if (!bot.kart) wheel.position.z = portrait ? 0.66 : 0.56;
   wheel.rotation.z = portrait ? 0 : swing * (action ? 0.36 : 0.055);
   for (const limb of [a, b]) {
     const { side, shoulder, elbow, glove, palm, upper, lower, foot } = limb;
@@ -94,13 +93,23 @@ function samplePose(bot: Robot, settings: Settings, time: number, phase: number)
         shoulder.rotation.x = -0.74;
         shoulder.rotation.z = 0;
         elbow.rotation.x = -1.06;
-      } else grip(limb, wheel.rotation.z);
+      } else
+        grip(
+          limb,
+          new Vector3(
+            side * 0.52 * Math.cos(wheel.rotation.z),
+            0.02 + side * 0.52 * Math.sin(wheel.rotation.z),
+            0.56,
+          ),
+        );
     } else if (boxing) {
       shoulder.rotation.set(-0.58 + 0.045 * beat, -side * 0.32, side * 0.39);
       elbow.rotation.x = -1.78;
     }
   }
-  if (gear === "football" && !wave) {
+  if (bot.kart) {
+    drive(bot, settings, time);
+  } else if (gear === "football" && !wave) {
     footballPose(bot, portrait, phase);
   } else if (gear === "bowling" || gear === "dodgeball") {
     if (gear === "bowling") bowlingPose(bot, portrait, phase);
@@ -199,4 +208,43 @@ function mascotPose(bot: Robot, portrait: boolean, t: number, time: number) {
   a.elbow.rotation.set(-0.24, 0, greet * (-0.57 + 0.39 * Math.sin(time * 12)));
   a.hand.rotation.z = 0.23 * greet * Math.sin(time * 12 + 0.45);
   b.shoulder.rotation.z += 0.67 * greet;
+}
+
+// The chassis owns the wheel, so the hands must follow its rim in torso space.
+function drive(bot: Robot, settings: Settings, time: number) {
+  const { body, head, athlete, wheel, kart } = bot;
+  if (!kart) return;
+  const action = settings.motion === "Action";
+  const waving = settings.motion === "Wave";
+  const idle = settings.motion === "Idle";
+  const turn = action ? Math.sin(time * 2) : settings.steering;
+  const bounce = action ? 0.014 * Math.sin(12 * time) : idle ? 0.005 * Math.sin(time * 8) : 0;
+  kart.chassis.position.y = bounce;
+  kart.chassis.rotation.z = turn * 0.025;
+  athlete.position.set(0, 0.77, -0.39);
+  body.rotation.set(-0.035, 0, -turn * 0.078);
+  head.rotation.set(0.04, turn * 0.38 + (idle ? 0.23 * Math.sin(time * 2) : 0), -turn * 0.065);
+  wheel.visible = true;
+  wheel.rotation.set(0.34, 0, -turn * 0.55);
+  wheel.updateMatrix();
+  body.updateMatrix();
+  athlete.updateMatrix();
+  const toTorso = athlete.matrix.clone().multiply(body.matrix).invert().multiply(wheel.matrix);
+  for (const limb of [bot.left, bot.right]) {
+    const { side, upper, lower, foot } = limb;
+    upper.rotation.set(-1.68, 0, side * 0.105);
+    lower.rotation.x = 0.67;
+    foot.rotation.set(-0.27, 0, 0);
+    grip(limb, new Vector3(side * 0.52, 0, 0).applyMatrix4(toTorso));
+  }
+  if (waving) {
+    bot.fingers.visible = true;
+    bot.right.shoulder.rotation.set(-0.38, 0, -2.2);
+    bot.right.elbow.rotation.set(-0.19, 0, -0.57 + 0.48 * Math.sin(time * 7));
+    head.rotation.z = 0.13;
+  }
+  for (const { front, pivot, spin, side } of kart.axles) {
+    pivot.rotation.y = front ? turn * (0.33 + side * turn * 0.04) : 0;
+    spin.rotation.x = action ? time * (front ? 14 : 12) : 0;
+  }
 }
