@@ -1,17 +1,16 @@
-# Arcade character concept
+# Arcade character direction
 
-![Three Arcade athletes in racing, boxing, and dodgeball uniforms](./arcade-character-lineup.png)
+![One 3D athlete body with racing, boxing, and dodgeball equipment](./arcade-modular-athletes.png)
 
-The three athletes share a diagonal jacket closure, dark waist stripe, and numbered patch. Faces, hair, and body shapes give each player a distinct silhouette. Any athlete can play any of the five sports. The sheet shows numbers 07, 12, and 24 in different uniforms to demonstrate the visual system.
+Arcade uses purpose-built robot athletes. The shallow display, circular side caps, and numbered chest plate give the same character a recognizable silhouette in all five games. The plates and equipment carry player colors.
 
-## First build
+The image is a render of the actual geometry in the [Three.js source](./modular-athlete-study.mjs), with the [reference layout](./modular-athlete-study.html). The three poses share one body builder. The robot's shoulders, elbows, wrists, hips, knees, ankles, waist, and head are separate pivot groups.
 
-- Use flat-color character portraits in the lobby, on the phone, and on the results screen. Put a separate number and color beside each portrait so changes to a player's seat are easy to show.
-- For the first-person racing prototype, model the wheel, forearms, and gloves. Carry the player's jersey number to the dashboard or car. Save full-body animation for sports that show the athlete during play.
-- Test one boxer before producing the cast for on-court play. Start with one skeleton, a small set of head and hair options, and shared shoes and clothing silhouettes. Use broad color and shadow shapes. Build the standing and moving poses first, then add the boxing gloves, goalkeeper gear, bowling ball, and dodgeball.
+## Build from these parts
 
-The lineup is a concept sheet. The folds, individual poses, and faces set the illustration direction. Game assets should simplify the clothing and share animation where the proportions allow it.
+- Reuse the same rounded shells, joint caps, and flat chest plate across the roster. Choose a panel color and number to identify a player. Keep the single chest stripe and compact face display.
+- Put sport-specific gear on the wrist or body groups. Racing uses the forearms and gloves in the cockpit. Boxing uses wider gloves. Dodgeball attaches the ball to the wrist while it is held. Bowling can reuse that attachment with a different ball, and Penalty Shootout can use the same boots.
+- Start motion with rigid rotations at the existing joints. The first animation pass needs a handful of poses, with small changes in the display for reactions. Keep shoulders and waist clear of the shell during those poses before adding any joints or detail.
+- Render player portraits from the same geometry for the lobby, phone, and results. Reuse the number for the car plate and split-screen HUD.
 
-## Concept brief
-
-The built-in ImageGen study was prompted as an original cel-shaded sports illustration with adult athletic proportions, three distinct silhouettes, and a shared diagonal uniform seam, waist stripe, and numbered patch. It uses lemon yellow, signal red, sand, warm white, charcoal, and natural skin tones. The figures have a racing helmet, hand wraps, and a dodgeball respectively.
+This study establishes the body, proportions, materials, and attachment points. The reference is posed geometry. Movement, hit reactions, and game controls still need implementation.

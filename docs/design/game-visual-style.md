@@ -12,10 +12,10 @@ Keep the [track overview](./arcade-racing-style.png) for the lobby or race intro
 
 ## Players and equipment
 
-![A 3D model of Gavin wearing the number 07 racing uniform](./arcade-driver-style.png)
+The [modular character design](./character-direction.md) is the current athlete reference. It shows the same 3D body wearing racing, boxing, and dodgeball equipment.
 
-- Build one shared character model with a cut-corner head shape, straight jersey seams, simple faces, and clearly separated limbs. Start around three and a half heads tall. Use the same silhouette and animation skeleton across the lineup.
-- Keep each player's jersey number and stripe pattern recognizable when they switch games. Equipment changes with the sport. The driver wears a helmet, the boxer wears oversized gloves, and the bowler carries a ball. A car carries its driver's number where the overhead camera can see it.
+- Build from one shared robot body with rounded shells, a compact face display, and separate rigid limb groups. Reuse the same silhouette and pivots across the lineup.
+- Keep each player's jersey number and stripe pattern recognizable when they switch games. Equipment changes with the sport. The driver's head shell carries their race color, the boxer wears oversized gloves, and the bowler carries a ball. A car carries its driver's number where the overhead camera can see it.
 - Assign seats a number, a stripe pattern, and a color. Repeat these on the phone, on the shared screen, and on the results board. Pair team colors with a symbol or label so players can recognize their side by more than color.
 - Favor strong poses that read across the room. Make a boxer's windup, a goalie's dive, and a dodgeball catch clear in silhouette. Keep critical gameplay readable when effects are reduced.
 
