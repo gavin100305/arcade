@@ -6,6 +6,7 @@ import { Playfield } from "./playfield";
 import { followPhone } from "./phone-motion";
 import { KartPreview } from "./cockpit";
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Gamepad2, Moon, Play, Sun, Volume2, VolumeX } from "lucide-react";
 import type { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -40,7 +41,7 @@ function Footer() {
         </div>
         <div className="footer-links">
           <nav aria-label="Footer">
-            <a href="#games">Games</a>
+            <Link href="/games">Games</Link>
             <a href="#how">How to play</a>
             <a href="https://github.com/gavin100305" target="_blank" rel="noopener noreferrer">
               GitHub <ArrowUpRight aria-hidden />
@@ -270,7 +271,7 @@ export default function Home() {
   }, []);
 
   function startPlaying() {
-    if (loadGuest()?.confirmed) playDemo();
+    if (loadGuest()?.confirmed) router.push("/games");
     else router.push("/profile?play=1");
   }
 
@@ -291,7 +292,7 @@ export default function Home() {
           <div className="hero">
             <header className="navigation wrap">
               <Wordmark />
-              <nav aria-label="Main"><a href="#games">Games</a><a href="#how">How to play</a></nav>
+              <nav aria-label="Main"><Link href="/games">Games</Link><a href="#how">How to play</a></nav>
               <div className="tools">
                 <button aria-label="Sound effects" title={sound ? "Mute" : "Enable sound"} aria-pressed={sound} onClick={() => {
                   if (!sound) chime();
@@ -318,7 +319,7 @@ export default function Home() {
               <div className="hero-actions">
                 <button className="play" onClick={startPlaying}><Gamepad2 aria-hidden />Let’s play</button>
                 <a className="desktop-copy" href="#games">See the games <ArrowDown aria-hidden /></a>
-                <a className="phone-copy" href="#practice">Try steering <ArrowDown aria-hidden /></a>
+                <Link className="phone-copy" href="/join">Join room <ArrowRight aria-hidden /></Link>
               </div>
             </div>
 
@@ -364,6 +365,7 @@ export default function Home() {
               </div>
               <div className="availability"><span className="bot-mark dock game-dock" aria-hidden="true"><i /></span> {game.players} players <span>In development</span></div>
               <p key={game.id}>{game.copy}</p>
+              <Link className="browse-library" href="/games">Open game library <ArrowRight size={19}/></Link>
             </div>
           </div>
         </section>

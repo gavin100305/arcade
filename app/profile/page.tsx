@@ -104,7 +104,7 @@ function Editor({ guest }: { guest: Guest | null }) {
       setError("Couldn’t save on this browser. Allow local storage and try again.");
       return;
     }
-    router.replace(play ? "/?play=1" : "/");
+    router.replace(play ? "/games" : "/");
   }
   function roster(ids: readonly Avatar[], selected: Avatar | undefined, choose: (id: Avatar) => void) {
     return <div className="bot-picker">

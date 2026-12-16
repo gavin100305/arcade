@@ -443,3 +443,13 @@ footer a:hover { color: var(--primary); }
   .how { grid-template-columns: 1fr 1fr; }
   .how .practice { align-self: center; }
 }
+
+.browse-library {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--primary);
+}
+.browse-library:hover svg { transform: translateX(4px); }
