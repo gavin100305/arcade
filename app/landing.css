@@ -113,9 +113,8 @@
 .cover::before { content: ""; position: absolute; inset: 89% 10% -3%; background: color-mix(in srgb,var(--brand-sand) 32%,transparent); border-radius: 50%; box-shadow: 0 6px 0 #a5886729; }
 .cover span { position: absolute; width: 100%; top: 106%; left: 0; font-weight: 650; font-size: clamp(19px,2vw,36px); }
 .cover img { object-fit: contain; transition: transform .4s; filter: drop-shadow(0 14px 12px #27170828); }
-.cover.racing img { position: absolute; height: auto; }
-.cover .chaser { width: 53%; left: 0; top: 3%; }
-.cover .leader { width: 86%; right: 0; bottom: 3%; }
+.cover.racing img { position: absolute; width: 120%; max-width: none; height: auto; left: -10%; bottom: 3%; }
+.cover.racing::before { inset-inline: -1%; }
 .cover:hover img { transform: translateY(-6%) scale(1.06); }
 .cover[data-slot="0"] { z-index: 3; }
 .cover[data-slot="0"] span { opacity: 0; }

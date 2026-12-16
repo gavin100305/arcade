@@ -355,10 +355,7 @@ export default function Home() {
                   <button className={`cover ${item.id}`} key={item.id} data-slot={slot}
                     aria-label={item.title} aria-pressed={i === index} onClick={() => pick(i)}>
                     {item.athlete ? <Athlete id={item.athlete} /> : (
-                      <>
-                        <Image unoptimized className="chaser" src="/karts/carbon.webp" width={320} height={287} alt="" draggable={false} />
-                        <Image unoptimized className="leader" src="/karts/bolt.webp" width={320} height={282} alt="" draggable={false} />
-                      </>
+                      <Image unoptimized src="/karts/bolt.webp" width={320} height={282} alt="" draggable={false} />
                     )}
                     <span>{item.title}</span>
                   </button>
