@@ -18,7 +18,7 @@
 
 ## Overview
 
-Arcade is a browser-based party game console. The laptop is the shared screen; each player joins from a phone by scanning a QR code. No app installation is needed.
+Arcade is a browser-based party game console. The laptop is the shared screen. Players join from their phones with a QR scan or an eight-digit room code. No app installation is needed.
 
 The project is an early prototype. Its game library, solo racing demo, and room pairing flow are available to try. Multiplayer gameplay across the games is still planned.
 
@@ -26,11 +26,11 @@ The project is an early prototype. Its game library, solo racing demo, and room 
 
 - **Game library.** Browse five games in a searchable menu with animated preview scenes. Save favourites for quick access.
 - **Solo racing demo.** Try a short driving demo with keyboard controls on the host screen.
-- **Host room screen.** Open a room on the laptop and show its QR code for guests to scan.
-- **Phone pairing.** Visit [`/join`](https://grabarcade.vercel.app/join) on a phone to scan a room QR code, choose a player name, and join the lobby. Camera scanning requires HTTPS or localhost; the phone’s Camera app can also open the invite link.
+- **Host room screen.** Open a room on the laptop and share its QR or short-lived room code.
+- **Phone pairing.** Visit [`/join`](https://grabarcade.vercel.app/join) on a phone to scan a QR or enter a room code, choose a player name, and join the lobby. Camera scanning requires HTTPS or localhost. The phone’s Camera app can also open the invite link.
 - **Room membership.** Join, reconnect, and leave a room. The lobby shows the players who have joined.
 
-The five game concepts are Car Racing, Boxing, Penalty Shootout, Bowling, and Dodgeball. Their previews and controller ideas are present in the library; those games do not yet have multiplayer gameplay.
+The five game concepts are Car Racing, Boxing, Penalty Shootout, Bowling, and Dodgeball. Their previews and controller ideas are present in the library. Those games do not yet have multiplayer gameplay.
 
 ## Planned
 
@@ -54,14 +54,14 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Visit `/games` for the game library. To try phone pairing locally, open Arcade on your laptop, then open the same local origin on a phone on the same network. For camera scanning, use HTTPS or localhost; on a LAN HTTP address, scan with the phone’s Camera app or paste the invite link.
+Open [http://localhost:3000](http://localhost:3000). Visit `/games` for the game library. To try phone pairing locally, open Arcade on your laptop, then open the same local origin on a phone on the same network. For camera scanning, use HTTPS or localhost. On a LAN HTTP address, scan with the phone’s Camera app or paste the invite link.
 
 The development server stores rooms in memory when no Redis credentials are configured. Rooms are cleared when the server restarts. See the [QR pairing guide](docs/pairing.md) for LAN setup, invite behavior, API details, and optional Vercel storage configuration.
 
 ## Pairing flow
 
-1. Open a room on the host screen.
-2. Scan its QR code with a phone, or open the invite in the phone browser.
+1. Open `/games` on the laptop and select **Host room**.
+2. Scan the QR with a phone or open `/join`, choose **Room code**, and enter the eight digits on the laptop.
 3. Choose a player name and join the lobby.
 4. Return to the host screen to see the room roster.
 

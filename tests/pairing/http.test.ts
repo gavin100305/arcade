@@ -43,6 +43,12 @@ test("pairing HTTP routes support create, scan, join, roster, reconnect, leave a
     const inviteToken = fragment.get("invite");
     assert.equal(fragment.get("room"), room.id);
     assert.ok(inviteToken);
+    assert.match(invite.code, /^\d{8}$/);
+    const lookup = await request("/api/pairing/code", "POST", undefined, { code: invite.code });
+    assert.equal(lookup.status, 200);
+    assert.equal(lookup.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await lookup.json(), { room: room.id, invite: inviteToken });
+    await expectError(await request("/api/pairing/code", "POST", undefined, { code: "123" }), 404, "invalid_code");
     const bootstrap = await request(scan.pathname, "GET");
     assert.equal(bootstrap.status, 200);
     assert.match(bootstrap.headers.get("content-type") ?? "", /^text\/html/);
