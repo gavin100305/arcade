@@ -1,4 +1,5 @@
 import * as T from "three";
+import { diveSide, isDive, isKeeper } from "../characters/penalties";
 import { isKart } from "../characters/kart";
 import { motionClip } from "../characters/clip";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -64,12 +65,30 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
   floor.name = "Floor";
   function disposeRobot(robot: Robot) {
     robot.root.getObjectByName("Floor")?.removeFromParent();
+    robot.root.getObjectByName("KeeperShadow")?.removeFromParent();
     robot.dispose();
   }
   const bots = new Map<Sport, Robot>();
   scene.add(sky, key, fill, rim);
   function visible(view: View) {
     return view.duo ? view.pair : [view.selected];
+  }
+  // Reserve space on the side of each save, even when both keepers dive inward.
+  function framing(state: View) {
+    const lanes = visible(state).map((sport) => {
+      const { motion, penalty } = state.players[sport];
+      const dive = motion === "Action" && isKeeper(sport) && isDive(penalty) ? penalty : null;
+      const side = dive ? diveSide(dive) : 0;
+      return { side, jump: dive === "Jump save", width: side ? 5.15 : 2.68 };
+    });
+    const width = lanes.reduce((sum, lane) => sum + lane.width, 0);
+    let edge = -width / 2;
+    const positions = lanes.map((lane) => {
+      const x = edge + lane.width / 2 - lane.side * 1.23;
+      edge += lane.width;
+      return x;
+    });
+    return { width, positions, jump: lanes.some((lane) => lane.jump) };
   }
   let view = initial;
   let time = 0,
@@ -81,7 +100,16 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
     const playing = !view.paused && visible(view).some((s) => view.players[s].motion !== "Portrait");
     if (playing && last) time += Math.min((now - last) / 1000, 0.05);
     last = playing ? now : 0;
-    for (const [s, bot] of bots) pose(bot, view.players[s], time);
+    for (const [s, bot] of bots) {
+      pose(bot, view.players[s], time);
+      const contact = bot.root.getObjectByName("KeeperShadow");
+      if (contact) {
+        const { x } = bot.athlete.position;
+        const tilt = Math.sin(bot.athlete.rotation.z);
+        contact.position.x = x - tilt * 0.38;
+        contact.scale.set(1.75 + Math.abs(tilt) * 1.6, 1.05, 1);
+      }
+    }
     renderer.render(scene, camera);
     if (playing) request();
   }
@@ -104,10 +132,12 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
       return;
     }
     // Leave room for the overhead greeting and the ball at full arm extension.
-    const distance = Math.max(7.15, (view.duo ? 12.5 : 6.45) / camera.aspect);
+    const { width, jump } = framing(view);
+    const distance = Math.max(jump ? 9.25 : 7.15, (width * 2.25 + 0.42) / camera.aspect);
     controls.maxDistance = distance * 1.8;
-    controls.target.set(0, 1.46, 0);
-    camera.position.set(0, 1.46 + distance * 0.1, distance);
+    const center = jump ? 1.98 : 1.46;
+    controls.target.set(0, center, 0);
+    camera.position.set(0, center + distance * 0.1, distance);
     controls.update();
     request();
   }
@@ -123,7 +153,10 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   function update(next: View) {
-    const changed = next.duo !== view.duo || isKart(view.selected) !== isKart(next.selected);
+    const before = framing(view);
+    const after = framing(next);
+    const changed = next.duo !== view.duo || isKart(view.selected) !== isKart(next.selected)
+      || before.width !== after.width || before.jump !== after.jump;
     const player = next.players[next.selected];
     const previous = view.players[next.selected];
     if ((player.gear === "boxing" || player.gear === "football") &&
@@ -144,12 +177,17 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
       if (!robot) {
         robot = buildRobot(sport);
         if (robot.kart) robot.root.add(floor.clone());
+        if (isKeeper(sport)) {
+          const contact = floor.children[0].clone();
+          contact.name = "KeeperShadow";
+          robot.root.add(contact);
+        }
         bots.set(sport, robot);
         scene.add(robot.root);
       }
       const player = view.players[sport];
       const side = view.duo ? (sport === view.pair[0] ? -1 : 1) : 0;
-      robot.root.position.x = side * (robot.kart ? 1.9 : 1.34);
+      robot.root.position.x = robot.kart ? side * 1.9 : after.positions[active.indexOf(sport)];
       robot.root.rotation.y = robot.kart ? -side * 0.48 : 0;
       robot.accent.color.set(player.color);
       if (robot.root.userData.number !== player.number) {
