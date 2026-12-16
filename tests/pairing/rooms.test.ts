@@ -122,3 +122,29 @@ test("close requires the host and leaves no player data in storage", async () =>
     "expiresAt", "hostHash", "id", "status",
   ]);
 });
+
+test("numeric room codes share the QR lifetime and rotate without disconnecting players", async () => {
+  const { rooms, advance } = fixture();
+  const { room, invite, hostToken } = await rooms.create(4, origin);
+  assert.match(invite.code, /^\d{8}$/);
+  const manual = await rooms.resolveCode(invite.code, "phone");
+  assert.deepEqual(manual, { room: room.id, invite: inviteFrom(invite.joinUrl) });
+  const { player } = await rooms.join(manual.room, manual.invite, token(), "Gavin");
+  const next = await rooms.renewInvite(room.id, hostToken, origin);
+  await assert.rejects(rooms.resolveCode(invite.code, "phone"), { code: "invalid_code" });
+  assert.equal((await rooms.resolveCode(next.code, "phone")).room, room.id);
+  assert.deepEqual((await rooms.roster(room.id, hostToken)).players, [player]);
+  advance(INVITE_TTL);
+  await assert.rejects(rooms.resolveCode(next.code, "phone"), { code: "invalid_code" });
+  const last = await rooms.renewInvite(room.id, hostToken, origin);
+  await rooms.close(room.id, hostToken);
+  await assert.rejects(rooms.resolveCode(last.code, "phone"), { code: "invalid_code" });
+});
+
+test("room code lookups throttle repeated guesses and reset after a minute", async () => {
+  const { rooms, advance } = fixture();
+  for (let i = 0; i < 20; i++) await assert.rejects(rooms.resolveCode("00000000", "client"), { code: "invalid_code" });
+  await assert.rejects(rooms.resolveCode("00000000", "client"), { status: 429 });
+  advance(60_000);
+  await assert.rejects(rooms.resolveCode("00000000", "client"), { code: "invalid_code" });
+});

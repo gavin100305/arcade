@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import QRCode from "qrcode";
 import { PairingError } from "./errors";
 import type { RoomStore } from "./storage";
@@ -47,13 +47,29 @@ function roomView(room: OpenRoom) {
   };
 }
 
-async function prepareInvite(origin: string, roomId: string) {
-  const token = createToken();
+// A short-lived lookup resolves the code to the same credential as the QR.
+// Never store the raw code or the reusable invitation token.
+function inviteToken(salt: string, code: string) {
+  return createHash("sha256").update(salt + code).digest("base64url");
+}
+
+async function prepareInvite(store: RoomStore, origin: string, roomId: string, expiresAt: number) {
+  const salt = createToken();
+  let code = "";
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const candidate = String(randomInt(100_000_000)).padStart(8, "0");
+    if (await store.write("code:" + digest(candidate), null, JSON.stringify({ roomId, salt }), expiresAt)) {
+      code = candidate;
+      break;
+    }
+  }
+  if (!code) throw new PairingError(503, "room_busy", "Could not issue a room code. Try again.");
+  const token = inviteToken(salt, code);
   const url = new URL("/join", origin);
   url.hash = new URLSearchParams({ room: roomId, invite: token }).toString();
   const joinUrl = url.toString();
   const qrCode = await QRCode.toDataURL(joinUrl, { width: 320, margin: 4, errorCorrectionLevel: "M" });
-  return { joinUrl, qrCode, inviteHash: digest(token) };
+  return { code, joinUrl, qrCode, inviteHash: digest(token) };
 }
 
 function requireOpen(room: Room): OpenRoom {
@@ -107,8 +123,8 @@ export class PairingRooms {
     const hostHash = digest(hostToken);
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const id = createId();
-      const { joinUrl, qrCode, inviteHash } = await prepareInvite(origin, id);
       const now = this.now();
+      const { code, joinUrl, qrCode, inviteHash } = await prepareInvite(this.store, origin, id, now + INVITE_TTL);
       const room: OpenRoom = {
         id,
         hostHash,
@@ -120,10 +136,35 @@ export class PairingRooms {
         players: [],
       };
       if (await this.store.write(id, null, JSON.stringify(room), room.expiresAt)) {
-        return { room: roomView(room), hostToken, invite: { joinUrl, qrCode, expiresAt: room.inviteExpiresAt } };
+        return { room: roomView(room), hostToken, invite: { code, joinUrl, qrCode, expiresAt: room.inviteExpiresAt } };
       }
     }
     throw new PairingError(503, "room_busy", "Could not create a room. Try again.");
+  }
+
+  async resolveCode(code: string, source: string) {
+    const invalid = new PairingError(404, "invalid_code", "Check the room code or ask for a new one.");
+    if (!/^\d{8}$/.test(code)) throw invalid;
+
+    // Share the attempt budget across server instances, including concurrent requests.
+    const minute = Math.floor(this.now() / 60_000);
+    const bucket = "attempts:" + digest(source) + ":" + minute;
+    for (let attempt = 0; ; attempt++) {
+      const current = await this.store.read(bucket);
+      if (Number(current) >= 20 || attempt >= 8) {
+        throw new PairingError(429, "too_many_attempts", "Wait a minute before trying another code.");
+      }
+      if (await this.store.write(bucket, current, String(Number(current) + 1), (minute + 1) * 60_000)) break;
+    }
+    const record = await this.store.read("code:" + digest(code));
+    if (!record) throw invalid;
+    const { roomId, salt } = JSON.parse(record);
+    const { room } = await this.read(roomId);
+    const token = inviteToken(salt, code);
+    if (room.status !== "open" || room.inviteExpiresAt <= this.now() || !hashesMatch(room.inviteHash, digest(token))) {
+      throw invalid;
+    }
+    return { room: roomId as string, invite: token };
   }
 
   async roster(id: string, hostToken: string) {
@@ -137,14 +178,14 @@ export class PairingRooms {
     const { room } = await this.read(id);
     requireHost(room, hostHash);
     requireOpen(room);
-    const { joinUrl, qrCode, inviteHash } = await prepareInvite(origin, id);
+    const expiresAt = Math.min(room.expiresAt, this.now() + INVITE_TTL);
+    const { code, joinUrl, qrCode, inviteHash } = await prepareInvite(this.store, origin, id, expiresAt);
     return this.update(id, (room) => {
       requireHost(room, hostHash);
       const open = requireOpen(room);
-      const expiresAt = Math.min(open.expiresAt, this.now() + INVITE_TTL);
       return {
         next: { ...open, inviteHash, inviteExpiresAt: expiresAt },
-        value: { joinUrl, qrCode, expiresAt },
+        value: { code, joinUrl, qrCode, expiresAt },
       };
     });
   }
