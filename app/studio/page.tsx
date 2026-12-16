@@ -23,11 +23,19 @@ import "./studio.css";
 
 const initial: View = {
   players: forRoster(defaults),
-  pair: ["bolt", "inferno"],
-  selected: "bolt",
+  pair: ["ghost", "diesel"],
+  selected: "ghost",
   duo: false,
   paused: false,
   light: "Studio",
+};
+const kartColors = {
+  Gold: karts.bolt.color,
+  "Signal red": karts.inferno.color,
+  Pearl: karts.ghost.color,
+  Sandstone: karts.diesel.color,
+  Graphite: karts.carbon.color,
+  "Burnt orange": karts.copper.color,
 };
 const colors = {
   Gold: "#ffb800",
@@ -76,7 +84,7 @@ export default function Studio() {
   const current = players[selected];
   function switchMode() {
     if (garage) setView({ ...view, selected: "racing", pair: ["racing", "boxing"], duo: false });
-    else setView({ ...view, selected: "bolt", pair: ["bolt", "inferno"], duo: false });
+    else setView({ ...view, selected: "ghost", pair: ["ghost", "diesel"], duo: false });
   }
   function edit(delta: Partial<Settings>) {
     setView({ ...view, players: { ...players, [selected]: { ...current, ...delta } } });
@@ -223,7 +231,7 @@ export default function Studio() {
           <fieldset>
             <legend>Shell colour</legend>
             <div className="palette">
-              {Object.entries(colors).map(([name, hex]) => (
+              {Object.entries(garage ? kartColors : colors).map(([name, hex]) => (
                 <button
                   key={hex}
                   style={{ background: hex }}
@@ -232,7 +240,9 @@ export default function Studio() {
                   aria-pressed={current.color === hex}
                   onClick={() => edit({ color: hex })}
                 >
-                  {current.color === hex && <Check size={18} />}
+                  {current.color === hex && (
+                    <Check size={18} color={hex === karts.carbon.color ? "white" : undefined} />
+                  )}
                 </button>
               ))}
               <label title="Custom colour">

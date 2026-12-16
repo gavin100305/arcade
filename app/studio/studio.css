@@ -487,24 +487,10 @@
   & .steer button {
     color: var(--primary);
   }
-  & .grid-karts button {
-    flex-direction: row;
-    width: min(43cqw, 185px);
-    height: 74px;
-    gap: 3px;
-    font-size: 16px;
-    border-radius: 20px;
-  }
   & .grid-karts img {
-    width: 51%;
-    height: 100%;
     object-fit: contain;
     align-self: center;
     rotate: 0deg;
-  }
-  & .grid-karts span,
-  & .grid-karts small {
-    display: block;
   }
 }
 @media (max-width: 940px) {
@@ -525,10 +511,6 @@
   }
   .studio .modes button {
     flex: 1;
-  }
-  .studio .grid-karts button {
-    height: 58px;
-    font-size: 14px;
   }
   .studio .tools3d div button {
     width: 34px;
