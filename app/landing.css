@@ -317,46 +317,33 @@
   .closing .play { margin-top: 22px; }
 }
 
-/* Keep the actors in front of the changing stage lights. */
-.switching .crew { view-transition-name: cast; }
-.switching .guide { view-transition-name: visor; }
-.switching .tools button { transition: none; }
-.switching::view-transition-group(*) { animation-duration: 740ms; }
-.switching::view-transition-old(root),
-.switching::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
+.actor .gesture { position: absolute; visibility: hidden; background-size: 400% 300%; }
+.gesture i { position: absolute; }
+.boxing .gesture { background-image: url("/players/boxing-move.webp"); }
+.football .gesture { background-image: url("/players/football-move.webp"); }
+.actor .performing img { visibility: hidden; }
+.actor .performing .gesture { visibility: visible; }
+.actor .performing { animation-play-state: paused; }
+.shot {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9;
+  opacity: 0;
+  translate: -50% -50%;
+  background: center / contain no-repeat;
 }
-.switching::view-transition-new(root) {
-  mask-image: radial-gradient(ellipse at center, black 57%, transparent 70%);
-  mask-size: 340% 340%;
-  mask-repeat: no-repeat;
-  animation: lights-on 740ms cubic-bezier(.55,.05,.18,1) both;
+.shot.boxing { background-image: url("/players/boxing-prop.webp"); }
+.shot.football { background-image: url("/players/football-prop.webp"); }
+.tools .theme-button { position: relative; transition: background-color .15s; }
+.theme-button > span { position: absolute; inset: 0; pointer-events: none; }
+.ray {
+  position: absolute;
+  top: -6px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 13px;
+  border-radius: 4px;
+  background: var(--lemon);
+  opacity: 0;
 }
-.switching.dark::view-transition-new(root) { animation-name: lights-out; }
-.switching::view-transition-old(cast),
-.switching::view-transition-old(visor) { display: none; }
-.switching::view-transition-new(cast) {
-  animation: lift-off 660ms cubic-bezier(.35,0,.25,1) both;
-}
-.switching::view-transition-new(visor) {
-  animation: visor-blink 580ms ease both;
-}
-@keyframes lights-on {
-  from { mask-position: 146% 104%; }
-  to { mask-position: 50% 50%; }
-}
-@keyframes lights-out {
-  from { mask-position: -46% -4%; }
-  to { mask-position: 50% 50%; }
-}
-@keyframes lift-off {
-  0%, 100% { transform: none; }
-  22% { transform: translateY(1%) scale(.99); }
-  53% { transform: translateY(-4%) scale(1.025); }
-}
-@keyframes visor-blink {
-  0%, 100% { transform: none; }
-  28% { transform: scale(1.12,.2); }
-  54% { transform: scale(.94,1.15); }
-}
+.theme-button span:nth-child(odd) .ray { background: var(--red); }
