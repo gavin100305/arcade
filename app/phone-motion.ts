@@ -28,7 +28,7 @@ export function followPhone(page: HTMLElement) {
     for (let i = 1; i < stops.length; i++) {
       const from = stops[i - 1], to = stops[i];
       const end = Math.min(limit, to.y - height * .4);
-      const start = Math.max(0, Math.min(end - 140, from.y - height * .12));
+      const start = Math.max(24, Math.min(end - 140, from.y - height * .12));
       if (scroll <= start) break;
       const t = Math.min(1, (scroll - start) / Math.max(1, end - start));
       const blend = t * t * (3 - 2 * t);
