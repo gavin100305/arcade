@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { defaults, type Angles, type Settings } from "../characters/pose";
 import { fighters, isFighter, moves, arcadeMoves, neutralStance } from "../characters/boxing";
+import { isPlayer, isKeeper, shots, saves, squad, type Penalty } from "../characters/penalties";
 import { isKart, karts } from "../characters/kart";
 import { roster, sports, forRoster, type Sport } from "../characters/robot";
 import type { createStage, View } from "./stage";
@@ -24,18 +25,26 @@ import "./studio.css";
 
 const initial: View = {
   players: forRoster(defaults),
-  pair: ["king", "bandit"],
-  selected: "king",
+  pair: ["flare", "volley"],
+  selected: "flare",
   duo: false,
   paused: false,
   light: "Studio",
 };
 const groups = {
-  Characters: sports.filter((s) => !isKart(s) && !isFighter(s)),
+  Characters: sports.filter((s) => !isKart(s) && !isFighter(s) && !isPlayer(s)),
   Garage: sports.filter(isKart),
+  Penalties: [...sports.filter(isPlayer), "football" as const],
   Boxing: [...sports.filter(isFighter), "boxing" as const],
 };
 type Mode = keyof typeof groups;
+const penaltyColors = {
+  Scarlet: squad.flare.color,
+  Yellow: squad.volley.color,
+  Orange: squad.mitts.color,
+  Charcoal: squad.onyx.color,
+  Chalk: roster.football.color,
+};
 const boxingColors = {
   Gold: fighters.king.color,
   Graphite: fighters.bandit.color,
@@ -84,7 +93,7 @@ export default function Studio() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<ReturnType<typeof createStage> | null>(null);
   const [view, setView] = useState(initial);
-  const [mode, setMode] = useState<Mode>("Boxing");
+  const [mode, setMode] = useState<Mode>("Penalties");
   const [joints, setJoints] = useState<string[]>([]);
   const [joint, setJoint] = useState("Head");
   const [error, setError] = useState("");
@@ -104,6 +113,13 @@ export default function Studio() {
       players: { ...players, [selected]: { ...current, motion, move } },
     });
   }
+  function playPenalty(penalty: Penalty) {
+    setView({
+      ...view,
+      paused: false,
+      players: { ...players, [selected]: { ...current, motion: "Action", penalty } },
+    });
+  }
   function switchMode(next: Mode) {
     if (mode === next) return;
     const [first, second] = groups[next];
@@ -113,7 +129,9 @@ export default function Studio() {
       selected: first,
       pair: [first, second],
       duo: false,
-      players: next === "Boxing" ? { ...players, boxing: { ...players.boxing, gear: "boxing" } } : players,
+      players: next === "Penalties"
+        ? { ...players, football: { ...players.football, gear: "football" } }
+        : next === "Boxing" ? { ...players, boxing: { ...players.boxing, gear: "boxing" } } : players,
     });
   }
   function edit(delta: Partial<Settings>) {
@@ -253,7 +271,7 @@ export default function Studio() {
           <fieldset>
             <legend>Shell colour</legend>
             <div className="palette">
-              {Object.entries(garage ? kartColors : mode === "Boxing" ? boxingColors : colors).map(
+              {Object.entries(garage ? kartColors : mode === "Penalties" ? penaltyColors : mode === "Boxing" ? boxingColors : colors).map(
                 ([name, hex]) => (
                   <button
                     key={hex}
@@ -297,7 +315,12 @@ export default function Studio() {
                 onBlur={() => edit({ number: current.number.padStart(2, "0") })}
               />
             </label>
-            {mode === "Boxing" ? (
+            {mode === "Penalties" ? (
+              <label>
+                Position
+                <input type="text" readOnly value={isKeeper(selected) ? "Goalkeeper" : "Striker"} />
+              </label>
+            ) : mode === "Boxing" ? (
               <label>
                 Signature move
                 <button className="signature" onClick={() => playMotion("Action")}>
@@ -348,6 +371,19 @@ export default function Studio() {
               value={current.motion}
               onChange={(motion) => playMotion(motion)}
             />
+            {mode === "Penalties" && (
+              <div className="fight-controls">
+                <fieldset>
+                  <legend>{isKeeper(selected) ? "Save" : "Penalty style"}</legend>
+                  <Choices
+                    label="Penalty action"
+                    values={isKeeper(selected) ? saves : shots}
+                    value={current.penalty ?? "Power"}
+                    onChange={playPenalty}
+                  />
+                </fieldset>
+              </div>
+            )}
             {mode === "Boxing" && (
               <div className="fight-controls">
                 {([["Boxing moves", moves], ["Arcade moves", arcadeMoves]] as const).map(([label, list]) => (
