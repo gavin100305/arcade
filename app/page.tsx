@@ -6,7 +6,7 @@ import { followPage } from "./mascot";
 import { Cockpit } from "./cockpit";
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Gamepad2, Moon, Sun, Volume2, VolumeX } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Gamepad2, Moon, Sun, Volume2, VolumeX } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { RoadDemo } from "./road-demo";
@@ -28,6 +28,31 @@ const steps = [
 
 function Wordmark() {
   return <a className="wordmark" href="#home" aria-label="Arcade home"><span className="bot-mark dock" aria-hidden="true"><i /></span>Arcade</a>;
+}
+
+function Footer() {
+  return (
+    <footer className="wrap">
+      <Wordmark />
+      <nav aria-label="Footer">
+        <a href="#games">Games</a>
+        <a href="#how">How to play</a>
+        <a href="https://github.com/gavin100305" target="_blank" rel="noopener noreferrer">
+          GitHub <ArrowUpRight aria-hidden />
+        </a>
+      </nav>
+      <a className="return-home" href="#home" aria-label="Back to top" title="Back to top">
+        <ArrowUp aria-hidden />
+      </a>
+      <p className="author">Built by Gavin Soares</p>
+      <p className="credit">
+        Phone controls inspired by{" "}
+        <a href="https://codex-24-tt.vercel.app/" target="_blank" rel="noopener noreferrer">
+          SPIN Tennis <ArrowUpRight aria-hidden />
+        </a>
+      </p>
+    </footer>
+  );
 }
 
 function Athlete({ id }: { id: string }) {
@@ -324,7 +349,7 @@ export default function Home() {
         </section>
         <HowToPlay play={playDemo} />
       </main>
-      <footer className="wrap"><Wordmark /><a href="#home">Back to top <ArrowUp /></a></footer>
+      <Footer />
       {demo && <RoadDemo onClose={() => setDemo(false)} />}
     </div>
   );
