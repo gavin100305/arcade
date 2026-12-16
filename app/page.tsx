@@ -88,6 +88,7 @@ export default function Home() {
   const [dark, setDark] = useState(false);
   const [demo, setDemo] = useState(false);
   const audio = useRef<AudioContext | null>(null);
+  const swipe = useRef<number | null>(null);
   const carousel = useRef<ScrollTrigger | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const game = games[index];
@@ -182,6 +183,12 @@ export default function Home() {
         .to(".controller", { rotation: 0, duration: .45 }, 2.45)
         .to(".race i:first-child", { top: "8%", duration: .74 }, 2.68)
         .to(".race i:last-child", { top: "43%", duration: .74 }, 2.68);
+      story.to(".first-line", { opacity: 0, duration: .24 }, .09)
+        .to(".room-line", { opacity: 1, duration: .3 }, .34)
+        .to(".room-line", { opacity: 0, duration: .28 }, 1.12)
+        .to(".join-line", { opacity: 1, duration: .32 }, 1.42)
+        .to(".join-line", { opacity: 0, duration: .28 }, 2.18)
+        .to(".play-line", { opacity: 1, duration: .32 }, 2.48);
       gsap.to(".story-progress", { scaleX: 1, ease: "none", scrollTrigger: {
         trigger: ".story", start: "top top", end: "bottom bottom", scrub: true,
       } });
@@ -226,7 +233,12 @@ export default function Home() {
             </div>
             <StoryStage />
             <div className="story-foot">
-              <p className="intro">Your laptop is the console. Your phones are the controllers.</p>
+              <div className="intro">
+                <p className="first-line">Your laptop is the console. Your phones are the controllers.</p>
+                <p className="room-line">Open a room in your browser and share the screen.</p>
+                <p className="join-line">Scan the room code to join. No app to install.</p>
+                <p className="play-line">Steer from your phone. Watch the race on the laptop.</p>
+              </div>
               <div className="hero-actions">
                 <button className="play" onClick={playDemo}><Gamepad2 aria-hidden />Play a demo</button>
                 <a href="#games">See the games <ArrowDown aria-hidden /></a>
@@ -237,7 +249,15 @@ export default function Home() {
         </section>
         <section className="games" id="games" aria-label="Upcoming games">
           <div className="showcase">
-            <div className="deck" role="group" aria-label="Choose a game">
+            <div className="deck" role="group" aria-label="Choose a game"
+              onTouchStart={event => { swipe.current = event.touches[0].clientX; }}
+              onTouchCancel={() => { swipe.current = null; }}
+              onTouchEnd={event => {
+                if (swipe.current === null) return;
+                const distance = swipe.current - event.changedTouches[0].clientX;
+                if (Math.abs(distance) > 42) pick(index + Math.sign(distance));
+                swipe.current = null;
+              }}>
               {games.map((item, i) => {
                 const slot = (i - index + games.length + 2) % games.length - 2;
                 return (

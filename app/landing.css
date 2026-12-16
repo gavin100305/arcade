@@ -97,7 +97,7 @@
 .hero { position: relative; min-height: max(540px,100svh); overflow: hidden; }
 .navigation { position: absolute; inset: 0 0 auto; min-height: clamp(64px, 11svh, 106px); }
 .story-title { position: relative; width: 100%; margin-top: 7svh; }
-.headline { font-size: min(14.1vw, 21svh); line-height: .96; letter-spacing: -.068em; font-weight: 720; }
+.headline { font-size: min(14.1vw, 21svh); line-height: .96; letter-spacing: -.052em; font-weight: 720; }
 .headline span { color: var(--red); }
 .chapter { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transform: translateY(24px); font: 650 min(9vw, 12svh)/1 var(--display); letter-spacing: -.055em; }
 .scene { position: relative; width: min(70vw, 77svh); aspect-ratio: 1.75; margin-top: -3svh; container-type: inline-size; }
@@ -127,8 +127,8 @@
 .hero-actions { gap: 30px; justify-content: center; margin-top: 2.5svh; }
 .story-progress { height: 3px; width: 100%; position: absolute; bottom: 0; background: var(--lemon); transform: scaleX(0); transform-origin: left; }
 .showcase { padding: 70px 0; overflow: hidden; }
-.deck { position: relative; width: min(25vw, 38svh, 390px); aspect-ratio: .78; margin-bottom: min(10svh,8vw); }
-.landing .cover { position: absolute; inset: 0; border-radius: 12%; overflow: hidden; background: var(--lemon); color: var(--ink); box-shadow: 0 18px 38px #130b041f, inset 0 1px 2px #fff8; transition: transform .55s cubic-bezier(.2,.8,.3,1), opacity .4s; }
+.deck { touch-action: pan-y pinch-zoom; position: relative; width: min(25vw, 38svh, 390px); aspect-ratio: .78; margin-bottom: min(10svh,8vw); }
+.landing .cover { touch-action: pan-y pinch-zoom; position: absolute; inset: 0; border-radius: 12%; overflow: hidden; background: var(--lemon); color: var(--ink); box-shadow: 0 18px 38px #130b041f, inset 0 1px 2px #fff8; transition: transform .55s cubic-bezier(.2,.8,.3,1), opacity .4s; }
 .cover span { position: absolute; left: 6%; top: 5%; font: 700 min(2vw,3svh)/1 var(--display); }
 .cover img { object-fit: contain; transform: translateY(11%) scale(1.13); transition: transform .4s; }
 .cover:hover img { transform: translateY(7%) scale(1.17); }
@@ -169,7 +169,7 @@
   .tools button { width: 40px; height: 40px; }
   .scene { width: min(80vw, 70svh); margin-top: 3svh; }
   .story-title { margin-top: 5svh; }
-  .headline { font-size: 15.3vw; }
+  .headline { font-size: 14.7vw; }
   .chapter { font-size: 9vw; }
   .player-1 { left: -6%; }
   .player-2 { right: -6%; }
@@ -178,6 +178,7 @@
   .intro { max-width: 27ch; margin: auto; }
   .hero-actions { font-size: 15px; gap: 17px; }
   .play { padding: 14px 17px; gap: 8px; }
+  .cover:is([data-slot="-2"], [data-slot="2"]) { visibility: hidden; }
   .deck { width: min(52vw, 320px); margin-bottom: 54px; }
   .cover span { font-size: 4vw; }
   .game-copy h2 { font-size: 7.5vw; }
@@ -193,4 +194,11 @@
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media (prefers-reduced-motion: reduce) {
   .landing *, .landing *::before, .landing *::after { animation: none !important; transition: none !important; }
+}
+.intro { display: grid; }
+.intro p { grid-area: 1 / 1; align-self: center; text-wrap: balance; }
+.intro p:not(:first-child) { opacity: 0; }
+@media (max-width: 760px) {
+  .story-foot { margin-top: max(9svh,12vw); }
+  .intro { max-width: min(32ch,90vw); }
 }
