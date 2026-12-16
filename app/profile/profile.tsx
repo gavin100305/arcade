@@ -7,6 +7,7 @@ import {
   avatarName, avatars, colours, faces, frames, games, loadGuest, nickname, parseGuest, saveGuest,
   scenes, storageKey, teams, titles, validName, type Avatar, type Game, type Guest,
 } from "./guest";
+import { readRuns } from "./runs";
 import "./profile.css";
 
 function Portrait({ id, face = "Calm" }: { id: Avatar; face?: Guest["expression"] }) {
@@ -30,8 +31,9 @@ function Editor({ guest, persisted, dismiss, save, tick }: {
 }) {
   const panel = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState(guest);
-  const original = useRef(guest);
-  const stale = JSON.stringify(original.current) !== JSON.stringify(guest);
+  const [runs] = useState(() => readRuns(guest.id));
+  const [original] = useState(guest);
+  const stale = original !== guest;
   const [section, setSection] = useState<(typeof sections)[number]>("Avatar");
   const [game, setGame] = useState<Game>("Racing");
   const valid = validName(draft.username);
@@ -150,6 +152,17 @@ function Editor({ guest, persisted, dismiss, save, tick }: {
               {roster(teams[game], draft.favourites[game], id => change({ favourites: { ...draft.favourites, [game]: id } }))}
             </>}
           </div>
+          <details className="guest-record">
+            <summary>Lane dodge <span>{runs.total} {runs.total === 1 ? "run" : "runs"}</span></summary>
+            {runs.total ? <>
+              <dl>
+                <div><dt>Best</dt><dd>{runs.best}/10</dd></div>
+                <div><dt>Wins</dt><dd>{runs.wins}</dd></div>
+                <div><dt>Streak</dt><dd>{runs.streak}</dd></div>
+              </dl>
+              <small>Last scores · {runs.recent.join(" · ")}</small>
+            </> : <p>Finish a solo run to see your scores here.</p>}
+          </details>
         </div>
         <div className="guest-bottom">
           <small role="status">{!persisted ? "Storage blocked. Changes last only on this page." :

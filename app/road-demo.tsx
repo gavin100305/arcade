@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { recordRun } from "./profile/runs";
 import { drawTrack } from "./cockpit";
 import "./road-demo.css";
 
@@ -50,6 +51,7 @@ export function RoadDemo({ onClose }: { onClose: () => void }) {
       const progress = elapsed / duration;
       drawTrack(road.current!, now, lane.current, lanes[round], progress);
       if (progress >= 0.695 && progress < 0.89 && lane.current === lanes[round]) {
+        recordRun(round);
         setStatus("crashed");
         return;
       }
@@ -58,6 +60,7 @@ export function RoadDemo({ onClose }: { onClose: () => void }) {
         round++;
         setScore(round);
         if (round === lanes.length) {
+          recordRun(round);
           setStatus("finished");
           return;
         }

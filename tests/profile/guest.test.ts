@@ -31,3 +31,9 @@ test("repair invalid options while retaining the original guest ID", () => {
   assert(!validName("a\nb"));
   assert(!validName("a".repeat(25)));
 });
+
+test("solo runs keep five scores and reset the win streak after a crash", async () => {
+  const { addRun } = await import("../../app/profile/runs");
+  const runs = [3, 6, 7, 10, 10, 4].reduce(addRun, { total: 0, wins: 0, best: 0, streak: 0, recent: [] });
+  assert.deepEqual(runs, { total: 6, wins: 2, best: 10, streak: 0, recent: [4, 10, 10, 7, 6] });
+});
