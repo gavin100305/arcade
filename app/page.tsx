@@ -2,13 +2,12 @@
 
 import { flushSync } from "react-dom";
 import { Playfield } from "./playfield";
-import { followPage } from "./mascot";
+import { followPhone } from "./phone-motion";
 import { KartPreview } from "./cockpit";
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Gamepad2, Moon, Play, Sun, Volume2, VolumeX } from "lucide-react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import type { ScrollTrigger } from "gsap/ScrollTrigger";
 import { RoadDemo } from "./road-demo";
 import { useRouter } from "next/navigation";
 import { loadGuest } from "./profile/guest";
@@ -110,7 +109,7 @@ function HowToPlay() {
           ))}
         </ol>
       </div>
-      <div className="practice">
+      <div className="practice" id="practice">
         <KartPreview lane={lane} />
         <div className="practice-controls">
           <button aria-label="Practice steering left" disabled={lane === 0} onClick={() => setLane(lane - 1)}><ArrowLeft /></button>
@@ -130,7 +129,7 @@ export default function Home() {
   const [demo, setDemo] = useState(false);
   const transition = useRef<{ effect: ViewTransition; applied: boolean } | null>(null);
   const audio = useRef<AudioContext | null>(null);
-  const swipe = useRef<number | null>(null);
+  const swipe = useRef<Pick<Touch, "clientX" | "clientY"> | null>(null);
   const carousel = useRef<ScrollTrigger | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const game = games[index];
@@ -249,58 +248,32 @@ export default function Home() {
   }
 
   useLayoutEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
-    const motion = gsap.matchMedia();
-    motion.add("(prefers-reduced-motion: no-preference)", () => {
-      gsap.timeline({ defaults: { ease: "power3.out" } })
-        .from(".headline", { y: 42, opacity: 0, duration: .65 })
-        .from(".actor", { scale: .5, y: 80, opacity: 0, stagger: .09, duration: .72, ease: "back.out(1.6)" }, .12)
-        .from(".intro, .hero-actions", { opacity: 0, y: 18, stagger: .08, duration: .45 }, .48);
-
-      gsap.from(".instructions li", { y: 22, opacity: 0, stagger: .12, scrollTrigger: {
-        trigger: ".how", start: "top 88%",
-      } });
-      return followPage(root.current!);
-    }, root);
-
-    motion.add("(min-height: 540px) and (prefers-reduced-motion: no-preference)", () => {
-      const story = gsap.timeline({ defaults: { ease: "power2.inOut" }, scrollTrigger: {
-        trigger: ".story", start: "top top", end: "bottom bottom", scrub: true,
-      } });
-      story.to(".opening", { yPercent: -60, opacity: 0, duration: .46 }, 0)
-        .to(".actor.wave", { yPercent: 12, scale: .82, duration: .7 }, 0)
-        .to(".actor.boxing", { xPercent: -4, rotation: 15, duration: .72 }, 0)
-        .to(".actor.football", { xPercent: 4, rotation: -18, duration: .72 }, 0)
-        .fromTo(".lobby", { opacity: 0, scale: .4 }, { opacity: 1, scale: 1, duration: .55 }, .32)
-        .to(".lobby, .actor.wave", { scale: .2, opacity: 0, duration: .45 }, 1.06)
-        .to(".versus", { opacity: 1, scale: 1, duration: .44 }, 1.47)
-        .to(".versus, .controller", { opacity: 0, scale: .5, duration: .35 }, 2.15)
-        .to(".chapter-one", { opacity: 1, y: 0, duration: .45 }, .34)
-        .to(".chapter-one", { opacity: 0, y: -24, duration: .35 }, 1.12)
-        .to(".chapter-two", { opacity: 1, y: 0, duration: .38 }, 1.42)
-        .fromTo(".player-1", { xPercent: -160, rotation: -42 }, { xPercent: 0, rotation: -10, opacity: 1, duration: .72 }, 1.1)
-        .fromTo(".player-2", { xPercent: 160, rotation: 42 }, { xPercent: 0, rotation: 10, opacity: 1, duration: .72 }, 1.2)
-        .to(".chapter-two", { opacity: 0, y: -24, duration: .32 }, 2.18)
-        .to(".crew", { scale: .25, opacity: 0, duration: .45 }, 2.1)
-        .to(".race", { opacity: 1, scale: 1, duration: .42 }, 2.36)
-        .to(".chapter-three", { opacity: 1, y: 0, duration: .38 }, 2.48)
-        .to(".race", { scale: 1.08, duration: .74 }, 2.68);
-      story.to(".first-line", { opacity: 0, duration: .24 }, .09)
-        .to(".room-line", { opacity: 1, duration: .3 }, .34)
-        .to(".room-line", { opacity: 0, duration: .28 }, 1.12)
-        .to(".join-line", { opacity: 1, duration: .32 }, 1.42)
-        .to(".join-line", { opacity: 0, duration: .28 }, 2.18)
-        .to(".play-line", { opacity: 1, duration: .32 }, 2.48);
-    }, root);
-
-    motion.add("(min-width: 761px) and (min-height: 660px) and (prefers-reduced-motion: no-preference)", () => {
-      carousel.current = ScrollTrigger.create({
-        trigger: ".games", start: "top top", end: "bottom bottom",
-        onUpdate: ({ progress }) => setIndex(Math.round(progress * (games.length - 1))),
+    const desktop = matchMedia("(min-width: 761px) and (min-height: 540px), (min-width: 761px) and (pointer: fine)");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let cleanup: (() => void) | undefined;
+    let revision = 0;
+    function setup() {
+      const current = ++revision;
+      cleanup?.();
+      cleanup = undefined;
+      if (reduced.matches) return;
+      if (!desktop.matches) {
+        cleanup = followPhone(root.current!);
+        return;
+      }
+      void import("./desktop-motion").then(({ desktopMotion }) => {
+        if (revision === current) cleanup = desktopMotion(root, carousel, setIndex, games.length);
       });
-      return () => { carousel.current = null; };
-    }, root);
-    return () => motion.revert();
+    }
+    setup();
+    desktop.addEventListener("change", setup);
+    reduced.addEventListener("change", setup);
+    return () => {
+      revision++;
+      desktop.removeEventListener("change", setup);
+      reduced.removeEventListener("change", setup);
+      cleanup?.();
+    };
   }, []);
 
   function startPlaying() {
@@ -344,14 +317,15 @@ export default function Home() {
             <StoryStage />
             <div className="story-foot">
               <div className="intro">
-                <p className="first-line">Your laptop is the console. Your phones are the controllers.</p>
+                <p className="first-line"><span className="desktop-copy">Your laptop is the console. Your phones are the controllers.</span><span className="phone-copy">This phone is your controller. Gather around a laptop to play together.</span></p>
                 <p className="room-line">Start Arcade on one laptop and gather around.</p>
                 <p className="join-line">Scan the room code to join. No app to install.</p>
                 <p className="play-line">Steer from your phone. Watch the race on the laptop.</p>
               </div>
               <div className="hero-actions">
                 <button className="play" onClick={startPlaying}><Gamepad2 aria-hidden />Let’s play</button>
-                <a href="#games">See the games <ArrowDown aria-hidden /></a>
+                <a className="desktop-copy" href="#games">See the games <ArrowDown aria-hidden /></a>
+                <a className="phone-copy" href="#practice">Try steering <ArrowDown aria-hidden /></a>
               </div>
             </div>
 
@@ -359,14 +333,21 @@ export default function Home() {
         </section>
         <section className="games" id="games" aria-label="Upcoming games">
           <div className="showcase">
+            <div className="phone-games wrap">
+              <h2><span className="bot-mark dock" aria-hidden="true"><i /></span>Games</h2>
+              <span className="game-position" aria-hidden="true">
+                {games.map((item, i) => <i key={item.id} data-current={i === index} />)}
+              </span>
+            </div>
             <div className="arena-number" aria-hidden="true" key={game.id}>0{index+1}</div>
             <div className="deck" role="group" aria-label="Choose a game"
-              onTouchStart={event => { swipe.current = event.touches[0].clientX; }}
+              onTouchStart={event => { swipe.current = event.touches.length === 1 ? event.touches[0] : null; }}
               onTouchCancel={() => { swipe.current = null; }}
               onTouchEnd={event => {
                 if (swipe.current === null) return;
-                const distance = swipe.current - event.changedTouches[0].clientX;
-                if (Math.abs(distance) > 42) pick(index + Math.sign(distance));
+                const distance = swipe.current.clientX - event.changedTouches[0].clientX;
+                const vertical = swipe.current.clientY - event.changedTouches[0].clientY;
+                if (Math.abs(distance) > Math.max(42, Math.abs(vertical) * 1.4)) pick(index + Math.sign(distance));
                 swipe.current = null;
               }}>
               {games.map((item, i) => {
