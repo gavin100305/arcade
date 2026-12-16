@@ -1,3 +1,4 @@
+import { isFighter, boxingMotion } from "./boxing";
 import { footballPose, bowlingPose, dodgeballPose, placeBall, cycle } from "./ball-sports";
 import { MathUtils, Vector3 } from "three";
 import { roster, type Robot, type Sport } from "./robot";
@@ -11,7 +12,7 @@ export function defaults(sport: Sport) {
     steering: 0,
     motion: "Portrait" as Motion,
     face: "Calm" as Expression,
-    gear: sport as Sport | "none",
+    gear: (isFighter(sport) ? "boxing" : sport) as Sport | "none",
     offsets: {} as Record<string, Angles>,
   };
 }
@@ -121,6 +122,8 @@ function samplePose(bot: Robot, settings: Settings, time: number, phase: number)
     }
   } else if (gear === "wave" && !wave) {
     mascotPose(bot, portrait, phase, time);
+  } else if (bot.fighter && boxing && !wave) {
+    boxingMotion(bot, bot.fighter, portrait, action, time);
   } else if (portrait && boxing) {
     athlete.rotation.set(-0.03, -0.46, 0.25);
     body.rotation.y = -0.35;

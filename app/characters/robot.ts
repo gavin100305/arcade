@@ -1,3 +1,4 @@
+import { fighters, isFighter, dressFighter } from "./boxing";
 import { buildKart, karts, isKart } from "./kart";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -8,6 +9,7 @@ type XYZ = [number, number, number];
 const sand = 0xba7955;
 export const roster = {
   ...karts,
+  ...fighters,
   racing: { name: "Racer", color: "#ffb800", number: "07" },
   boxing: { name: "Boxer", color: "#ff302e", number: "12" },
   football: { name: "Footballer", color: "#fff8ee", number: "10" },
@@ -29,16 +31,18 @@ export function buildRobot(sport: Sport) {
     roughness: 0.42,
     metalness: 0.06,
   });
-  const suit = isKart(sport)
-    ? {
-        bolt: chalk,
-        inferno: 0x423d3d,
-        ghost: 0xaaa8a3,
-        diesel: 0x634435,
-        carbon: 0xb32321,
-        copper: 0xffe4b9,
-      }[sport]
-    : chalk;
+  const suit = isFighter(sport)
+    ? fighters[sport].suit
+    : isKart(sport)
+      ? {
+          bolt: chalk,
+          inferno: 0x423d3d,
+          ghost: 0xaaa8a3,
+          diesel: 0x634435,
+          carbon: 0xb32321,
+          copper: 0xffe4b9,
+        }[sport]
+      : chalk;
   const eyes: THREE.Mesh[] = [];
   type Surface = number | typeof accent;
   const plastics = new Map<number, THREE.MeshStandardMaterial>();
@@ -210,6 +214,9 @@ export function buildRobot(sport: Sport) {
       }
     }
   }
+  const fighter = isFighter(sport) ? sport : null;
+  if (fighter)
+    dressFighter(fighter, { head, hips: athlete, right: right.glove, left: left.glove, shell, accent });
   const kart = isKart(sport)
     ? buildKart(sport, { root, athlete, body, head, wheel, accent, numberMaterial })
     : null;
@@ -232,6 +239,7 @@ export function buildRobot(sport: Sport) {
   return {
     root,
     kart,
+    fighter,
     athlete,
     body,
     head,
