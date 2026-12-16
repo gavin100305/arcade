@@ -97,22 +97,34 @@ export function drawTrack(canvas: HTMLCanvasElement, time: number, lane: number,
   ctx.restore();
 }
 
-export function Cockpit() {
+export function Cockpit({ story = false }: { story?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current!;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
+    let visible = false;
     function paint(time: number) {
       drawTrack(canvas, time, 1 + Math.sin(time / 970) * .16);
       if (!reduced.matches) frame = requestAnimationFrame(paint);
     }
-    const observer = new IntersectionObserver(([entry]) => {
+    function sync() {
       cancelAnimationFrame(frame);
-      if (entry.isIntersecting) paint(performance.now());
+      if (visible && (!story || window.scrollY > window.innerHeight * 1.55)) paint(performance.now());
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
     });
+    if (story) window.addEventListener("scroll", sync, { passive: true });
+    reduced.addEventListener("change", sync);
     observer.observe(canvas);
-    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
-  }, []);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", sync);
+      reduced.removeEventListener("change", sync);
+      cancelAnimationFrame(frame);
+    };
+  }, [story]);
   return <canvas width="1000" height="500" ref={ref} aria-hidden="true" />;
 }

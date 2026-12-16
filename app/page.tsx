@@ -43,7 +43,7 @@ function StoryStage() {
         ))}
       </div>
       <div className="race">
-        <Cockpit />
+        <Cockpit story />
       </div>
       {[1, 2].map(player => (
         <div className={`controller player-${player}`} key={player}>
@@ -178,10 +178,11 @@ export default function Home() {
       } });
       guide.fromTo(".guide", { opacity: 0, x: "50vw", y: "35svh", scale: .4 },
         { opacity: 1, x: "90vw", y: "12svh", scale: 1, rotation: 20, duration: 1 })
-        .to(".guide", { x: "93vw", y: "72svh", rotation: -10, duration: 1.6 })
-        .to(".guide", { x: "7vw", y: "16svh", rotation: -30, duration: 1.2 })
-        .to(".guide", { x: "10vw", y: "78svh", rotation: 15, duration: 1 })
-        .to(".guide", { x: "50vw", y: "88svh", opacity: 0, duration: .65 });
+        .to(".guide", { x: "95vw", y: "78svh", rotation: -10, duration: 1.9 })
+        .to(".guide", { x: "94vw", y: "8svh", rotation: -15, duration: .85 })
+        .to(".guide", { x: "6vw", y: "8svh", rotation: -25, duration: .65 })
+        .to(".guide", { x: "5vw", y: "75svh", rotation: 15, duration: .65 })
+        .to(".guide", { x: "22vw", y: "88svh", opacity: 0, duration: .4 });
       gsap.from(".closing > *", { y: 45, opacity: 0, stagger: .1, scrollTrigger: {
         trigger: ".closing", start: "top 85%",
       } });
@@ -309,9 +310,9 @@ export default function Home() {
         <section className="closing">
           <div className="finish-art" aria-hidden="true"><Cockpit /></div>
           <div className="finish-copy">
-          <h2>Ready to steer?</h2>
-          <p>Dodge ten barriers in a quick solo race.</p>
-          <button className="play" onClick={playDemo}>Try the racing demo <ArrowRight aria-hidden /></button>
+            <h2>Ready to steer?</h2>
+            <p>Dodge ten barriers in a quick solo race.</p>
+            <button className="play" onClick={playDemo}>Try the racing demo <ArrowRight aria-hidden /></button>
           </div>
         </section>
       </main>
