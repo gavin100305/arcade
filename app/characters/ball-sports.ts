@@ -75,8 +75,51 @@ export function bowlingPose(bot: Robot, portrait: boolean, t: number) {
   a.hand.rotation.x = 0.94 * reach;
 }
 
+export function dodgeballPose(bot: Robot, portrait: boolean, t: number) {
+  const { athlete, body, head, right: a, left: b } = bot;
+  if (portrait) {
+    athlete.rotation.set(0, -0.27, -0.18);
+    a.shoulder.rotation.set(-0.45, 0, -1.05);
+    a.elbow.rotation.x = -1.19;
+    b.shoulder.rotation.set(0.23, 0, 0.47);
+    b.elbow.rotation.x = -0.3;
+    a.upper.rotation.set(-0.6, 0, -0.48);
+    a.lower.rotation.x = 0.37;
+    b.upper.rotation.set(0.48, 0, 0.44);
+    b.lower.rotation.x = 0.52;
+    return;
+  }
+  const wind = smooth(t, 0.06, 0.31) - smooth(t, 0.31, 0.46);
+  const throwArm = smooth(t, 0.3, 0.46) - smooth(t, 0.5, 0.82);
+  const finish = smooth(t, 0.46, 0.6) - smooth(t, 0.6, 0.82);
+  body.rotation.y = -0.55 * wind + 0.43 * throwArm;
+  body.rotation.x = -0.1 * wind + 0.23 * finish;
+  head.rotation.y = -body.rotation.y * 0.8;
+  a.shoulder.rotation.set(
+    -0.45 + 0.92 * wind - 1.08 * throwArm + 0.63 * finish,
+    0,
+    -0.62 - 0.75 * wind + 0.53 * throwArm,
+  );
+  a.elbow.rotation.x = -1.19 - 0.36 * wind + 1.11 * throwArm;
+  a.hand.rotation.x = 1.08 * throwArm + 1.1 * wind;
+  b.shoulder.rotation.set(-0.18 - 1.07 * wind + 0.65 * throwArm, 0, 0.4 + 0.53 * wind);
+}
+
 export function placeBall(bot: Robot, portrait: boolean, t: number) {
-  const { football, bowling } = bot;
+  const { football, bowling, dodgeball } = bot;
+  if (dodgeball.visible) {
+    if (t <= 0.46 || t >= 0.75) {
+      follow(bot, dodgeball, new Vector3(0, -0.14, 0.34), bot.right.hand);
+      dodgeball.scale.setScalar(t < 0.75 ? 1 : Math.max(0.0001, smooth(t, 0.8, 0.92)));
+    } else {
+      const flight = (t - 0.46) * Math.PI;
+      dodgeball.position.x += 0.32 * flight;
+      dodgeball.position.y += flight * (1.2 - 4.9 * flight);
+      dodgeball.position.z += 6 * flight;
+      dodgeball.rotateX(-flight * 8);
+      dodgeball.scale.setScalar(Math.max(0.0001, 1 - smooth(t, 0.58, 0.65)));
+    }
+  }
 
   if (football.visible) {
     football.scale.setScalar(1);

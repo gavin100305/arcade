@@ -8,7 +8,7 @@ export function motionClip(bot: Robot, settings: Settings) {
   const duration = 2 * Math.PI;
   const frames = Math.ceil(duration * 30);
   const times = Array.from({ length: frames + 1 }, (_, i) => (duration * i) / frames);
-  const balls = [bot.football, bot.bowling].filter((b) => b.visible);
+  const balls = [bot.football, bot.bowling, bot.dodgeball].filter((b) => b.visible);
   const parts = [...bot.joints, ...(bot.wheel.visible ? [bot.wheel] : []), ...balls];
   const moving = [bot.athlete, ...balls];
   const positions = moving.map(() => [] as number[]);

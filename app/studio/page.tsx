@@ -22,8 +22,8 @@ import "./studio.css";
 
 const initial: View = {
   players: forRoster(defaults),
-  pair: ["football", "bowling"],
-  selected: "football",
+  pair: ["dodgeball", "wave"],
+  selected: "dodgeball",
   duo: false,
   paused: false,
   light: "Studio",
@@ -166,6 +166,8 @@ export default function Studio() {
             {sports.map((s) => (
               <button
                 key={s}
+                aria-label={roster[s].name + " #" + players[s].number}
+                title={roster[s].name + " #" + players[s].number}
                 aria-pressed={s === selected}
                 data-partner={duo && pair.includes(s) && s !== selected}
                 onClick={() => choose(s)}
@@ -237,6 +239,8 @@ export default function Studio() {
                 <option value="boxing">Boxing gloves</option>
                 <option value="football">Football</option>
                 <option value="bowling">Bowling ball</option>
+                <option value="dodgeball">Dodgeball</option>
+                <option value="wave">Open hand</option>
                 <option value="none">No gear</option>
               </select>
             </label>

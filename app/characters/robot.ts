@@ -10,6 +10,8 @@ export const roster = {
   boxing: { name: "Boxer", color: "#ff302e", number: "12" },
   football: { name: "Footballer", color: "#fff8ee", number: "10" },
   bowling: { name: "Bowler", color: "#ffa85a", number: "03" },
+  dodgeball: { name: "Dodgeball", color: "#d6ad89", number: "24" },
+  wave: { name: "Mascot", color: "#ffb800", number: "07" },
 };
 export type Sport = keyof typeof roster;
 export const sports = Object.keys(roster) as Sport[];
@@ -142,6 +144,12 @@ export function buildRobot(sport: Sport) {
   }
   const right = limbs(-1),
     left = limbs(1);
+  const fingers = pivot(right.hand, "OpenHand", [0, 0, 0]);
+  for (let i = -1; i <= 1; i++) {
+    shell(fingers, [0.068, 0.138, 0.126], [i * 0.076, -0.19, 0.014], carbon, 0.03);
+  }
+  shell(fingers, [0.1, 0.155, 0.14], [0.136, -0.062, 0.06], carbon, 0.043).rotation.z = 0.43;
+
   const wheel = pivot(body, "Wheel", [0, 0.02, 0.66]);
   part(wheel, new THREE.TorusGeometry(0.52, 0.075, 14, 60), carbon, [0, 0, 0]);
   shell(wheel, [0.94, 0.09, 0.095], [0, 0, 0], carbon);
@@ -150,7 +158,12 @@ export function buildRobot(sport: Sport) {
   // Only allocate the detailed balls when a player equips them.
   const football = pivot(root, "Football", [0, 0, 0]);
   const bowling = pivot(root, "BowlingBall", [0, 0, 0]);
+  const dodgeball = pivot(root, "DodgeballProp", [0, 0, 0]);
   function equipBall(gear: Sport | "none") {
+    dodgeball.visible = gear === "dodgeball";
+    if (dodgeball.visible && !dodgeball.children.length) {
+      part(dodgeball, new THREE.SphereGeometry(0.35, 48, 32), 0xff302e, [0, 0, 0]);
+    }
     football.visible = gear === "football";
     bowling.visible = gear === "bowling";
     if (football.visible && !football.children.length) {
@@ -207,6 +220,8 @@ export function buildRobot(sport: Sport) {
     wheel,
     football,
     bowling,
+    dodgeball,
+    fingers,
     equipBall,
     right,
     left,
