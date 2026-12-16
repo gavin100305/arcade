@@ -25,7 +25,12 @@ export function Playfield() {
   useEffect(() => {
     const host = field.current!;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const phone = matchMedia("(max-width: 760px), (max-height: 539px) and (pointer: coarse)");
     function fill() {
+      if (phone.matches) {
+        host.replaceChildren();
+        return;
+      }
       const group = document.createDocumentFragment();
       for (let y = 0; y < innerHeight; y += 240) {
         for (let x = 0; x < innerWidth; x += 280) {
@@ -50,9 +55,11 @@ export function Playfield() {
     }
     const observer = new ResizeObserver(fill);
     observer.observe(host);
+    phone.addEventListener("change", fill);
     reduced.addEventListener("change", fill);
     return () => {
       observer.disconnect();
+      phone.removeEventListener("change", fill);
       reduced.removeEventListener("change", fill);
       host.replaceChildren();
     };

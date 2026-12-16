@@ -128,11 +128,17 @@ export function KartPreview({ story = false, lane = 1 }: { story?: boolean, lane
   useEffect(() => {
     const canvas = ref.current!;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const phone = matchMedia("(max-width: 760px), (max-height: 539px) and (pointer: coarse)");
     const kart = new Image();
     let frame = 0;
     let visible = false;
     let previous = 0;
     function paint(now: number) {
+      // Keep steering responsive while limiting the cost of the decorative preview.
+      if (phone.matches && !reduced.matches && now - previous < 32) {
+        frame = requestAnimationFrame(paint);
+        return;
+      }
       const time = reduced.matches ? 0 : now;
       const target = story ? 1 + Math.sin(time / 1100) * .86 : lane;
       const dt = previous ? Math.min(now - previous, 60) : 16;
@@ -154,11 +160,20 @@ export function KartPreview({ story = false, lane = 1 }: { story?: boolean, lane
       visible = entry.isIntersecting;
       sync();
     });
-    if (story) window.addEventListener("scroll", sync, { passive: true });
+    function syncStory() {
+      window.removeEventListener("scroll", sync);
+      if (!phone.matches) window.addEventListener("scroll", sync, { passive: true });
+      sync();
+    }
+    if (story) {
+      syncStory();
+      phone.addEventListener("change", syncStory);
+    }
     reduced.addEventListener("change", sync);
     observer.observe(canvas);
     return () => {
       kart.onload = null;
+      phone.removeEventListener("change", syncStory);
       observer.disconnect();
       window.removeEventListener("scroll", sync);
       reduced.removeEventListener("change", sync);
