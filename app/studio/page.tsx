@@ -18,6 +18,7 @@ import {
 import { defaults, type Angles, type Settings } from "../characters/pose";
 import { fighters, isFighter, moves, arcadeMoves, neutralStance } from "../characters/boxing";
 import { isPlayer, isKeeper, shots, saves, squad, type Penalty } from "../characters/penalties";
+import { bowlers, isBowler, deliveries } from "../characters/bowling";
 import { isKart, karts } from "../characters/kart";
 import { roster, sports, forRoster, type Sport } from "../characters/robot";
 import type { createStage, View } from "./stage";
@@ -25,19 +26,27 @@ import "./studio.css";
 
 const initial: View = {
   players: forRoster(defaults),
-  pair: ["flare", "volley"],
-  selected: "flare",
+  pair: ["cherry", "vinyl"],
+  selected: "cherry",
   duo: false,
   paused: false,
   light: "Studio",
 };
 const groups = {
-  Characters: sports.filter((s) => !isKart(s) && !isFighter(s) && !isPlayer(s)),
+  Characters: sports.filter((s) => !isKart(s) && !isFighter(s) && !isPlayer(s) && !isBowler(s)),
   Garage: sports.filter(isKart),
   Penalties: [...sports.filter(isPlayer), "football" as const],
+  Bowling: [...sports.filter(isBowler), "bowling" as const],
   Boxing: [...sports.filter(isFighter), "boxing" as const],
 };
 type Mode = keyof typeof groups;
+const bowlingColors = {
+  Crimson: bowlers.cherry.color,
+  Ink: bowlers.vinyl.color,
+  Porcelain: bowlers.pinny.color,
+  Amber: bowlers.ace.color,
+  Peach: roster.bowling.color,
+};
 const penaltyColors = {
   Scarlet: squad.flare.color,
   Yellow: squad.volley.color,
@@ -93,7 +102,7 @@ export default function Studio() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<ReturnType<typeof createStage> | null>(null);
   const [view, setView] = useState(initial);
-  const [mode, setMode] = useState<Mode>("Penalties");
+  const [mode, setMode] = useState<Mode>("Bowling");
   const [joints, setJoints] = useState<string[]>([]);
   const [joint, setJoint] = useState("Head");
   const [error, setError] = useState("");
@@ -106,6 +115,14 @@ export default function Studio() {
   }
   const garage = isKart(selected);
   const current = players[selected];
+  const signatureRoll = isBowler(selected) ? bowlers[selected].roll : "Straight";
+  const palette = {
+    Characters: colors,
+    Garage: kartColors,
+    Penalties: penaltyColors,
+    Bowling: bowlingColors,
+    Boxing: boxingColors,
+  }[mode];
   function playMotion(motion: Settings["motion"], move: Settings["move"] = "Signature") {
     setView({
       ...view,
@@ -113,25 +130,24 @@ export default function Studio() {
       players: { ...players, [selected]: { ...current, motion, move } },
     });
   }
-  function playPenalty(penalty: Penalty) {
+  function playSport(action: { penalty: Penalty } | { delivery: Settings["delivery"] }) {
     setView({
       ...view,
       paused: false,
-      players: { ...players, [selected]: { ...current, motion: "Action", penalty } },
+      players: { ...players, [selected]: { ...current, motion: "Action", ...action } },
     });
   }
   function switchMode(next: Mode) {
     if (mode === next) return;
     const [first, second] = groups[next];
+    const original = next === "Penalties" ? "football" : next === "Boxing" ? "boxing" : next === "Bowling" ? "bowling" : null;
     setMode(next);
     setView({
       ...view,
       selected: first,
       pair: [first, second],
       duo: false,
-      players: next === "Penalties"
-        ? { ...players, football: { ...players.football, gear: "football" } }
-        : next === "Boxing" ? { ...players, boxing: { ...players.boxing, gear: "boxing" } } : players,
+      players: original ? { ...players, [original]: { ...players[original], gear: original } } : players,
     });
   }
   function edit(delta: Partial<Settings>) {
@@ -271,7 +287,7 @@ export default function Studio() {
           <fieldset>
             <legend>Shell colour</legend>
             <div className="palette">
-              {Object.entries(garage ? kartColors : mode === "Penalties" ? penaltyColors : mode === "Boxing" ? boxingColors : colors).map(
+              {Object.entries(palette).map(
                 ([name, hex]) => (
                   <button
                     key={hex}
@@ -315,7 +331,14 @@ export default function Studio() {
                 onBlur={() => edit({ number: current.number.padStart(2, "0") })}
               />
             </label>
-            {mode === "Penalties" ? (
+            {mode === "Bowling" ? (
+              <label>
+                Signature roll
+                <button className="signature" onClick={() => playSport({ delivery: signatureRoll })}>
+                  <Play size={14} /> {signatureRoll}
+                </button>
+              </label>
+            ) : mode === "Penalties" ? (
               <label>
                 Position
                 <input type="text" readOnly value={isKeeper(selected) ? "Goalkeeper" : "Striker"} />
@@ -371,6 +394,19 @@ export default function Studio() {
               value={current.motion}
               onChange={(motion) => playMotion(motion)}
             />
+            {mode === "Bowling" && (
+              <div className="fight-controls">
+                <fieldset>
+                  <legend>Delivery</legend>
+                  <Choices
+                    label="Bowling delivery"
+                    values={deliveries}
+                    value={current.delivery}
+                    onChange={(delivery) => playSport({ delivery })}
+                  />
+                </fieldset>
+              </div>
+            )}
             {mode === "Penalties" && (
               <div className="fight-controls">
                 <fieldset>
@@ -379,7 +415,7 @@ export default function Studio() {
                     label="Penalty action"
                     values={isKeeper(selected) ? saves : shots}
                     value={current.penalty ?? "Power"}
-                    onChange={playPenalty}
+                    onChange={(penalty) => playSport({ penalty })}
                   />
                 </fieldset>
               </div>
