@@ -23,7 +23,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`}>
+    <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Apply the saved preference before first paint. CSS handles the system default. */}
+        <script dangerouslySetInnerHTML={{ __html: `
+          try {
+            const theme = localStorage.getItem("arcade.theme");
+            if (theme === "light" || theme === "dark") document.documentElement.classList.add(theme);
+          } catch {}
+        ` }} />
+      </head>
       <body>{children}</body>
     </html>
   );

@@ -152,6 +152,11 @@ export default function Home() {
     classes.toggle("dark", !dark);
     classes.toggle("light", dark);
     setDark(!dark);
+    try {
+      localStorage.setItem("arcade.theme", dark ? "light" : "dark");
+    } catch {
+      // The switch still works when browser storage is disabled.
+    }
   }
 
   function toggleTheme() {
