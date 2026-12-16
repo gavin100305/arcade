@@ -20,6 +20,10 @@ Run `pnpm lint`, `pnpm typecheck`, and `pnpm build` before pushing.
 
 ## First experiment
 
+The first five games are Car Racing, Boxing, Penalty Shootout, Bowling, and
+Dodgeball. They share the characters, materials, and interface described in the
+[game visual style guide](docs/design/game-visual-style.md).
+
 Open a room on a laptop, join from two phones without installing anything, pick names and colors, then play a short round. Try a simple racing game with touch steering and optional tilt. Show each player which vehicle they control. Keep the room together for a rematch.
 
 Test on iOS and Android. Check input latency, simultaneous presses, screen rotation, permission denial and reconnecting after a phone locks. Make touch controls usable without motion sensors or haptics.
@@ -32,4 +36,4 @@ Consider a browser game loop on the host, a small room service and WebSockets fo
 
 Give the console a distinctive startup sound, tactile game library and player avatars. Try a drawing game or a mystery where phones reveal private clues. Once two games work, extract the shared controller and room APIs into an SDK. Community publishing, achievements and audience-scale play are later possibilities.
 
-This is a concept brief. No implementation or first game has been selected.
+Car Racing is the first gameplay prototype. The site currently hosts the launch page.
