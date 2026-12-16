@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, Check, Crown, Dices, Flame, Gamepad2, Star, Zap 
 import { Dropdown } from "../dropdown";
 import { Badge, Portrait, useGuest } from "./profile";
 import {
-  avatarName, avatars, colours, createGuest, emptyDraft, faces, frames, games, loadGuest,
+  avatarName, colours, createGuest, emptyDraft, faces, frames, games, loadGuest,
   nickname, ready, saveGuest, scenes, teams, titles, validName, type Avatar, type Draft, type Guest,
 } from "./guest";
 import { readRuns } from "./runs";
@@ -20,6 +20,62 @@ const titleOptions = titles.map(value => ({ value, label: value, icon: titleIcon
 
 const steps = ["Player", "Style", "Game picks"];
 const headings = ["Who’s playing?", "Make it yours.", "Pick your team."];
+
+const collections = {
+  Featured: ["wave", "bolt", "lucky", "volley", "pinny", "orbit"],
+  ...teams,
+} as const;
+const categories = ["Featured", ...games] as const;
+
+function AvatarPicker({ selected, choose }: { selected?: Avatar; choose: (id: Avatar) => void }) {
+  const [active, setActive] = useState(() => {
+    const index = categories.findIndex(category => collections[category].some(id => id === selected));
+    return Math.max(0, index);
+  });
+
+  return (
+    <div className="avatar-picker">
+      <div className="avatar-tabs" role="tablist" aria-label="Avatar collections">
+        {categories.map((category, i) => (
+          <button key={category} role="tab" id={`tab-${category}`} aria-controls={`panel-${category}`}
+            aria-selected={active === i} tabIndex={active === i ? 0 : -1}
+            onClick={() => setActive(i)}
+            onKeyDown={event => {
+              const count = categories.length;
+              let next;
+              switch (event.key) {
+                case "ArrowRight": next = (i + 1) % count; break;
+                case "ArrowLeft": next = (i + count - 1) % count; break;
+                case "Home": next = 0; break;
+                case "End": next = count - 1; break;
+                default: return;
+              }
+              event.preventDefault();
+              setActive(next);
+              document.getElementById(`tab-${categories[next]}`)?.focus();
+            }}>
+            {category}
+          </button>
+        ))}
+      </div>
+      {categories.map((category, i) => (
+        <div key={category} role="tabpanel" id={`panel-${category}`} aria-labelledby={`tab-${category}`} hidden={active !== i}>
+          {active === i && <div className="avatar-grid">
+            {collections[category].map(id => (
+              <button key={id} aria-pressed={id === selected} onClick={() => choose(id)}>
+                <span className="avatar-tile">
+                  <Portrait id={id} />
+                  {id === selected && <Check size={19} aria-hidden />}
+                </span>
+                {avatarName(id)}
+              </button>
+            ))}
+          </div>}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function Editor({ guest }: { guest: Guest | null }) {
   const router = useRouter();
@@ -98,7 +154,7 @@ function Editor({ guest }: { guest: Guest | null }) {
           </div>
           {!!draft.username && !named && <p role="alert">Use 1–24 characters for your name.</p>}
           <h3>Choose your avatar <span>{draft.avatar && avatarName(draft.avatar)}</span></h3>
-          {roster(avatars, draft.avatar, avatar => change({ avatar }))}
+          <AvatarPicker key={draft.id} selected={draft.avatar} choose={avatar => change({ avatar })} />
         </>}
         {step === 1 && <>
           <h3>Background</h3>

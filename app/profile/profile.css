@@ -74,11 +74,41 @@
   & button:hover { background: var(--lemon); color: var(--ink); }
   & svg { width: 20px; height: 20px; }
 }
-.bot-picker {
+.avatar-tabs {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0,1fr));
-  gap: clamp(7px, .9vw, 12px);
+  grid-template-columns: repeat(6, minmax(0,1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 20px;
+  background: var(--soft);
+  margin-bottom: 18px;
   & button {
+    border-radius: 16px;
+    min-height: 40px;
+    color: var(--muted-foreground);
+    font-size: 14px;
+  }
+  & button:hover { background: var(--card); }
+  & [aria-selected=true], & [aria-selected=true]:hover {
+    color: var(--ink);
+    background: var(--lemon);
+    box-shadow: 0 2px 4px #32190018;
+  }
+}
+.avatar-grid {
+  grid-template-columns: repeat(6,minmax(0,1fr));
+  & button { display: grid; justify-items: center; gap: 8px; font-size: 13px; color: var(--muted-foreground); }
+  & [aria-pressed=true] { color: var(--foreground); }
+  & .avatar-tile { width: 100%; }
+}
+@media (max-width: 1050px) {
+  .avatar-tabs, .avatar-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .avatar-grid .avatar-tile { max-width: 100px; }
+}
+.avatar-grid, .bot-picker {
+  display: grid;
+  gap: clamp(7px, .9vw, 12px);
+  &.bot-picker button, & .avatar-tile {
     position: relative;
     aspect-ratio: 1;
     border-radius: 26%;
@@ -87,7 +117,7 @@
     overflow: hidden;
   }
   & img { transition: transform .22s; }
-  & [aria-pressed=true] { background: var(--lemon); box-shadow: 0 0 0 2px var(--foreground),0 4px 0 var(--foreground); }
+  &.bot-picker [aria-pressed=true], & [aria-pressed=true] .avatar-tile { background: var(--lemon); box-shadow: 0 0 0 2px var(--foreground),0 4px 0 var(--foreground); }
   & svg { position: absolute; bottom: 5%; right: 5%; border-radius: 50%; background: var(--lemon); color: var(--ink); padding: 2px; }
 }
 .scene-choices, .face-choices, .frame-choices {
@@ -140,7 +170,7 @@
 }
 .setup .recover { color: var(--primary); margin: 0 0 16px; }
 @media (hover:hover) {
-  .bot-picker button:hover img { transform: rotate(-5deg) scale(1.12); }
+  .avatar-grid button:hover img, .bot-picker button:hover img { transform: rotate(-5deg) scale(1.12); }
   .scene-choices button:hover, .style-row button:hover { transform: translateY(-3px); }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -178,7 +208,9 @@
     & h3, & label { font-size: 15px; }
     & button, & input { scroll-margin: 170px 0 100px; }
   }
-  .bot-picker { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 9px; }
+  .avatar-grid { gap: 12px; }
+  .avatar-grid .avatar-tile { max-width: 86px; }
+  .avatar-tabs button { min-height: 44px; font-size: 13px; }
   .style-row { gap: 20px; }
   .style-row:has(.face-choices) { grid-template-columns: 1fr; }
   .style-row:has(.face-choices) > div { display: grid; grid-template-columns: 29% 1fr; align-items: center; }
