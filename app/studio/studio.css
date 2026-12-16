@@ -6,7 +6,6 @@
   min-height: 100svh;
   font-size: 16px;
   & button,
-  & select,
   & summary {
     cursor: pointer;
   }
@@ -291,7 +290,7 @@
     min-width: 0;
   }
   & input[type="text"],
-  & select {
+  & .arcade-select {
     display: block;
     width: 100%;
     margin-top: 8px;
@@ -302,6 +301,7 @@
     background: var(--card);
     height: 46px;
   }
+  & .arcade-select { display: flex; justify-content: space-between; }
   & .options {
     display: flex;
     padding: 4px;
@@ -353,7 +353,7 @@
     text-align: right;
     font-weight: 400;
   }
-  & details button {
+  & details button:not(.arcade-select) {
     font-size: 14px;
     margin-top: 18px;
     text-decoration: underline;
@@ -580,7 +580,7 @@
   }
   .studio:is([data-mode="Boxing"], [data-mode="Penalties"], [data-mode="Bowling"], [data-mode="Dodgeball"]) .hint { display: none; }
   .studio:is([data-mode="Boxing"], [data-mode="Penalties"], [data-mode="Bowling"], [data-mode="Dodgeball"]) .editor { scroll-margin-top: 46svh; }
-  .studio:is([data-mode="Boxing"], [data-mode="Penalties"], [data-mode="Bowling"], [data-mode="Dodgeball"]) .editor :is(button, input, select) { scroll-margin-top: 48svh; }
+  .studio:is([data-mode="Boxing"], [data-mode="Penalties"], [data-mode="Bowling"], [data-mode="Dodgeball"]) .editor :is(button, input) { scroll-margin-top: 48svh; }
 }
 
 @media (max-width: 520px) {

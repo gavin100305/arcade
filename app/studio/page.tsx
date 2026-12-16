@@ -1,4 +1,5 @@
 "use client";
+import { Dropdown } from "../dropdown";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -379,18 +380,20 @@ export default function Studio() {
             ) : (
               <label>
                 Equipment
-                <select
+                <Dropdown<Sport | "none">
+                  label="Equipment"
                   value={current.gear}
-                  onChange={(e) => edit({ gear: e.target.value as Sport | "none" })}
-                >
-                  <option value="racing">Steering wheel</option>
-                  <option value="boxing">Boxing gloves</option>
-                  <option value="football">Football</option>
-                  <option value="bowling">Bowling ball</option>
-                  <option value="dodgeball">Dodgeball</option>
-                  <option value="wave">Open hand</option>
-                  <option value="none">No gear</option>
-                </select>
+                  onChange={gear => edit({ gear })}
+                  options={[
+                    { value: "racing", label: "Steering wheel" },
+                    { value: "boxing", label: "Boxing gloves" },
+                    { value: "football", label: "Football" },
+                    { value: "bowling", label: "Bowling ball" },
+                    { value: "dodgeball", label: "Dodgeball" },
+                    { value: "wave", label: "Open hand" },
+                    { value: "none", label: "No gear" },
+                  ]}
+                />
               </label>
             )}
           </div>
@@ -530,13 +533,8 @@ export default function Studio() {
             <summary>
               Adjust joints <ChevronDown size={16} />
             </summary>
-            <select aria-label="Joint" value={joint} onChange={(e) => setJoint(e.target.value)}>
-              {joints.map((name) => (
-                <option key={name} value={name}>
-                  {name.replace(/([a-z])([A-Z])/g, "$1 $2")}
-                </option>
-              ))}
-            </select>
+            <Dropdown label="Joint" value={joint} onChange={setJoint}
+              options={joints.map(value => ({ value, label: value.replace(/([a-z])([A-Z])/g, "$1 $2") }))} />
             {["X", "Y", "Z"].map((axis, i) => (
               <label key={axis}>
                 {axis}
