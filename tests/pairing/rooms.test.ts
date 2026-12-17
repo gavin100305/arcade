@@ -171,7 +171,7 @@ test("lobby authenticates seats, prevents duplicate bots and clears readiness on
 test("remote displays are read-only and consume no seat, even across invite rotation", async () => {
   const { rooms } = fixture();
   const { room, invite, hostToken } = await rooms.create(1, origin);
-  const { displayToken } = await rooms.connectDisplay(invite.code, "remote");
+  const { displayToken } = await rooms.connectDisplay(invite.code, "remote", origin);
   await assert.rejects(rooms.manage(room.id, displayToken, "Boxing", undefined), { status: 401 });
   await assert.rejects(rooms.close(room.id, displayToken), { status: 401 });
   await assert.rejects(rooms.display(room.id, token()), { status: 401 });
@@ -188,8 +188,26 @@ test("Couch rooms pair phones on one display, Online and Hybrid support addition
     const { room, invite } = await rooms.create(4, origin, mode);
     assert.equal(room.mode, mode);
     await rooms.join(room.id, inviteFrom(invite.joinUrl), token(), "Guest");
-    const display = rooms.connectDisplay(invite.code, "second-screen");
+    const display = rooms.connectDisplay(invite.code, "second-screen", origin);
     if (mode === "Couch") await assert.rejects(display, { code: "single_screen" });
     else assert.equal((await display).room.mode, mode);
   }
+});
+
+test("screen QR and code pair to their own laptop, rotate independently and disconnect together", async () => {
+  const { rooms } = fixture();
+  const { room, invite, hostToken } = await rooms.create(4, origin, "Online");
+  const [a,b] = await Promise.all(["a","b"].map(ip => rooms.connectDisplay(invite.code, ip, origin)));
+  assert.notEqual(a.screen, b.screen);
+  assert.notEqual(a.invite.code, b.invite.code);
+  await assert.rejects(rooms.connectDisplay(a.invite.code, "c", origin), { code: "host_code" });
+  await rooms.join(room.id, inviteFrom(a.invite.joinUrl), token(), "Alex");
+  await assert.rejects(rooms.join(room.id, inviteFrom(a.invite.joinUrl), token(), "Cam"), { code: "screen_full" });
+  await rooms.renewScreen(room.id, a.displayToken, origin);
+  await assert.rejects(rooms.resolveCode(a.invite.code, "a"), { code: "invalid_code" });
+  await rooms.join(room.id, (await rooms.resolveCode(b.invite.code, "b")).invite, token(), "Jo");
+  assert.deepEqual((await rooms.roster(room.id, hostToken)).players.map(p => p.screen), [a.screen,b.screen]);
+  await rooms.leaveScreen(room.id, a.displayToken);
+  assert.deepEqual((await rooms.display(room.id,b.displayToken)).players.map(p => p.name), ["Jo"]);
+  await assert.rejects(rooms.display(room.id,a.displayToken), { status: 401 });
 });

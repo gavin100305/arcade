@@ -13,7 +13,8 @@ export const INVITE_TTL = 5 * 60_000;
 export const ROOM_TTL = 2 * 60 * 60_000;
 
 type Player = { id: string; name: string; color: Color; joinedAt: number };
-type StoredPlayer = Player & { tokenHash: string; ready?: boolean; bot?: Avatar };
+type Screen = { number: number; tokenHash: string; inviteHash: string; inviteExpiresAt: number };
+type StoredPlayer = Player & { screen?: number; tokenHash: string; ready?: boolean; bot?: Avatar };
 type ClosedRoom = { id: string; hostHash: string; expiresAt: number; status: "closed" };
 type OpenRoom = Omit<ClosedRoom, "status"> & {
   status: "open";
@@ -23,6 +24,7 @@ type OpenRoom = Omit<ClosedRoom, "status"> & {
   players: StoredPlayer[];
   game?: Game;
   mode?: Mode;
+  screens?: Screen[];
 };
 type Room = OpenRoom | ClosedRoom;
 
@@ -37,8 +39,16 @@ function hashesMatch(expected: string, actual: string) {
   return timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(actual, "hex"));
 }
 
-function displayToken(room: Room) {
-  return createHash("sha256").update("arcade-display-v1:" + room.hostHash).digest("base64url");
+function invitedScreen(room: OpenRoom, hash: string, now: number) {
+  if (room.inviteExpiresAt > now && hashesMatch(room.inviteHash, hash)) return 1;
+  return room.screens?.find(s => s.inviteExpiresAt > now && hashesMatch(s.inviteHash, hash))?.number;
+}
+
+function requireScreen(room: OpenRoom, token: string) {
+  const hash = digest(token);
+  const screen = room.screens?.find(s => hashesMatch(s.tokenHash, hash));
+  if (!screen) throw new PairingError(401, "invalid_display", "Reconnect this screen.");
+  return screen;
 }
 
 function playerView({ id, name, color, joinedAt }: Player) {
@@ -51,10 +61,12 @@ function roomView(room: OpenRoom) {
     capacity: room.capacity,
     expiresAt: room.expiresAt,
     inviteExpiresAt: room.inviteExpiresAt,
+    screens: [1, ...(room.screens ?? []).map(s => s.number)],
     mode: room.mode ?? "Hybrid",
     game: room.game ?? "Racing",
     players: room.players.map(player => ({
       ...playerView(player),
+      ...(player.screen && player.screen !== 1 && { screen: player.screen }),
       ...(player.bot && { bot: player.bot, ready: player.ready }),
     })),
   };
@@ -175,31 +187,62 @@ export class PairingRooms {
     const { roomId, salt } = JSON.parse(record);
     const { room } = await this.read(roomId);
     const token = inviteToken(salt, code);
-    if (room.status !== "open" || room.inviteExpiresAt <= this.now() || !hashesMatch(room.inviteHash, digest(token))) {
+    if (room.status !== "open" || !invitedScreen(room, digest(token), this.now())) {
       throw invalid;
     }
     return { room: roomId as string, invite: token };
   }
 
-  async connectDisplay(code: string, source: string) {
-    const invite = await this.resolveCode(code, source);
-    const { room } = await this.read(invite.room);
-    const open = requireOpen(room);
-    if (open.inviteHash !== digest(invite.invite) || open.inviteExpiresAt <= this.now()) {
-      throw new PairingError(404, "invalid_code", "Ask the host for a new code.");
-    }
-    if (open.mode === "Couch") {
-      throw new PairingError(403, "single_screen", "Couch rooms use one screen. Join on your phone instead.");
-    }
-    return { room: roomView(open), displayToken: displayToken(room) };
+  async connectDisplay(code: string, source: string, origin: string) {
+    const parent = await this.resolveCode(code, source);
+    const { room } = await this.read(parent.room);
+    const expiresAt = Math.min(room.expiresAt, this.now() + INVITE_TTL);
+    const { inviteHash, ...invite } = await prepareInvite(this.store, origin, room.id, expiresAt);
+    const displayToken = createToken();
+    return this.update(parent.room, snapshot => {
+      const open = requireOpen(snapshot);
+      if (open.mode === "Couch") throw new PairingError(403, "single_screen", "Couch rooms use one screen. Join on your phone instead.");
+      if (invitedScreen(open, digest(parent.invite), this.now()) !== 1) {
+        throw new PairingError(403, "host_code", "Enter the original host’s code to add a laptop.");
+      }
+      const screens = open.screens ??= [];
+      let number = 2;
+      while (screens.some(screen => screen.number === number)) number++;
+      if (number > 8) throw new PairingError(409, "screen_limit", "All screens are in use.");
+      screens.push({ number, tokenHash: digest(displayToken), inviteHash, inviteExpiresAt: expiresAt });
+      return { next: open, value: { room: roomView(open), displayToken, screen: number, invite: { ...invite, expiresAt } } };
+    });
   }
 
   async display(id: string, token: string) {
     const { room } = await this.read(id);
-    if (!hashesMatch(digest(displayToken(room)), digest(token))) {
-      throw new PairingError(401, "invalid_display", "Reconnect this screen.");
-    }
-    return roomView(requireOpen(room));
+    const open = requireOpen(room);
+    requireScreen(open, token);
+    return roomView(open);
+  }
+
+  async renewScreen(id: string, token: string, origin: string) {
+    const { room } = await this.read(id);
+    requireScreen(requireOpen(room), token);
+    const expiresAt = Math.min(room.expiresAt, this.now() + INVITE_TTL);
+    const { inviteHash, ...invite } = await prepareInvite(this.store, origin, id, expiresAt);
+    return this.update(id, snapshot => {
+      const open = requireOpen(snapshot);
+      const screen = requireScreen(open, token);
+      screen.inviteHash = inviteHash;
+      screen.inviteExpiresAt = expiresAt;
+      return { next: open, value: { ...invite, expiresAt } };
+    });
+  }
+
+  async leaveScreen(id: string, token: string) {
+    return this.update(id, room => {
+      const open = requireOpen(room);
+      const screen = requireScreen(open, token);
+      open.screens = open.screens?.filter(s => s !== screen);
+      open.players = open.players.filter(p => p.screen !== screen.number);
+      return { next: open, value: undefined };
+    });
   }
 
   async roster(id: string, hostToken: string) {
@@ -269,8 +312,12 @@ export class PairingRooms {
       if (existing) return { value: { player: playerView(existing), created: false } };
 
       const now = this.now();
-      if (!hashesMatch(open.inviteHash, inviteHash) || open.inviteExpiresAt <= now) {
+      const screen = invitedScreen(open, inviteHash, now);
+      if (!screen) {
         throw new PairingError(410, "invite_expired", "This invite is no longer valid. Ask the host for a new QR code.");
+      }
+      if (open.mode === "Online" && open.players.some(p => (p.screen ?? 1) === screen)) {
+        throw new PairingError(409, "screen_full", "Online mode allows one phone per laptop. Scan your own laptop’s QR.");
       }
       if (open.players.length >= open.capacity) {
         throw new PairingError(409, "room_full", "This room is full.");
@@ -280,7 +327,7 @@ export class PairingRooms {
       if (!availableColor || usedColors.has(availableColor)) {
         throw new PairingError(409, "color_taken", "That color is already in use.");
       }
-      const player = { id: playerId, tokenHash, name, color: availableColor, joinedAt: now };
+      const player = { id: playerId, screen, tokenHash, name, color: availableColor, joinedAt: now };
       return {
         next: { ...open, players: [...open.players, player] },
         value: { player: playerView(player), created: true },

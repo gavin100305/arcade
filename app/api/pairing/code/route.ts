@@ -1,4 +1,4 @@
-import { handlePairing, json, readJson, rooms } from "@/lib/pairing/http";
+import { handlePairing, json, pairingOrigin, readJson, rooms } from "@/lib/pairing/http";
 
 export function POST(request: Request) {
   return handlePairing(async () => {
@@ -8,7 +8,7 @@ export function POST(request: Request) {
       : "local";
     const digits = typeof code === "string" ? code : "";
     return json(display === true
-      ? await rooms().connectDisplay(digits, source)
+      ? await rooms().connectDisplay(digits, source, pairingOrigin(request))
       : await rooms().resolveCode(digits, source));
   });
 }
