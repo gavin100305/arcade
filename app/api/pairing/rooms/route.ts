@@ -8,6 +8,6 @@ export function POST(request: Request) {
     const capacity = roomCapacity(body);
     const mode = modes.find(value => value === (body.mode ?? "Hybrid"));
     if (!mode) throw new PairingError(400, "invalid_mode", "Choose a room setup.");
-    return json(await rooms().create(capacity, pairingOrigin(request), mode, hostProfile(body.host)), 201);
+    return json(await rooms().create(capacity, pairingOrigin(request), mode, hostProfile(body.host), body.seated === true), 201);
   });
 }

@@ -1,10 +1,12 @@
+import { hostProfile } from "@/lib/pairing/lobby";
 import { bearerToken, handlePairing, json, readJson, requireId, rooms } from "@/lib/pairing/http";
 
 type Context = { params: Promise<{ roomId: string }> };
 
 export function PATCH(request: Request, { params }: Context) {
   return handlePairing(async () => {
-    const { game, remove } = await readJson(request);
+    const { game, remove, guest } = await readJson(request);
+    if (guest) return json(await rooms().addGuest(requireId((await params).roomId), bearerToken(request), hostProfile(guest)));
     return json(await rooms().manage(requireId((await params).roomId), bearerToken(request), game, remove));
   });
 }

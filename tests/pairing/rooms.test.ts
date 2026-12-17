@@ -230,3 +230,36 @@ test("waves preserve the profile avatar, game pick and ready state across screen
   assert.equal(seat.wave, 1);
   assert.equal(seat.ready, true);
 });
+
+test("laptop seats exist before phones, with separate phone credentials and capacity", async () => {
+  const { rooms } = fixture();
+  const {room,hostToken,invite} = await rooms.create(2,origin,"Online",undefined,true);
+  assert.equal(room.players[0].seat,"host");
+  await assert.rejects(rooms.resolveCode(invite.laptopCode!, "phone"), {code:"invalid_code"});
+  await assert.rejects(rooms.connectDisplay(invite.code,"wrong",origin), {code:"invalid_code"});
+  const profile = {name:"Rae", avatar:"king", expression:"Happy"} as const;
+  const laptop = await rooms.connectDisplay(invite.laptopCode!,"remote",origin,profile);
+  const seat = laptop.room.players[1];
+  assert.equal(seat.name,profile.name);
+  await assert.rejects(rooms.connectDisplay(invite.laptopCode!,"extra",origin), {code:"room_full"});
+  await assert.rejects(rooms.addGuest(room.id,hostToken,profile), {code:"online_only"});
+  const phone = token();
+  const {player} = await rooms.join(room.id,inviteFrom(laptop.invite.joinUrl),phone,"Other");
+  assert.equal(player.id,seat.id);
+  assert.equal(player.name,"Rae");
+  await rooms.leave(room.id,player.id,phone);
+  await assert.rejects(rooms.reconnect(room.id,player.id,phone), {status:401});
+  assert.deepEqual((await rooms.roster(room.id,hostToken)).players[1],seat);
+  await rooms.manage(room.id,hostToken,undefined,seat.id);
+  await assert.rejects(rooms.display(room.id,laptop.displayToken), {status:401});
+});
+
+test("adding local guests respects capacity and keeps the host", async () => {
+  const {rooms} = fixture();
+  const {room,hostToken} = await rooms.create(2,origin,"Couch",undefined,true);
+  const add = () => rooms.addGuest(room.id,hostToken,{name:"Jo",avatar:"dash",expression:"Calm"});
+  const results = await Promise.allSettled([add(),add()]);
+  assert.equal(results.filter(r=>r.status==="fulfilled").length,1);
+  assert.equal((await rooms.roster(room.id,hostToken)).players[1].name,"Jo");
+  await assert.rejects(rooms.manage(room.id,hostToken,undefined,room.players[0].id),{code:"host_seat"});
+});

@@ -13,7 +13,7 @@ export function hostProfile(data: unknown): Host {
     ? data.username.trim() : "Player one";
   return { name, ...(identity(data) ?? {avatar: "wave", expression: "Calm"}) };
 }
-export type Seat = { profile?: Identity; wave?: number; screen?: number; id: string; name: string; color: string; ready?: boolean; bot?: Avatar };
+export type Seat = { seat?: "host" | "laptop" | "guest"; paired?: boolean; profile?: Identity; wave?: number; screen?: number; id: string; name: string; color: string; ready?: boolean; bot?: Avatar };
 export const modes = ["Couch", "Online", "Hybrid"] as const;
 export type Mode = typeof modes[number];
 export type Lobby = { host: Host; screens: number[]; mode: Mode; id: string; game: Game; capacity: number; players: Seat[] };
