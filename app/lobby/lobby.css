@@ -149,15 +149,6 @@
   & .party-count { display:grid; justify-items:center; gap:4px; text-align:center; }
   & strong { display:flex; gap:7px; align-items:center; font:700 16px/1.3 var(--display); }
   & small { font-size:13px; color:var(--muted-foreground); }
-  & .game-step {
-    display:flex; align-items:center; justify-content:space-between; justify-self:start; text-align:center;
-    width:244px; padding:7px; border-radius:28px; color:white; background:var(--shell); box-shadow:var(--control-highlight);
-  }
-  & .game-step div { flex:1; }
-  & .game-step h2 { font:700 17px/1.2 var(--display); letter-spacing:-.025em; }
-  & .game-step small { display:block; color:var(--lemon); font-weight:700; font-size:11px; }
-  & .game-step button { width:38px; height:38px; border-radius:50%; background:linear-gradient(#ffffff29,#ffffff12); box-shadow:var(--control-highlight); flex:none; }
-  & .game-step svg { width:18px; }
   & .invite-open { justify-self:end; font-size:16px; padding:0 25px; min-height:50px; color:var(--ink); border-radius:50px; }
 }
 .lobby-page .invite-ticket {
@@ -170,7 +161,6 @@
   .arena-top .room-info { flex-direction:column-reverse; gap:4px; }
   .arena-top .room-actions { gap:10px; }
   .arena-bottom .party-count { max-width:225px; }
-  .arena-bottom .game-step { width:218px; }
 }
 @media(max-width:760px) {
   .arena-top,.arena-bottom { grid-template-columns:1fr auto; gap:10px; }
@@ -186,9 +176,6 @@
   }
   .arena-bottom {
     & .party-count { grid-column:1/-1; grid-row:1; max-width:none; gap:2px; }
-    & .game-step { width:min(100%,222px); padding:4px; }
-    & .game-step h2 { font-size:14px; }
-    & .game-step button { width:34px; height:42px; background:none; box-shadow:none; }
     & .invite-open { padding:0 14px; min-height:48px; font-size:14px; gap:5px; }
   }
   .arena .formation { top:24%; height:50%; width:96%; }
@@ -258,4 +245,79 @@
   .arena[data-hybrid] .tags .seat-name span { display: block; white-space: nowrap; }
   .arena[data-hybrid] .tags small { font-size: 11px; }
   .lobby-pair-actions .add-local { font-size: 13px; padding-inline: 9px; }
+}
+
+.game-picker {
+  position:relative; width:min(100%,244px); min-width:0; color:white;
+  & .game-trigger, & .game-options button {
+    display:flex; align-items:center; justify-content:flex-start; gap:11px;
+    text-align:left; width:100%; padding:7px 16px 7px 8px; border-radius:28px;
+  }
+  & .game-trigger { background:var(--shell); box-shadow:var(--control-highlight); min-height:54px; }
+  & .game-art {
+    display:grid; place-items:center; flex:none; width:40px; aspect-ratio:1; overflow:hidden;
+    background:var(--lemon); color:#221e1b; border-radius:50%; box-shadow:var(--control-highlight);
+  }
+  & img { width:100%; transform:scale(1.22) translateY(6%); }
+  & svg { flex:none; }
+  & span + span { flex:1; }
+  & b { display:block; font:700 17px/1.15 var(--display); letter-spacing:-.025em; }
+  & small { display:block; color:var(--lemon); font-size:12px; font-weight:650; }
+  &[data-open=true] .game-trigger { border-radius:0 0 26px 26px; background:#211e1d; box-shadow:none; transform:none; }
+  & .game-options {
+    position:absolute; bottom:calc(100% - 1px); left:0; width:100%; padding:7px;
+    border-radius:26px 26px 0 0; background:linear-gradient(#393432,#211e1d);
+    box-shadow:0 -12px 32px #210c0026,inset 0 2px 2px #fff2;
+    max-height:calc(100dvh - 135px); overflow:auto;
+    & button { padding:8px; border-radius:19px; }
+    & small { color:#ded7ce; font-weight:500; margin-top:2px; }
+    & button:hover, & button:focus-visible { background:#ffffff18; transform:none; }
+    & button[aria-pressed=true] { background:var(--lemon); color:#221e1b; }
+    & button[aria-pressed=true] small { color:inherit; }
+  }
+}
+.arena .tags .seat-name {
+  gap:7px;
+  & i { display:flex; align-items:center; gap:4px; font:700 12px var(--display); white-space:nowrap; background:#272321; color:#ffe350; padding:5px 9px; border-radius:18px; }
+}
+.lobby-page .room-modal .local-picks {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:10px;
+  & button { display:grid; gap:3px; font-size:13px; }
+  & img { width:68px; margin:auto; }
+}
+@media(max-width:1000px) {
+  .game-picker { width:min(100%,210px); }
+  .game-picker b { font-size:14px; }
+  .game-picker .game-trigger { gap:6px; padding-inline:6px 12px; }
+  .game-picker .game-art { width:34px; }
+  .arena .formation:is([data-size="3"],[data-size="4"]) .seat-name { flex-direction:column; gap:2px; }
+}
+@media(max-width:760px) {
+  .arena-bottom { grid-template-columns:minmax(0,1fr) auto; }
+  .game-picker { width:100%; max-width:228px; }
+  .game-picker .game-options { width:min(86vw,244px); border-bottom-right-radius:22px; }
+  .game-picker .game-trigger { min-height:48px; }
+  .game-picker .game-trigger small { font-size:10px; }
+  .arena .tags .seat-name i { font-size:10px; padding:3px 5px; }
+  .arena .tags .seat-name { min-width:0; max-width:100%; }
+  .arena .tags .seat-name span { max-width:100%; }
+  .arena .formation:is([data-size="3"],[data-size="4"]) .tags b { flex-direction:column; border-radius:14px; }
+  .arena .formation:is([data-size="3"],[data-size="4"]) .tags b > button:not(.seat-name) { position:absolute; top:0; right:0; }
+  .arena .formation:is([data-size="3"],[data-size="4"]) .tags b:has(button:not(.seat-name)) { padding-right:24px; }
+}
+@media(max-width:370px) {
+  .game-trigger > svg { display:none; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .game-options { animation:open-games .26s cubic-bezier(.2,.8,.25,1); }
+  @keyframes open-games { from { clip-path:inset(100% 0 0 round 24px); } to { clip-path:inset(0 round 0); } }
+}
+@media(max-width:550px) {
+  .lobby-pair-actions .add-local { width:44px; gap:0; font-size:0; padding:0; }
+  .arena-bottom .invite-open { padding-inline:10px; }
+  .game-picker .game-trigger { gap:5px; padding-inline:6px; }
+}
+@media(max-width:410px) {
+  .arena[data-hybrid] .game-trigger > svg { display:none; }
+  .arena[data-hybrid] .invite-open { width:46px; padding:0; gap:0; font-size:0; }
 }

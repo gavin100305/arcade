@@ -63,28 +63,30 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
   return <div className="seat">
     {room && <>
       <div className="controller-game">
-        <strong>{gameName}{me?.team && <> · Team {me.team}</>}</strong>
+        <strong>{gameName ?? "Waiting for host"}{me?.team && <> · Team {me.team}</>}</strong>
         <span aria-live="polite">{room.players.filter(p=>p.ready).length}/{room.players.length} ready</span>
       </div>
       <Lineup room={room}/>
       <div className="seat-controls">
+        {room.game ? <>
         <div className="bot-strip">
           <h3>{me?.bot ? (room.game==="Racing" ? "Your kart · " : "Your pick · ")+avatarName(me.bot) : "Pick a bot"}</h3>
           <div className="seat-bots">
             {teams[room.game].map(bot => <button key={bot} aria-label={avatarName(bot)}
               aria-pressed={me?.bot === bot} disabled={busy || room.players.some(p => p.id !== me?.id && p.bot === bot)}
-              onClick={() => choose(bot, false)}><Portrait id={bot}/></button>)}
+              onClick={() => me?.bot !== bot && choose(bot, false)}><Portrait id={bot}/></button>)}
         </div>
         </div>
         <button className="join-primary" disabled={busy || !me?.bot} aria-pressed={!!me?.ready}
           onClick={() => me?.bot && choose(me.bot,!me.ready)}>{me?.ready ? <><Check/>Ready · Undo</> : "Ready up"}</button>
+        </> : <p>The host is choosing a game.</p>}
         <button className="join-back" aria-label="Wave to everyone" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave<span> to everyone</span></button>
       </div>
       <div className="phone-roster">
         <strong><Crown size={16}/> Host · {room.host.name}</strong>
         {room.players.map(p => <div key={p.id}>
-          <Portrait id={p.profile?.avatar ?? "wave"}/><b>{p.name}{me?.id === p.id && " (you)"}</b>
-          <span>{room.seatPairing && !p.paired ? "Waiting for phone" : p.ready ? "Ready" : p.team ?? "Choosing"}</span>
+          <Portrait id={p.bot ?? p.profile?.avatar ?? "wave"}/><b>{p.name}{me?.id === p.id && " (you)"}</b>
+          <span>{room.seatPairing && !p.paired ? "Waiting for phone" : p.ready ? "Ready" : p.team ?? (room.game ? "Choosing" : "Joined")}</span>
         </div>)}
       </div>
     </>}

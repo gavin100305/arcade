@@ -14,7 +14,7 @@ export function Invitation({url,seconds,done,host,game}:{
     try {
       await navigator.share({
         title: "You’re invited to an Arcade room",
-        text: `${host} invited you to play ${game} on Arcade. Open this link on your laptop to join.`,
+        text: `${host} invited you to play ${game || "together"} on Arcade. Open this link on your laptop to join.`,
         url,
       });
     } catch (error) {

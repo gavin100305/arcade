@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lobby, Seat } from "@/lib/pairing/lobby";
-import { Crown, Monitor, Plus, Rotate3D, X } from "lucide-react";
+import { Crown, Pencil, Monitor, Plus, Rotate3D, X } from "lucide-react";
 import { avatarName } from "../profile/guest";
 import { Portrait } from "../profile/profile";
 import "./lineup.css";
@@ -83,15 +83,17 @@ export function Lineup({ room, invite, remove, screen, edit, canRemove }: { room
         </div>)}
       </div>}
       {!loaded && <div className="podiums">{seats.map(p => <div key={p.id}>
-        <Portrait id={p.profile?.avatar ?? "wave"}/>
+        <Portrait key={p.bot ?? "profile"} id={p.bot ?? p.profile?.avatar ?? "wave"} face={p.profile?.expression}/>
         <i className={p.ready ? "is-ready" : ""}/>
       </div>)}</div>}
       <canvas ref={canvas} aria-hidden="true"/>
       <div className="tags">{seats.map(p => <span key={p.id}>
-        {loaded && <Turntable name={p.name} rotate={degrees=>stage.current?.rotate(p.id,degrees)}/>}
+        {loaded && <Turntable key={p.bot ?? "profile"} name={p.name} rotate={degrees=>stage.current?.rotate(p.id,degrees)}/>}
         {invite && <em data-ready={!!p.ready && (!individualTickets || !!p.paired)}>{individualTickets && p.seat && !p.paired ? "Waiting for phone" : p.ready ? "✓ Ready" : p.id==="host" || p.seat==="host" ? "Host" : p.paired ? (p.bot ? "Choosing" : "Connected") : "Joined"}</em>}
         <b data-ready={!!p.ready}>{!invite && p.seat==="host" && <Crown size={13} aria-label="Host"/>}{p.ready && !invite && "✓ "}{edit && p.seat && (p.screen ?? 1)===screen ?
-            <button className="seat-name" aria-label={"Controls for "+p.name} onClick={()=>edit(p)}><span>{p.name}</span></button>
+            <button className="seat-name" aria-label={(individualTickets && !p.paired ? "Pair phone for " : room.game ? "Edit pick for " : "Controls for ")+p.name} onClick={()=>edit(p)}><span>{p.name}</span>
+              <i>{individualTickets && !p.paired ? "Pair" : room.game ? <><Pencil size={12}/>{room.game === "Racing" ? "Edit kart" : "Edit bot"}</> : "Wave"}</i>
+            </button>
             : <span>{p.name}</span>}
           {remove && p.seat!=="host" && p.id!=="host" && (canRemove?.(p) ?? true) && <button aria-label={"Remove "+p.name} onClick={() => remove(p)}><X size={14}/></button>}
         </b>
