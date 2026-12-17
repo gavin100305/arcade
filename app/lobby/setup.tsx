@@ -13,8 +13,12 @@ const setups = {
 
 export function Setup({ enter, local }: { enter: (session: Session) => void; local: (players: number) => void }) {
   const [mode, setMode] = useState<Mode>();
-  const [joining, setJoining] = useState(() => new URLSearchParams(window.location.search).get("join") === "1");
-  const [digits,setDigits] = useState("");
+  const [invitation] = useState(() => /^#join=([0-9]{8})$/.exec(location.hash)?.[1] ?? "");
+  const [joining, setJoining] = useState(() => !!invitation || new URLSearchParams(location.search).get("join") === "1");
+  const [digits,setDigits] = useState(invitation);
+  function clearInvitation() {
+    if (location.hash.startsWith("#join=")) history.replaceState(history.state,"",location.pathname);
+  }
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
 
@@ -31,7 +35,7 @@ export function Setup({ enter, local }: { enter: (session: Session) => void; loc
       });
       const data = await response.json();
       if (!response.ok) setError(data.error.message);
-      else enter(data);
+      else { clearInvitation(); enter(data); }
     } catch { setError("Couldn’t reach Arcade. Check your connection and try again."); }
     finally { setBusy(false); }
   }
@@ -39,12 +43,12 @@ export function Setup({ enter, local }: { enter: (session: Session) => void; loc
   if (joining) return <form className="screen-entry" onSubmit={event => { event.preventDefault(); void connect(); }}>
     <Monitor size={52}/>
     <h1>Join a room<span>.</span></h1>
-    <label htmlFor="host-code">Enter the host’s eight-digit room code. Your player joins automatically. Pair a phone anytime.</label>
+    <label htmlFor="host-code">{invitation && digits===invitation ? "Your invitation is ready. Connect this laptop to join the lineup." : "Enter the host’s eight-digit room code. Pair a phone anytime."}</label>
     <input id="host-code" inputMode="numeric" autoComplete="off" placeholder="0000 0000" value={digits.replace(/^(\d{4})(\d+)/,"$1 $2")}
       onChange={event => setDigits(event.target.value.replace(/\D/g,"").slice(0,8))}/>
     {error && <p role="alert">{error}</p>}
     <button className="play" disabled={busy || digits.length !== 8}>Connect laptop <ArrowRight/></button>
-    <button type="button" disabled={busy} onClick={() => {setJoining(false);setError("");}}><ArrowLeft size={17}/>Back to setup</button>
+    <button type="button" disabled={busy} onClick={() => {clearInvitation();setJoining(false);setDigits("");setError("");}}><ArrowLeft size={17}/>Back to setup</button>
   </form>;
 
   return <section className="setup-lobby">

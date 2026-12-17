@@ -3,11 +3,12 @@
 import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, Copy, Check, Smartphone, Users, ChevronLeft, ChevronRight, Crown, Monitor, RefreshCw, X } from "lucide-react";
+import { ArrowLeft, Share2, Copy, Check, Smartphone, Users, ChevronLeft, ChevronRight, Crown, Monitor, RefreshCw, X } from "lucide-react";
 import { games, teams, avatarName } from "../profile/guest";
 import { Portrait } from "../profile/profile";
 import { Playfield } from "../playfield";
 import { RoadDemo } from "../road-demo";
+import { Invitation } from "./invitation";
 import { Setup } from "./setup";
 import { Modal, NewPlayer, Toast } from "./feedback";
 import type { Seat } from "@/lib/pairing/lobby";
@@ -27,7 +28,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const [copied,setCopied] = useState(false);
   const [editing,setEditing] = useState("");
   const active = room.players.find(p=>p.id===editing);
-  const [panel,setPanel] = useState<"add"|"copy"|"end"|Seat>();
+  const [panel,setPanel] = useState<"add"|"copy"|"share"|"end"|Seat>();
   const [toast,setToast] = useState({message:"", id:0});
   const notify = (message:string) => setToast(t=>({message,id:t.id+1}));
   const dialog = useRef<HTMLDialogElement>(null);
@@ -98,6 +99,8 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const step = (by:number) => change("manage",{game:games[(game+by+games.length)%games.length]});
   const laptopCode = host && room.mode !== "Couch";
   const code = invite.laptopCode ?? invite.code;
+  const link = new URL("/lobby",invite.joinUrl);
+  link.hash = "join="+code;
   const digits = code.slice(0,4)+" "+code.slice(4);
   const close = () => { setEditing(""); setPanel(undefined); setError(""); };
   async function copyCode() {
@@ -109,6 +112,9 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
       window.setTimeout(() => setCopied(false),1800);
     } catch { setPanel("copy"); }
   }
+  const invitation = seconds>0 ? <Invitation key={code} seconds={seconds} url={link.href}
+    done={()=>{ close(); notify("Invitation link copied"); }}/> :
+    <button disabled={busy} className="play" onClick={()=>change("renew")}>Refresh invitation</button>;
   const removing = typeof panel === "object" ? panel : undefined;
   const decision = removing ? "Remove player" : host ? "End room" : "Leave screen";
   return <section className="arena" aria-label="Game lobby">
@@ -131,18 +137,17 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
       }}>Wave to everyone</button>
       {error && <p role="alert">{error}</p>}
     </Modal>}
-    {panel && <Modal close={close} busy={busy} title={panel==="copy" ? "Laptop code" : panel==="add" ?
+    {panel && <Modal close={close} busy={busy} title={panel==="share" ? "Invite a friend" : panel==="copy" ? "Laptop code" : panel==="add" ?
       room.mode==="Online" ? "Invite a player" : "Add a player" : decision+"?"}>
-      {panel==="copy" ? <>
+      {panel==="share" ? invitation : panel==="copy" ? <>
         <p>Select the code and copy it to share with a friend.</p>
         <input className="copy-field" aria-label="Laptop code" value={code} readOnly onFocus={e=>e.target.select()} onClick={e=>e.currentTarget.select()}/>
         <button className="play" onClick={close}>Done</button>
       </> : panel==="add" ? <>
         {room.mode!=="Online" && <NewPlayer busy={busy} add={profile=>change("manage",{guest:{...profile,username:profile.name}},profile.name+" joined")}/>}
         {laptopCode && <>
-          <p>On another laptop, choose Join room and enter the host’s code.</p>
-          {seconds>0 ? <button className="play" onClick={copyCode}><Copy size={17}/>{digits}</button> :
-            <button disabled={busy} className="play" onClick={()=>change("renew")}>New laptop code</button>}
+          {seconds>0 && <button className="play" onClick={copyCode}><Copy size={17}/>{digits}</button>}
+          {invitation}
         </>}
         {!host && room.mode==="Online" && <p>Ask the host to share their laptop code. Your friend can enter it under Join room.</p>}
       </> : <>
@@ -170,6 +175,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
             {copied ? <Check size={18}/> : <Copy size={18}/>}
           </button> :
           <button disabled={busy} onClick={() => change("renew")}><RefreshCw size={18}/>New laptop code</button>)}
+        {laptopCode && <button className="share-room" title="Share room link" aria-label="Share room link" onClick={()=>setPanel("share")}><Share2 size={17}/></button>}
       </div>
       <div className="room-actions">
         <Link href="/games"><ArrowLeft size={16}/>Library</Link>

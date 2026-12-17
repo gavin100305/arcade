@@ -35,3 +35,13 @@
   & [aria-pressed=true] img { background:var(--lemon); outline:2px solid var(--foreground); }
 }
 .room-modal .wave { margin:12px auto 0; min-height:40px; }
+.room-modal .room-invitation {
+  & > div { display:flex; gap:10px; }
+  & button { flex:1; border-radius:30px; background:var(--foreground); color:var(--background); min-height:44px; font-size:15px; }
+  & label { margin-top:14px; }
+}
+.arena-top .room-info .share-room { padding:0; width:40px; flex:none; }
+@media(max-width:760px) {
+  .arena-top .room-info { gap:6px; }
+  .arena-top .room-info .laptop-code { padding:0 10px; }
+}

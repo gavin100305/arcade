@@ -166,7 +166,7 @@
   &::backdrop { background:#170e0abc; backdrop-filter:blur(8px); }
   & .close-ticket { position:absolute; top:12px; right:12px; width:40px; color:inherit; }
 }
-@media(max-width:960px) {
+@media(max-width:1040px) {
   .arena-top .room-info { flex-direction:column-reverse; gap:4px; }
   .arena-top .room-actions { gap:10px; }
   .arena-bottom .party-count { max-width:225px; }
