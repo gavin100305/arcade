@@ -151,7 +151,14 @@
   .lineup .tags em { transform-origin: center bottom; animation-delay: calc(220ms + var(--slot) * 38ms); }
   .studio .editor { --entry-x: 22px; --entry-y: 0; animation: arcade-dock 390ms var(--arrive) 75ms backwards; }
   .studio .tools3d { animation: arcade-light 300ms 150ms backwards; }
-  .landing :is(.cartridge, .mode-list > button, .join-panel):focus-within { animation: none; }
+
+  /* Fast-forward on focus without removing the animation. Removing it
+     would start the entrance again on blur. */
+  .cartridge:focus-within .screen .game-scene, .mode-list button:focus-within .mode-art img,
+  #home .hero-actions > :focus, :is(.landing, .studio, .join-shell) :is(.cartridge, .mode-list button, .join-panel,
+    .setup-actions, .seat-controls, .avatar-grid button, .bot-picker button, .hero-actions > *, .screen-entry):focus-within {
+    animation-delay: -2s;
+  }
 }
 
 /* Compact heroes share the first viewport with the gallery. Move the
