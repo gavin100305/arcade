@@ -148,3 +148,22 @@ test("room code lookups throttle repeated guesses and reset after a minute", asy
   advance(60_000);
   await assert.rejects(rooms.resolveCode("00000000", "client"), { code: "invalid_code" });
 });
+
+test("lobby authenticates seats, prevents duplicate bots and clears readiness on game changes", async () => {
+  const { rooms } = fixture();
+  const { room, invite, hostToken } = await rooms.create(4, origin);
+  const a = token(), b = token();
+  const first = (await rooms.join(room.id, inviteFrom(invite.joinUrl), a, "A")).player;
+  const second = (await rooms.join(room.id, inviteFrom(invite.joinUrl), b, "B")).player;
+  const pick = { bot: "bolt", ready: true, game: "Racing" };
+  await assert.rejects(rooms.playerLobby(room.id, first.id, b, pick), { status: 401 });
+  await rooms.playerLobby(room.id, first.id, a, pick);
+  await assert.rejects(rooms.playerLobby(room.id, second.id, b, pick), { code: "taken" });
+  assert.equal((await rooms.roster(room.id, hostToken)).players[0].ready, true);
+  await assert.rejects(rooms.manage(room.id, a, "Boxing", undefined), { status: 401 });
+  const changed = await rooms.manage(room.id, hostToken, "Boxing", undefined);
+  assert.equal(changed.players[0].bot, undefined);
+  await assert.rejects(rooms.playerLobby(room.id, first.id, a, pick), { code: "invalid_pick" });
+  await rooms.manage(room.id, hostToken, undefined, first.id);
+  await assert.rejects(rooms.playerLobby(room.id, first.id, a), { status: 401 });
+});

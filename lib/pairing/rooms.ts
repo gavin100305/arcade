@@ -1,3 +1,5 @@
+import { teams, type Game, type Avatar } from "../../app/profile/guest";
+import { validGame } from "./lobby";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { arcadeQR } from "./qr";
 import { PairingError } from "./errors";
@@ -11,7 +13,7 @@ export const INVITE_TTL = 5 * 60_000;
 export const ROOM_TTL = 2 * 60 * 60_000;
 
 type Player = { id: string; name: string; color: Color; joinedAt: number };
-type StoredPlayer = Player & { tokenHash: string };
+type StoredPlayer = Player & { tokenHash: string; ready?: boolean; bot?: Avatar };
 type ClosedRoom = { id: string; hostHash: string; expiresAt: number; status: "closed" };
 type OpenRoom = Omit<ClosedRoom, "status"> & {
   status: "open";
@@ -19,6 +21,7 @@ type OpenRoom = Omit<ClosedRoom, "status"> & {
   inviteHash: string;
   inviteExpiresAt: number;
   players: StoredPlayer[];
+  game?: Game;
 };
 type Room = OpenRoom | ClosedRoom;
 
@@ -43,7 +46,11 @@ function roomView(room: OpenRoom) {
     capacity: room.capacity,
     expiresAt: room.expiresAt,
     inviteExpiresAt: room.inviteExpiresAt,
-    players: room.players.map(playerView),
+    game: room.game ?? "Racing",
+    players: room.players.map(player => ({
+      ...playerView(player),
+      ...(player.bot && { bot: player.bot, ready: player.ready }),
+    })),
   };
 }
 
@@ -171,6 +178,40 @@ export class PairingRooms {
     const { room } = await this.read(id);
     requireHost(room, digest(hostToken));
     return roomView(requireOpen(room));
+  }
+
+  async manage(id: string, host: string, game: unknown, remove: unknown) {
+    return this.update(id, room => {
+      requireHost(room, digest(host));
+      const open = requireOpen(room);
+      let next: OpenRoom;
+      if (typeof remove === "string") {
+        next = { ...open, players: open.players.filter(p => p.id !== remove) };
+      } else if (validGame(game)) {
+        if ((open.game ?? "Racing") === game) return { value: roomView(open) };
+        next = { ...open, game, players: open.players.map(p => ({ ...p, bot: undefined, ready: false })) };
+      } else throw new PairingError(400, "invalid_game", "Choose a game.");
+      return { next, value: roomView(next) };
+    });
+  }
+
+  async playerLobby(id: string, playerId: string, token: string, patch?: Record<string, unknown>) {
+    return this.update(id, room => {
+      const open = requireOpen(room);
+      const player = requirePlayer(open, playerId, digest(token));
+      if (!patch) return { value: roomView(open) };
+      const game = open.game ?? "Racing";
+      const bot = teams[game].find(name => name === patch.bot);
+      if (game !== patch.game || !bot || typeof patch.ready !== "boolean") {
+        throw new PairingError(409, "invalid_pick", "The game changed. Choose a bot again.");
+      }
+      if (open.players.some(p => p.id !== playerId && p.bot === bot)) {
+        throw new PairingError(409, "taken", "Another player picked that bot.");
+      }
+      player.bot = bot;
+      player.ready = patch.ready;
+      return { next: open, value: roomView(open) };
+    });
   }
 
   async renewInvite(id: string, hostToken: string, origin: string) {

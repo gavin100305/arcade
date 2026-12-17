@@ -1,0 +1,20 @@
+import { bearerToken, handlePairing, json, readJson, requireId, rooms } from "@/lib/pairing/http";
+
+type Context = { params: Promise<{ roomId: string }> };
+
+export function PATCH(request: Request, { params }: Context) {
+  return handlePairing(async () => {
+    const { game, remove } = await readJson(request);
+    return json(await rooms().manage(requireId((await params).roomId), bearerToken(request), game, remove));
+  });
+}
+
+async function player(request: Request, { params }: Context) {
+  return handlePairing(async () => {
+    const room = requireId((await params).roomId);
+    const id = requireId(new URL(request.url).searchParams.get("player") ?? "");
+    const patch = request.method === "POST" ? await readJson(request) : undefined;
+    return json(await rooms().playerLobby(room, id, bearerToken(request), patch));
+  });
+}
+export { player as GET, player as POST };
