@@ -140,3 +140,5 @@ body:has(.game-dialog[open]) { overflow: hidden; }
   .library-filters kbd { display: none; }
   .library-filters > :is(button,label) { padding: 0 12px; gap: 6px; font-size: 14px; }
 }
+@media(min-width:781px) { .library .tools .phone-join { display:none; } }
+@media(max-width:780px) { .library .tools .laptop-join { display:none; } }

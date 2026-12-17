@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, QrCode, Users, ChevronLeft, ChevronRight, Crown, Monitor, RefreshCw, X } from "lucide-react";
+import { ArrowLeft, Copy, Check, Smartphone, Users, ChevronLeft, ChevronRight, Crown, Monitor, RefreshCw, X } from "lucide-react";
 import { games } from "../profile/guest";
 import { Portrait } from "../profile/profile";
 import { Playfield } from "../playfield";
@@ -22,6 +22,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [offline,setOffline] = useState(false);
+  const [copied,setCopied] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const version = useRef(0);
   const {invite,screen} = session;
@@ -82,6 +83,17 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   }
 
   const step = (by:number) => change("manage",{game:games[(game+by+games.length)%games.length]});
+  const laptopCode = host && room.mode !== "Couch";
+  const digits = invite.code.slice(0,4)+" "+invite.code.slice(4);
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(invite.code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false),1800);
+    } catch {
+      window.prompt("Copy this laptop room code", invite.code);
+    }
+  }
   const invitePlayers = () => dialog.current?.showModal();
   return <section className="arena" aria-label="Game lobby">
     <Lineup room={room} invite={invitePlayers} remove={host && !busy ? player => {
@@ -92,6 +104,12 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
         <Portrait id={room.host.avatar} face={room.host.expression}/>
         <div><small><Crown size={16}/>Host</small><strong>{room.host.name}</strong></div>
       </div>
+      {laptopCode && (seconds > 0 ?
+        <button className="laptop-code" onClick={copyCode} aria-label={"Copy laptop code "+digits}>
+          <span>{copied ? "Copied!" : "Laptop code"}<strong>{digits}</strong></span>
+          {copied ? <Check size={18}/> : <Copy size={18}/>}
+        </button> :
+        <button disabled={busy} onClick={() => change("renew")}><RefreshCw size={18}/>New laptop code</button>)}
       <div className="screen-id"><Monitor size={19}/>{room.mode} · Screen {here}<span> · {room.screens.length} linked</span></div>
       <Link href="/games"><ArrowLeft size={18}/>Library</Link>
       <button disabled={busy} onClick={() => change("end")}><X size={18}/>{host?"End room":"Leave screen"}</button>
@@ -105,24 +123,24 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
       </div>
       <div className="party-count" aria-live="polite">
         <strong><Users size={21}/>{room.players.length}/{room.capacity} players · {count} ready</strong>
-        <small>{offline ? "Reconnecting…" : error || (room.players.length ? "Ready up on your phone · Lobby preview" : "Invite a player to join this screen")}</small>
+        <small>{offline ? "Reconnecting…" : error || (room.players.length ? "Ready up on your phone · Lobby preview" : laptopCode ? "Friends enter the laptop code under Join room" : "Pair a phone to join this screen")}</small>
       </div>
-      <button className="invite-open" onClick={invitePlayers}><QrCode size={32}/>Invite players</button>
+      <button className="invite-open" onClick={invitePlayers}><Smartphone size={30}/>Pair phone</button>
     </div>
     <dialog ref={dialog} className="invite-ticket" aria-label="Invite players">
         <button className="close-ticket" aria-label="Close invitation" onClick={() => dialog.current?.close()}><X/></button>
-        <h2>Scan to join</h2>
-        <p>Pair a phone with screen {here}.</p>
+        <h2>Pair phone</h2>
+        <p>Scan with your phone for screen {here}.</p>
         {/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(invite.joinUrl) && <p>For phone access, open this site using the laptop’s Wi-Fi address and create a room there.</p>}
         {seconds > 0 ? <>
           <Image src={invite.qrCode} unoptimized alt="Room invitation QR code" width={306} height={306}/>
-          <small>Room code</small>
-          <strong className="room-digits">{invite.code.slice(0,4)} {invite.code.slice(4)}</strong>
+          <small>Phone pairing code</small>
+          <strong className="room-digits">{digits}</strong>
         </> : <p>Invite expired. Get a fresh code below.</p>}
         <button disabled={busy} onClick={() => change("renew")}><RefreshCw size={16}/>New code {seconds>0 && `· ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`}</button>
         <div className="ticket-stub">
-          {host && room.mode!=="Couch" ? "Friends on laptops can enter this code under “Join as a laptop”, then scan their own QR." :
-          "No camera? Open Arcade on your phone, choose Join room and enter this code."}
+          No camera? Open /join on your phone and enter the code above.
+          {laptopCode && " Refreshing also changes the laptop code."}
         </div>
         {error && <p role="alert">{error}</p>}
     </dialog>
