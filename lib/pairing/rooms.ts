@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import QRCode from "qrcode";
+import { arcadeQR } from "./qr";
 import { PairingError } from "./errors";
 import type { RoomStore } from "./storage";
 
@@ -68,7 +68,7 @@ async function prepareInvite(store: RoomStore, origin: string, roomId: string, e
   const url = new URL("/join", origin);
   url.hash = new URLSearchParams({ room: roomId, invite: token }).toString();
   const joinUrl = url.toString();
-  const qrCode = await QRCode.toDataURL(joinUrl, { width: 320, margin: 4, errorCorrectionLevel: "M" });
+  const qrCode = arcadeQR(joinUrl);
   return { code, joinUrl, qrCode, inviteHash: digest(token) };
 }
 
