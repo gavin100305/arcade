@@ -1,0 +1,160 @@
+import * as T from "three";
+import { buildRobot } from "../characters/robot";
+import { defaults, pose } from "../characters/pose";
+import { frame, length } from "./circuit";
+import { kit, V, basis } from "./kit";
+import { keys } from "./keys";
+import { road } from "./road";
+import { features } from "./features";
+
+export type View = "Flyover" | "Kart" | "Circuit";
+export function createTour(canvas: HTMLCanvasElement, progress: (d: number) => void) {
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: false,
+    powerPreference: "high-performance",
+  });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  const scene = new T.Scene();
+  scene.background = new T.Color(0xbdeeff);
+  const fog = new T.FogExp2(0xccecff, 0.00172);
+  scene.fog = fog;
+  const camera = new T.PerspectiveCamera(58, 1, 0.18, 2600);
+  scene.add(new T.HemisphereLight(0xfffaff, 0xa7bade, 1.63));
+  const sun = new T.DirectionalLight(0xffefcf, 2.08);
+  sun.position.set(-370, 680, 365);
+  sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -425, right: 425, top: 425, bottom: -425, near: 50, far: 1400 });
+  sun.shadow.mapSize.setScalar(Math.min(renderer.capabilities.maxTextureSize, 4096));
+  sun.shadow.normalBias = 0.16;
+  sun.shadow.bias = -0.00012;
+  scene.add(sun);
+  const world = kit(scene);
+  road(world);
+  const sky = keys(world);
+  features(world);
+  world.finish();
+  const kart = buildRobot("bolt"),
+    settings = defaults("bolt");
+  settings.motion = "Idle";
+  settings.face = "Focused";
+  kart.root.scale.setScalar(1.23);
+  scene.add(kart.root);
+  const shadow = new T.Mesh(
+    new T.CircleGeometry(1, 32),
+    new T.MeshBasicMaterial({ color: 0x101423, transparent: true, opacity: 0.46 }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.scale.set(1.23, 1.7, 1);
+  shadow.position.y = 0.035;
+  kart.root.add(shadow);
+  let distance = -34,
+    playing = false,
+    view: View = "Kart",
+    time = 0,
+    raf = 0,
+    last = 0,
+    orbit = 0;
+  function draw(now: number) {
+    raf = 0;
+    const dt = last ? Math.min(0.09, (now - last) / 1000) : 0;
+    last = now;
+    if (playing) {
+      time += dt;
+      if (view === "Circuit") orbit += dt * 0.12;
+      else {
+        // Brake before the apex and unwind through the exit.
+        const turn = frame(distance - 5).forward.angleTo(frame(distance + 27).forward);
+        distance += (dt * (view === "Flyover" ? 39 : 41)) / (1 + 1.65 * turn);
+      }
+    }
+    const f = frame(distance);
+    kart.root.position.copy(f.at(0, 0.055));
+    kart.root.quaternion.copy(basis(f)).multiply(new T.Quaternion().setFromAxisAngle(new V(0, 1, 0), Math.PI));
+    settings.steering = T.MathUtils.clamp(-f.right.dot(frame(distance + 11).forward) * 1.6, -1, 1);
+    pose(kart, settings, time);
+    for (const axle of kart.kart!.axles) axle.spin.rotation.x = distance / (1.23 * axle.radius);
+    camera.fov = camera.aspect < 1 ? 76 : 58;
+    if (view === "Circuit") {
+      const radius = 430;
+      camera.position.set(
+        -25 + Math.sin(orbit) * radius,
+        Math.max(545, 690 / camera.aspect),
+        Math.cos(orbit) * radius,
+      );
+      camera.lookAt(-25, 0, 0);
+      fog.density = 0.00052;
+    } else {
+      fog.density = view === "Kart" ? 0.00172 : 0.00138;
+      if (view === "Kart") {
+        camera.position.copy(frame(distance - 8.8).at(0, 3.95));
+        camera.lookAt(frame(distance + 10).at(0, 1.4));
+      } else {
+        const back = frame(distance - 59).point,
+          front = frame(distance + 65).point;
+        const direction = front.clone().sub(back).setY(0).normalize();
+        camera.position
+          .copy(f.point)
+          .addScaledVector(direction, -80)
+          .addScaledVector(new V(-direction.z, 0, direction.x), 40 * Math.cos((distance / length) * Math.PI * 6));
+        camera.position.y += 79 + 15 * Math.cos((distance / length) * Math.PI * 4);
+        camera.lookAt(f.point.clone().lerp(front, 0.46));
+      }
+    }
+    camera.updateProjectionMatrix();
+    sky(time, camera);
+    renderer.render(scene, camera);
+    const lap = distance % length;
+    progress(lap < 0 ? lap + length : lap);
+    if (playing) request();
+  }
+  function request() {
+    if (!raf) raf = requestAnimationFrame(draw);
+  }
+  const resize = new ResizeObserver(() => {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    request();
+  });
+  resize.observe(canvas);
+  return {
+    update(mode: View, play: boolean, d?: number) {
+      view = mode;
+      playing = play;
+      if (d !== undefined) distance = d;
+      last = 0;
+      request();
+    },
+    dispose() {
+      resize.disconnect();
+      cancelAnimationFrame(raf);
+      scene.remove(kart.root);
+      kart.root.remove(shadow);
+      kart.dispose();
+      shadow.geometry.dispose();
+      shadow.material.dispose();
+      const materials = new Set<T.Material>();
+      scene.traverse((o) => {
+        if (o instanceof T.Mesh) {
+          o.geometry.dispose();
+          if (o instanceof T.InstancedMesh) o.dispose();
+          for (const m of Array.isArray(o.material) ? o.material : [o.material]) materials.add(m);
+        }
+      });
+      for (const m of materials) {
+        if ("map" in m && m.map instanceof T.Texture) m.map.dispose();
+        m.dispose();
+      }
+      sun.shadow.dispose();
+      renderer.dispose();
+    },
+  };
+}
