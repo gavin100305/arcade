@@ -8,6 +8,7 @@ import { games, teams, avatarName } from "../profile/guest";
 import { Portrait } from "../profile/profile";
 import { Playfield } from "../playfield";
 import { RoadDemo } from "../road-demo";
+import { copyText } from "./clipboard";
 import { Invitation } from "./invitation";
 import { Setup } from "./setup";
 import { Modal, NewPlayer, Toast } from "./feedback";
@@ -104,13 +105,12 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const digits = code.slice(0,4)+" "+code.slice(4);
   const close = () => { setEditing(""); setPanel(undefined); setError(""); };
   async function copyCode() {
-    try {
-      await navigator.clipboard.writeText(code);
+    if (await copyText(code)) {
       setCopied(true);
       setPanel(undefined);
       notify("Laptop code copied");
       window.setTimeout(() => setCopied(false),1800);
-    } catch { setPanel("copy"); }
+    } else { setPanel("copy"); }
   }
   const invitation = seconds>0 ? <Invitation key={code} seconds={seconds} url={link.href}
     done={()=>{ close(); notify("Invitation link copied"); }}/> :

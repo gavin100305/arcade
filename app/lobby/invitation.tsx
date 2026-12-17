@@ -1,3 +1,4 @@
+import { copyText } from "./clipboard";
 import { useState } from "react";
 import { Link2, Share2 } from "lucide-react";
 
@@ -6,10 +7,8 @@ export function Invitation({url,seconds,done}:{
 }) {
   const [manual,setManual] = useState(false);
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      done();
-    } catch { setManual(true); }
+    if (await copyText(url)) done();
+    else setManual(true);
   }
   async function share() {
     try {
