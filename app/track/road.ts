@@ -1,0 +1,203 @@
+import * as T from "three";
+import { frame, length, samples, halfWidth } from "./circuit";
+import { basis, paint, red, white, ink, yellow, blue, type Kit } from "./kit";
+
+export function road({ scene, rand, put, beam, sign }: Kit) {
+  const asphalt = paint(1024, 1024, (c) => {
+    c.fillStyle = "#485265";
+    c.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 92000; i++) {
+      c.fillStyle = rand() > 0.5 ? "#ffffff12" : "#10152420";
+      c.fillRect(rand() * 1024, rand() * 1024, 2, 2);
+    }
+    for (const x of [115, 210, 380, 468, 560, 640, 824, 913]) {
+      const g = c.createLinearGradient(x - 40, 0, x + 40, 0);
+      g.addColorStop(0, "#11182700");
+      g.addColorStop(0.5, "#11182726");
+      g.addColorStop(1, "#11182700");
+      c.fillStyle = g;
+      c.fillRect(x - 40, 0, 80, 1024);
+    }
+    for (const x of [0, 1024]) {
+      c.fillStyle = "#242c42";
+      c.fillRect(x - 40, 0, 80, 1024);
+      c.fillStyle = "#ffbf25";
+      c.fillRect(x - 18, 0, 36, 1024);
+      c.fillStyle = "#fffde9";
+      c.fillRect(x === 0 ? 40 : 974, 0, 10, 1024);
+    }
+    c.fillStyle = "#fcfbf1c7";
+    for (let x = 256; x < 1024; x += 256) for (let y = 0; y < 1024; y += 512) c.fillRect(x - 4, y + 144, 8, 196);
+  });
+  asphalt.wrapT = T.RepeatWrapping;
+  const n = samples.length;
+  // Each strip follows the same banked frame, including the bridge soffits and kerbs.
+  function strip(a: number, h: number, b: number, k: number, color: number, alternate?: number, map?: T.Texture) {
+    const xyz = [],
+      uv = [],
+      idx = [],
+      colors = [];
+    const tint = new T.Color();
+    for (let i = 0; i < n; i++) {
+      tint.set(alternate && Math.floor(i / 2) % 2 ? alternate : color);
+      for (const j of [i, i + 1]) {
+        const s = samples[j % n];
+        xyz.push(...s.at(a, h).toArray(), ...s.at(b, k).toArray());
+        const v = (j / n) * Math.round(length / 20);
+        uv.push(0, v, 1, v);
+        colors.push(tint.r, tint.g, tint.b, tint.r, tint.g, tint.b);
+      }
+      const t = i * 4;
+      idx.push(t, t + 1, t + 2, t + 1, t + 3, t + 2);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(xyz, 3));
+    g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+    g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const mesh = new T.Mesh(
+      g,
+      new T.MeshStandardMaterial({ side: T.DoubleSide, vertexColors: true, map: map ?? null }),
+    );
+    mesh.receiveShadow = true;
+    mesh.castShadow = !map;
+    scene.add(mesh);
+  }
+  strip(-halfWidth, 0, halfWidth, 0, 0xffffff, undefined, asphalt);
+  strip(11.6, -1.45, -11.6, -1.45, 0x344566);
+  for (const side of [-1, 1]) {
+    strip(10 * side, 0, 11.1 * side, 0.12, red, white);
+    strip(11.1 * side, 0.12, 11.1 * side, 1.16, 0xf4ecdb, 0x236aba);
+    strip(11.1 * side, 1.16, 11.6 * side, 1.16, white);
+    strip(11.6 * side, 1.16, 11.6 * side, -1.45, 0x33577f);
+    strip(11.62 * side, 0.72, 11.62 * side, 1.1, yellow);
+  }
+  for (let d = 0; d < length; d += 30) {
+    const f = frame(d),
+      p = f.point;
+    if (samples.some((s) => s.point.y < p.y - 6 && Math.hypot(s.point.x - p.x, s.point.z - p.z) < 24)) continue;
+    put("box", 0x566987, f.at(0, -2), 21, 1.5, 3.8, basis(f));
+    for (const side of [-1, 1]) {
+      const top = f.at(side * 7, -1.8);
+      put("pole", 0xb5c4ce, top.clone().setY(top.y / 2 - 1), 3.1, top.y + 2, 3.1);
+      put("pole", 0x43567a, top.clone().setY(1), 4, 3, 4);
+    }
+  }
+  const chevron = paint(256, 128, (c) => {
+    c.fillStyle = "#192339";
+    c.fillRect(0, 0, 256, 128);
+    c.fillStyle = "#ffcb1c";
+    for (const x of [6, 88, 170]) {
+      c.beginPath();
+      c.moveTo(x, 9);
+      c.lineTo(x + 43, 9);
+      c.lineTo(x + 80, 64);
+      c.lineTo(x + 43, 119);
+      c.lineTo(x, 119);
+      c.lineTo(x + 37, 64);
+      c.fill();
+    }
+  });
+  for (let d = 0; d < length; d += 12) {
+    const f = frame(d),
+      turn = f.right.dot(frame(d + 18).forward);
+    if (Math.abs(turn) < 0.23) continue;
+    const side = -Math.sign(turn),
+      p = f.at(side * 11.32, 2.35);
+    const q = basis(f).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -side * 1.08));
+    put("box", ink, p, 4.5, 2.25, 0.25, q);
+    const face = p.clone().add(new T.Vector3(0, 0, 0.14).applyQuaternion(q));
+    if (side > 0) q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), Math.PI));
+    sign(chevron, face, 4.5, 2.25, q);
+  }
+  // Distance boards count down to the braking zone on the outside of each approach.
+  for (const metres of [100, 50]) {
+    const plate = paint(256, 160, (c) => {
+      c.fillStyle = "#fcf6de";
+      c.fillRect(0, 0, 256, 160);
+      c.fillStyle = "#18233a";
+      c.font = "900 110px Arial Black, sans-serif";
+      c.textAlign = "center";
+      c.fillText(String(metres), 128, 121);
+    });
+    for (const [apex, side] of [
+      [236, 1],
+      [1008, 1],
+      [1355, 1],
+      [2395, -1],
+      [2760, 1],
+    ]) {
+      const f = frame(apex - metres);
+      const back = f.at(side * 12.9, 2.95);
+      put("box", ink, back, 3.7, 2.45, 0.27, basis(f));
+      sign(plate, back.clone().addScaledVector(f.forward, -0.15), 3.45, 2.2, basis(f));
+      beam(f.at(side * 11.4, 0.8), back, 0.28, ink);
+    }
+  }
+  const finish = frame(0);
+  for (let x = 0; x < 24; x++)
+    for (let z = 0; z < 3; z++)
+      put(
+        "box",
+        (x + z) % 2 ? ink : white,
+        finish.at((x - 11.5) * 0.78, 0.025).addScaledVector(finish.forward, (z - 1) * 0.78),
+        0.78,
+        0.045,
+        0.78,
+        basis(finish),
+      );
+  for (let i = 0; i < 8; i++) {
+    const f = frame(-6 - i * 4),
+      x = ((i % 4) - 1.5) * 4.4;
+    put("box", white, f.at(x, 0.025), 3, 0.04, 0.19, basis(f));
+    for (const s of [-1, 1])
+      put("box", white, f.at(x + s * 1.42, 0.024).addScaledVector(f.forward, -0.65), 0.16, 0.04, 1.4, basis(f));
+  }
+  const logo = paint(1536, 256, (c) => {
+    c.fillStyle = "#17213a";
+    c.fillRect(0, 0, 1536, 256);
+    for (let i = 0; i < 6; i++)
+      for (let j = 0; j < 4; j++) {
+        c.fillStyle = (i + j) % 2 ? "#ffce22" : "#182138";
+        c.fillRect((i < 3 ? i : i + 18) * 64, j * 64, 64, 64);
+      }
+    c.font = "italic 1000 124px Arial Black, sans-serif";
+    c.textAlign = "center";
+    c.fillStyle = "white";
+    c.fillText("SUNBURST KEYS", 768, 175, 1080);
+  });
+  const q = basis(finish);
+  for (const s of [-1, 1]) {
+    put("soft", yellow, finish.at(s * 11.8, 5), 2, 12, 2, q);
+    put("box", ink, finish.at(s * 11.8, 3), 2.1, 3, 2.1, q);
+  }
+  put("soft", yellow, finish.at(0, 10), 26, 5, 2, q);
+  sign(logo, finish.at(0, 10).addScaledVector(finish.forward, -1.03), 23, 3.84, q);
+  for (let i = -2; i <= 2; i++) {
+    put("soft", ink, finish.at(i * 1.55, 7.1), 1.45, 1.65, 1, q);
+    put("ball", red, finish.at(i * 1.55, 7.1).addScaledVector(finish.forward, -0.52), 0.92, 0.92, 0.32, q);
+  }
+  // Cable stays flank the elevated central crossing.
+  for (const d of [1570, 1688]) {
+    const f = frame(d);
+    for (const side of [-1, 1]) {
+      const p = f.at(side * 13);
+      const top = p.clone().setY(p.y + 39);
+      beam(p.clone().setY(-2), top, 3.2, red);
+      put("pole", white, top.clone().setY(top.y - 2), 3.3, 2, 3.3);
+      for (const dir of [-1, 1])
+        for (let j = 1; j <= 5; j++)
+          beam(top.clone().setY(top.y - j * 2), frame(d + dir * (13 + 8 * j)).at(side * 12), 0.3, white);
+    }
+    beam(f.at(-13, 30), f.at(13, 30), 2.7, red);
+  }
+  for (const d of [400, 960, 1340, 1860, 2270, 2740]) {
+    const f = frame(d);
+    for (const side of [-1, 1]) {
+      const p = f.at(side * 12);
+      beam(p, f.at(side * 12, 9), 0.24, ink);
+      put("box", side === 1 ? yellow : blue, f.at(side * 12, 7), 2.4, 4, 0.15, basis(f));
+    }
+  }
+}
