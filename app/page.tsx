@@ -319,7 +319,7 @@ export default function Home() {
               </div>
             </header>
             <div className="story-title">
-              <div className="opening"><h1 className="headline">Game night<span>.</span></h1></div>
+              <div className="opening"><h1 className="headline"><span>Game</span> <span>night</span><span>.</span></h1></div>
               <p className="chapter chapter-one">Open a room.</p>
               <p className="chapter chapter-two">Friends join.</p>
               <p className="chapter chapter-three">Race your friends!</p>

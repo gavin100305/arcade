@@ -77,7 +77,8 @@
 .navigation { position: absolute; inset: 0 0 auto; min-height: clamp(64px, 11svh, 106px); }
 .story-title { position: relative; width: 100%; margin-top: 7svh; }
 .headline { font-size: min(14.1vw, 21svh); line-height: .96; letter-spacing: -.052em; font-weight: 720; }
-.headline span { color: var(--red); }
+.headline span { display: inline-block; }
+.headline span:last-child { color: var(--red); }
 .chapter { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transform: translateY(24px); font: 650 min(9vw, 12svh)/1 var(--display); letter-spacing: -.055em; }
 .scene { position: relative; width: min(74vw, 81svh); aspect-ratio: 1.75; margin-top: -3svh; container-type: inline-size; }
 .crew, .race { position: absolute; inset: 0; }

@@ -47,7 +47,24 @@
     --arrive: cubic-bezier(.18,.82,.22,1);
     --settle: cubic-bezier(.22,.75,.32,1);
   }
+  /* Keep the same animation names when the boot flag clears. Only the
+     start time changes, so the home link also gets a short entrance. */
+  #home {
+    --cue: 0ms;
+    & .headline span { animation: arcade-title 530ms var(--arrive) var(--cue) backwards; }
+    & .headline span:nth-child(2) { animation-delay: calc(var(--cue) + 75ms); }
+    & .headline span:last-child {
+      transform-origin: 50% 84%;
+      animation: arcade-point 410ms ease-out calc(var(--cue) + 240ms) backwards;
+    }
+    & .intro, & .hero-actions > * {
+      animation: arcade-dock 390ms var(--arrive) calc(var(--cue) + 190ms) backwards;
+    }
+    & .hero-actions > * { animation-delay: calc(var(--cue) + 245ms); }
+    & .hero-actions > a { animation-delay: calc(var(--cue) + 305ms); }
+  }
   :root[data-boot] #home {
+    --cue: 860ms;
     & .boot-art {
       display: block;
       position: absolute;
@@ -72,19 +89,16 @@
     & .shell { --wait: .09s; }
     & .details { --wait: .24s; stroke: var(--primary); }
     & .lights { stroke: var(--red); animation: arcade-light .16s .66s backwards; }
-    & .wave img { animation: arcade-light .38s .89s backwards; }
+    & .wave img { animation: arcade-light .32s .79s backwards, arcade-screen .48s var(--arrive) .74s backwards; }
+    & :is(.navigation, .guide, .playfield) { animation: arcade-light .48s .95s backwards; }
+  }
+  #home {
     & .boxing { --side: 42%; }
     & .football { --side: -42%; }
     & .actor:is(.boxing, .football) {
-      animation: arcade-team .62s cubic-bezier(.2,.85,.26,1.14) 1.03s backwards;
+      animation: arcade-team .56s var(--settle) calc(var(--cue) + 170ms) backwards;
     }
-    & .actor.football { animation-delay: 1.09s; }
-    & .headline, & .intro, & .hero-actions {
-      animation: arcade-dock .54s cubic-bezier(.2,.8,.25,1) 1.02s backwards;
-    }
-    & .intro { animation-delay: 1.19s; }
-    & .hero-actions { animation-delay: 1.25s; }
-    & :is(.navigation, .guide, .playfield) { animation: arcade-light .48s 1.07s backwards; }
+    & .actor.football { animation-delay: calc(var(--cue) + 230ms); }
   }
 
   /* Individual translate and scale leave hover and drag transforms intact. */
