@@ -335,3 +335,13 @@
     padding-block:4px 8px;
   }
 }
+
+.pair-confirm {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 10px 14px;
+  & img { width: 56px; height: 56px; object-fit: contain; }
+}

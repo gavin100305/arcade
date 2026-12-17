@@ -91,14 +91,14 @@ export function Join() {
         history.replaceState(history.state, "", "/join");
         setPlayer(result.player);
         setInvite(null);
-        setNotice("");
+        setNotice(invite ? `This phone is already paired as ${result.player.name}.` : "");
       } catch {
         if (!controller.signal.aborted) setNotice("Check your connection and try again.");
       } finally { if (!controller.signal.aborted) setBusy(false); }
     }
     void restore();
     return () => controller.abort();
-  }, [membership, reconnect, retry]);
+  }, [membership, reconnect, retry, invite]);
 
   useEffect(()=>{
     if (!invite || reconnect) return;
@@ -176,7 +176,7 @@ export function Join() {
     <section className="join-layout" aria-labelledby="join-title">
       <div className="join-intro">
         <h1 id="join-title">{player ? <>You’re <em>in.</em></> : <>Join the <em>arcade.</em></>}</h1>
-        <p>{player ? "Pick your bot and ready up. Multiplayer rounds are still in development." : reconnect ? "Reconnect to the room on the host’s screen." : invite ? seats ? "Choose your player on this laptop." : "Check your player name before joining the room." : "Scan the QR or enter the room code on the host’s screen."}</p>
+        <p>{player ? "Pick your bot and ready up. Multiplayer rounds are still in development." : reconnect ? "Reconnect to the room on the host’s screen." : invite ? seats?.length === 1 ? "Confirm the player shown on this phone." : seats ? "Choose your player on this laptop." : "Check your player name before joining the room." : "Scan the QR or enter the room code on the host’s screen."}</p>
       </div>
       <section className="join-panel" aria-labelledby="join-panel-title">
         <div className="join-panelhead" aria-live="polite">{player ? <Check/> : identified ? <Gamepad2/> : <ScanLine/>}
@@ -192,7 +192,10 @@ export function Join() {
           : <form onSubmit={event => { event.preventDefault(); void join(); }}>
             {seats===undefined ? (!notice && <p>Checking the invite…</p>) : seats ? <div className="pair-targets">
               {seats.length===0 && <p>All players are paired. Add a player on the laptop and scan again.</p>}
-              {seats.map(s=><button key={s.id} type="button" aria-pressed={s.id===seatId} onClick={()=>setSeatId(s.id)}>
+              {seats.length === 1 && selected ? <div className="pair-confirm">
+                <Portrait id={selected.profile.avatar} face={selected.profile.expression} />
+                <strong>{selected.name}</strong>
+              </div> : seats.map(s=><button key={s.id} type="button" aria-pressed={s.id===seatId} onClick={()=>setSeatId(s.id)}>
                 <Portrait id={s.profile.avatar} face={s.profile.expression}/>{s.name}{s.id===seatId && <Check size={17}/>}
               </button>)}
             </div> : <><label htmlFor="player-name">Player name</label><input id="player-name" required maxLength={48} value={name} onChange={e => setName(e.target.value)} autoComplete="nickname" disabled={busy}/></>}
