@@ -211,3 +211,22 @@ test("screen QR and code pair to their own laptop, rotate independently and disc
   assert.deepEqual((await rooms.display(room.id,b.displayToken)).players.map(p => p.name), ["Jo"]);
   await assert.rejects(rooms.display(room.id,a.displayToken), { status: 401 });
 });
+
+test("waves preserve the profile avatar, game pick and ready state across screens", async () => {
+  const { rooms } = fixture();
+  const host = { name: "Jo", avatar: "wave", expression: "Calm" } as const;
+  const profile = { avatar: "king", expression: "Happy" } as const;
+  const { room, invite } = await rooms.create(4, origin, "Hybrid", host);
+  const laptop = await rooms.connectDisplay(invite.code, "remote", origin);
+  const bearer = token();
+  const { player } = await rooms.join(room.id, inviteFrom(laptop.invite.joinUrl), bearer, "Cam", undefined, profile);
+  await rooms.playerLobby(room.id, player.id, bearer, { game:"Racing", bot:"bolt", ready:true });
+  await rooms.playerLobby(room.id, player.id, bearer, { action:"wave" });
+  const view = await rooms.display(room.id, laptop.displayToken);
+  assert.deepEqual(view.host, host);
+  const [seat] = view.players;
+  assert.deepEqual(seat.profile, profile);
+  assert.equal(seat.bot, "bolt");
+  assert.equal(seat.wave, 1);
+  assert.equal(seat.ready, true);
+});
