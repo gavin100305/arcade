@@ -57,7 +57,7 @@ export function createLineup(canvas: HTMLCanvasElement) {
       const t = reduced.matches ? 0 : now/1000+i*.72;
       const side = (i+.5)/actors.size-.5;
       const waving = !reduced.matches && until > now;
-      settings.motion = reduced.matches ? "Portrait" : waving ? "Wave" : "Idle";
+      settings.motion = waving ? "Wave" : "Idle";
       settings.face = waving || person.ready ? "Happy" : person.profile?.expression ?? "Calm";
       pose(robot,settings,t);
       stand.base.position.x = robot.root.position.x = span * side;

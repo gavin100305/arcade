@@ -15,7 +15,17 @@ export function pedestal(kart: boolean) {
   }
   layer([[.91,-.166],[.975,-.156],[1,-.13],[1,-.099],[.974,-.09],[.974,-.057],[1,-.049],[1,-.033],[.986,-.014],[.945,-.006],[0,-.006]],shell);
   layer([[.98,-.096],[.98,-.054]],trim);
-  layer([[.938,-.007],[.928,0],[0,0]],top);
+  // Darken the centre under the feet without a shadow-map pass per player.
+  const deck = layer([[.938,-.007],[.928,0],[.75,0],[.4,0],[0,0]],top);
+  const positions = deck.geometry.attributes.position;
+  const shades = [];
+  for (let i=0;i<positions.count;i++) {
+    const distance = Math.hypot(positions.getX(i),positions.getZ(i))/radius;
+    const shade = .42 + .58*T.MathUtils.smoothstep(distance,0,.75);
+    shades.push(shade,shade,shade);
+  }
+  top.vertexColors = true;
+  deck.geometry.setAttribute("color",new T.Float32BufferAttribute(shades,3));
   layer([[.881,.001],[.85,.001]],trim);
   return {
     base,

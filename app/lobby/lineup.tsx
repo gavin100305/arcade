@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lobby, Seat } from "@/lib/pairing/lobby";
-import { Plus, X } from "lucide-react";
+import { Plus, Rotate3D, X } from "lucide-react";
 import { avatarName } from "../profile/guest";
 import { Portrait } from "../profile/profile";
 import { Scenery } from "../games/scene";
@@ -8,6 +8,39 @@ import "./lineup.css";
 import type { createLineup } from "./stage";
 
 const scenery = { Racing:"racing", Boxing:"boxing", Bowling:"bowling", Penalties:"football", Dodgeball:"dodgeball" } as const;
+
+function Turntable({name,rotate}:{ name:string; rotate:(angle:number)=>void }) {
+  const [angle,setAngle] = useState(0);
+  const drag = useRef<{pointer:number; x:number; start:number} | null>(null);
+  function turn(value:number) {
+    const next = ((Math.round(value)%360)+360)%360;
+    setAngle(next);
+    rotate(next);
+  }
+  return <div className="turntable" role="slider" tabIndex={0} aria-label={"Rotate "+name}
+    aria-valuemin={0} aria-valuemax={359} aria-valuenow={angle} aria-valuetext={angle+" degrees"}
+    title="Drag to rotate · Double-click to reset"
+    onKeyDown={e=>{
+      const steps:Record<string,number> = {ArrowLeft:angle-15,ArrowRight:angle+15,ArrowUp:angle+15,ArrowDown:angle-15,Home:0,End:359};
+      if (!Object.hasOwn(steps,e.key)) return;
+      e.preventDefault();
+      turn(steps[e.key]);
+    }}
+    onPointerDown={e=>{
+      if (e.button!==0 || drag.current) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      drag.current = {pointer:e.pointerId,x:e.clientX,start:angle};
+    }}
+    onPointerMove={e=>{
+      const from = drag.current;
+      if (from?.pointer!==e.pointerId) return;
+      turn(from.start+(e.clientX-from.x)*360/Math.max(200,e.currentTarget.clientWidth));
+    }}
+    onLostPointerCapture={()=>{drag.current=null;}}
+    onDoubleClick={()=>turn(0)}>
+    <Rotate3D size={18} aria-hidden="true"/>
+  </div>;
+}
 
 export function Lineup({ room, invite, remove, screen, edit }: { room: Lobby; screen?:number; edit?:(player:Seat)=>void; invite?: () => void; remove?: (player: Seat) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -33,7 +66,7 @@ export function Lineup({ room, invite, remove, screen, edit }: { room: Lobby; sc
     stage.current?.update(seats);
   }, [seats]);
   const id = scenery[room.game];
-  return <div className="lineup" aria-hidden={!invite}>
+  return <div className="lineup">
     {!invite && <div className={`game-scene ${id}`} key={id} aria-hidden="true"><Scenery id={id}/></div>}
     <div className="formation" data-size={seats.length}>
       {!loaded && <div className="podiums">{seats.map(p => <div key={p.id}>
@@ -42,6 +75,7 @@ export function Lineup({ room, invite, remove, screen, edit }: { room: Lobby; sc
       </div>)}</div>}
       <canvas ref={canvas} aria-hidden="true"/>
       <div className="tags">{seats.map(p => <span key={p.id}>
+        {loaded && <Turntable name={p.name} rotate={degrees=>stage.current?.rotate(p.id,degrees)}/>}
         {invite && <em data-ready={!!p.ready}>{p.ready ? "✓ Ready" : p.id==="host" || p.seat==="host" ? "Host" : p.paired ? "Choosing" : "Joined"}</em>}
         <b data-ready={!!p.ready}>{p.ready && !invite && "✓ "}{edit && p.seat && (p.screen ?? 1)===screen ?
             <button className="seat-name" aria-label={"Controls for "+p.name} onClick={()=>edit(p)}><span>{p.name}</span></button>

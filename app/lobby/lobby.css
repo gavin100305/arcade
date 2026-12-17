@@ -193,7 +193,8 @@
   }
   .arena .formation { top:24%; height:50%; width:96%; }
   .arena .formation[data-size="2"] { width:95%; }
-  .arena .formation:not([data-size="1"]) ~ .add-seat { top:calc(24% + 40px); right:4%; }
+  .arena .formation:is([data-size="3"],[data-size="4"]) { top:32%; height:36%; }
+  .arena .formation:not([data-size="1"]) ~ .add-seat { top:22%; right:4%; }
   .arena .add-seat { right:4%; top:36%; width:44px; }
   .arena .tags b { font-size:14px; padding:4px; gap:2px; overflow-wrap:anywhere; white-space:normal; text-align:center; }
   .arena .tags em { padding:4px 7px; font-size:13px; }
