@@ -1,5 +1,5 @@
 import { teams, type Game, type Avatar } from "../../app/profile/guest";
-import { validGame } from "./lobby";
+import { validGame, type Mode } from "./lobby";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { arcadeQR } from "./qr";
 import { PairingError } from "./errors";
@@ -22,6 +22,7 @@ type OpenRoom = Omit<ClosedRoom, "status"> & {
   inviteExpiresAt: number;
   players: StoredPlayer[];
   game?: Game;
+  mode?: Mode;
 };
 type Room = OpenRoom | ClosedRoom;
 
@@ -50,6 +51,7 @@ function roomView(room: OpenRoom) {
     capacity: room.capacity,
     expiresAt: room.expiresAt,
     inviteExpiresAt: room.inviteExpiresAt,
+    mode: room.mode ?? "Hybrid",
     game: room.game ?? "Racing",
     players: room.players.map(player => ({
       ...playerView(player),
@@ -129,7 +131,7 @@ export class PairingRooms {
     throw new PairingError(503, "room_busy", "The room is busy. Try again.");
   }
 
-  async create(capacity: number, origin: string) {
+  async create(capacity: number, origin: string, mode: Mode = "Hybrid") {
     const hostToken = createToken();
     const hostHash = digest(hostToken);
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -140,6 +142,7 @@ export class PairingRooms {
         id,
         hostHash,
         capacity,
+        mode,
         status: "open",
         expiresAt: now + ROOM_TTL,
         inviteHash,
@@ -184,6 +187,9 @@ export class PairingRooms {
     const open = requireOpen(room);
     if (open.inviteHash !== digest(invite.invite) || open.inviteExpiresAt <= this.now()) {
       throw new PairingError(404, "invalid_code", "Ask the host for a new code.");
+    }
+    if (open.mode === "Couch") {
+      throw new PairingError(403, "single_screen", "Couch rooms use one screen. Join on your phone instead.");
     }
     return { room: roomView(open), displayToken: displayToken(room) };
   }

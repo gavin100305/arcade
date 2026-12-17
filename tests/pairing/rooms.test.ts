@@ -181,3 +181,15 @@ test("remote displays are read-only and consume no seat, even across invite rota
   await rooms.close(room.id, hostToken);
   await assert.rejects(rooms.display(room.id, displayToken), { status: 410 });
 });
+
+test("Couch rooms pair phones on one display, Online and Hybrid support additional displays", async () => {
+  const { rooms } = fixture();
+  for (const mode of ["Couch","Online","Hybrid"] as const) {
+    const { room, invite } = await rooms.create(4, origin, mode);
+    assert.equal(room.mode, mode);
+    await rooms.join(room.id, inviteFrom(invite.joinUrl), token(), "Guest");
+    const display = rooms.connectDisplay(invite.code, "second-screen");
+    if (mode === "Couch") await assert.rejects(display, { code: "single_screen" });
+    else assert.equal((await display).room.mode, mode);
+  }
+});
