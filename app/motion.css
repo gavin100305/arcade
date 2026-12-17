@@ -101,23 +101,50 @@
     & .actor.football { animation-delay: calc(var(--cue) + 230ms); }
   }
 
-  /* Individual translate and scale leave hover and drag transforms intact. */
   .library-bar, .setup-header, .lobby-page > header, .join-bar,
-  .shelf-heading, .setup-steps, .setup-lobby h1, .join-intro,
-  .arena-top, .arena-bottom, .screen-entry, .setup-form > h1,
+  .arena-top, .controller-game {
+    --entry-y: -14px;
+    animation: arcade-dock 330ms var(--arrive) backwards;
+  }
+  .shelf-heading h1, .setup-lobby h1, .join-intro h1, .setup-form > h1 {
+    animation: arcade-title 420ms var(--arrive) 35ms backwards;
+  }
+  .library-filters, .setup-lobby > p, .setup-steps, .join-intro > p, .screen-entry,
   .setup-form > :is(.name-field, .style-row, .scene-choices, .game-pick),
-  .game-details, .start-panel, .seat-controls, .join-code {
-    animation: arcade-dock .38s cubic-bezier(.2,.8,.25,1) backwards;
+  .game-details, .start-panel, .join-code, .join-member, .pair-targets, .local-actions {
+    animation: arcade-dock 330ms var(--arrive) 65ms backwards;
   }
-  .shelf-heading, .setup-steps, .arena-bottom, .game-details { animation-delay: 65ms; }
-  .library-grid .cartridge, .player-preview, .avatar-grid, .bot-picker,
-  .mode-list > button, .join-panel, .game-dialog[open] .preview-inner,
-  .invite-ticket[open], .empty-shelf {
-    animation: arcade-deal .42s cubic-bezier(.2,.78,.25,1.08) backwards;
+
+  /* The case lands first, then the picture expands from a horizontal line. */
+  :is(.library-grid, .mode-list, .avatar-grid, .bot-picker, .tags) > * {
+    --slot: 0;
+    &:nth-child(2) { --slot: 1; }
+    &:nth-child(3) { --slot: 2; }
+    &:nth-child(4) { --slot: 3; }
+    &:nth-child(n+5) { --slot: 4; }
+    &:nth-child(even) { --tilt: 3deg; }
   }
-  :is(.library-grid, .mode-list) > :nth-child(2), .player-preview { animation-delay: 55ms; }
-  :is(.library-grid, .mode-list) > :nth-child(3) { animation-delay: 105ms; }
-  :is(.library-grid, .mode-list) > :nth-child(n+4) { animation-delay: 145ms; }
+  .library-grid .cartridge, .mode-list > button {
+    --deal: calc(75ms + var(--slot) * 52ms);
+    animation: arcade-deal 470ms var(--settle) var(--deal) backwards;
+  }
+  .library-grid .screen .game-scene {
+    animation: arcade-screen 335ms var(--arrive) calc(var(--deal) + 140ms) backwards;
+  }
+  .game-dialog[open] .preview-inner, .invite-ticket[open], .empty-shelf,
+  .player-preview, .join-panel, .duel[open], .demo[open] {
+    animation: arcade-badge 330ms var(--settle) backwards;
+  }
+  .game-dialog[open] .game-scene, .join-viewfinder {
+    animation: arcade-screen 380ms var(--arrive) 65ms backwards;
+  }
+  .mode-actions, .arena-bottom, .seat-controls, .setup-actions {
+    --entry-y: 22px;
+    animation: arcade-dock 380ms var(--arrive) 130ms backwards;
+  }
+  .avatar-grid > button, .bot-picker > button {
+    animation: arcade-badge 310ms var(--settle) calc(80ms + var(--slot) * 38ms) backwards;
+  }
   .landing :is(.cartridge, .mode-list > button, .join-panel):focus-within { animation: none; }
 }
 
