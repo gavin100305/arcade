@@ -159,10 +159,10 @@ export default function LobbyPage() {
   },[]);
   function exit(message="") { remember(); setSession(null); setNotice(message); }
   return <div className="landing lobby-page">
-    {!session && <><Playfield/>
-    <header><Link href="/" className="wordmark"><span className="bot-mark"><i/></span>Arcade</Link>
+    <Playfield/>
+    {!session && <header><Link href="/" className="wordmark"><span className="bot-mark"><i/></span>Arcade</Link>
       <Link href="/games"><ArrowLeft size={18}/>Game library</Link>
-    </header></>}
+    </header>}
     <main>
       {notice && <p role="status">{notice}</p>}
       {session ? <Room initial={session} exit={exit}/> : session === null &&

@@ -35,8 +35,9 @@ export function createLineup(canvas: HTMLCanvasElement) {
     span = height*w/h;
     camera.left = -span/2;
     camera.right = span/2;
-    camera.top = height/2;
-    camera.bottom = -height/2;
+    // Keep the bots on their floor marks when a crowded lineup needs a wider view.
+    camera.top = height * .86 - 1.4;
+    camera.bottom = camera.top - height;
     camera.updateProjectionMatrix();
     request();
   }

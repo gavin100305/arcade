@@ -34,7 +34,7 @@ export function Lineup({ room, invite, remove }: { room: Lobby; invite?: () => v
   }, [seats]);
   const id = scenery[room.game];
   return <div className="lineup" aria-hidden={!invite}>
-    <div className={`game-scene ${id}`} key={id} aria-hidden="true"><Scenery id={id}/></div>
+    {!invite && <div className={`game-scene ${id}`} key={id} aria-hidden="true"><Scenery id={id}/></div>}
     <div className="formation" data-size={seats.length}>
       <div className="podiums">{seats.map(p => <div key={p.id}>
         {!loaded && <Portrait id={p.profile?.avatar ?? "wave"}/>}
@@ -43,7 +43,7 @@ export function Lineup({ room, invite, remove }: { room: Lobby; invite?: () => v
       <canvas ref={canvas} aria-hidden="true"/>
       <div className="tags">{seats.map(p => <span key={p.id}>
         {invite && <em data-ready={!!p.ready}>{p.id==="host" ? "Host" : p.ready ? "✓ Ready" : "Choosing"}</em>}
-        <b data-ready={!!p.ready}>{p.ready && !invite && "✓ "}{p.name}
+        <b data-ready={!!p.ready}>{p.ready && !invite && "✓ "}<span>{p.name}</span>
           {remove && p.id!=="host" && <button aria-label={"Remove "+p.name} onClick={() => remove(p)}><X size={14}/></button>}
         </b>
         {invite && p.id!=="host" && <small>Screen {p.screen ?? 1}{p.bot && " · "+avatarName(p.bot)}</small>}

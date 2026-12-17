@@ -7,7 +7,7 @@
   & h1 span, & [role=alert] { color: var(--signal); }
   & button { font-weight: 700; justify-content: center; }
   & button:disabled { opacity: .55; cursor: default; }
-  & .symbols { opacity: .55; }
+
   & [role=alert], & main > [role=status] { text-align: center; margin-block: 12px; }
 }
 .setup-lobby {
@@ -86,27 +86,25 @@
   --shell:#211e1d;
   position:relative; height:max(560px,100dvh); color:white;
   & .lineup { height:100%; border-radius:0; }
-  & .lineup::before {
-    content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
-    background:linear-gradient(#34100938, transparent 24% 64%,#190e0bc9);
-  }
   & .formation { inset:17% 0 auto; margin:auto; width:80%; height:66%; z-index:2; }
   & .formation[data-size="2"] { width:min(62%,86vh); }
   & .formation[data-size="4"] { width:96%; }
   & .tags b { display:flex; align-items:center; gap:8px; font:700 clamp(17px,1.75vw,28px) var(--display); bottom:6%; padding:5px 16px; }
-  & .tags button { border-radius:50%; background:#0002; width:24px; height:24px; }
+  & .tags b[data-ready=false] { background:var(--card); color:var(--foreground); }
+  & .tags b > span { overflow:hidden; text-overflow:ellipsis; }
+  & .tags button { flex:none; border-radius:50%; background:#0002; width:24px; height:24px; }
   & .tags button:hover { background:var(--red); color:white; }
-  & .tags small { position:absolute; top:95%; font-weight:700; text-shadow:0 2px 3px #000; }
+  & .tags small { position:absolute; top:95%; font-weight:700; color:var(--foreground); }
   & .tags em {
-    position:absolute; top:0; color:#231b18; background:#fffaf1; font:700 clamp(15px,1.25vw,22px) var(--display);
+    position:absolute; top:0; background:var(--foreground); color:var(--background); font:700 clamp(15px,1.25vw,22px) var(--display);
     border-radius:20px; padding:7px 20px; box-shadow:0 4px #44170930;
-    &::after { content:""; position:absolute; top:95%; left:42%; border:9px solid transparent; border-top-color:#fffaf1; }
+    &::after { content:""; position:absolute; top:95%; left:42%; border:9px solid transparent; border-top-color:var(--foreground); }
     &[data-ready=true]::after { border-top-color:var(--lemon); }
   }
-  & .podiums i { bottom:12%; width:70%; max-width:32vh; height:7%; background:#1b0d0a80; }
+  & .podiums i { bottom:12%; width:70%; max-width:32vh; height:7%; background:light-dark(#b5825138,#050403a6); }
   & .add-seat {
     position:absolute; right:17%; top:46%; z-index:3; rotate:5deg; width:clamp(56px,6vw,98px); aspect-ratio:1;
-    background:#fff4; border:3px solid white; border-radius:26%; box-shadow:0 6px #61220938; backdrop-filter:blur(9px);
+    background:var(--card); color:var(--foreground); border:3px solid var(--border); border-radius:26%; box-shadow:0 6px #61220938; backdrop-filter:blur(9px);
     & svg { width:60%; height:60%; stroke-width:4; }
   }
   & .formation[data-size="2"] ~ .add-seat { right:8%; }
@@ -123,15 +121,15 @@
   & > * { font-weight:700; padding:12px 20px; border-radius:28px; }
   & .host-id { margin-right:auto; padding:6px 24px 6px 6px; border-radius:40px; gap:14px; }
   & img { width:clamp(46px,7vh,76px); background:var(--lemon); border-radius:50%; }
-  & strong { font:700 clamp(18px,1.65vw,28px) var(--display); }
+  & strong { font:700 clamp(18px,1.65vw,28px) var(--display); display:block; max-width:22vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   & small { color:var(--lemon); font-size:14px; }
   & .host-id div { display:block; }
-  & > button { background:#b92729; }
+  & > button:last-child { background:#b92729; }
 }
 .arena-bottom {
   inset:auto 3.5% 4% ; justify-content:space-between;
   & > * { border-radius:26px; min-height:clamp(70px,10svh,114px); }
-  & .party-count { flex-direction:column; justify-content:center; background:none; box-shadow:none; text-shadow:0 2px 4px #100502; text-align:center; }
+  & .party-count { flex-direction:column; justify-content:center; background:none; box-shadow:none; color:var(--foreground); text-align:center; }
   & strong { font:700 clamp(18px,1.6vw,28px) var(--display); }
   & small { font-size:clamp(13px,1.08vw,19px); }
   & .game-step, & .invite-open { width:30%; }
