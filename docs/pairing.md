@@ -1,14 +1,14 @@
 # QR pairing API
 
-From `/lobby`, choose **Couch** for one shared laptop, **Online** for one phone per laptop or **Hybrid** for groups sharing several laptops. Friends joining from another laptop choose **Join as a laptop** and enter the host’s code. Each laptop gets its own invitation. Only the host can change the game or end the room. Leaving a secondary screen removes its players.
+From `/lobby`, choose **Couch** for one shared laptop, **Online** for one player per laptop or **Hybrid** for groups sharing several laptops. Friends joining from another laptop choose **Join as a laptop** and enter the host’s code. Each laptop creates a player automatically. Use **+** to add a guest in Couch or Hybrid, or to share the laptop code in Online or Hybrid. Select a local name to choose a game bot, ready up or wave. Each laptop gets its own phone invitation. Only the host can change the game or end the room. Leaving a secondary screen removes its players.
 
-Choose **Pair phone** to show the QR for that screen. A scan opens `/join#room=<id>&invite=<token>`. The phone reads the fragment locally and clears it after saving the membership in session storage. Opening `/join` again in that tab restores the player. Choose **Leave room** to release the slot.
+Choose **Pair phone** to show the QR for that screen. A scan opens `/join#room=<id>&invite=<token>`. The phone reads the fragment locally and clears it after saving the membership in session storage. Opening `/join` again in that tab restores the player. Choosing **Leave room** on the phone disconnects the controller and keeps the player on the laptop.
 
-On the phone, open **Camera** and tap the detected link, or open `/join` on the same origin and choose **Open camera**. The in-page scanner uses the rear camera when available and decodes frames locally with jsQR, including on iOS Safari. Camera access requires HTTPS or localhost. On a LAN HTTP address, use the phone’s Camera app or **Paste an invite link** with the complete link including the fragment. Scanned and pasted links must match the current origin. Confirm or edit the suggested profile name and choose **Join room**. The server assigns an available player color.
+On the phone, open **Camera** and tap the detected link, or open `/join` on the same origin and choose **Open camera**. The in-page scanner uses the rear camera when available and decodes frames locally with jsQR, including on iOS Safari. Camera access requires HTTPS or localhost. On a LAN HTTP address, use the phone’s Camera app or **Paste an invite link** with the complete link including the fragment. Scanned and pasted links must match the current origin. Select an available player and choose **Pair phone**.
 
 ### Joining without a camera
 
-On the laptop, open `/games` and select **Host room**, create a room and choose **Pair phone**. On the phone, open `/join` on the same site, choose **Room code**, and type the eight digits displayed below the QR. Confirm the player name to join. Select **New code** on the laptop to replace both invites. Existing players stay connected. **End room** invalidates both.
+On the laptop, open `/games` and select **Host room**, create a room and choose **Pair phone**. On the phone, open `/join` on the same site, choose **Room code**, and type the eight digits displayed below the QR. Select the player to control. Select **New code** on the laptop to replace both invites. Existing players stay connected. **End room** invalidates both.
 
 The lookup accepts eight digits as a string, including leading zeroes. The client strips spaces before submission. The returned invitation is used in the usual player join request. Avoid logging the code or response. The lookup allows 20 attempts per minute per source IP on Vercel, with one shared budget in local development.
 
@@ -21,6 +21,8 @@ For a phone on the same network, start with `pnpm dev --hostname 0.0.0.0` and op
 ## HTTP integration
 
 Use the same origin as Arcade. All timestamps are Unix milliseconds. The room lasts two hours from creation, and each invite lasts five minutes or until the room expires. Capacity defaults to four and accepts integers from one to eight.
+
+The lobby sends `seated: true` when creating rooms. In these rooms the host and each linked laptop occupy a seat. The host’s `invite.laptopCode` connects laptops and the separate `invite.code` pairs phones. Send the QR invite token as bearer to `GET /api/pairing/rooms/{roomId}/players` to list available seats for that laptop, then include the chosen `seatId` in the player join request. A laptop can send a `guest` profile or a local `seatId` with game picks or a wave to the lobby PATCH route. Older rooms without this flag retain the original phone-created membership flow.
 
 | Method and path | Credentials and request | Success |
 | --- | --- | --- |

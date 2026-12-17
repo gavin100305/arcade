@@ -62,8 +62,8 @@ The development server stores rooms in memory when no Redis credentials are conf
 
 1. On the laptop, open `/games`, select **Host room** and choose **Couch**, **Online** or **Hybrid**. Couch also offers solo and two-player keyboard racing.
 2. For Online or Hybrid, share the host’s eight-digit laptop code. Friends select **Join room** on their laptops and enter it.
-3. On each laptop, choose **Pair phone**. Scan that screen’s QR with a phone or enter its code at `/join`.
-4. Choose your name, pick a game bot, wave and ready up. Every screen shows the shared lineup.
+3. Each laptop automatically adds its player. Use **+** to add a local guest in Couch or Hybrid. Select your name to pick a game bot, wave or ready up.
+4. Optionally choose **Pair phone**. Scan that screen’s QR or enter its phone code at `/join`, then choose the player to control.
 
 
 Pairing currently handles room membership and the lobby. It does not yet connect players to a multiplayer game round. See the [pairing API guide](docs/pairing.md) for the route reference and implementation details.
