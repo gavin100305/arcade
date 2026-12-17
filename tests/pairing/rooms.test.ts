@@ -167,3 +167,17 @@ test("lobby authenticates seats, prevents duplicate bots and clears readiness on
   await rooms.manage(room.id, hostToken, undefined, first.id);
   await assert.rejects(rooms.playerLobby(room.id, first.id, a), { status: 401 });
 });
+
+test("remote displays are read-only and consume no seat, even across invite rotation", async () => {
+  const { rooms } = fixture();
+  const { room, invite, hostToken } = await rooms.create(1, origin);
+  const { displayToken } = await rooms.connectDisplay(invite.code, "remote");
+  await assert.rejects(rooms.manage(room.id, displayToken, "Boxing", undefined), { status: 401 });
+  await assert.rejects(rooms.close(room.id, displayToken), { status: 401 });
+  await assert.rejects(rooms.display(room.id, token()), { status: 401 });
+  await rooms.join(room.id, inviteFrom(invite.joinUrl), token(), "Guest");
+  await rooms.renewInvite(room.id, hostToken, origin);
+  assert.equal((await rooms.display(room.id, displayToken)).players.length, 1);
+  await rooms.close(room.id, hostToken);
+  await assert.rejects(rooms.display(room.id, displayToken), { status: 410 });
+});

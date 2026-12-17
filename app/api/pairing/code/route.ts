@@ -2,10 +2,13 @@ import { handlePairing, json, readJson, rooms } from "@/lib/pairing/http";
 
 export function POST(request: Request) {
   return handlePairing(async () => {
-    const { code } = await readJson(request);
+    const { code, display } = await readJson(request);
     const source = process.env.VERCEL === "1"
       ? request.headers.get("x-real-ip") || "unknown"
       : "local";
-    return json(await rooms().resolveCode(typeof code === "string" ? code : "", source));
+    const digits = typeof code === "string" ? code : "";
+    return json(display === true
+      ? await rooms().connectDisplay(digits, source)
+      : await rooms().resolveCode(digits, source));
   });
 }

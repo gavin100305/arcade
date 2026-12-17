@@ -36,6 +36,10 @@ function hashesMatch(expected: string, actual: string) {
   return timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(actual, "hex"));
 }
 
+function displayToken(room: Room) {
+  return createHash("sha256").update("arcade-display-v1:" + room.hostHash).digest("base64url");
+}
+
 function playerView({ id, name, color, joinedAt }: Player) {
   return { id, name, color, joinedAt };
 }
@@ -172,6 +176,24 @@ export class PairingRooms {
       throw invalid;
     }
     return { room: roomId as string, invite: token };
+  }
+
+  async connectDisplay(code: string, source: string) {
+    const invite = await this.resolveCode(code, source);
+    const { room } = await this.read(invite.room);
+    const open = requireOpen(room);
+    if (open.inviteHash !== digest(invite.invite) || open.inviteExpiresAt <= this.now()) {
+      throw new PairingError(404, "invalid_code", "Ask the host for a new code.");
+    }
+    return { room: roomView(open), displayToken: displayToken(room) };
+  }
+
+  async display(id: string, token: string) {
+    const { room } = await this.read(id);
+    if (!hashesMatch(digest(displayToken(room)), digest(token))) {
+      throw new PairingError(401, "invalid_display", "Reconnect this screen.");
+    }
+    return roomView(requireOpen(room));
   }
 
   async roster(id: string, hostToken: string) {
