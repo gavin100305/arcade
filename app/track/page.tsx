@@ -1,0 +1,131 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { CarFront, Flag, Map, Pause, Play, Plane, SkipForward } from "lucide-react";
+import { length, samples } from "./circuit";
+import type { createTour, View } from "./scene";
+import "./track.css";
+
+const sectors = [
+  [-34, "Start grid"],
+  [65, "Sunburst Bridge"],
+  [202, "Palm chicane"],
+  [520, "Lagoon esses"],
+  [905, "Clifftop hairpin"],
+  [1130, "Skyline run"],
+  [1540, "High crossing"],
+  [1960, "Double underpass"],
+  [2300, "The switchbacks"],
+  [2600, "West viaduct"],
+] as const;
+const views = [
+  ["Kart", CarFront],
+  ["Flyover", Plane],
+  ["Circuit", Map],
+] as const;
+const route = samples
+  .filter((_, i) => i % 4 === 0)
+  .map(({ point }) => point.x + "," + point.z)
+  .join(" ");
+export default function Track() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const dot = useRef<SVGCircleElement>(null);
+  const scrub = useRef<HTMLInputElement>(null);
+  const tour = useRef<ReturnType<typeof createTour> | null>(null);
+  const [view, setView] = useState<View>("Kart");
+  const [play, setPlay] = useState(false);
+  const [sector, setSector] = useState(0);
+  const [status, setStatus] = useState("Building Sunburst Keys…");
+  useEffect(() => {
+    let closed = false;
+    void import("./scene")
+      .then(({ createTour }) => {
+        if (closed) return;
+        tour.current = createTour(canvas.current!, (d) => {
+          const p = samples[Math.floor((d / length) * samples.length) % samples.length].point;
+          dot.current?.setAttribute("cx", String(p.x));
+          dot.current?.setAttribute("cy", String(p.z));
+          if (scrub.current) scrub.current.value = String((d + 34) % length);
+          let i = 0;
+          if (d < length - 34) while (i < sectors.length - 1 && d >= sectors[i + 1][0]) i++;
+          setSector(i);
+        });
+        setStatus("");
+      })
+      .catch(() => {
+        if (!closed) setStatus("This 3D preview needs WebGL 2. Try enabling hardware acceleration.");
+      });
+    return () => {
+      closed = true;
+      tour.current?.dispose();
+      tour.current = null;
+    };
+  }, []);
+  function change(mode: View, playing: boolean, d?: number) {
+    setView(mode);
+    setPlay(playing);
+    tour.current?.update(mode, playing, d);
+  }
+  return (
+    <main className="track-preview">
+      <canvas ref={canvas} aria-label="Sunburst Keys 3D race circuit" />
+      <div className="course-title">
+        <small>
+          <Flag size={14} fill="currentColor" /> ARCADE RACING &nbsp; / &nbsp; 01
+        </small>
+        <h1>Sunburst Keys</h1>
+        <p>{(length / 1000).toFixed(2)} km &nbsp; · &nbsp; 20 m wide &nbsp; · &nbsp; 3 flyovers</p>
+      </div>
+      {status && <p role="status">{status}</p>}
+      <div className="track-map">
+        <svg viewBox="-390 -262 746 518" aria-label="Circuit map">
+          <polygon points={route} stroke="#192035" strokeWidth="39" fill="none" strokeLinejoin="round" />
+          <polygon points={route} stroke="white" strokeWidth="18" fill="none" strokeLinejoin="round" />
+          <circle ref={dot} r="27" fill="#ffde32" stroke="#151b28" strokeWidth="11" />
+        </svg>
+        <span>{sectors[sector][1]}</span>
+      </div>
+      <section aria-label="Track preview controls">
+        <div>
+          {views.map(([mode, Icon]) => (
+            <button key={mode} aria-pressed={view === mode} disabled={!!status} onClick={() => change(mode, play)}>
+              <Icon size={17} />
+              {mode}
+            </button>
+          ))}
+        </div>
+        <div>
+          <button
+            className="tour"
+            aria-label={play ? "Pause tour" : "Play tour"}
+            disabled={!!status}
+            onClick={() => change(view, !play)}
+          >
+            {play ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+          </button>
+          <input
+            ref={scrub}
+            type="range"
+            aria-label="Track position"
+            min="0"
+            max={length}
+            step=".1"
+            defaultValue={0}
+            disabled={!!status || view === "Circuit"}
+            onChange={(e) => change(view, false, Number(e.target.value) - 34)}
+          />
+          <button
+            aria-label="Next section"
+            title="Next section"
+            disabled={!!status}
+            onClick={() =>
+              change(view === "Circuit" ? "Flyover" : view, play, sectors[(sector + 1) % sectors.length][0])
+            }
+          >
+            <SkipForward size={19} />
+          </button>
+        </div>
+      </section>
+    </main>
+  );
+}

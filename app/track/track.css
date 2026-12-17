@@ -1,0 +1,181 @@
+.track-preview {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color: white;
+  background: #162443;
+  font-family: var(--arcade-font-body), sans-serif;
+  & canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  & [role="status"] {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-weight: 700;
+    text-align: center;
+  }
+  & .course-title {
+    position: absolute;
+    top: clamp(16px, 4vh, 44px);
+    left: 4%;
+    text-shadow: 0 2px 5px #14214180;
+    pointer-events: none;
+  }
+  & small {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.1em;
+    font-size: 11px;
+    font-weight: 900;
+    color: #ffdf37;
+    background: #171e33;
+    width: fit-content;
+    padding: 6px 12px;
+    border-radius: 6px;
+    transform: skew(-7deg);
+    text-shadow: none;
+  }
+  & h1 {
+    font: 900 clamp(32px, 4.2vw, 72px) / 1 var(--arcade-font-display);
+    letter-spacing: -0.065em;
+    transform: skew(-8deg);
+    margin: 10px 0 2px;
+    -webkit-text-stroke: 1px #162133;
+    paint-order: stroke fill;
+    text-shadow:
+      0 3px #162133,
+      0 5px 10px #17254066;
+  }
+  & .course-title p {
+    font-weight: 750;
+    font-size: 14px;
+  }
+  & .track-map {
+    position: absolute;
+    right: 3%;
+    top: 4%;
+    width: clamp(136px, 15vw, 240px);
+    filter: drop-shadow(0 3px 5px #10204355);
+    text-align: center;
+  }
+  & .track-map span {
+    display: inline-block;
+    border-radius: 22px;
+    background: #151d32e8;
+    padding: 5px 14px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  & section {
+    position: absolute;
+    bottom: max(3.5%, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    padding: 7px;
+    border-radius: 32px;
+    background: #141a2cef;
+    box-shadow:
+      0 5px 20px #00143345,
+      inset 0 1px 2px #fff5;
+    border: 1px solid #ffffff30;
+    backdrop-filter: blur(16px);
+  }
+  & section div,
+  & button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  & section div + div {
+    margin-left: 12px;
+    border-left: 1px solid #ffffff44;
+    padding-left: 15px;
+  }
+  & button {
+    border-radius: 24px;
+    min-height: 42px;
+    min-width: 42px;
+    padding: 0 14px;
+    font-size: 14px;
+    font-weight: 750;
+  }
+  & button:hover {
+    background: #ffffff22;
+  }
+  & button[aria-pressed="true"] {
+    background: white;
+    color: #151d32;
+  }
+  & button.tour {
+    background: #ffdf37;
+    color: #151d32;
+    padding: 0;
+  }
+  & input {
+    width: clamp(90px, 16vw, 260px);
+    accent-color: #ffdf37;
+    cursor: pointer;
+    margin-left: 8px;
+  }
+  & input:disabled {
+    opacity: 0.45;
+  }
+}
+@media (max-width: 680px) {
+  .track-preview {
+    & .course-title p {
+      font-size: 11px;
+    }
+    & .track-map {
+      width: 100px;
+      top: 18px;
+    }
+    & .track-map span {
+      font-size: 10px;
+      padding: 4px 7px;
+    }
+    & section {
+      flex-direction: column;
+      border-radius: 26px;
+    }
+    & section div + div {
+      border: none;
+      padding: 5px 0 0;
+      margin: 0;
+    }
+    & input {
+      width: 175px;
+    }
+    & button {
+      padding: 0 10px;
+    }
+  }
+}
+@media (max-width: 380px) {
+  .track-preview {
+    & h1 { font-size: 7.7vw; }
+    & .track-map { width: 26vw; }
+    & small { font-size: 9px; }
+  }
+}
+@media (max-height: 465px) {
+  .track-preview {
+    & .course-title { top: 12px; left: 2%; }
+    & .course-title p, & .course-title small { display: none; }
+    & h1 { font-size: 26px; margin: 0; }
+    & .track-map { width: 100px; }
+    & .track-map span { font-size: 10px; padding: 3px 6px; }
+    & section { flex-direction: row; padding: 4px; bottom: 8px; }
+    & section div + div { margin: 0; padding: 0 0 0 6px; }
+    & input { width: 15vw; }
+    & button { padding: 0 9px; min-height: 36px; }
+  }
+}
