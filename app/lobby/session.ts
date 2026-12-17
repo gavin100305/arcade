@@ -11,7 +11,7 @@ const key = "arcade.host.v1";
 export function restore(): Session | undefined {
   try {
     const saved = JSON.parse(sessionStorage.getItem(key) ?? "null");
-    if (validId(saved?.room?.id) && validToken(saved.hostToken ?? saved.displayToken)
+    if (saved?.room?.host && Array.isArray(saved.room.screens) && validId(saved.room.id) && validToken(saved.hostToken ?? saved.displayToken)
       && saved.invite?.qrCode?.startsWith("data:image/png;")) return saved;
   } catch { /* No session to resume. */ }
 }

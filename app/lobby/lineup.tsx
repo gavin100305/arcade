@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lobby, Seat } from "@/lib/pairing/lobby";
+import { Plus, X } from "lucide-react";
+import { avatarName } from "../profile/guest";
 import { Portrait } from "../profile/profile";
 import { Scenery } from "../games/scene";
 import "./lineup.css";
@@ -7,7 +9,7 @@ import type { createLineup } from "./stage";
 
 const scenery = { Racing:"racing", Boxing:"boxing", Bowling:"bowling", Penalties:"football", Dodgeball:"dodgeball" } as const;
 
-export function Lineup({ room }: { room: Lobby }) {
+export function Lineup({ room, invite, remove }: { room: Lobby; invite?: () => void; remove?: (player: Seat) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<ReturnType<typeof createLineup> | null>(null);
   const people = useRef<Seat[]>([]);
@@ -31,13 +33,22 @@ export function Lineup({ room }: { room: Lobby }) {
     stage.current?.update(seats);
   }, [seats]);
   const id = scenery[room.game];
-  return <div className="lineup" aria-hidden="true">
-    <div className={`game-scene ${id}`} key={id}><Scenery id={id}/></div>
-    <div className="podiums">{seats.map(p => <div key={p.id}>
-      {!loaded && <Portrait id={p.profile?.avatar ?? "wave"}/>}
-      <i className={p.ready ? "is-ready" : ""}/>
-    </div>)}</div>
-    <canvas ref={canvas}/>
-    <div className="tags">{seats.map(p => <span key={p.id}><b data-ready={!!p.ready}>{p.ready && "✓ "}{p.name}</b></span>)}</div>
+  return <div className="lineup" aria-hidden={!invite}>
+    <div className={`game-scene ${id}`} key={id} aria-hidden="true"><Scenery id={id}/></div>
+    <div className="formation" data-size={seats.length}>
+      <div className="podiums">{seats.map(p => <div key={p.id}>
+        {!loaded && <Portrait id={p.profile?.avatar ?? "wave"}/>}
+        <i className={p.ready ? "is-ready" : ""}/>
+      </div>)}</div>
+      <canvas ref={canvas} aria-hidden="true"/>
+      <div className="tags">{seats.map(p => <span key={p.id}>
+        {invite && <em data-ready={!!p.ready}>{p.id==="host" ? "Host" : p.ready ? "✓ Ready" : "Choosing"}</em>}
+        <b data-ready={!!p.ready}>{p.ready && !invite && "✓ "}{p.name}
+          {remove && p.id!=="host" && <button aria-label={"Remove "+p.name} onClick={() => remove(p)}><X size={14}/></button>}
+        </b>
+        {invite && p.id!=="host" && <small>Screen {p.screen ?? 1}{p.bot && " · "+avatarName(p.bot)}</small>}
+      </span>)}</div>
+    </div>
+    {invite && room.players.length < room.capacity && <button className="add-seat" onClick={invite} aria-label="Invite another player"><Plus/></button>}
   </div>;
 }

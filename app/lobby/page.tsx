@@ -3,8 +3,8 @@
 import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Crown, Monitor, RefreshCw, X } from "lucide-react";
-import { games, avatarName } from "../profile/guest";
+import { ArrowLeft, QrCode, Users, ChevronLeft, ChevronRight, Crown, Monitor, RefreshCw, X } from "lucide-react";
+import { games } from "../profile/guest";
 import { Portrait } from "../profile/profile";
 import { Playfield } from "../playfield";
 import { RoadDemo } from "../road-demo";
@@ -22,6 +22,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [offline,setOffline] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
   const version = useRef(0);
   const {invite,screen} = session;
   const host = !screen;
@@ -81,46 +82,38 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   }
 
   const step = (by:number) => change("manage",{game:games[(game+by+games.length)%games.length]});
-  return <>
-    <div className="lobby-title">
-      <h1>Game lobby<span>.</span></h1>
-      <div><Monitor size={19}/>{room.mode} · Screen {here} · {room.screens.length} linked</div>
-      <button disabled={busy} onClick={() => change("end")}>{host?"End room":"Leave screen"}</button>
+  const invitePlayers = () => dialog.current?.showModal();
+  return <section className="arena" aria-label="Game lobby">
+    <Lineup room={room} invite={invitePlayers} remove={host && !busy ? player => {
+      if (confirm("Remove "+player.name+" from this room?")) void change("manage",{ remove:player.id });
+    } : undefined}/>
+    <div className="arena-top">
+      <div className="host-id">
+        <Portrait id={room.host.avatar} face={room.host.expression}/>
+        <div><small><Crown size={16}/>Host</small><strong>{room.host.name}</strong></div>
+      </div>
+      <div className="screen-id"><Monitor size={19}/>{room.mode} · Screen {here}<span> · {room.screens.length} linked</span></div>
+      <Link href="/games"><ArrowLeft size={18}/>Library</Link>
+      <button disabled={busy} onClick={() => change("end")}><X size={18}/>{host?"End room":"Leave screen"}</button>
     </div>
-    {offline && <p role="status">Reconnecting…</p>}
-    {error && <p role="alert">{error}</p>}
-    <div className="lobby-columns">
-      <section className="crew-panel">
-        <div className="stage-case">
-          <div className="game-step">
-            {host && <button disabled={busy} aria-label="Previous game" onClick={() => step(-1)}><ChevronLeft/></button>}
-            <h2>{room.game === "Penalties" ? "Penalty Shootout" : room.game === "Racing" ? "Car Racing" : room.game}</h2>
-            {host && <button disabled={busy} aria-label="Next game" onClick={() => step(1)}><ChevronRight/></button>}
-          </div>
-          <Lineup room={room}/>
-        </div>
-        <div className="roster-heading">
-          <strong><Crown size={19}/>Host · {room.host.name}</strong>
-          <span aria-live="polite">{room.players.length}/{room.capacity} players · {count} ready</span>
-        </div>
-        <div className="lobby-roster">
-          {Array.from({length:room.capacity},(_,i) => {
-            const p = room.players[i];
-            return p ? <div className="occupied" key={p.id}>
-              <Portrait id={p.profile?.avatar ?? "wave"} face={p.profile?.expression}/>
-              <div><strong>{p.name}</strong><small>Screen {p.screen ?? 1} · {p.bot ? avatarName(p.bot) : "Picking"}</small></div>
-              <b data-ready={!!p.ready}>{p.ready && <Check size={13}/>}{p.ready?"Ready":"Waiting"}</b>
-              {host && <button disabled={busy} aria-label={"Remove "+p.name} onClick={() => {
-                if (confirm("Remove "+p.name+" from this room?")) void change("manage",{ remove:p.id });
-              }}><X size={16}/></button>}
-            </div> : <div className="vacant" key={i}>P{i+1} · Open slot</div>;
-          })}
-        </div>
-        <p>Multiplayer rounds are in development. Pick a bot and ready up on your phone.</p>
-      </section>
-      <aside className="invite-ticket">
+    <div className="arena-bottom">
+      <div className="game-step">
+        {host && <button disabled={busy} aria-label="Previous game" onClick={() => step(-1)}><ChevronLeft/></button>}
+        <div><small>{host ? "Choose game" : "Selected game"}</small>
+          <h2>{room.game === "Penalties" ? "Penalty Shootout" : room.game === "Racing" ? "Car Racing" : room.game}</h2></div>
+        {host && <button disabled={busy} aria-label="Next game" onClick={() => step(1)}><ChevronRight/></button>}
+      </div>
+      <div className="party-count" aria-live="polite">
+        <strong><Users size={21}/>{room.players.length}/{room.capacity} players · {count} ready</strong>
+        <small>{offline ? "Reconnecting…" : error || (room.players.length ? "Ready up on your phone · Lobby preview" : "Invite a player to join this screen")}</small>
+      </div>
+      <button className="invite-open" onClick={invitePlayers}><QrCode size={32}/>Invite players</button>
+    </div>
+    <dialog ref={dialog} className="invite-ticket" aria-label="Invite players">
+        <button className="close-ticket" aria-label="Close invitation" onClick={() => dialog.current?.close()}><X/></button>
         <h2>Scan to join</h2>
         <p>Pair a phone with screen {here}.</p>
+        {/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(invite.joinUrl) && <p>For phone access, open this site using the laptop’s Wi-Fi address and create a room there.</p>}
         {seconds > 0 ? <>
           <Image src={invite.qrCode} unoptimized alt="Room invitation QR code" width={306} height={306}/>
           <small>Room code</small>
@@ -131,9 +124,9 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
           {host && room.mode!=="Couch" ? "Friends on laptops can enter this code under “Join as a laptop”, then scan their own QR." :
           "No camera? Open Arcade on your phone, choose Join room and enter this code."}
         </div>
-      </aside>
-    </div>
-  </>;
+        {error && <p role="alert">{error}</p>}
+    </dialog>
+  </section>;
 }
 
 export default function LobbyPage() {
@@ -148,10 +141,10 @@ export default function LobbyPage() {
   },[]);
   function exit(message="") { remember(); setSession(null); setNotice(message); }
   return <div className="landing lobby-page">
-    <Playfield/>
+    {!session && <><Playfield/>
     <header><Link href="/" className="wordmark"><span className="bot-mark"><i/></span>Arcade</Link>
       <Link href="/games"><ArrowLeft size={18}/>Game library</Link>
-    </header>
+    </header></>}
     <main>
       {notice && <p role="status">{notice}</p>}
       {session ? <Room initial={session} exit={exit}/> : session === null &&
