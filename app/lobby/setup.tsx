@@ -27,7 +27,7 @@ export function Setup({ enter, local }: { enter: (session: Session) => void; loc
       const host = profile && { username: profile.username, avatar: profile.avatar, expression: profile.expression };
       const response = await fetch(joining ? "/api/pairing/code" : api, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(joining ? { code: digits, display: true } : { mode, host }),
+        body: JSON.stringify(joining ? { code: digits, display: true, profile:host } : { mode, host, seated:true }),
       });
       const data = await response.json();
       if (!response.ok) setError(data.error.message);
@@ -39,7 +39,7 @@ export function Setup({ enter, local }: { enter: (session: Session) => void; loc
   if (joining) return <form className="screen-entry" onSubmit={event => { event.preventDefault(); void connect(); }}>
     <Monitor size={52}/>
     <h1>Join a room<span>.</span></h1>
-    <label htmlFor="host-code">Enter the host’s eight-digit room code. Then scan this laptop’s QR with your phone.</label>
+    <label htmlFor="host-code">Enter the host’s eight-digit room code. Your player joins automatically. Pair a phone anytime.</label>
     <input id="host-code" inputMode="numeric" autoComplete="off" placeholder="0000 0000" value={digits.replace(/^(\d{4})(\d+)/,"$1 $2")}
       onChange={event => setDigits(event.target.value.replace(/\D/g,"").slice(0,8))}/>
     {error && <p role="alert">{error}</p>}

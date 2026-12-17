@@ -1,0 +1,30 @@
+.lobby-page .room-modal {
+  margin:auto; width:min(92vw,380px); max-height:92dvh; padding:30px 24px 24px;
+  border-radius:28px; border:1px solid var(--border); background:var(--card); color:var(--foreground);
+  text-align:center; overflow-wrap:anywhere;
+  &::backdrop { background:#140d098c; backdrop-filter:blur(7px); }
+  & h2 { font:710 26px/1.12 var(--display); letter-spacing:-.04em; margin:0 22px 16px; }
+  & p { color:var(--muted-foreground); font-size:15px; line-height:1.45; margin:12px auto; }
+  & .dismiss { position:absolute; top:9px; right:9px; width:40px; height:40px; }
+  & label { display:block; font-size:14px; font-weight:700; text-align:left; }
+  & input { display:block; background:var(--background); border:1px solid var(--border); border-radius:15px; width:100%; padding:12px; margin-top:6px; font-size:16px; }
+  & .copy-field { font:700 30px var(--display); letter-spacing:.09em; text-align:center; }
+  & .play, & .danger, & .cancel { min-height:46px; padding:10px 20px; border-radius:25px; font-size:15px; }
+  & .play { margin-top:16px; width:100%; }
+  & .cancel { background:var(--background); border:1px solid var(--border); }
+  & .danger { color:white; background:linear-gradient(#d74342,#b22025); box-shadow:var(--control-highlight); }
+  & .decision { display:flex; justify-content:center; gap:10px; margin-top:20px; }
+  & img { width:90px; margin:0 auto 8px; background:var(--lemon); border-radius:50%; }
+  & .guest-cycle { display:flex; justify-content:center; align-items:center; gap:24px; font-weight:700; margin:18px 0; }
+  & .guest-cycle button { width:44px; height:44px; border-radius:50%; background:var(--background); }
+}
+.lobby-page .room-toast {
+  position:fixed; bottom:clamp(110px,16vh,180px); left:50%; translate:-50% 0; z-index:8;
+  display:flex; gap:8px; align-items:center; border-radius:28px; max-width:90vw; width:max-content;
+  padding:12px 18px; color:var(--background); background:var(--foreground); font-weight:700; font-size:14px;
+  pointer-events:none;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .room-modal[open], .room-toast { animation:room-enter .2s ease-out; }
+  @keyframes room-enter { from { opacity:0; transform:translateY(8px) scale(.97); } }
+}

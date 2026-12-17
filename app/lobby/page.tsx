@@ -9,6 +9,8 @@ import { Portrait } from "../profile/profile";
 import { Playfield } from "../playfield";
 import { RoadDemo } from "../road-demo";
 import { Setup } from "./setup";
+import { Modal, NewPlayer, Toast } from "./feedback";
+import type { Seat } from "@/lib/pairing/lobby";
 import { Duel } from "./duel";
 import { Lineup } from "./lineup";
 import { auth, endpoint, remember, restore, type Session } from "./session";
@@ -23,6 +25,9 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const [error,setError] = useState("");
   const [offline,setOffline] = useState(false);
   const [copied,setCopied] = useState(false);
+  const [panel,setPanel] = useState<"add"|"copy"|"end"|Seat>();
+  const [toast,setToast] = useState({message:"", id:0});
+  const notify = (message:string) => setToast(t=>({message,id:t.id+1}));
   const dialog = useRef<HTMLDialogElement>(null);
   const version = useRef(0);
   const {invite,screen} = session;
@@ -30,6 +35,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const url = endpoint(session);
   const game = games.indexOf(room.game);
   const here = screen ?? 1;
+  const target = room.players.find(p => (p.screen ?? 1) === here && p.seat && !p.paired);
   const count = room.players.filter(p => p.ready).length;
 
   useEffect(() => {
@@ -61,18 +67,22 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
     return () => { controller.abort(); clearTimeout(timer); };
   }, [session,busy,exit,url]);
 
-  async function change(action:"renew"|"end"|"manage", patch?:object) {
+  async function change(action:"renew"|"end"|"manage", patch?:object, success?:string) {
     if (busy) return;
-    if (action==="end" && !confirm(host ? "End the room for everyone?" : "Disconnect this laptop and its players?")) return;
     version.current++;
     setBusy(true); setError("");
     try {
       const path = action==="manage" ? "/lobby" : action==="renew" && host ? "/invite" : "";
-      const res = await fetch(url+path, { method: action==="manage" ? "PATCH" : action==="end" ? "DELETE" : "POST",
+      const res = await fetch((action==="manage" ? url.replace(/\/display$/, "") : url)+path, { method: action==="manage" ? "PATCH" : action==="end" ? "DELETE" : "POST",
         headers: { ...auth(session), "Content-Type":"application/json" }, body:JSON.stringify(patch) });
-      if (!res.ok) throw new Error();
-      if (action==="end") return exit();
+      if (!res.ok) {
+        const result = await res.json();
+        setError(result.error?.message ?? "Couldn’t update this room.");
+        return;
+      }
+      if (action==="end") return exit(host ? "Room ended" : "Screen disconnected");
       const data = await res.json();
+      if (success) { setPanel(undefined); notify(success); }
       if (action==="manage") setRoom(data);
       else {
         const next = {...session,room,invite:data.invite};
@@ -84,21 +94,49 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
 
   const step = (by:number) => change("manage",{game:games[(game+by+games.length)%games.length]});
   const laptopCode = host && room.mode !== "Couch";
-  const digits = invite.code.slice(0,4)+" "+invite.code.slice(4);
+  const code = invite.laptopCode ?? invite.code;
+  const digits = code.slice(0,4)+" "+code.slice(4);
+  const close = () => { setPanel(undefined); setError(""); };
   async function copyCode() {
     try {
-      await navigator.clipboard.writeText(invite.code);
+      await navigator.clipboard.writeText(code);
       setCopied(true);
+      setPanel(undefined);
+      notify("Laptop code copied");
       window.setTimeout(() => setCopied(false),1800);
-    } catch {
-      window.prompt("Copy this laptop room code", invite.code);
-    }
+    } catch { setPanel("copy"); }
   }
-  const invitePlayers = () => dialog.current?.showModal();
+  const removing = typeof panel === "object" ? panel : undefined;
+  const decision = removing ? "Remove player" : host ? "End room" : "Leave screen";
   return <section className="arena" aria-label="Game lobby">
-    <Lineup room={room} invite={invitePlayers} remove={host && !busy ? player => {
-      if (confirm("Remove "+player.name+" from this room?")) void change("manage",{ remove:player.id });
-    } : undefined}/>
+    <Lineup room={room} invite={()=>setPanel("add")} remove={host && !busy ? setPanel : undefined}/>
+    {toast.message && <Toast key={toast.id} message={toast.message}/>}
+    {panel && <Modal close={close} busy={busy} title={panel==="copy" ? "Laptop code" : panel==="add" ?
+      room.mode==="Online" ? "Invite a player" : "Add a player" : decision+"?"}>
+      {panel==="copy" ? <>
+        <p>Select the code and copy it to share with a friend.</p>
+        <input className="copy-field" aria-label="Laptop code" value={code} readOnly onFocus={e=>e.target.select()} onClick={e=>e.currentTarget.select()}/>
+        <button className="play" onClick={close}>Done</button>
+      </> : panel==="add" ? <>
+        {room.mode!=="Online" && <NewPlayer busy={busy} add={profile=>change("manage",{guest:{...profile,username:profile.name}},profile.name+" joined")}/>}
+        {laptopCode && <>
+          <p>On another laptop, choose Join room and enter the host’s code.</p>
+          {seconds>0 ? <button className="play" onClick={copyCode}><Copy size={17}/>{digits}</button> :
+            <button disabled={busy} className="play" onClick={()=>change("renew")}>New laptop code</button>}
+        </>}
+        {!host && room.mode==="Online" && <p>Ask the host to share their laptop code. Your friend can enter it under Join room.</p>}
+      </> : <>
+        <Portrait id={removing?.profile?.avatar ?? room.host.avatar}/>
+        <p>{removing ? removing.seat==="laptop" ? "Disconnect "+removing.name+" and everyone on their laptop?" :
+          "Remove "+removing.name+" from this room?" : host ? "Everyone will be disconnected and the room code will expire." :
+          "Everyone playing on this laptop will leave the room."}</p>
+        <div className="decision">
+          <button className="cancel" disabled={busy} onClick={close}>Cancel</button>
+          <button className="danger" disabled={busy} onClick={()=>removing ? change("manage",{remove:removing.id},removing.name+" removed") : change("end")}>{decision}</button>
+        </div>
+      </>}
+      {error && <p role="alert">{error}</p>}
+    </Modal>}
     <div className="arena-top">
       <div className="host-id">
         <Portrait id={room.host.avatar} face={room.host.expression}/>
@@ -115,7 +153,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
       </div>
       <div className="room-actions">
         <Link href="/games"><ArrowLeft size={16}/>Library</Link>
-        <button disabled={busy} onClick={() => change("end")}><X size={16}/>{host?"End room":"Leave screen"}</button>
+        <button disabled={busy} onClick={() => setPanel("end")}><X size={16}/>{host?"End room":"Leave screen"}</button>
       </div>
     </div>
     <div className="arena-bottom">
@@ -127,19 +165,20 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
       </div>
       <div className="party-count" aria-live="polite">
         <strong><Users size={17}/>{room.players.length}/{room.capacity} players · {count} ready</strong>
-        <small>{offline ? "Reconnecting…" : error || (room.players.length ? "Ready up on your phone · Lobby preview" : laptopCode ? "Friends enter the laptop code under Join room" : "Pair a phone to join this screen")}</small>
+        <small>{offline ? "Reconnecting…" : error || (room.players.length ? "Use + to add players · Lobby preview" : laptopCode ? "Friends enter the laptop code under Join room" : "Pair a phone to join this screen")}</small>
       </div>
-      <button className="invite-open" onClick={invitePlayers}><Smartphone size={19}/>Pair phone</button>
+      <button className="invite-open" onClick={()=>dialog.current?.showModal()}><Smartphone size={19}/>Pair phone</button>
     </div>
-    <dialog ref={dialog} className="invite-ticket" aria-label="Invite players">
+    <dialog ref={dialog} className="invite-ticket" aria-label="Pair phone">
         <button className="close-ticket" aria-label="Close invitation" onClick={() => dialog.current?.close()}><X/></button>
         <h2>Pair phone</h2>
-        <p>Scan with your phone for screen {here}.</p>
+        <p>{target ? "Pair with "+target.name+" on screen "+here+"." : "Screen "+here}</p>
+        {!target && room.players.some(p=>p.seat) ? <p>All players on this screen have a phone connected.</p> : <>
         {/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(invite.joinUrl) && <p>For phone access, open this site using the laptop’s Wi-Fi address and create a room there.</p>}
         {seconds > 0 ? <>
           <Image src={invite.qrCode} unoptimized alt="Room invitation QR code" width={306} height={306}/>
           <small>Phone pairing code</small>
-          <strong className="room-digits">{digits}</strong>
+          <strong className="room-digits">{invite.code.slice(0,4)} {invite.code.slice(4)}</strong>
         </> : <p>Invite expired. Get a fresh code below.</p>}
         <button disabled={busy} onClick={() => change("renew")}><RefreshCw size={16}/>New code {seconds>0 && `· ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`}</button>
         <div className="ticket-stub">
@@ -147,6 +186,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
           {laptopCode && " Refreshing also changes the laptop code."}
         </div>
         {error && <p role="alert">{error}</p>}
+        </>}
     </dialog>
   </section>;
 }
@@ -168,7 +208,7 @@ export default function LobbyPage() {
       <Link href="/games"><ArrowLeft size={18}/>Game library</Link>
     </header>}
     <main>
-      {notice && <p role="status">{notice}</p>}
+      {notice && <Toast message={notice}/>}
       {session ? <Room initial={session} exit={exit}/> : session === null &&
         <Setup enter={next => { remember(next); setSession(next); setNotice(""); }} local={setLocal}/>}
     </main>

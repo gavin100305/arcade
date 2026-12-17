@@ -42,13 +42,13 @@ export function Lineup({ room, invite, remove }: { room: Lobby; invite?: () => v
       </div>)}</div>
       <canvas ref={canvas} aria-hidden="true"/>
       <div className="tags">{seats.map(p => <span key={p.id}>
-        {invite && <em data-ready={!!p.ready}>{p.id==="host" ? "Host" : p.ready ? "✓ Ready" : "Choosing"}</em>}
+        {invite && <em data-ready={!!p.ready}>{p.ready ? "✓ Ready" : p.id==="host" || p.seat==="host" ? "Host" : p.paired ? "Choosing" : "Joined"}</em>}
         <b data-ready={!!p.ready}>{p.ready && !invite && "✓ "}<span>{p.name}</span>
-          {remove && p.id!=="host" && <button aria-label={"Remove "+p.name} onClick={() => remove(p)}><X size={14}/></button>}
+          {remove && p.seat!=="host" && p.id!=="host" && <button aria-label={"Remove "+p.name} onClick={() => remove(p)}><X size={14}/></button>}
         </b>
         {invite && p.id!=="host" && <small>Screen {p.screen ?? 1}{p.bot && " · "+avatarName(p.bot)}</small>}
       </span>)}</div>
     </div>
-    {invite && room.players.length < room.capacity && <button className="add-seat" onClick={invite} aria-label="Invite another player"><Plus/></button>}
+    {invite && room.players.length < room.capacity && <button className="add-seat" onClick={invite} aria-label="Add player"><Plus/></button>}
   </div>;
 }
