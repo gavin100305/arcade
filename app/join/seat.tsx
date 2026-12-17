@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Crown, Hand } from "lucide-react";
+import { Check, Hand } from "lucide-react";
 import { teams, avatarName, type Avatar } from "../profile/guest";
 import { useLandscapeController } from "./orientation";
 import { Lineup } from "../lobby/lineup";
@@ -66,7 +66,7 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
         <strong>{gameName ?? "Waiting for host"}{me?.team && <> · Team {me.team}</>}</strong>
         <span aria-live="polite">{room.players.filter(p=>p.ready).length}/{room.players.length} ready</span>
       </div>
-      <Lineup room={room}/>
+      <Lineup room={room} focusId={membership.playerId}/>
       <div className="seat-controls">
         {room.game ? <>
         <div className="bot-strip">
@@ -81,13 +81,6 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
           onClick={() => me?.bot && choose(me.bot,!me.ready)}>{me?.ready ? <><Check/>Ready · Undo</> : "Ready up"}</button>
         </> : <p>The host is choosing a game.</p>}
         <button className="join-back" aria-label="Wave to everyone" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave<span> to everyone</span></button>
-      </div>
-      <div className="phone-roster">
-        <strong><Crown size={16}/> Host · {room.host.name}</strong>
-        {room.players.map(p => <div key={p.id}>
-          <Portrait id={p.bot ?? p.profile?.avatar ?? "wave"}/><b>{p.name}{me?.id === p.id && " (you)"}</b>
-          <span>{room.seatPairing && !p.paired ? "Waiting for phone" : p.ready ? "Ready" : p.team ?? (room.game ? "Choosing" : "Joined")}</span>
-        </div>)}
       </div>
     </>}
     {error && <p role="alert">{error}</p>}

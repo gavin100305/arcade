@@ -211,14 +211,6 @@
   &:disabled { opacity: .35; cursor: default; }
 }
 .join-member .seat p { margin-bottom: 0; color: var(--muted-foreground); text-transform: none; }
-.phone-roster {
-  border-top: 1px solid var(--border); margin-top: 8px; padding-top: 12px;
-  & strong, & div { display: flex; align-items: center; gap: 8px; font: 650 15px var(--font-sans); margin-bottom: 6px; }
-  & strong { color: var(--accent); }
-  & b { overflow-wrap: anywhere; }
-  & img { width: 32px; background: var(--card); border-radius: 50%; }
-  & span { margin-left: auto; color: var(--muted-foreground); }
-}
 .pair-targets {
   display:grid; gap:8px; margin:16px 0;
   & button { padding:8px 14px; border-radius:18px; gap:14px; background:var(--background); overflow-wrap:anywhere; }
@@ -253,7 +245,7 @@
       opacity:light-dark(.42,.18); filter:grayscale(.7);
       mask-image:linear-gradient(90deg,black,#0003 42% 58%,black);
     }
-    & :is(.join-bar,.join-intro,.join-panelhead,.join-member > p,.phone-roster) { display:none; }
+    & :is(.join-bar,.join-intro,.join-panelhead,.join-member > p) { display:none; }
     & .join-layout { width:100%; height:100%; display:block; padding:0; }
     & .join-panel, & .join-member { height:100%; }
     & .join-member { position:relative; padding:0; }

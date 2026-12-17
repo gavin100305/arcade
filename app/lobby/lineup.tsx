@@ -41,16 +41,17 @@ function Turntable({name,rotate}:{ name:string; rotate:(angle:number)=>void }) {
   </div>;
 }
 
-export function Lineup({ room, invite, remove, screen, edit, canRemove }: { room: Lobby; screen?:number; edit?:(player:Seat)=>void; invite?: () => void; remove?: (player: Seat) => void; canRemove?: (player: Seat) => boolean }) {
+export function Lineup({ room, focusId, invite, remove, screen, edit, canRemove }: { room: Lobby; focusId?:string; screen?:number; edit?:(player:Seat)=>void; invite?: () => void; remove?: (player: Seat) => void; canRemove?: (player: Seat) => boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<ReturnType<typeof createLineup> | null>(null);
   const people = useRef<Seat[]>([]);
   const [loaded,setLoaded] = useState(false);
-  const grouped = room.mode === "Hybrid" && invite !== undefined && room.players.length > 0;
+  const grouped = !focusId && room.mode === "Hybrid" && invite !== undefined && room.players.length > 0;
   const seats = useMemo<Seat[]>(() => {
+    if (focusId) return room.players.filter(p => p.id === focusId);
     if (!room.players.length) return [{ id:"host", name:room.host.name, profile:room.host, color:"yellow" }];
     return grouped ? [...room.players].sort((a, b) => (a.screen ?? 1) - (b.screen ?? 1)) : room.players;
-  }, [room, grouped]);
+  }, [room, grouped, focusId]);
   const groups = new Map<number, number>();
   if (grouped) for (const player of seats) {
     const number = player.screen ?? 1;
@@ -99,8 +100,8 @@ export function Lineup({ room, invite, remove, screen, edit, canRemove }: { room
         </b>
         {invite && p.id!=="host" && <small className="seat-detail">
           {p.team && <span className="team-marker" data-team={p.team}>{p.team}</span>}
-          {!grouped && <>Screen {p.screen ?? 1}{p.bot && " · " + avatarName(p.bot)}</>}
-          {grouped && !p.team && p.bot && avatarName(p.bot)}
+          {!grouped && !focusId && <>Screen {p.screen ?? 1}{p.bot && " · " + avatarName(p.bot)}</>}
+          {(grouped || focusId) && !p.team && p.bot && avatarName(p.bot)}
         </small>}
       </span>)}</div>
     </div>

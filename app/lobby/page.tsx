@@ -21,6 +21,8 @@ import { auth, endpoint, remember, restore, type SeatInvite, type Session } from
 import "../landing.css";
 import "./lobby.css";
 
+const compactQuery = "(max-width: 760px), (pointer: coarse) and (max-height: 500px)";
+
 function Room({ initial, exit }: {initial: Session; exit: (message?:string) => void}) {
   const [session,setSession] = useState(initial);
   const [room,setRoom] = useState(initial.room);
@@ -31,7 +33,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const [copied,setCopied] = useState(false);
   const [editing,setEditing] = useState("");
   const active = room.players.find(p=>p.id===editing);
-  const [panel,setPanel] = useState<"add"|"copy"|"share"|"end"|"phones"|Seat>();
+  const [panel,setPanel] = useState<"add"|"copy"|"share"|"end"|"phones"|"players"|Seat>();
   const [seatPair,setSeatPair] = useState<{ seatId: string; invite?: SeatInvite }>();
   const pairingPlayer = room.players.find(p => p.id === seatPair?.seatId);
   const [toast,setToast] = useState({message:"", id:0});
@@ -47,6 +49,15 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const hybrid = room.mode === "Hybrid";
   const individualTickets = room.seatPairing ?? (room.mode === "Couch" && room.players.some(p => p.seat));
   const localPlayers = room.players.filter(p => (p.screen ?? 1) === here);
+  const [compact, setCompact] = useState(() => matchMedia(compactQuery).matches);
+  useEffect(() => {
+    const query = matchMedia(compactQuery);
+    const update = () => setCompact(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  const primary = localPlayers.find(p => p.seat === (host ? "host" : "laptop")) ?? localPlayers[0];
+  const canRemove = (p: Seat) => host ? p.seat !== "host" : hybrid && p.seat === "guest" && p.screen === here;
   const count = room.players.filter(p => p.ready && (!individualTickets || p.paired)).length;
   const waiting = individualTickets ? room.players.filter(p => !p.paired).length : 0;
   const teamGame = hybrid && room.game === "Dodgeball";
@@ -137,13 +148,20 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
       window.setTimeout(() => setCopied(false),1800);
     } else { setPanel("copy"); }
   }
+  function editPlayer(player: Seat) {
+    setPanel(undefined);
+    if (individualTickets && !player.paired) pairPlayer(player);
+    else setEditing(player.id);
+  }
+  const totals = <><Users size={17}/>{room.players.length}/{room.capacity} players · {count} ready</>;
   const invitation = seconds>0 ? <Invitation host={room.host.name} game={gameLabel ?? ""} key={code} seconds={seconds} url={link.href}
     done={()=>{ close(); notify("Invitation link copied"); }}/> :
     <button disabled={busy} className="play" onClick={()=>change("renew")}>Refresh invitation</button>;
   const removing = typeof panel === "object" ? panel : undefined;
   const decision = removing ? "Remove player" : host ? "End room" : "Leave screen";
   return <section className="arena" data-hybrid={hybrid || undefined} aria-label="Game lobby">
-    <Lineup room={room} screen={here} edit={p=>individualTickets && !p.paired ? pairPlayer(p) : setEditing(p.id)} invite={()=>setPanel("add")} remove={(host || hybrid) && !busy ? setPanel : undefined} canRemove={p => host || (p.seat === "guest" && p.screen === here)}/>
+    <Lineup room={room} screen={here} focusId={compact ? primary?.id : undefined}
+      edit={editPlayer} invite={()=>setPanel("add")} remove={!busy ? setPanel : undefined} canRemove={canRemove}/>
     {toast.message && <Toast key={toast.id} message={toast.message}/>}
     {pairingPlayer && <PlayerTicket player={pairingPlayer} invite={seatPair?.invite} busy={busy} error={error}
       renew={() => change("pair", { seatId: pairingPlayer.id })} close={() => { setSeatPair(undefined); setError(""); }}/>}
@@ -168,13 +186,22 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
       }}>Wave to everyone</button>
       {error && <p role="alert">{error}</p>}
     </Modal>}
-    {panel && <Modal close={close} busy={busy} title={panel==="share" ? "Invite a friend" : panel==="copy" ? roomCodeLabel : panel==="phones" ? "Pair a player’s phone" : panel==="add" ?
+    {panel && <Modal close={close} busy={busy} title={panel==="players" ? "Room players" : panel==="share" ? "Invite a friend" : panel==="copy" ? roomCodeLabel : panel==="phones" ? "Pair a player’s phone" : panel==="add" ?
       room.mode==="Online" ? "Invite a player" : "Add a player" : decision+"?"}>
       {panel==="share" ? invitation : panel==="copy" ? <>
         <p>Select this code to share it with a friend joining on another laptop.</p>
         <input className="copy-field" aria-label={roomCodeLabel} value={code} readOnly onFocus={e=>e.target.select()} onClick={e=>e.currentTarget.select()}/>
         <button className="play" onClick={close}>Done</button>
-      </> : panel === "phones" ? <div className="phone-seats">
+      </> : panel === "players" ? <div className="room-players">
+        {room.players.map(player => <div key={player.id}>
+          <span>{player.name}</span>
+          {player.seat && (player.screen ?? 1) === here &&
+            <button disabled={busy} onClick={() => editPlayer(player)}>
+              {individualTickets && !player.paired ? "Pair" : room.game ? "Edit" : "Wave"}
+            </button>}
+          {canRemove(player) && <button disabled={busy} aria-label={"Remove "+player.name} onClick={() => setPanel(player)}><X size={16}/></button>}
+        </div>)}
+      </div> : panel === "phones" ? <div className="phone-seats">
         {localPlayers.map(player => <button key={player.id} disabled={busy || player.paired} onClick={() => pairPlayer(player)}>
           <Smartphone size={16} /> {player.name} <small>{player.paired ? "Connected" : "Pair phone"}</small>
         </button>)}
@@ -220,7 +247,9 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
     <div className="arena-bottom">
       <GamePicker game={room.game} host={host} busy={busy} select={game => change("manage", { game })}/>
       <div className="party-count" aria-live="polite">
-        <strong><Users size={17}/>{room.players.length}/{room.capacity} players · {count} ready</strong>
+        {compact && room.players.length > 1
+          ? <button className="room-total" onClick={() => setPanel("players")}>{totals}</button>
+          : <strong>{totals}</strong>}
         <small>{offline ? "Reconnecting…" : error || (!room.game ? host ? "Choose a game to unlock character picks" : "Waiting for the host to choose a game" : waiting ? `${waiting} waiting for a phone` :
           count > 0 && count === room.players.length ? "Everyone is ready" :
           room.players.length ? "Edit your pick or ready up" : "Pair a phone to join this screen")}</small>
