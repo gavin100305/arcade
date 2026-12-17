@@ -273,11 +273,64 @@ test("laptops control only their own seats and phones can choose one seat on the
   await assert.rejects(rooms.playerLobby(room.id,host.id,remote.displayToken,pick,true), {code:"wrong_screen"});
   const ready = await rooms.playerLobby(room.id,friend.id,remote.displayToken,pick,true);
   assert.equal(ready.players[1].ready,true);
-  const local = await rooms.addGuest(room.id,hostToken,{name:"Jo",avatar:"king",expression:"Happy"});
+  const { room: local } = await rooms.addGuest(room.id,hostToken,{name:"Jo",avatar:"king",expression:"Happy"});
   const key = inviteFrom(invite.joinUrl);
   assert.deepEqual((await rooms.pairingSeats(room.id,key))?.map(p=>p.id),[host.id,local.players[2].id]);
   await assert.rejects(rooms.join(room.id,key,token(),"Jo",undefined,undefined,friend.id), {code:"screen_full"});
   const selected = await rooms.join(room.id,key,token(),"Jo",undefined,undefined,local.players[2].id);
   assert.equal(selected.player.name,"Jo");
   assert.equal((await rooms.pairingSeats(room.id,key))?.length,1);
+});
+
+test("Couch phone tickets only claim their own seat and waiting players cannot ready up", async () => {
+  const { rooms } = fixture();
+  const { room, hostToken, invite: legacy } = await rooms.create(4, origin, "Couch", undefined, true);
+  const host = room.players[0];
+  const guest = await rooms.addGuest(room.id, hostToken, { name: "Jo", avatar: "dash", expression: "Calm" }, origin);
+  const guestTicket = guest.invite!;
+  const hostTicket = await rooms.renewSeatInvite(room.id, hostToken, host.id, origin);
+  const guestKey = inviteFrom(guestTicket.joinUrl);
+  const hostKey = inviteFrom(hostTicket.joinUrl);
+  assert.notEqual(guestTicket.code, hostTicket.code);
+  assert.deepEqual(await rooms.resolveCode(guestTicket.code, "phone"), { room: room.id, invite: guestKey });
+  await assert.rejects(rooms.resolveCode(guestTicket.code, "phone", true), { code: "invalid_code" });
+  await assert.rejects(rooms.resolveCode(legacy.code, "phone"), { code: "invalid_code" });
+  await assert.rejects(rooms.join(room.id, inviteFrom(legacy.joinUrl), token(), "Jo"), { code: "invite_expired" });
+  assert.deepEqual((await rooms.pairingSeats(room.id, guestKey))?.map(p => p.id), [guestTicket.seatId]);
+  await assert.rejects(rooms.join(room.id, guestKey, token(), "Jo", undefined, undefined, host.id), { code: "invite_expired" });
+  await assert.rejects(rooms.renewSeatInvite(room.id, token(), host.id, origin), { code: "invalid_host" });
+
+  const pick = { game: "Racing", bot: "bolt", ready: true };
+  await assert.rejects(rooms.playerLobby(room.id, guestTicket.seatId, hostToken, pick, true), { code: "phone_required" });
+  const phones = [token(), token()];
+  const attempts = await Promise.allSettled(phones.map(phone => rooms.join(room.id, guestKey, phone, "Jo")));
+  const winner = attempts.findIndex(result => result.status === "fulfilled");
+  assert.ok(winner !== -1);
+  assert.equal(attempts.filter(r => r.status === "fulfilled").length, 1);
+  const paired = await rooms.join(room.id, guestKey, phones[winner], "Jo");
+  assert.equal(paired.created, false);
+  assert.equal(paired.player.id, guestTicket.seatId);
+  await assert.rejects(rooms.join(room.id, hostKey, phones[winner], "Host"), { code: "phone_already_paired" });
+  await assert.rejects(rooms.resolveCode(guestTicket.code, "phone"), { code: "invalid_code" });
+  await assert.rejects(rooms.renewSeatInvite(room.id, hostToken, paired.player.id, origin), { code: "seat_paired" });
+  await rooms.playerLobby(room.id, paired.player.id, phones[winner], pick);
+  await rooms.leave(room.id, paired.player.id, phones[winner]);
+  const waiting = (await rooms.roster(room.id, hostToken)).players.find(p => p.id === paired.player.id);
+  assert.equal(waiting?.paired, false);
+  assert.ok(!waiting?.ready && !waiting?.bot);
+  await assert.rejects(rooms.join(room.id, guestKey, token(), "Jo"), { code: "invite_expired" });
+});
+
+test("Couch tickets stop resolving after refresh, seat removal or expiry", async () => {
+  const { rooms, advance } = fixture();
+  const { room, hostToken } = await rooms.create(3, origin, "Couch", undefined, true);
+  const { invite } = await rooms.addGuest(room.id, hostToken, { name: "Jo", avatar: "dash", expression: "Calm" }, origin);
+  const updated = await rooms.renewSeatInvite(room.id, hostToken, invite!.seatId, origin);
+  await assert.rejects(rooms.resolveCode(invite!.code, "phone"), { code: "invalid_code" });
+  await assert.rejects(rooms.pairingSeats(room.id, inviteFrom(invite!.joinUrl)), { code: "invite_expired" });
+  await rooms.manage(room.id, hostToken, undefined, updated.seatId);
+  await assert.rejects(rooms.resolveCode(updated.code, "phone"), { code: "invalid_code" });
+  const hostTicket = await rooms.renewSeatInvite(room.id, hostToken, room.players[0].id, origin);
+  advance(INVITE_TTL);
+  await assert.rejects(rooms.pairingSeats(room.id, inviteFrom(hostTicket.joinUrl)), { code: "invite_expired" });
 });

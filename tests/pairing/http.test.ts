@@ -94,3 +94,43 @@ test("pairing HTTP routes support create, scan, join, roster, reconnect, leave a
   assert.equal((await request(roomPath, "DELETE", hostToken)).status, 204);
   await expectError(await request(roomPath, "GET", hostToken), 410, "room_closed");
 });
+
+test("Couch add-player response issues a phone code and exposes only that player to the phone", {
+  skip: !origin && "set ARCADE_PAIRING_TEST_ORIGIN to a running Arcade server",
+}, async () => {
+  const base = "/api/pairing/rooms";
+  const created = await request(base, "POST", undefined, { mode: "Couch", seated: true });
+  assert.equal(created.status, 201);
+  const { room, hostToken } = await created.json();
+  const path = `${base}/${room.id}`;
+
+  try {
+    const added = await request(`${path}/lobby`, "PATCH", hostToken, {
+      guest: { username: "Jo", avatar: "wave", expression: "Calm" },
+    });
+    assert.equal(added.status, 200);
+    const { players, seatInvite } = await added.json();
+    const guest = players.find((p: { id: string }) => p.id === seatInvite.seatId);
+    assert.equal(guest.name, "Jo");
+    assert.equal(guest.paired, false);
+    const lookup = await request("/api/pairing/code", "POST", undefined, { code: seatInvite.code });
+    assert.equal(lookup.status, 200);
+    const { invite } = await lookup.json();
+    assert.equal(invite, new URLSearchParams(new URL(seatInvite.joinUrl).hash.slice(1)).get("invite"));
+    assert.ok(invite);
+
+    const allowed = await request(`${path}/players`, "GET", invite);
+    assert.equal(allowed.status, 200);
+    assert.deepEqual((await allowed.json()).seats.map((p: { id: string }) => p.id), [guest.id]);
+
+    const phone = randomBytes(32).toString("base64url");
+    const joined = await request(`${path}/players`, "POST", phone, { inviteToken: invite, name: "Jo", seatId: guest.id });
+    assert.equal(joined.status, 201);
+    assert.equal((await joined.json()).player.id, guest.id);
+    const renewed = await request(`${path}/players/${room.players[0].id}/invite`, "POST", hostToken);
+    assert.equal(renewed.status, 200);
+    assert.notEqual((await renewed.json()).invite.code, seatInvite.code);
+  } finally {
+    assert.equal((await request(path, "DELETE", hostToken)).status, 204);
+  }
+});

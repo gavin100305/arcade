@@ -14,7 +14,7 @@ export const ROOM_TTL = 2 * 60 * 60_000;
 
 type Player = { id: string; name: string; color: Color; joinedAt: number };
 type Screen = { number: number; tokenHash: string; inviteHash: string; inviteExpiresAt: number };
-type StoredPlayer = Player & { seat?: "host" | "laptop" | "guest"; paired?: boolean; profile?: Identity; wave?: number; screen?: number; tokenHash: string; ready?: boolean; bot?: Avatar };
+type StoredPlayer = Player & { seatInvite?: { hash: string; expiresAt: number }; seat?: "host" | "laptop" | "guest"; paired?: boolean; profile?: Identity; wave?: number; screen?: number; tokenHash: string; ready?: boolean; bot?: Avatar };
 type ClosedRoom = { id: string; hostHash: string; expiresAt: number; status: "closed" };
 type OpenRoom = Omit<ClosedRoom, "status"> & {
   status: "open";
@@ -31,6 +31,8 @@ type OpenRoom = Omit<ClosedRoom, "status"> & {
 };
 type Room = OpenRoom | ClosedRoom;
 
+type SeatTicket = Awaited<ReturnType<typeof prepareInvite>> & { expiresAt: number };
+
 const createId = () => randomBytes(16).toString("base64url");
 const createToken = () => randomBytes(32).toString("base64url");
 
@@ -45,6 +47,19 @@ function hashesMatch(expected: string, actual: string) {
 function invitedScreen(room: OpenRoom, hash: string, now: number) {
   if (room.inviteExpiresAt > now && hashesMatch(room.inviteHash, hash)) return 1;
   return room.screens?.find(s => s.inviteExpiresAt > now && hashesMatch(s.inviteHash, hash))?.number;
+}
+
+function usesSeatInvites(room: OpenRoom) {
+  return room.seated && room.mode === "Couch";
+}
+
+function invitedSeat(room: OpenRoom, hash: string, now: number) {
+  return room.players.find(player => !player.paired && player.seatInvite &&
+    player.seatInvite.expiresAt > now && hashesMatch(player.seatInvite.hash, hash));
+}
+
+function localScreen(room: OpenRoom, token: string) {
+  return hashesMatch(room.hostHash, digest(token)) ? 1 : requireScreen(room, token).number;
 }
 
 function requireScreen(room: OpenRoom, token: string) {
@@ -64,11 +79,13 @@ function addSeat(room: OpenRoom, screen: number, seat: NonNullable<StoredPlayer[
   let number = 2;
   while (room.players.some(p => p.name === "Player " + number)) number++;
   const avatar = teams[room.game ?? "Racing"].find(id => !room.players.some(p => p.profile?.avatar === id));
-  room.players.push({
+  const player: StoredPlayer = {
     id: createId(), screen, seat, color, joinedAt: Date.now(), tokenHash: digest(createToken()),
     name: profile?.name ?? "Player " + number,
     profile: { avatar: profile?.avatar ?? avatar ?? "wave", expression: profile?.expression ?? "Calm" },
-  });
+  };
+  room.players.push(player);
+  return player;
 }
 
 function roomView(room: OpenRoom) {
@@ -87,7 +104,7 @@ function roomView(room: OpenRoom) {
       ...(player.profile && { profile: player.profile }),
       ...(player.wave && { wave: player.wave }),
       ...(player.screen && player.screen !== 1 && { screen: player.screen }),
-      ...(player.bot && { bot: player.bot, ready: player.ready }),
+      ...(player.bot && { bot: player.bot, ready: player.ready && (!usesSeatInvites(room) || !!player.paired) }),
     })),
   };
 }
@@ -215,11 +232,14 @@ export class PairingRooms {
     const { roomId, salt } = JSON.parse(record);
     const { room } = await this.read(roomId);
     const token = inviteToken(salt, code);
-    if (room.status !== "open" || (display && room.laptopHash
-      ? room.inviteExpiresAt <= this.now() || !hashesMatch(room.laptopHash, digest(token))
-      : !invitedScreen(room, digest(token), this.now()))) {
-      throw invalid;
-    }
+    if (room.status !== "open") throw invalid;
+    const hash = digest(token);
+    const now = this.now();
+    if (usesSeatInvites(room)) {
+      if (display || !invitedSeat(room, hash, now)) throw invalid;
+    } else if (display && room.laptopHash) {
+      if (room.inviteExpiresAt <= now || !hashesMatch(room.laptopHash, hash)) throw invalid;
+    } else if (!invitedScreen(room, hash, now)) throw invalid;
     return { room: roomId as string, invite: token };
   }
 
@@ -284,13 +304,51 @@ export class PairingRooms {
     return roomView(requireOpen(room));
   }
 
-  async addGuest(id: string, token: string, profile: Host) {
+  async addGuest(id: string, token: string, profile: Host, origin?: string) {
+    let ticket: SeatTicket | undefined;
+    if (origin) {
+      const open = requireOpen((await this.read(id)).room);
+      localScreen(open, token);
+      if (usesSeatInvites(open)) {
+        if (open.players.length >= open.capacity) throw new PairingError(409, "room_full", "This room is full.");
+        ticket = await this.createSeatTicket(open, origin);
+      }
+    }
     return this.update(id, room => {
       const open = requireOpen(room);
-      const screen = hashesMatch(open.hostHash, digest(token)) ? 1 : requireScreen(open, token).number;
+      const screen = localScreen(open, token);
       if (open.mode === "Online") throw new PairingError(409, "online_only", "Invite another laptop with the room code.");
-      addSeat(open, screen, "guest", profile);
-      return { next: open, value: roomView(open) };
+      const player = addSeat(open, screen, "guest", profile);
+      const invite = ticket && this.assignSeatTicket(player, ticket);
+      return { next: open, value: { room: roomView(open), invite } };
+    });
+  }
+
+  private async createSeatTicket(room: OpenRoom, origin: string) {
+    const expiresAt = Math.min(room.expiresAt, this.now() + INVITE_TTL);
+    return { ...await prepareInvite(this.store, origin, room.id, expiresAt), expiresAt };
+  }
+
+  private assignSeatTicket(player: StoredPlayer, ticket: SeatTicket) {
+    const { inviteHash, ...invite } = ticket;
+    player.seatInvite = { hash: inviteHash, expiresAt: invite.expiresAt };
+    return { ...invite, seatId: player.id };
+  }
+
+  async renewSeatInvite(id: string, token: string, seatId: string, origin: string) {
+    const hostHash = digest(token);
+    function target(room: Room) {
+      requireHost(room, hostHash);
+      const open = requireOpen(room);
+      const player = open.players.find(p => p.seat && p.screen === 1 && p.id === seatId);
+      if (!usesSeatInvites(open) || !player) throw new PairingError(404, "seat_not_found", "This seat is no longer in the room.");
+      if (player.paired) throw new PairingError(409, "seat_paired", "This player already has a phone connected.");
+      return { open, player };
+    }
+    const ticket = await this.createSeatTicket(target((await this.read(id)).room).open, origin);
+    return this.update(id, room => {
+      const { open, player } = target(room);
+      return { next: open, value: this.assignSeatTicket(player, ticket) };
     });
   }
 
@@ -320,12 +378,15 @@ export class PairingRooms {
       const open = requireOpen(room);
       let player: StoredPlayer;
       if (fromLaptop) {
-        const here = hashesMatch(open.hostHash, digest(token)) ? 1 : requireScreen(open, token).number;
+        const here = localScreen(open, token);
         const local = open.players.find(p => p.seat && p.screen === here && p.id === playerId);
         if (!local) throw new PairingError(403,"wrong_screen","Choose a player on this laptop.");
         player = local;
       } else player = requirePlayer(open, playerId, digest(token));
       if (!patch) return { value: roomView(open) };
+      if (usesSeatInvites(open) && !player.paired) {
+        throw new PairingError(409, "phone_required", "Pair this player’s phone before choosing a bot or getting ready.");
+      }
       if (patch.action === "wave") {
         player.wave = (player.wave ?? 0) + 1;
         return { next: open, value: roomView(open) };
@@ -365,7 +426,13 @@ export class PairingRooms {
   async pairingSeats(id: string, inviteToken: string) {
     const {room} = await this.read(id);
     const open = requireOpen(room);
-    const screen = invitedScreen(open, digest(inviteToken), this.now());
+    const hash = digest(inviteToken);
+    if (usesSeatInvites(open)) {
+      const seat = invitedSeat(open, hash, this.now());
+      if (!seat) throw new PairingError(410, "invite_expired", "Ask the host for a fresh code for your player.");
+      return [{ id: seat.id, name: seat.name, profile: seat.profile }];
+    }
+    const screen = invitedScreen(open, hash, this.now());
     if (!screen) throw new PairingError(410,"invite_expired","Ask for a fresh phone code.");
     return open.seated ? open.players.filter(p => p.screen === screen && !p.paired)
       .map(({id,name,profile}) => ({id,name,profile})) : null;
@@ -378,9 +445,25 @@ export class PairingRooms {
     return this.update(id, (room) => {
       const open = requireOpen(room);
       const existing = open.players.find((player) => hashesMatch(player.tokenHash, tokenHash));
-      if (existing) return { value: { player: playerView(existing), created: false } };
+      if (existing) {
+        if (usesSeatInvites(open) && (!existing.seatInvite || !hashesMatch(existing.seatInvite.hash, inviteHash) ||
+          (seatId && seatId !== existing.id))) {
+          throw new PairingError(409, "phone_already_paired", "This phone is already paired. Leave your current seat first.");
+        }
+        return { value: { player: playerView(existing), created: false } };
+      }
 
       const now = this.now();
+      if (usesSeatInvites(open)) {
+        const seat = invitedSeat(open, inviteHash, now);
+        if (!seat || (seatId && seatId !== seat.id)) {
+          throw new PairingError(410, "invite_expired", "Ask the host for a fresh code for your player.");
+        }
+        seat.paired = true;
+        seat.tokenHash = tokenHash;
+        seat.ready = false;
+        return { next: open, value: { player: playerView(seat), created: true } };
+      }
       const screen = invitedScreen(open, inviteHash, now);
       if (!screen) {
         throw new PairingError(410, "invite_expired", "This invite is no longer valid. Ask the host for a new QR code.");
@@ -423,6 +506,11 @@ export class PairingRooms {
       const player = requirePlayer(open, playerId, tokenHash);
       if (player.seat) {
         player.paired = false;
+        if (usesSeatInvites(open)) {
+          delete player.seatInvite;
+          delete player.bot;
+          player.ready = false;
+        }
         player.tokenHash = digest(createToken());
         return { next: open, value: undefined };
       }

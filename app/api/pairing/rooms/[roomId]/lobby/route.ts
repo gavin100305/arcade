@@ -1,5 +1,5 @@
 import { hostProfile } from "@/lib/pairing/lobby";
-import { bearerToken, handlePairing, json, readJson, requireId, rooms } from "@/lib/pairing/http";
+import { bearerToken, handlePairing, json, pairingOrigin, readJson, requireId, rooms } from "@/lib/pairing/http";
 
 type Context = { params: Promise<{ roomId: string }> };
 
@@ -10,7 +10,12 @@ export function PATCH(request: Request, { params }: Context) {
     if (typeof seatId === "string") return json(await rooms().playerLobby(
       requireId((await params).roomId), requireId(seatId), bearerToken(request), body, true,
     ));
-    if (guest) return json(await rooms().addGuest(requireId((await params).roomId), bearerToken(request), hostProfile(guest)));
+    if (guest) {
+      const { room, invite } = await rooms().addGuest(
+        requireId((await params).roomId), bearerToken(request), hostProfile(guest), pairingOrigin(request),
+      );
+      return json({ ...room, ...(invite && { seatInvite: invite }) });
+    }
     return json(await rooms().manage(requireId((await params).roomId), bearerToken(request), game, remove));
   });
 }
