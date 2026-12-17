@@ -6,17 +6,47 @@
   0%, 69% { opacity: 1; }
   100% { opacity: 0; visibility: hidden; }
 }
-@keyframes arcade-rise { from { opacity: 0; translate: 0 16px; } }
-@keyframes arcade-deal {
-  from { opacity: 0; translate: 0 20px; scale: .95; }
+@keyframes arcade-dock {
+  from { opacity: 0; translate: var(--entry-x, 0) var(--entry-y, 14px); }
+}
+@keyframes arcade-title {
+  from { clip-path: inset(-20% -10% 110%); translate: 0 .42em; rotate: 3deg; }
+  to { clip-path: inset(-20% -10% -35%); }
+}
+@keyframes arcade-point {
+  from { opacity: 0; translate: 0 -.6em; scale: .6; }
+  65% { opacity: 1; translate: 0 .02em; scale: 1.13 .83; }
+  82% { translate: 0 -.05em; scale: .98 1.04; }
 }
 @keyframes arcade-team {
-  from { opacity: 0; translate: var(--side) 10%; }
+  from { opacity: 0; translate: var(--side) 14%; scale: .72; rotate: 0deg; }
+  70% { opacity: 1; translate: calc(var(--side) * -.04) -1%; }
+}
+@keyframes arcade-deal {
+  from { opacity: 0; translate: 0 38px; rotate: var(--tilt, -3deg); scale: .91; }
+  74% { opacity: 1; translate: 0 -3px; rotate: 0deg; scale: 1; }
+}
+@keyframes arcade-screen {
+  0% { clip-path: inset(49.8% 50% round 12px); }
+  30% { clip-path: inset(49% 1% round 12px); }
+  100% { clip-path: inset(0 round 0); }
+}
+@keyframes arcade-peek {
+  from { translate: 0 102%; }
+  72% { translate: 0 -3%; }
+}
+@keyframes arcade-badge {
+  from { opacity: 0; scale: .68; }
+  72% { opacity: 1; scale: 1.045; }
 }
 
 /* The head script only opts in a fresh home document. Keep the final state
    usable even if hydration stalls. Input removes the entire sequence. */
 @media (prefers-reduced-motion: no-preference) {
+  :root {
+    --arrive: cubic-bezier(.18,.82,.22,1);
+    --settle: cubic-bezier(.22,.75,.32,1);
+  }
   :root[data-boot] #home {
     & .boot-art {
       display: block;
@@ -50,7 +80,7 @@
     }
     & .actor.football { animation-delay: 1.09s; }
     & .headline, & .intro, & .hero-actions {
-      animation: arcade-rise .54s cubic-bezier(.2,.8,.25,1) 1.02s backwards;
+      animation: arcade-dock .54s cubic-bezier(.2,.8,.25,1) 1.02s backwards;
     }
     & .intro { animation-delay: 1.19s; }
     & .hero-actions { animation-delay: 1.25s; }
@@ -63,7 +93,7 @@
   .arena-top, .arena-bottom, .screen-entry, .setup-form > h1,
   .setup-form > :is(.name-field, .style-row, .scene-choices, .game-pick),
   .game-details, .start-panel, .seat-controls, .join-code {
-    animation: arcade-rise .38s cubic-bezier(.2,.8,.25,1) backwards;
+    animation: arcade-dock .38s cubic-bezier(.2,.8,.25,1) backwards;
   }
   .shelf-heading, .setup-steps, .arena-bottom, .game-details { animation-delay: 65ms; }
   .library-grid .cartridge, .player-preview, .avatar-grid, .bot-picker,
