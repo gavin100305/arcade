@@ -1,16 +1,14 @@
 # QR pairing API
 
-From `/lobby`, choose **Couch** for one shared laptop, **Online** for one player per laptop or **Hybrid** for groups sharing several laptops. Friends joining from another laptop choose **Join as a laptop** and enter the host’s code. Each laptop creates a player automatically. Use **+** to add a guest in Couch or Hybrid, or to share the laptop code in Online or Hybrid. Select a local name to choose a game bot, ready up or wave. Each laptop gets its own phone invitation. Only the host can change the game or end the room. Leaving a secondary screen removes its players.
+From `/lobby`, choose **Couch** for one shared laptop, **Online** for one player per laptop or **Hybrid** for groups sharing several laptops. In Hybrid, **Join as a laptop** takes the host’s **Room code** and creates the first player for that laptop. **Add player here** puts another player in the same laptop group. In Hybrid Dodgeball, laptop groups start on the same team. The host can shuffle the teams or restore the laptop groups. Changing the teams clears readiness.
 
-For Online and Hybrid rooms, the host can use **Share room link** next to the laptop code. The URL carries the eight digits in a fragment. A friend opens the link on a laptop and confirms **Connect laptop**. Sharing a link grants access until the code expires or is replaced. A link using a private network address only works on that network.
+In Online and Hybrid rooms, the host can use **Share room link** next to the room code. The URL carries the eight digits in a fragment. A friend opens the link on a laptop and confirms **Connect laptop** before pairing their phone. A link using a private network address only works on that network.
 
-Choose **Pair phone** to show the QR for that screen. A scan opens `/join#room=<id>&invite=<token>`. The phone reads the fragment locally and clears it after saving the membership in session storage. Opening `/join` again in that tab restores the player. Choosing **Leave room** on the phone disconnects the controller and keeps the player on the laptop.
+In Couch and new Hybrid rooms, adding a player opens that seat’s QR and **Player code**. Use **Pair phone** on your laptop to pair an existing local player. In Online, **Pair phone** opens that laptop’s phone invite. On a phone, scan the QR or open `/join`, select **Room code**, and enter the digits shown below the QR. Confirm the assigned player to connect. Refreshing a seat’s code expires its old QR and code. It preserves the laptop room code and other players’ tickets.
 
-On the phone, open **Camera** and tap the detected link, or open `/join` on the same origin and choose **Open camera**. The in-page scanner uses the rear camera when available and decodes frames locally with jsQR, including on iOS Safari. Camera access requires HTTPS or localhost. On a LAN HTTP address, use the phone’s Camera app or **Paste an invite link** with the complete link including the fragment. Scanned and pasted links must match the current origin. Select an available player and choose **Pair phone**.
+A scan opens `/join#room=<id>&invite=<token>`. The phone reads the fragment locally and clears it after saving the membership in session storage. Opening `/join` again in that tab restores the player. Choosing **Leave room** on the phone disconnects the controller and keeps its seat in the lineup. Leaving a secondary laptop removes everyone in its group.
 
-### Joining without a camera
-
-On the laptop, open `/games` and select **Host room**, create a room and choose **Pair phone**. On the phone, open `/join` on the same site, choose **Room code**, and type the eight digits displayed below the QR. Select the player to control. Select **New code** on the laptop to replace both invites. Existing players stay connected. **End room** invalidates both.
+The in-page scanner requires HTTPS or localhost. On a LAN HTTP address, use the phone’s Camera app, the manual code, or **Paste an invite link** with the complete link including the fragment. Scanned and pasted links must match the current origin.
 
 The lookup accepts eight digits as a string, including leading zeroes. The client strips spaces before submission. The returned invitation is used in the usual player join request. Avoid logging the code or response. The lookup allows 20 attempts per minute per source IP on Vercel, with one shared budget in local development.
 
@@ -24,7 +22,7 @@ For a phone on the same network, start with `pnpm dev --hostname 0.0.0.0` and op
 
 Use the same origin as Arcade. All timestamps are Unix milliseconds. The room lasts two hours from creation, and each invite lasts five minutes or until the room expires. Capacity defaults to four and accepts integers from one to eight.
 
-The lobby sends `seated: true` when creating rooms. In these rooms the host and each linked laptop occupy a seat. The host’s `invite.laptopCode` connects laptops and the separate `invite.code` pairs phones. Send the QR invite token as bearer to `GET /api/pairing/rooms/{roomId}/players` to list available seats for that laptop, then include the chosen `seatId` in the player join request. A laptop can send a `guest` profile or a local `seatId` with game picks or a wave to the lobby PATCH route. Older rooms without this flag retain the original phone-created membership flow.
+The lobby sends `seated: true` when creating rooms. In these rooms the host and each linked laptop occupy a seat. The host’s `invite.laptopCode` connects laptops. With `room.seatPairing` enabled, adding a guest returns the room with a separate `seatInvite`, and the per-player invite endpoint rotates tickets. Send the invite token as bearer to `GET /api/pairing/rooms/{roomId}/players` to retrieve the assigned seat. Include its `seatId` in the player join request. Online room invites return the available seats for that laptop. A laptop can send a `guest` profile or a local `seatId` with game picks or a wave to the lobby PATCH route. Older rooms without this flag retain the original phone-created membership flow.
 
 | Method and path | Credentials and request | Success |
 | --- | --- | --- |
@@ -32,6 +30,7 @@ The lobby sends `seated: true` when creating rooms. In these rooms the host and 
 | `POST /api/pairing/code` | JSON `{"code":"01234567","display":true}` with the host code | A new display token, screen number, room and invitation |
 | `GET / POST / DELETE /api/pairing/rooms/{roomId}/display` | Display bearer | Fetch the room, rotate this screen’s invite or disconnect this screen |
 | `PATCH /api/pairing/rooms/{roomId}/lobby` | Host bearer and a game or player ID to remove | Updated room. Changing games clears picks and readiness |
+| `POST /api/pairing/rooms/{roomId}/players/{playerId}/invite` | Host or display bearer for the seat’s laptop | Fresh seat invitation for an unpaired player in Couch or Hybrid |
 | `GET / POST /api/pairing/rooms/{roomId}/lobby?player={playerId}` | Player bearer. POST a game, bot and ready flag or `{"action":"wave"}` | Shared room with player profiles and readiness |
 | `POST /api/pairing/rooms` | JSON `{}` or `{"capacity":4}` | `201` with `{room, hostToken, invite}` |
 | `GET /api/pairing/rooms/{roomId}` | Host bearer | `200` with `{room}` |

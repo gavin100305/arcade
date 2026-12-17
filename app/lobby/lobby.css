@@ -201,7 +201,7 @@
   .arena .tags small { font-size:11px; text-align:center; }
 }
 
-.couch-ticket {
+.player-ticket {
   & label { font-size: 15px; color: var(--muted-foreground); }
   & .seat-code { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 4px 0 10px; }
   & .seat-code input { width: 9ch; font: 700 clamp(28px, 4vw, 38px) var(--display); text-align: center; }
@@ -216,4 +216,46 @@
   margin-block: 16px;
   & button { display: flex; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 14px; }
   & small { margin-left: auto; color: var(--muted-foreground); }
+}
+
+.lobby-pair-actions {
+  display: flex;
+  justify-self: end;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  & .add-local { display: flex; align-items: center; gap: 6px; min-height: 44px; border-radius: 24px; padding: 0 14px; background: var(--card); border: 1px solid var(--border); font-weight: 700; }
+}
+.arena[data-hybrid] {
+  & .formation { width: min(94%, 1360px); top: 25%; height: 52%; }
+  & .laptop-groups { position: absolute; inset: auto 0 calc(100% + 12px); display: grid; gap: 7px; color: var(--foreground); }
+  & .laptop-groups > div {
+    display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: wrap;
+    border-bottom: 2px solid var(--border); padding: 0 4px 8px; text-align: center; font-size: 14px; font-weight: 700;
+    &[data-current=true] { border-color: var(--primary); }
+    & small { color: var(--muted-foreground); font-weight: 500; }
+  }
+  & .tags em { max-width: 94%; text-align: center; }
+  & .team-marker { padding: 2px 9px; border-radius: 20px; background: var(--lemon); color: var(--ink); }
+  & .team-marker[data-team=Crimson] { background: #ad2428; color: white; }
+}
+.hybrid-teams {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; font-size: 13px;
+  & span { color: var(--muted-foreground); }
+  & button { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; color: var(--foreground); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+}
+@media (max-width: 760px) {
+  .arena[data-hybrid] { min-height: 630px; }
+  .arena[data-hybrid] .formation { top: 28%; height: 44%; }
+  .arena[data-hybrid] .laptop-groups > div {
+    font-size: 12px; gap: 3px 5px;
+    & svg { width: 12px; }
+    & small { display: none; }
+  }
+  .arena[data-hybrid] .tags em { font-size: 10px; padding-inline: 5px; }
+  .arena[data-hybrid] .tags b { font-size: 12px; gap: 3px; padding-inline: 7px; }
+  .arena[data-hybrid] .tags .seat-name span { display: block; white-space: nowrap; }
+  .arena[data-hybrid] .tags small { font-size: 11px; }
+  .lobby-pair-actions .add-local { font-size: 13px; padding-inline: 9px; }
 }

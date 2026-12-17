@@ -63,7 +63,7 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
   return <div className="seat">
     {room && <>
       <div className="controller-game">
-        <strong>{gameName}</strong>
+        <strong>{gameName}{me?.team && <> · Team {me.team}</>}</strong>
         <span aria-live="polite">{room.players.filter(p=>p.ready).length}/{room.players.length} ready</span>
       </div>
       <Lineup room={room}/>
@@ -84,7 +84,7 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
         <strong><Crown size={16}/> Host · {room.host.name}</strong>
         {room.players.map(p => <div key={p.id}>
           <Portrait id={p.profile?.avatar ?? "wave"}/><b>{p.name}{me?.id === p.id && " (you)"}</b>
-          <span>{p.ready ? "Ready" : "Choosing"}</span>
+          <span>{room.seatPairing && !p.paired ? "Waiting for phone" : p.ready ? "Ready" : p.team ?? "Choosing"}</span>
         </div>)}
       </div>
     </>}

@@ -5,7 +5,7 @@ import type { Seat } from "@/lib/pairing/lobby";
 import { copyText } from "./clipboard";
 import type { SeatInvite } from "./session";
 
-export function CouchTicket({ player, invite, busy, error, renew, close }: {
+export function PlayerTicket({ player, invite, busy, error, renew, close }: {
   player: Seat;
   invite?: SeatInvite;
   busy: boolean;
@@ -43,10 +43,10 @@ export function CouchTicket({ player, invite, busy, error, renew, close }: {
   }
 
   const digits = invite?.code.replace(/^(\d{4})(\d{4})$/, "$1 $2") ?? "";
-  return <dialog ref={dialog} className="invite-ticket couch-ticket" aria-labelledby="couch-ticket-title"
+  return <dialog ref={dialog} className="invite-ticket player-ticket" aria-labelledby="player-ticket-title"
     onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
     <button className="close-ticket" aria-label="Close pairing" onClick={close} disabled={busy}><X /></button>
-    <h2 id="couch-ticket-title">Pair {player.name}’s phone</h2>
+    <h2 id="player-ticket-title">Pair {player.name}’s phone</h2>
     {player.paired ? <>
       <p className="paired-message" role="status"><Check size={18} /> Phone connected</p>
       <button onClick={close}>Done</button>

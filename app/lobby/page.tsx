@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, Share2, Copy, Check, Smartphone, Users, ChevronLeft, ChevronRight, Crown, Monitor, RefreshCw, X } from "lucide-react";
+import { ArrowLeft, Share2, Copy, Check, Smartphone, Users, ChevronLeft, ChevronRight, Crown, Monitor, RefreshCw, Shuffle, UserPlus, X } from "lucide-react";
 import { games, teams, avatarName } from "../profile/guest";
 import { Portrait } from "../profile/profile";
 import { Playfield } from "../playfield";
@@ -13,7 +13,7 @@ import { Invitation } from "./invitation";
 import { Setup } from "./setup";
 import { Modal, NewPlayer, Toast } from "./feedback";
 import type { Seat } from "@/lib/pairing/lobby";
-import { CouchTicket } from "./couch-ticket";
+import { PlayerTicket } from "./player-ticket";
 import { Duel } from "./duel";
 import { Lineup } from "./lineup";
 import { auth, endpoint, remember, restore, type SeatInvite, type Session } from "./session";
@@ -31,8 +31,8 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const [editing,setEditing] = useState("");
   const active = room.players.find(p=>p.id===editing);
   const [panel,setPanel] = useState<"add"|"copy"|"share"|"end"|"phones"|Seat>();
-  const [couchPair,setCouchPair] = useState<{ seatId: string; invite?: SeatInvite }>();
-  const pairingPlayer = room.players.find(p => p.id === couchPair?.seatId);
+  const [seatPair,setSeatPair] = useState<{ seatId: string; invite?: SeatInvite }>();
+  const pairingPlayer = room.players.find(p => p.id === seatPair?.seatId);
   const [toast,setToast] = useState({message:"", id:0});
   const notify = (message:string) => setToast(t=>({message,id:t.id+1}));
   const dialog = useRef<HTMLDialogElement>(null);
@@ -44,8 +44,12 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const gameLabel = room.game === "Penalties" ? "Penalty Shootout" : room.game === "Racing" ? "Car Racing" : room.game;
   const here = screen ?? 1;
   const target = room.players.find(p => (p.screen ?? 1) === here && p.seat && !p.paired);
-  const couch = room.mode === "Couch" && room.players.some(p => p.seat);
-  const count = room.players.filter(p => p.ready && (!couch || p.paired)).length;
+  const hybrid = room.mode === "Hybrid";
+  const individualTickets = room.seatPairing ?? (room.mode === "Couch" && room.players.some(p => p.seat));
+  const localPlayers = room.players.filter(p => (p.screen ?? 1) === here);
+  const count = room.players.filter(p => p.ready && (!individualTickets || p.paired)).length;
+  const waiting = individualTickets ? room.players.filter(p => !p.paired).length : 0;
+  const teamGame = hybrid && room.game === "Dodgeball";
 
   useEffect(() => {
     const tick = () => setSeconds(Math.max(0, Math.ceil((invite.expiresAt-Date.now())/1000)));
@@ -83,7 +87,8 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
     try {
       const editingRoom = action === "manage" || action === "add";
       const path = editingRoom ? "/lobby" : action === "pair" ? `/players/${patch?.seatId}/invite` : action === "renew" && host ? "/invite" : "";
-      const res = await fetch((editingRoom ? url.replace(/\/display$/, "") : url)+path, { method: editingRoom ? "PATCH" : action==="end" ? "DELETE" : "POST",
+      const roomPath = editingRoom || action === "pair" ? url.replace(/\/display$/, "") : url;
+      const res = await fetch(roomPath + path, { method: editingRoom ? "PATCH" : action==="end" ? "DELETE" : "POST",
         headers: { ...auth(session), "Content-Type":"application/json" }, body:action === "pair" ? undefined : JSON.stringify(patch) });
       if (!res.ok) {
         const result = await res.json();
@@ -98,10 +103,10 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
         const { seatInvite, ...updatedRoom } = data;
         setRoom(updatedRoom);
         setPanel(undefined);
-        if (seatInvite) setCouchPair({ seatId: seatInvite.seatId, invite: seatInvite });
+        if (seatInvite) setSeatPair({ seatId: seatInvite.seatId, invite: seatInvite });
         else if (success) notify(success);
       } else if (action === "pair") {
-        setCouchPair({ seatId: data.invite.seatId, invite: data.invite });
+        setSeatPair({ seatId: data.invite.seatId, invite: data.invite });
       } else {
         const next = {...session,room,invite:data.invite};
         remember(next); setSession(next);
@@ -114,21 +119,22 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const step = (by:number) => change("manage",{game:games[(game+by+games.length)%games.length]});
   const laptopCode = host && room.mode !== "Couch";
   const code = invite.laptopCode ?? invite.code;
+  const roomCodeLabel = hybrid ? "Room code" : "Laptop code";
   const link = new URL("/lobby",invite.joinUrl);
   link.hash = "join="+code;
   const digits = code.slice(0,4)+" "+code.slice(4);
   const close = () => { setEditing(""); setPanel(undefined); setError(""); };
   function pairPlayer(player: Seat) {
-    if (busy || player.paired) return;
+    if (busy || player.paired || (player.screen ?? 1) !== here) return;
     close();
-    setCouchPair({ seatId: player.id });
+    setSeatPair({ seatId: player.id });
     void change("pair", { seatId: player.id });
   }
   async function copyCode() {
     if (await copyText(code)) {
       setCopied(true);
       setPanel(undefined);
-      notify("Laptop code copied");
+      notify(roomCodeLabel + " copied");
       window.setTimeout(() => setCopied(false),1800);
     } else { setPanel("copy"); }
   }
@@ -137,13 +143,13 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
     <button disabled={busy} className="play" onClick={()=>change("renew")}>Refresh invitation</button>;
   const removing = typeof panel === "object" ? panel : undefined;
   const decision = removing ? "Remove player" : host ? "End room" : "Leave screen";
-  return <section className="arena" aria-label="Game lobby">
-    <Lineup room={room} screen={here} edit={p=>couch && !p.paired ? pairPlayer(p) : setEditing(p.id)} invite={()=>setPanel("add")} remove={host && !busy ? setPanel : undefined}/>
+  return <section className="arena" data-hybrid={hybrid || undefined} aria-label="Game lobby">
+    <Lineup room={room} screen={here} edit={p=>individualTickets && !p.paired ? pairPlayer(p) : setEditing(p.id)} invite={()=>setPanel("add")} remove={(host || hybrid) && !busy ? setPanel : undefined} canRemove={p => host || (p.seat === "guest" && p.screen === here)}/>
     {toast.message && <Toast key={toast.id} message={toast.message}/>}
-    {pairingPlayer && <CouchTicket player={pairingPlayer} invite={couchPair?.invite} busy={busy} error={error}
-      renew={() => change("pair", { seatId: pairingPlayer.id })} close={() => { setCouchPair(undefined); setError(""); }}/>}
-    {active && (!couch || active.paired) && <Modal title={active.name} busy={busy} close={close}>
-      <p>Choose a bot for {room.game}</p>
+    {pairingPlayer && <PlayerTicket player={pairingPlayer} invite={seatPair?.invite} busy={busy} error={error}
+      renew={() => change("pair", { seatId: pairingPlayer.id })} close={() => { setSeatPair(undefined); setError(""); }}/>}
+    {active && (!individualTickets || active.paired) && <Modal title={active.name} busy={busy} close={close}>
+      <p>Choose a bot for {room.game}{active.team && ` · Team ${active.team}`}</p>
       <div className="local-picks">
         {teams[room.game].map(bot=><button key={bot} aria-label={avatarName(bot)}
           aria-pressed={active.bot===bot} disabled={busy || room.players.some(p=>p.id!==active.id && p.bot===bot)}
@@ -159,19 +165,19 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
       }}>Wave to everyone</button>
       {error && <p role="alert">{error}</p>}
     </Modal>}
-    {panel && <Modal close={close} busy={busy} title={panel==="share" ? "Invite a friend" : panel==="copy" ? "Laptop code" : panel==="phones" ? "Pair a player’s phone" : panel==="add" ?
+    {panel && <Modal close={close} busy={busy} title={panel==="share" ? "Invite a friend" : panel==="copy" ? roomCodeLabel : panel==="phones" ? "Pair a player’s phone" : panel==="add" ?
       room.mode==="Online" ? "Invite a player" : "Add a player" : decision+"?"}>
       {panel==="share" ? invitation : panel==="copy" ? <>
-        <p>Select the code and copy it to share with a friend.</p>
-        <input className="copy-field" aria-label="Laptop code" value={code} readOnly onFocus={e=>e.target.select()} onClick={e=>e.currentTarget.select()}/>
+        <p>Select this code to share it with a friend joining on another laptop.</p>
+        <input className="copy-field" aria-label={roomCodeLabel} value={code} readOnly onFocus={e=>e.target.select()} onClick={e=>e.currentTarget.select()}/>
         <button className="play" onClick={close}>Done</button>
       </> : panel === "phones" ? <div className="phone-seats">
-        {room.players.map(player => <button key={player.id} disabled={busy || player.paired} onClick={() => pairPlayer(player)}>
+        {localPlayers.map(player => <button key={player.id} disabled={busy || player.paired} onClick={() => pairPlayer(player)}>
           <Smartphone size={16} /> {player.name} <small>{player.paired ? "Connected" : "Pair phone"}</small>
         </button>)}
       </div> : panel==="add" ? <>
         {room.mode!=="Online" && <NewPlayer busy={busy} add={profile=>change("add",{guest:{...profile,username:profile.name}},profile.name+" joined")}/>}
-        {laptopCode && <>
+        {laptopCode && !hybrid && <>
           {seconds>0 && <button className="play" onClick={copyCode}><Copy size={17}/>{digits}</button>}
           {invitation}
         </>}
@@ -196,8 +202,8 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
       <div className="room-info">
         <div className="screen-id"><Monitor size={15}/>{room.mode} · Screen {here}<span> · {room.screens.length} linked</span></div>
         {laptopCode && (seconds > 0 ?
-          <button className="laptop-code" onClick={copyCode} aria-label={"Copy laptop code "+digits}>
-            <span>{copied ? "Copied!" : "Laptop code"}<strong>{digits}</strong></span>
+          <button className="laptop-code" onClick={copyCode} aria-label={"Copy " + roomCodeLabel.toLowerCase() + " " + digits}>
+            <span>{copied ? "Copied!" : roomCodeLabel}<strong>{digits}</strong></span>
             {copied ? <Check size={18}/> : <Copy size={18}/>}
           </button> :
           <button disabled={busy} onClick={() => change("renew")}><RefreshCw size={18}/>New laptop code</button>)}
@@ -217,9 +223,25 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
       </div>
       <div className="party-count" aria-live="polite">
         <strong><Users size={17}/>{room.players.length}/{room.capacity} players · {count} ready</strong>
-        <small>{offline ? "Reconnecting…" : error || (couch ? "Select a player to pair their phone or get ready" : room.players.length ? "Select your name to pick a bot and ready up" : laptopCode ? "Friends enter the laptop code under Join room" : "Pair a phone to join this screen")}</small>
+        <small>{offline ? "Reconnecting…" : error || (waiting ? `${waiting} waiting for a phone` :
+          count > 0 && count === room.players.length ? "Everyone is ready" :
+          room.players.length ? "Select your name to pick a bot and ready up" : "Pair a phone to join this screen")}</small>
+        {teamGame && <div className="hybrid-teams">
+          <span>{room.mixedTeams ? "Mixed teams" : "Teams by laptop"}</span>
+          {host && <>
+            <button disabled={busy || room.players.length < 3} onClick={() => change("manage", { teamLayout: "mixed" })}>
+              <Shuffle size={14} /> Shuffle teams
+            </button>
+            {room.mixedTeams && <button disabled={busy} onClick={() => change("manage", { teamLayout: "laptops" })}>Group by laptop</button>}
+          </>}
+        </div>}
       </div>
-      <button className="invite-open" onClick={()=>couch ? setPanel("phones") : dialog.current?.showModal()}><Smartphone size={19}/>Pair phone</button>
+      <div className="lobby-pair-actions">
+        {hybrid && <button className="add-local" disabled={busy || room.players.length >= room.capacity} onClick={() => setPanel("add")}>
+          <UserPlus size={17} /> Add player here
+        </button>}
+        <button className="invite-open" onClick={()=>individualTickets ? setPanel("phones") : dialog.current?.showModal()}><Smartphone size={19}/>Pair phone</button>
+      </div>
     </div>
     <dialog ref={dialog} className="invite-ticket" aria-label="Pair phone">
         <button className="close-ticket" aria-label="Close invitation" onClick={() => dialog.current?.close()}><X/></button>

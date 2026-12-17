@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lobby, Seat } from "@/lib/pairing/lobby";
-import { Crown, Plus, Rotate3D, X } from "lucide-react";
+import { Crown, Monitor, Plus, Rotate3D, X } from "lucide-react";
 import { avatarName } from "../profile/guest";
 import { Portrait } from "../profile/profile";
 import "./lineup.css";
@@ -41,14 +41,22 @@ function Turntable({name,rotate}:{ name:string; rotate:(angle:number)=>void }) {
   </div>;
 }
 
-export function Lineup({ room, invite, remove, screen, edit }: { room: Lobby; screen?:number; edit?:(player:Seat)=>void; invite?: () => void; remove?: (player: Seat) => void }) {
+export function Lineup({ room, invite, remove, screen, edit, canRemove }: { room: Lobby; screen?:number; edit?:(player:Seat)=>void; invite?: () => void; remove?: (player: Seat) => void; canRemove?: (player: Seat) => boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<ReturnType<typeof createLineup> | null>(null);
   const people = useRef<Seat[]>([]);
   const [loaded,setLoaded] = useState(false);
-  const seats = useMemo<Seat[]>(() => room.players.length ? room.players : [
-    { id:"host", name:room.host.name, profile:room.host, color:"yellow" },
-  ], [room]);
+  const grouped = room.mode === "Hybrid" && invite !== undefined && room.players.length > 0;
+  const seats = useMemo<Seat[]>(() => {
+    if (!room.players.length) return [{ id:"host", name:room.host.name, profile:room.host, color:"yellow" }];
+    return grouped ? [...room.players].sort((a, b) => (a.screen ?? 1) - (b.screen ?? 1)) : room.players;
+  }, [room, grouped]);
+  const groups = new Map<number, number>();
+  if (grouped) for (const player of seats) {
+    const number = player.screen ?? 1;
+    groups.set(number, (groups.get(number) ?? 0) + 1);
+  }
+  const individualTickets = room.seatPairing ?? room.mode === "Couch";
   useEffect(() => {
     let disposed = false;
     void import("./stage").then(({ createLineup }) => {
@@ -66,6 +74,14 @@ export function Lineup({ room, invite, remove, screen, edit }: { room: Lobby; sc
   }, [seats]);
   return <div className="lineup">
     <div className="formation" data-size={seats.length}>
+      {grouped && <div className="laptop-groups" aria-label="Laptop groups"
+        style={{ gridTemplateColumns: [...groups.values()].map(count => `minmax(0, ${count}fr)`).join(" ") }}>
+        {[...groups].map(([number, count]) => <div key={number} data-current={number === screen}>
+          <Monitor size={15} aria-hidden />
+          <span>{number === screen ? "This laptop" : number === 1 ? "Host laptop" : `Laptop ${number}`}</span>
+          <small>{count} {count === 1 ? "player" : "players"}</small>
+        </div>)}
+      </div>}
       {!loaded && <div className="podiums">{seats.map(p => <div key={p.id}>
         <Portrait id={p.profile?.avatar ?? "wave"}/>
         <i className={p.ready ? "is-ready" : ""}/>
@@ -73,15 +89,19 @@ export function Lineup({ room, invite, remove, screen, edit }: { room: Lobby; sc
       <canvas ref={canvas} aria-hidden="true"/>
       <div className="tags">{seats.map(p => <span key={p.id}>
         {loaded && <Turntable name={p.name} rotate={degrees=>stage.current?.rotate(p.id,degrees)}/>}
-        {invite && <em data-ready={!!p.ready && (room.mode !== "Couch" || !!p.paired)}>{room.mode === "Couch" && p.seat && !p.paired ? "Waiting for phone" : p.ready ? "✓ Ready" : p.id==="host" || p.seat==="host" ? "Host" : p.paired ? "Choosing" : "Joined"}</em>}
+        {invite && <em data-ready={!!p.ready && (!individualTickets || !!p.paired)}>{individualTickets && p.seat && !p.paired ? "Waiting for phone" : p.ready ? "✓ Ready" : p.id==="host" || p.seat==="host" ? "Host" : p.paired ? (p.bot ? "Choosing" : "Connected") : "Joined"}</em>}
         <b data-ready={!!p.ready}>{!invite && p.seat==="host" && <Crown size={13} aria-label="Host"/>}{p.ready && !invite && "✓ "}{edit && p.seat && (p.screen ?? 1)===screen ?
             <button className="seat-name" aria-label={"Controls for "+p.name} onClick={()=>edit(p)}><span>{p.name}</span></button>
             : <span>{p.name}</span>}
-          {remove && p.seat!=="host" && p.id!=="host" && <button aria-label={"Remove "+p.name} onClick={() => remove(p)}><X size={14}/></button>}
+          {remove && p.seat!=="host" && p.id!=="host" && (canRemove?.(p) ?? true) && <button aria-label={"Remove "+p.name} onClick={() => remove(p)}><X size={14}/></button>}
         </b>
-        {invite && p.id!=="host" && <small>Screen {p.screen ?? 1}{p.bot && " · "+avatarName(p.bot)}</small>}
+        {invite && p.id!=="host" && <small className="seat-detail">
+          {p.team && <span className="team-marker" data-team={p.team}>{p.team}</span>}
+          {!grouped && <>Screen {p.screen ?? 1}{p.bot && " · " + avatarName(p.bot)}</>}
+          {grouped && !p.team && p.bot && avatarName(p.bot)}
+        </small>}
       </span>)}</div>
     </div>
-    {invite && room.players.length < room.capacity && <button className="add-seat" onClick={invite} aria-label="Add player"><Plus/></button>}
+    {invite && room.mode !== "Hybrid" && room.players.length < room.capacity && <button className="add-seat" onClick={invite} aria-label="Add player"><Plus/></button>}
   </div>;
 }
