@@ -38,6 +38,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const host = !screen;
   const url = endpoint(session);
   const game = games.indexOf(room.game);
+  const gameLabel = room.game === "Penalties" ? "Penalty Shootout" : room.game === "Racing" ? "Car Racing" : room.game;
   const here = screen ?? 1;
   const target = room.players.find(p => (p.screen ?? 1) === here && p.seat && !p.paired);
   const count = room.players.filter(p => p.ready).length;
@@ -112,7 +113,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
       window.setTimeout(() => setCopied(false),1800);
     } else { setPanel("copy"); }
   }
-  const invitation = seconds>0 ? <Invitation key={code} seconds={seconds} url={link.href}
+  const invitation = seconds>0 ? <Invitation host={room.host.name} game={gameLabel} key={code} seconds={seconds} url={link.href}
     done={()=>{ close(); notify("Invitation link copied"); }}/> :
     <button disabled={busy} className="play" onClick={()=>change("renew")}>Refresh invitation</button>;
   const removing = typeof panel === "object" ? panel : undefined;
@@ -186,7 +187,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
       <div className="game-step">
         {host && <button disabled={busy} aria-label="Previous game" onClick={() => step(-1)}><ChevronLeft/></button>}
         <div><small>{host ? "Choose game" : "Selected game"}</small>
-          <h2>{room.game === "Penalties" ? "Penalty Shootout" : room.game === "Racing" ? "Car Racing" : room.game}</h2></div>
+          <h2>{gameLabel}</h2></div>
         {host && <button disabled={busy} aria-label="Next game" onClick={() => step(1)}><ChevronRight/></button>}
       </div>
       <div className="party-count" aria-live="polite">

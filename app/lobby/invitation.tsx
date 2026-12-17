@@ -2,8 +2,8 @@ import { copyText } from "./clipboard";
 import { useState } from "react";
 import { Link2, Share2 } from "lucide-react";
 
-export function Invitation({url,seconds,done}:{
-  url:string; seconds:number; done:()=>void;
+export function Invitation({url,seconds,done,host,game}:{
+  url:string; host:string; game:string; seconds:number; done:()=>void;
 }) {
   const [manual,setManual] = useState(false);
   async function copy() {
@@ -12,7 +12,11 @@ export function Invitation({url,seconds,done}:{
   }
   async function share() {
     try {
-      await navigator.share({title:"Join my Arcade room",text:"Open this on your laptop to join my Arcade room.",url});
+      await navigator.share({
+        title: "You’re invited to an Arcade room",
+        text: `${host} invited you to play ${game} on Arcade. Open this link on your laptop to join.`,
+        url,
+      });
     } catch (error) {
       if (!(error instanceof Error && error.name==="AbortError")) setManual(true);
     }
