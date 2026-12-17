@@ -264,22 +264,67 @@ test("adding local guests respects capacity and keeps the host", async () => {
   await assert.rejects(rooms.manage(room.id,hostToken,undefined,room.players[0].id),{code:"host_seat"});
 });
 
-test("laptops control only their own seats and phones can choose one seat on their screen", async () => {
-  const {rooms} = fixture();
-  const {room,hostToken,invite} = await rooms.create(4,origin,"Hybrid",undefined,true);
-  const remote = await rooms.connectDisplay(invite.laptopCode!,"friend",origin);
-  const [host,friend] = remote.room.players;
-  const pick = {game:"Racing",bot:"bolt",ready:true};
-  await assert.rejects(rooms.playerLobby(room.id,host.id,remote.displayToken,pick,true), {code:"wrong_screen"});
-  const ready = await rooms.playerLobby(room.id,friend.id,remote.displayToken,pick,true);
-  assert.equal(ready.players[1].ready,true);
-  const { room: local } = await rooms.addGuest(room.id,hostToken,{name:"Jo",avatar:"king",expression:"Happy"});
-  const key = inviteFrom(invite.joinUrl);
-  assert.deepEqual((await rooms.pairingSeats(room.id,key))?.map(p=>p.id),[host.id,local.players[2].id]);
-  await assert.rejects(rooms.join(room.id,key,token(),"Jo",undefined,undefined,friend.id), {code:"screen_full"});
-  const selected = await rooms.join(room.id,key,token(),"Jo",undefined,undefined,local.players[2].id);
-  assert.equal(selected.player.name,"Jo");
-  assert.equal((await rooms.pairingSeats(room.id,key))?.length,1);
+test("Hybrid separates laptop room codes from private player tickets across two screens", async () => {
+  const { rooms } = fixture();
+  const { room, hostToken, invite } = await rooms.create(4, origin, "Hybrid", undefined, true);
+  const remote = await rooms.connectDisplay(invite.laptopCode!, "friend", origin);
+  const [host, friend] = remote.room.players;
+  const here = await rooms.addGuest(room.id, hostToken, { name: "Jo", avatar: "king", expression: "Happy" }, origin);
+  const there = await rooms.addGuest(room.id, remote.displayToken, { name: "Lee", avatar: "dash", expression: "Calm" }, origin);
+  assert.equal(there.room.players.length, 4);
+  const ticket = there.invite!;
+  assert.equal(there.room.players.find(p => p.id === ticket.seatId)?.screen, remote.screen);
+  assert.notEqual(here.invite!.code, ticket.code);
+
+  const pick = { game: "Racing", bot: "bolt", ready: true };
+  await assert.rejects(rooms.playerLobby(room.id, host.id, remote.displayToken, pick, true), { code: "wrong_screen" });
+  await assert.rejects(rooms.playerLobby(room.id, friend.id, remote.displayToken, pick, true), { code: "phone_required" });
+  await assert.rejects(rooms.renewSeatInvite(room.id, remote.displayToken, host.id, origin), { code: "seat_not_found" });
+  await assert.rejects(rooms.renewSeatInvite(room.id, hostToken, friend.id, origin), { code: "seat_not_found" });
+  await assert.rejects(rooms.resolveCode(invite.laptopCode!, "phone"), { code: "invalid_code" });
+  await assert.rejects(rooms.connectDisplay(ticket.code, "laptop", origin), { code: "invalid_code" });
+  await assert.rejects(rooms.pairingSeats(room.id, inviteFrom(remote.invite.joinUrl)), { code: "invite_expired" });
+
+  const refresh = await rooms.renewInvite(room.id, hostToken, origin);
+  assert.notEqual(refresh.laptopCode, invite.laptopCode);
+  const key = (await rooms.resolveCode(ticket.code, "phone")).invite;
+  assert.deepEqual((await rooms.pairingSeats(room.id, key))?.map(p => p.id), [ticket.seatId]);
+  const phone = token();
+  const { player } = await rooms.join(room.id, key, phone, "Lee");
+  assert.equal(player.id, ticket.seatId);
+  const ready = await rooms.playerLobby(room.id, player.id, phone, pick);
+  assert.equal(ready.players.find(p => p.id === player.id)?.ready, true);
+
+  const friendTicket = await rooms.renewSeatInvite(room.id, remote.displayToken, friend.id, origin);
+  await assert.rejects(rooms.manage(room.id, remote.displayToken, undefined, here.invite!.seatId), { code: "wrong_screen" });
+  await rooms.manage(room.id, remote.displayToken, undefined, player.id);
+  await assert.rejects(rooms.reconnect(room.id, player.id, phone), { code: "invalid_player" });
+  await rooms.leaveScreen(room.id, remote.displayToken);
+  assert.deepEqual((await rooms.roster(room.id, hostToken)).players.map(p => p.name), ["Player one", "Jo"]);
+  await assert.rejects(rooms.resolveCode(friendTicket.code, "phone"), {code: "invalid_code"});
+  await assert.rejects(rooms.reconnect(room.id, player.id, phone), { code: "invalid_player" });
+});
+
+test("Hybrid Dodgeball keeps laptop groups together until the host shuffles", async () => {
+  const { rooms } = fixture();
+  const { room, hostToken, invite } = await rooms.create(4, origin, "Hybrid", undefined, true);
+  const remote = await rooms.connectDisplay(invite.laptopCode!, "friend", origin);
+  await rooms.addGuest(room.id, hostToken, { name: "Jo", avatar: "wave", expression: "Calm" });
+  await rooms.addGuest(room.id, remote.displayToken, { name: "Lee", avatar: "wave", expression: "Calm" });
+  assert.ok((await rooms.roster(room.id, hostToken)).players.every(p => !p.team));
+  const grouped = await rooms.manage(room.id, hostToken, "Dodgeball", undefined);
+  assert.deepEqual(grouped.players.map(p => p.team), ["Gold", "Crimson", "Gold", "Crimson"]);
+  await assert.rejects(rooms.manage(room.id, remote.displayToken, undefined, undefined, "mixed"), { code: "invalid_host" });
+  const mixed = await rooms.manage(room.id, hostToken, undefined, undefined, "mixed");
+  assert.equal(mixed.mixedTeams, true);
+  assert.equal(mixed.players.filter(p => p.team === "Gold").length, 2);
+  assert.equal(mixed.players.filter(p => p.team === "Crimson").length, 2);
+  assert.notEqual(mixed.players[0].team, mixed.players[2].team);
+  assert.deepEqual((await rooms.display(room.id, remote.displayToken)).players, mixed.players);
+  const restored = await rooms.manage(room.id, hostToken, undefined, undefined, "laptops");
+  assert.deepEqual(restored.players, grouped.players);
+  const racing = await rooms.manage(room.id, hostToken, "Racing", undefined);
+  assert.ok(racing.players.every(p => !p.team));
 });
 
 test("Couch phone tickets only claim their own seat and waiting players cannot ready up", async () => {
@@ -298,7 +343,7 @@ test("Couch phone tickets only claim their own seat and waiting players cannot r
   await assert.rejects(rooms.join(room.id, inviteFrom(legacy.joinUrl), token(), "Jo"), { code: "invite_expired" });
   assert.deepEqual((await rooms.pairingSeats(room.id, guestKey))?.map(p => p.id), [guestTicket.seatId]);
   await assert.rejects(rooms.join(room.id, guestKey, token(), "Jo", undefined, undefined, host.id), { code: "invite_expired" });
-  await assert.rejects(rooms.renewSeatInvite(room.id, token(), host.id, origin), { code: "invalid_host" });
+  await assert.rejects(rooms.renewSeatInvite(room.id, token(), host.id, origin), { code: "invalid_display" });
 
   const pick = { game: "Racing", bot: "bolt", ready: true };
   await assert.rejects(rooms.playerLobby(room.id, guestTicket.seatId, hostToken, pick, true), { code: "phone_required" });

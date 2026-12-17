@@ -13,10 +13,12 @@ export function hostProfile(data: unknown): Host {
     ? data.username.trim() : "Player one";
   return { name, ...(identity(data) ?? {avatar: "wave", expression: "Calm"}) };
 }
-export type Seat = { seat?: "host" | "laptop" | "guest"; paired?: boolean; profile?: Identity; wave?: number; screen?: number; id: string; name: string; color: string; ready?: boolean; bot?: Avatar };
+export const teamNames = ["Gold", "Crimson"] as const;
+export type Team = (typeof teamNames)[number];
+export type Seat = { seat?: "host" | "laptop" | "guest"; paired?: boolean; profile?: Identity; wave?: number; screen?: number; id: string; name: string; color: string; team?: Team; ready?: boolean; bot?: Avatar };
 export const modes = ["Couch", "Online", "Hybrid"] as const;
 export type Mode = typeof modes[number];
-export type Lobby = { host: Host; screens: number[]; mode: Mode; id: string; game: Game; capacity: number; players: Seat[] };
+export type Lobby = { host: Host; screens: number[]; mode: Mode; id: string; game: Game; seatPairing?: boolean; mixedTeams?: boolean; capacity: number; players: Seat[] };
 export function validGame(value: unknown): value is Game {
   return typeof value === "string" && Object.hasOwn(teams, value);
 }

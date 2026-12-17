@@ -1,5 +1,5 @@
 import { teams, type Game, type Avatar } from "../../app/profile/guest";
-import { hostProfile, validGame, type Identity, type Host, type Mode } from "./lobby";
+import { hostProfile, teamNames, validGame, type Team, type Identity, type Host, type Mode } from "./lobby";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { arcadeQR } from "./qr";
 import { PairingError } from "./errors";
@@ -14,7 +14,7 @@ export const ROOM_TTL = 2 * 60 * 60_000;
 
 type Player = { id: string; name: string; color: Color; joinedAt: number };
 type Screen = { number: number; tokenHash: string; inviteHash: string; inviteExpiresAt: number };
-type StoredPlayer = Player & { seatInvite?: { hash: string; expiresAt: number }; seat?: "host" | "laptop" | "guest"; paired?: boolean; profile?: Identity; wave?: number; screen?: number; tokenHash: string; ready?: boolean; bot?: Avatar };
+type StoredPlayer = Player & { team?: Team; seatInvite?: { hash: string; expiresAt: number }; seat?: "host" | "laptop" | "guest"; paired?: boolean; profile?: Identity; wave?: number; screen?: number; tokenHash: string; ready?: boolean; bot?: Avatar };
 type ClosedRoom = { id: string; hostHash: string; expiresAt: number; status: "closed" };
 type OpenRoom = Omit<ClosedRoom, "status"> & {
   status: "open";
@@ -27,6 +27,8 @@ type OpenRoom = Omit<ClosedRoom, "status"> & {
   screens?: Screen[];
   host?: Host;
   seated?: boolean;
+  hybridSeatPairing?: boolean;
+  mixedTeams?: boolean;
   laptopHash?: string;
 };
 type Room = OpenRoom | ClosedRoom;
@@ -50,7 +52,7 @@ function invitedScreen(room: OpenRoom, hash: string, now: number) {
 }
 
 function usesSeatInvites(room: OpenRoom) {
-  return room.seated && room.mode === "Couch";
+  return !!room.seated && (room.mode === "Couch" || (room.mode === "Hybrid" && !!room.hybridSeatPairing));
 }
 
 function invitedSeat(room: OpenRoom, hash: string, now: number) {
@@ -88,7 +90,53 @@ function addSeat(room: OpenRoom, screen: number, seat: NonNullable<StoredPlayer[
   return player;
 }
 
+function teamsByLaptop(players: StoredPlayer[]) {
+  const groups = new Map<number, StoredPlayer[]>();
+  for (const player of players) {
+    const screen = player.screen ?? 1;
+    const group = groups.get(screen) ?? [];
+    group.push(player);
+    groups.set(screen, group);
+  }
+  const assignment = new Map<string, Team>();
+  const sizes = [0, 0];
+  for (const [, group] of [...groups].sort(([a], [b]) => a - b)) {
+    const team = sizes[0] <= sizes[1] ? 0 : 1;
+    group.forEach(player => assignment.set(player.id, teamNames[team]));
+    sizes[team] += group.length;
+  }
+  return assignment;
+}
+
+function hybridTeamGame(room: OpenRoom) {
+  return room.mode === "Hybrid" && room.game === "Dodgeball";
+}
+
+function resetLineupTeams(room: OpenRoom) {
+  room.mixedTeams = false;
+  for (const player of room.players) {
+    delete player.team;
+    player.ready = false;
+  }
+}
+
+function shuffleTeams(room: OpenRoom) {
+  const order = [...room.players];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const grouped = room.mixedTeams ? undefined : teamsByLaptop(room.players);
+  const previous = order.map(player => grouped?.get(player.id) ?? player.team);
+  const sameGroups = previous.every((team, i) => (team === previous[0]) === (i % 2 === 0));
+  if (sameGroups && order.length >= 3) [order[0], order[1]] = [order[1], order[0]];
+  resetLineupTeams(room);
+  room.mixedTeams = true;
+  order.forEach((player, index) => { player.team = teamNames[index % 2]; });
+}
+
 function roomView(room: OpenRoom) {
+  const assignedByLaptop = hybridTeamGame(room) && !room.mixedTeams ? teamsByLaptop(room.players) : undefined;
   return {
     id: room.id,
     capacity: room.capacity,
@@ -98,10 +146,13 @@ function roomView(room: OpenRoom) {
     screens: [1, ...(room.screens ?? []).map(s => s.number)],
     mode: room.mode ?? "Hybrid",
     game: room.game ?? "Racing",
+    seatPairing: usesSeatInvites(room),
+    mixedTeams: !!room.mixedTeams,
     players: room.players.map(player => ({
       ...playerView(player),
       ...(player.seat && { seat: player.seat, paired: !!player.paired }),
       ...(player.profile && { profile: player.profile }),
+      ...(hybridTeamGame(room) && { team: assignedByLaptop?.get(player.id) ?? player.team }),
       ...(player.wave && { wave: player.wave }),
       ...(player.screen && player.screen !== 1 && { screen: player.screen }),
       ...(player.bot && { bot: player.bot, ready: player.ready && (!usesSeatInvites(room) || !!player.paired) }),
@@ -193,7 +244,7 @@ export class PairingRooms {
       const { code, joinUrl, qrCode, inviteHash } = await prepareInvite(this.store, origin, id, now + INVITE_TTL);
       const laptop = seated && mode !== "Couch" ? await prepareCode(this.store,id,now + INVITE_TTL) : undefined;
       const room: OpenRoom = {
-        seated, laptopHash: laptop && digest(laptop.token),
+        seated, ...(seated && mode === "Hybrid" && { hybridSeatPairing: true }), laptopHash: laptop && digest(laptop.token),
         id,
         hostHash,
         capacity,
@@ -235,10 +286,10 @@ export class PairingRooms {
     if (room.status !== "open") throw invalid;
     const hash = digest(token);
     const now = this.now();
-    if (usesSeatInvites(room)) {
-      if (display || !invitedSeat(room, hash, now)) throw invalid;
-    } else if (display && room.laptopHash) {
+    if (display && room.laptopHash) {
       if (room.inviteExpiresAt <= now || !hashesMatch(room.laptopHash, hash)) throw invalid;
+    } else if (usesSeatInvites(room)) {
+      if (display || !invitedSeat(room, hash, now)) throw invalid;
     } else if (!invitedScreen(room, hash, now)) throw invalid;
     return { room: roomId as string, invite: token };
   }
@@ -262,6 +313,7 @@ export class PairingRooms {
       while (screens.some(screen => screen.number === number)) number++;
       if (number > 8) throw new PairingError(409, "screen_limit", "All screens are in use.");
       if (open.seated) addSeat(open, number, "laptop", profile);
+      if (hybridTeamGame(open)) resetLineupTeams(open);
       screens.push({ number, tokenHash: digest(displayToken), inviteHash, inviteExpiresAt: expiresAt });
       return { next: open, value: { room: roomView(open), displayToken, screen: number, invite: { ...invite, expiresAt } } };
     });
@@ -294,6 +346,7 @@ export class PairingRooms {
       const screen = requireScreen(open, token);
       open.screens = open.screens?.filter(s => s !== screen);
       open.players = open.players.filter(p => p.screen !== screen.number);
+      if (hybridTeamGame(open)) resetLineupTeams(open);
       return { next: open, value: undefined };
     });
   }
@@ -319,6 +372,7 @@ export class PairingRooms {
       const screen = localScreen(open, token);
       if (open.mode === "Online") throw new PairingError(409, "online_only", "Invite another laptop with the room code.");
       const player = addSeat(open, screen, "guest", profile);
+      if (hybridTeamGame(open)) resetLineupTeams(open);
       const invite = ticket && this.assignSeatTicket(player, ticket);
       return { next: open, value: { room: roomView(open), invite } };
     });
@@ -336,11 +390,10 @@ export class PairingRooms {
   }
 
   async renewSeatInvite(id: string, token: string, seatId: string, origin: string) {
-    const hostHash = digest(token);
     function target(room: Room) {
-      requireHost(room, hostHash);
       const open = requireOpen(room);
-      const player = open.players.find(p => p.seat && p.screen === 1 && p.id === seatId);
+      const here = localScreen(open, token);
+      const player = open.players.find(p => p.seat && p.screen === here && p.id === seatId);
       if (!usesSeatInvites(open) || !player) throw new PairingError(404, "seat_not_found", "This seat is no longer in the room.");
       if (player.paired) throw new PairingError(409, "seat_paired", "This player already has a phone connected.");
       return { open, player };
@@ -352,12 +405,28 @@ export class PairingRooms {
     });
   }
 
-  async manage(id: string, host: string, game: unknown, remove: unknown) {
+  async manage(id: string, host: string, game: unknown, remove: unknown, teamLayout?: unknown) {
     return this.update(id, room => {
-      requireHost(room, digest(host));
       const open = requireOpen(room);
+      const hostHash = digest(host);
+      if (typeof remove === "string" && teamLayout === undefined && open.mode === "Hybrid") {
+        const screen = localScreen(open, host);
+        const guest = open.players.find(player => player.id === remove);
+        if (screen !== 1 && (guest?.seat !== "guest" || guest.screen !== screen)) {
+          throw new PairingError(403, "wrong_screen", "You can only remove guests on this laptop.");
+        }
+      } else requireHost(room, hostHash);
       let next: OpenRoom;
-      if (typeof remove === "string") {
+      if (teamLayout !== undefined) {
+        if (!hybridTeamGame(open) || (teamLayout !== "mixed" && teamLayout !== "laptops")) {
+          throw new PairingError(409, "invalid_teams", "Team setup is available for Hybrid Dodgeball.");
+        }
+        if (teamLayout === "mixed") {
+          if (open.players.length < 3) throw new PairingError(409, "too_few_players", "Add at least three players to shuffle teams.");
+          shuffleTeams(open);
+        } else resetLineupTeams(open);
+        next = open;
+      } else if (typeof remove === "string") {
         const target = open.players.find(p => p.id === remove);
         if (target?.seat === "host") throw new PairingError(409, "host_seat", "End the room to leave as host.");
         if (target?.seat === "laptop") {
@@ -365,9 +434,11 @@ export class PairingRooms {
           open.players = open.players.filter(p => p.screen !== target.screen);
         }
         next = { ...open, players: open.players.filter(p => p.id !== remove) };
+        if (target && hybridTeamGame(next)) resetLineupTeams(next);
       } else if (validGame(game)) {
         if ((open.game ?? "Racing") === game) return { value: roomView(open) };
         next = { ...open, game, players: open.players.map(p => ({ ...p, bot: undefined, ready: false })) };
+        resetLineupTeams(next);
       } else throw new PairingError(400, "invalid_game", "Choose a game.");
       return { next, value: roomView(next) };
     });

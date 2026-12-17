@@ -6,7 +6,7 @@ type Context = { params: Promise<{ roomId: string }> };
 export function PATCH(request: Request, { params }: Context) {
   return handlePairing(async () => {
     const body = await readJson(request);
-    const { game, remove, guest, seatId } = body;
+    const { game, remove, guest, seatId, teamLayout } = body;
     if (typeof seatId === "string") return json(await rooms().playerLobby(
       requireId((await params).roomId), requireId(seatId), bearerToken(request), body, true,
     ));
@@ -16,7 +16,7 @@ export function PATCH(request: Request, { params }: Context) {
       );
       return json({ ...room, ...(invite && { seatInvite: invite }) });
     }
-    return json(await rooms().manage(requireId((await params).roomId), bearerToken(request), game, remove));
+    return json(await rooms().manage(requireId((await params).roomId), bearerToken(request), game, remove, teamLayout));
   });
 }
 
