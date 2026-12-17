@@ -11,7 +11,7 @@ const scenery = { Racing:"racing", Boxing:"boxing", Bowling:"bowling", Penalties
 
 function Turntable({name,rotate}:{ name:string; rotate:(angle:number)=>void }) {
   const [angle,setAngle] = useState(0);
-  const drag = useRef<{pointer:number; x:number; start:number} | null>(null);
+  const drag = useRef<{pointer:number; origin:number; sideways:boolean; start:number} | null>(null);
   function turn(value:number) {
     const next = ((Math.round(value)%360)+360)%360;
     setAngle(next);
@@ -29,12 +29,14 @@ function Turntable({name,rotate}:{ name:string; rotate:(angle:number)=>void }) {
     onPointerDown={e=>{
       if (e.button!==0 || drag.current) return;
       e.currentTarget.setPointerCapture(e.pointerId);
-      drag.current = {pointer:e.pointerId,x:e.clientX,start:angle};
+      const sideways = getComputedStyle(e.currentTarget).getPropertyValue("--sideways").trim()==="1";
+      drag.current = {pointer:e.pointerId,sideways,origin:sideways ? e.clientY : e.clientX,start:angle};
     }}
     onPointerMove={e=>{
       const from = drag.current;
       if (from?.pointer!==e.pointerId) return;
-      turn(from.start+(e.clientX-from.x)*360/Math.max(200,e.currentTarget.clientWidth));
+      const position = from.sideways ? e.clientY : e.clientX;
+      turn(from.start+(position-from.origin)*360/Math.max(200,e.currentTarget.clientWidth));
     }}
     onLostPointerCapture={()=>{drag.current=null;}}
     onDoubleClick={()=>turn(0)}>

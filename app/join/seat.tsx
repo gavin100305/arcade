@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Crown, Hand } from "lucide-react";
 import { teams, avatarName, type Avatar } from "../profile/guest";
+import { useLandscapeController } from "./orientation";
 import { Lineup } from "../lobby/lineup";
 import { Portrait } from "../profile/profile";
 import type { Lobby } from "@/lib/pairing/lobby";
 import type { Membership } from "./invite";
 
 export function Seat({ membership, disconnected }: { membership: Membership; disconnected: () => void }) {
+  useLandscapeController();
   const [room, setRoom] = useState<Lobby>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -60,6 +62,7 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
   return <div className="seat">
     {room && <>
       <Lineup room={room}/>
+      <div className="seat-controls">
       <h3>Screen {me?.screen ?? 1} · {room.game} · {me?.bot ? avatarName(me.bot) : "Pick a bot"}</h3>
       <div className="seat-bots">
         {teams[room.game].map(bot => <button key={bot} aria-label={avatarName(bot)}
@@ -69,6 +72,7 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
       <button className="join-primary" disabled={busy || !me?.bot} aria-pressed={!!me?.ready}
         onClick={() => me?.bot && choose(me.bot,!me.ready)}>{me?.ready ? <><Check/>Ready · Undo</> : "Ready up"}</button>
       <button className="join-back" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave to everyone</button>
+      </div>
       <div className="phone-roster">
         <strong><Crown size={16}/> Host · {room.host.name}</strong>
         {room.players.map(p => <div key={p.id}>
