@@ -2,7 +2,9 @@
 
 import { flushSync } from "react-dom";
 import { games } from "./games/catalogue";
+import { BootArt } from "./boot-art";
 import { Playfield } from "./playfield";
+import { revealSections } from "./reveals";
 import { followPhone } from "./phone-motion";
 import { KartPreview } from "./cockpit";
 import Image from "next/image";
@@ -72,7 +74,12 @@ function StoryStage() {
       <b className="versus">VS</b>
       <div className="crew">
         {[["boxing", "rumble"], ["wave", "wave"], ["football", "flare"]].map(([role, id]) => (
-          <div className={`actor ${role}`} key={role}><div><Athlete id={id} preload /></div></div>
+          <div className={`actor ${role}`} key={role}>
+            <div>
+              <Athlete id={id} preload />
+              {role === "wave" && <BootArt />}
+            </div>
+          </div>
         ))}
       </div>
       <div className="race">
@@ -245,6 +252,13 @@ export default function Home() {
     const desktop = matchMedia("(min-width: 761px) and (min-height: 540px), (min-width: 761px) and (pointer: fine)");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let cleanup: (() => void) | undefined;
+    let stopReveals: (() => void) | undefined;
+    function updateReveals() {
+      stopReveals?.();
+      stopReveals = reduced.matches ? undefined : revealSections(root.current!);
+    }
+    updateReveals();
+    reduced.addEventListener("change", updateReveals);
     let revision = 0;
     function setup() {
       const current = ++revision;
@@ -264,6 +278,8 @@ export default function Home() {
     reduced.addEventListener("change", setup);
     return () => {
       revision++;
+      stopReveals?.();
+      reduced.removeEventListener("change", updateReveals);
       desktop.removeEventListener("change", setup);
       reduced.removeEventListener("change", setup);
       cleanup?.();

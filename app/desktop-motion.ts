@@ -12,14 +12,6 @@ export function desktopMotion(
   gsap.registerPlugin(ScrollTrigger);
   const motion = gsap.matchMedia();
   motion.add("(prefers-reduced-motion: no-preference)", () => {
-    gsap.timeline({ defaults: { ease: "power3.out" } })
-      .from(".headline", { y: 42, opacity: 0, duration: .65 })
-      .from(".actor", { scale: .5, y: 80, opacity: 0, stagger: .09, duration: .72, ease: "back.out(1.6)" }, .12)
-      .from(".intro, .hero-actions", { opacity: 0, y: 18, stagger: .08, duration: .45 }, .48);
-
-    gsap.from(".instructions li", { y: 22, opacity: 0, stagger: .12, scrollTrigger: {
-      trigger: ".how", start: "top 88%",
-    } });
     return followPage(root.current!);
   }, root);
 

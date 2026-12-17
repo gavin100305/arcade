@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import "./globals.css";
+import "./motion.css";
 
 const displayFont = localFont({
   src: "./fonts/anybody-latin.woff2",
@@ -27,6 +28,21 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         {/* Apply the saved preference before first paint. CSS handles the system default. */}
         <script dangerouslySetInnerHTML={{ __html: `
+          if (location.pathname === "/" && !location.search && !location.hash &&
+              matchMedia("(prefers-reduced-motion: no-preference)").matches &&
+              performance.getEntriesByType("navigation")[0]?.type !== "back_forward") {
+            const root = document.documentElement;
+            const events = new AbortController();
+            const finish = () => {
+              root.removeAttribute("data-boot");
+              events.abort();
+            };
+            root.setAttribute("data-boot", "");
+            for (const type of ["pointerdown", "keydown", "scroll", "pagehide"]) {
+              addEventListener(type, finish, { signal: events.signal, passive: true });
+            }
+            setTimeout(finish, 2300);
+          }
           try {
             const theme = localStorage.getItem("arcade.theme");
             if (theme === "light" || theme === "dark") document.documentElement.classList.add(theme);
