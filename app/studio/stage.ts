@@ -1,3 +1,4 @@
+import { isCelebration } from "../characters/celebrations";
 import * as T from "three";
 import { diveSide, isDive, isKeeper } from "../characters/penalties";
 import { isKart } from "../characters/kart";
@@ -163,7 +164,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
       || before.width !== after.width || before.jump !== after.jump;
     const player = next.players[next.selected];
     const previous = view.players[next.selected];
-    if (["boxing", "football", "bowling", "dodgeball"].includes(player.gear) &&
+    if ((isCelebration(player.motion) || ["boxing", "football", "bowling", "dodgeball"].includes(player.gear)) &&
         (player.move !== previous.move || player.motion !== previous.motion ||
          player.penalty !== previous.penalty || player.delivery !== previous.delivery ||
          player.courtMove !== previous.courtMove)) {
@@ -238,7 +239,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: View) {
         const data = await new GLTFExporter().parseAsync(model, { binary: true, trs: true, animations });
         const link = document.createElement("a");
         link.href = URL.createObjectURL(new Blob([data as ArrayBuffer], { type: "model/gltf-binary" }));
-        const suffix = ["boxing", "football", "bowling", "dodgeball"].includes(settings.gear) && animations.length ? "-" + animations[0].name.replaceAll(" ", "-") : "";
+        const suffix = (isCelebration(settings.motion) || ["boxing", "football", "bowling", "dodgeball"].includes(settings.gear)) && animations.length ? "-" + animations[0].name.replaceAll(" ", "-") : "";
         link.download = name + suffix + ".glb";
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 10000);

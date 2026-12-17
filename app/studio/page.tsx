@@ -16,6 +16,7 @@ import {
   RotateCcw,
   Users,
 } from "lucide-react";
+import { celebrations } from "../characters/celebrations";
 import { defaults, type Angles, type Settings } from "../characters/pose";
 import { fighters, isFighter, moves, arcadeMoves, neutralStance } from "../characters/boxing";
 import { isPlayer, isKeeper, shots, saves, squad, type Penalty } from "../characters/penalties";
@@ -418,6 +419,15 @@ export default function Studio() {
               value={current.motion}
               onChange={(motion) => playMotion(motion)}
             />
+            <fieldset className="victory-moves">
+              <legend>Victory celebrations</legend>
+              <Choices
+                label="Victory celebrations"
+                values={celebrations}
+                value={current.motion}
+                onChange={(motion) => playMotion(motion)}
+              />
+            </fieldset>
             {mode === "Dodgeball" && (
               <div className="fight-controls">
                 {([["Throws", throws], ["Defense", defenses]] as const).map(([label, list]) => (

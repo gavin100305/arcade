@@ -607,3 +607,11 @@
     flex-basis: 30%;
   }
 }
+
+.studio .victory-moves {
+  margin-top: 18px;
+  & .options {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
