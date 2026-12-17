@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, Gamepad2, Radio, ScanLine } from "lucide-react";
 import { loadGuest, nickname, validName, type Guest } from "../profile/guest";
 import { forgetMembership, newBearer, parseInvite, readMembership, saveMembership, type Membership } from "./invite";
+import { Seat } from "./seat";
 import { Scanner } from "./scanner";
 
 type Invite = NonNullable<ReturnType<typeof parseInvite>>;
@@ -122,6 +123,13 @@ export function Join() {
     history.replaceState(history.state, "", "/join");
   }
 
+  const disconnected = useCallback(() => {
+    if (!membership || lock.current) return;
+    forgetMembership(membership.room);
+    reset();
+    setNotice("Your spot is no longer active. Scan a new invite to join.");
+  }, [membership]);
+
   async function leave() {
     if (!membership || lock.current) return;
     lock.current = true;
@@ -144,7 +152,7 @@ export function Join() {
     <section className="join-layout" aria-labelledby="join-title">
       <div className="join-intro">
         <h1 id="join-title">{player ? <>You’re <em>in.</em></> : <>Join the <em>arcade.</em></>}</h1>
-        <p>{player ? "Look at the host’s screen for the next game." : reconnect ? "Reconnect to the room on the host’s screen." : invite ? "Check your player name before joining the room." : "Scan the QR or enter the room code on the host’s screen."}</p>
+        <p>{player ? "Pick your bot and ready up. Multiplayer rounds are still in development." : reconnect ? "Reconnect to the room on the host’s screen." : invite ? "Check your player name before joining the room." : "Scan the QR or enter the room code on the host’s screen."}</p>
       </div>
       <section className="join-panel" aria-labelledby="join-panel-title">
         <div className="join-panelhead" aria-live="polite">{player ? <Check/> : identified ? <Gamepad2/> : <ScanLine/>}
@@ -153,7 +161,8 @@ export function Join() {
         {identified ? <>
           <div className="join-portrait"><Image src={`/avatars/${avatar}-${player ? "happy" : guest?.expression.toLowerCase() ?? "focused"}.webp`} alt="" width={280} height={280}/></div>
           {player ? <div className="join-member"><strong>{player.name}</strong><p><span className={'join-dot dot-' + player.color}/> {player.color} player</p>
-            <button className="join-secondary" disabled={busy} onClick={leave}>{busy ? "Leaving…" : "Leave room"}</button></div>
+            {membership && <Seat membership={membership} disconnected={disconnected}/>}
+            <button className="join-back" disabled={busy} onClick={leave}>{busy ? "Leaving…" : "Leave room"}</button></div>
           : reconnect ? <><button className="join-primary" disabled={busy} onClick={() => setRetry(n => n + 1)}>{busy ? "Reconnecting…" : "Reconnect"}</button>
             <button className="join-back" onClick={reset} disabled={busy}><ArrowLeft size={16}/> Use another invite</button></>
           : <form onSubmit={event => { event.preventDefault(); void join(); }}>
