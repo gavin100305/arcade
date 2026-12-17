@@ -36,10 +36,10 @@ export function Lineup({ room, invite, remove, screen, edit }: { room: Lobby; sc
   return <div className="lineup" aria-hidden={!invite}>
     {!invite && <div className={`game-scene ${id}`} key={id} aria-hidden="true"><Scenery id={id}/></div>}
     <div className="formation" data-size={seats.length}>
-      <div className="podiums">{seats.map(p => <div key={p.id}>
-        {!loaded && <Portrait id={p.profile?.avatar ?? "wave"}/>}
+      {!loaded && <div className="podiums">{seats.map(p => <div key={p.id}>
+        <Portrait id={p.profile?.avatar ?? "wave"}/>
         <i className={p.ready ? "is-ready" : ""}/>
-      </div>)}</div>
+      </div>)}</div>}
       <canvas ref={canvas} aria-hidden="true"/>
       <div className="tags">{seats.map(p => <span key={p.id}>
         {invite && <em data-ready={!!p.ready}>{p.ready ? "✓ Ready" : p.id==="host" || p.seat==="host" ? "Host" : p.paired ? "Choosing" : "Joined"}</em>}

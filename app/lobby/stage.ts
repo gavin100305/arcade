@@ -1,4 +1,5 @@
 import * as T from "three";
+import { pedestal } from "./pedestal";
 import { buildRobot } from "../characters/robot";
 import { defaults, pose } from "../characters/pose";
 import type { Seat } from "@/lib/pairing/lobby";
@@ -22,8 +23,10 @@ export function createLineup(canvas: HTMLCanvasElement) {
     const robot = buildRobot(avatar);
     const settings = defaults(avatar);
     settings.face = person.profile?.expression ?? "Calm";
-    scene.add(robot.root);
-    return { robot, settings, person, until: performance.now() + 1850 };
+    const stand = pedestal(!!robot.kart);
+    stand.ready(!!person.ready);
+    scene.add(robot.root,stand.base);
+    return { robot, stand, settings, person, angle:0, until: performance.now() + 1850 };
   }
   const actors = new Map<string, ReturnType<typeof actor>>();
   let frame = 0, last = -Infinity, span = 0;
@@ -31,12 +34,12 @@ export function createLineup(canvas: HTMLCanvasElement) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w,h,false);
-    const height = Math.max(3.9, actors.size * 3.05 * h/w);
+    const height = Math.max(4.2, actors.size * 3.18 * h/w);
     span = height*w/h;
     camera.left = -span/2;
     camera.right = span/2;
     // Keep the bots on their floor marks when a crowded lineup needs a wider view.
-    camera.top = height * .86 - 1.4;
+    camera.top = height * .79 - 1.47;
     camera.bottom = camera.top - height;
     camera.updateProjectionMatrix();
     request();
@@ -50,19 +53,17 @@ export function createLineup(canvas: HTMLCanvasElement) {
     if (!reduced.matches && now-last < 32) return;
     last = now;
     let i = 0;
-    for (const {robot,settings,person,until} of actors.values()) {
+    for (const {robot,stand,settings,person,until,angle} of actors.values()) {
       const t = reduced.matches ? 0 : now/1000+i*.72;
       const side = (i+.5)/actors.size-.5;
       const waving = !reduced.matches && until > now;
       settings.motion = reduced.matches ? "Portrait" : waving ? "Wave" : "Idle";
       settings.face = waving || person.ready ? "Happy" : person.profile?.expression ?? "Calm";
       pose(robot,settings,t);
-      robot.root.position.x = span * side;
-      robot.root.rotation.y = -side*.65 + Math.sin(t*1.45)*.095;
+      stand.base.position.x = robot.root.position.x = span * side;
+      robot.root.rotation.y = angle - side*.65 + Math.sin(t*1.45)*.095;
       if (robot.kart) {
-        robot.root.scale.setScalar(.78);
-        robot.root.position.y = .34;
-        robot.root.rotation.x = .17;
+        robot.root.scale.setScalar(.69);
       }
       i++;
     }
@@ -72,11 +73,18 @@ export function createLineup(canvas: HTMLCanvasElement) {
   observer.observe(canvas);
   reduced.addEventListener("change",request);
   return {
+    rotate(id:string, degrees:number) {
+      const actor = actors.get(id);
+      if (!actor) return;
+      actor.angle = T.MathUtils.degToRad(degrees);
+      request();
+    },
     update(people: Seat[]) {
       for (const [id,a] of actors) {
         if (!people.some(person => person.id === id)) {
           a.robot.dispose();
-          scene.remove(a.robot.root);
+          a.stand.dispose();
+          scene.remove(a.robot.root,a.stand.base);
           actors.delete(id);
         }
       }
@@ -85,6 +93,7 @@ export function createLineup(canvas: HTMLCanvasElement) {
         if (!a) actors.set(person.id,actor(person));
         else {
           if (a.person.wave !== person.wave || (!a.person.ready && person.ready)) a.until = performance.now()+2200;
+          a.stand.ready(!!person.ready);
           a.person = person;
         }
       }
@@ -94,7 +103,7 @@ export function createLineup(canvas: HTMLCanvasElement) {
       observer.disconnect();
       reduced.removeEventListener("change",request);
       cancelAnimationFrame(frame);
-      for (const a of actors.values()) a.robot.dispose();
+      for (const a of actors.values()) { a.robot.dispose(); a.stand.dispose(); }
       renderer.dispose();
     },
   };

@@ -3,8 +3,8 @@
   & .formation, & canvas, & .podiums, & .tags, & .game-scene { position:absolute; width:100%; height:100%; inset:0; }
   & .podiums, & .tags { display:flex; }
   & .podiums > div, & .tags > span { min-width:0; flex:1; position:relative; display:grid; place-items:center; }
-  & .podiums i { position:absolute; width:min(86%,215px); height:10%; bottom:10%; border-radius:50%; background:#29130e66; box-shadow:0 0 14px #28130838; }
-  & .podiums i.is-ready { outline:2px solid #fff2a4; box-shadow:0 0 12px #ffda3299; }
+  & .podiums i { position:absolute; width:min(86%,215px); height:10%; bottom:10%; border-radius:50%; background:#ffedce; border:3px solid #302b29; box-shadow:0 3px #ffce36,0 6px #302b29; }
+  & .podiums i.is-ready { background:#ffce27; }
   & .podiums img { max-height:70%; position:relative; z-index:1; object-fit:contain; }
   & .tags b { position:absolute; bottom:2%; border-radius:30px; max-width:95%; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; padding:4px 14px; background:#211c19; color:white; box-shadow:0 2px 4px #38190044; }
   & .tags [data-ready=true] { background:var(--brand-lemon); color:#1a1814; }

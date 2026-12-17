@@ -110,7 +110,7 @@
     &::after { content:""; position:absolute; top:95%; left:42%; border:9px solid transparent; border-top-color:var(--foreground); }
     &[data-ready=true]::after { border-top-color:var(--lemon); }
   }
-  & .podiums i { bottom:12%; width:70%; max-width:32vh; height:7%; background:light-dark(#b5825138,#050403a6); }
+  & .podiums i { bottom:15%; width:70%; max-width:32vh; height:7%; }
   & .add-seat {
     position:absolute; right:17%; top:46%; z-index:3; rotate:5deg; width:clamp(44px,4vw,60px); aspect-ratio:1;
     background:var(--soft-fill); color:var(--foreground); border:1px solid var(--border); border-radius:32%; box-shadow:var(--control-highlight);
