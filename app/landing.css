@@ -3,6 +3,8 @@
   --paper: #faf9f7;
   --lemon: var(--brand-lemon);
   --red: var(--brand-signal-red);
+  --play-fill: linear-gradient(#ffec80, var(--lemon) 65%, #ffd035);
+  --play-highlight: inset 0 2px 3px #fff8, inset 0 -3px 5px #d68f2336;
   --display: var(--arcade-font-display), sans-serif;
   overflow: clip;
   isolation: isolate;
@@ -52,9 +54,9 @@
 .tools svg { width: 21px; }
 .tools > button:hover, .arrows button:hover { background: var(--lemon); color: var(--ink); border-color: var(--ink); transform: translateY(-3px); }
 .play {
-  background: linear-gradient(#ffec80, var(--lemon) 65%, #ffd035);
+  background: var(--play-fill);
   color: var(--ink);
-  box-shadow: inset 0 2px 3px #fff8, inset 0 -3px 5px #d68f2336, 0 9px 26px #cc842229;
+  box-shadow: var(--play-highlight), 0 9px 26px #cc842229;
   border-radius: 50px;
   padding: 17px 30px;
   gap: 12px;

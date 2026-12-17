@@ -1,4 +1,11 @@
 .lobby-page {
+  --control-highlight: inset 0 2px 3px #ffffff38, inset 0 -3px 5px #0002;
+  --soft-fill: linear-gradient(light-dark(#fff,#373330),var(--card) 70%,light-dark(#f1ece6,#171513));
+  & .play, & .invite-open {
+    background:var(--play-fill);
+    box-shadow:var(--play-highlight);
+  }
+  & .play:hover { box-shadow:var(--play-highlight); }
   min-height: 100svh; padding-bottom: 44px;
   & main, & header { width: min(91%,1200px); margin: auto; }
   & header, & header a, & button { display: flex; align-items: center; gap: 9px; }
@@ -20,10 +27,10 @@
   margin-block: clamp(26px,5vh,58px);
   & button {
     display: block; text-align: left; padding: 10px 10px 24px; border-radius: 32px;
-    background: var(--card); box-shadow: 0 0 0 1px var(--border),0 5px var(--border),0 14px 24px #391a000d;
+    background: var(--card); border:1px solid var(--border);
   }
-  & button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--foreground),0 7px var(--foreground); }
-  & button:hover { transform: translateY(-5px); }
+  & button[aria-pressed=true] { border-color:var(--foreground); box-shadow:inset 0 0 0 2px var(--foreground); }
+  & button:hover { transform: scale(1.015); }
   & strong { display: flex; align-items: center; gap: 10px; margin: 22px 4% 6px; font: 700 clamp(24px,2.4vw,36px)/1 var(--display); letter-spacing:-.04em; }
   & button > span:last-child { display: block; margin: 0 4%; font-size: clamp(15px,1.26vw,19px); color: var(--muted-foreground); line-height: 1.35; font-weight: 500; }
 }
@@ -47,7 +54,7 @@
 .mode-actions, .local-actions { display:flex; justify-content:center; align-items:center; gap:24px; flex-wrap:wrap; }
 .mode-actions button { min-height:44px; }
 .local-actions { gap: 10px; font-weight: 650; }
-.local-actions button { padding: 0 16px; border-radius: 24px; background:var(--card); border:1px solid var(--border); }
+.local-actions button { padding: 0 16px; border-radius: 24px; background:var(--soft-fill); border:1px solid var(--border); box-shadow:var(--control-highlight); }
 .screen-entry {
   display: grid; justify-items: center; text-align: center; margin: 10svh auto; gap:22px;
   & label { max-width: 35ch; font-size: 19px; color: var(--muted-foreground); }
@@ -55,7 +62,7 @@
 }
 .invite-ticket {
   text-align:center; background:var(--card); border:1px solid var(--border); border-radius:30px;
-  box-shadow:0 5px var(--border),0 14px 32px #230f0012; padding:30px 20px 0;
+  padding:30px 20px 0;
   & h2 { font-size:clamp(30px,2.6vw,42px); }
   & p { margin:9px 0 14px; color:var(--muted-foreground); }
   & img { border-radius:20px; width:min(100%,280px); margin:0 auto 14px; }
@@ -83,13 +90,13 @@
   & main { width:100%; }
 }
 .arena {
-  --shell:#211e1d;
+  --shell:linear-gradient(#393432,#23201e 65%,#1b1817);
   position:relative; height:max(560px,100dvh); color:white;
   & .lineup { height:100%; border-radius:0; }
   & .formation { inset:17% 0 auto; margin:auto; width:80%; height:66%; z-index:2; }
   & .formation[data-size="2"] { width:min(62%,86vh); }
   & .formation[data-size="4"] { width:96%; }
-  & .tags b { display:flex; align-items:center; gap:8px; font:700 clamp(17px,1.75vw,28px) var(--display); bottom:6%; padding:5px 16px; }
+  & .tags b { box-shadow:none; display:flex; align-items:center; gap:8px; font:700 clamp(17px,1.75vw,28px) var(--display); bottom:6%; padding:5px 16px; }
   & .tags b[data-ready=false] { background:var(--card); color:var(--foreground); }
   & .tags b > span { overflow:hidden; text-overflow:ellipsis; }
   & .tags button { flex:none; border-radius:50%; background:#0002; width:24px; height:24px; }
@@ -97,25 +104,25 @@
   & .tags small { position:absolute; top:95%; font-weight:700; color:var(--foreground); }
   & .tags em {
     position:absolute; top:0; background:var(--foreground); color:var(--background); font:700 clamp(15px,1.25vw,22px) var(--display);
-    border-radius:20px; padding:7px 20px; box-shadow:0 4px #44170930;
+    border-radius:20px; padding:7px 20px; box-shadow:var(--control-highlight);
     &::after { content:""; position:absolute; top:95%; left:42%; border:9px solid transparent; border-top-color:var(--foreground); }
     &[data-ready=true]::after { border-top-color:var(--lemon); }
   }
   & .podiums i { bottom:12%; width:70%; max-width:32vh; height:7%; background:light-dark(#b5825138,#050403a6); }
   & .add-seat {
     position:absolute; right:17%; top:46%; z-index:3; rotate:5deg; width:clamp(56px,6vw,98px); aspect-ratio:1;
-    background:var(--card); color:var(--foreground); border:3px solid var(--border); border-radius:26%; box-shadow:0 6px #61220938; backdrop-filter:blur(9px);
+    background:var(--soft-fill); color:var(--foreground); border:1px solid var(--border); border-radius:32%; box-shadow:var(--control-highlight);
     & svg { width:60%; height:60%; stroke-width:4; }
   }
   & .formation[data-size="2"] ~ .add-seat { right:8%; }
   & .formation[data-size="3"] ~ .add-seat { right:2%; }
   & button:hover, & a:hover { transform:translateY(-3px); }
-  & button:active { transform:translateY(2px); }
+  & button:active { transform:scale(.97); }
 }
 .arena-top,.arena-bottom {
   position:absolute; inset:clamp(14px,3.5vh,48px) 3.5% auto; display:flex; align-items:center; gap:14px; z-index:4;
   & :is(button,a,div,strong,small) { display:flex; align-items:center; gap:8px; }
-  & > * { background:var(--shell); box-shadow:inset 0 2px #ffffff26,0 4px #120d0bc4,0 10px 22px #2b110d20; }
+  & > * { background:var(--shell); box-shadow:var(--control-highlight); }
 }
 .arena-top {
   & > * { font-weight:700; padding:12px 20px; border-radius:28px; }
@@ -124,7 +131,7 @@
   & strong { font:700 clamp(18px,1.65vw,28px) var(--display); display:block; max-width:22vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   & small { color:var(--lemon); font-size:14px; }
   & .host-id div { display:block; }
-  & > button:last-child { background:#b92729; }
+  & > button:last-child { background:linear-gradient(#dc4142,#bb2529 65%,#aa1f24); }
 }
 .arena-bottom {
   inset:auto 3.5% 4% ; justify-content:space-between;
@@ -137,8 +144,8 @@
   & .game-step div { flex-direction:column; gap:0; }
   & h2 { font-size:clamp(19px,2vw,35px); }
   & .game-step small { color:var(--lemon); font-weight:700; }
-  & .game-step button { width:42px; height:42px; border-radius:50%; background:#ffffff18; flex:none; }
-  & .invite-open { font:730 clamp(20px,2vw,36px) var(--display); letter-spacing:-.035em; gap:14px; color:var(--ink); background:linear-gradient(#ffed83,#ffd129); box-shadow:inset 0 3px #fff7,0 6px #b97514,0 10px 22px #2b110d33; }
+  & .game-step button { width:42px; height:42px; border-radius:50%; background:linear-gradient(#ffffff29,#ffffff12); box-shadow:var(--control-highlight); flex:none; }
+  & .invite-open { font:730 clamp(20px,2vw,36px) var(--display); letter-spacing:-.035em; gap:14px; color:var(--ink); border-radius:50px; }
 }
 .invite-ticket {
   margin:auto; color:var(--foreground); width:min(92vw,400px); max-height:94dvh;
