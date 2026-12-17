@@ -53,10 +53,10 @@ export function useGuest() {
   return guest;
 }
 
-export function Profile({ tick }: { tick: () => void }) {
+export function Profile() {
   const guest = useGuest();
   return <Link className="guest-trigger" href="/profile" aria-label="Player profile"
-    title={guest?.confirmed ? guest.username : "Create your profile"} onClick={tick}>
+    title={guest?.confirmed ? guest.username : "Create your profile"}>
     {guest?.confirmed ? <Badge guest={guest} /> : <UserRound />}
   </Link>;
 }

@@ -4,6 +4,7 @@ import { Monitor } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Heart, Pause, Play, ScanLine, Search, Smartphone, Users, X } from "lucide-react";
+import { Preferences } from "../preferences";
 import { Playfield } from "../playfield";
 import { Portrait, Profile, useGuest } from "../profile/profile";
 import { avatarName, teams, type Avatar } from "../profile/guest";
@@ -97,7 +98,10 @@ export default function Library() {
         <Link className="join-link laptop-join" href="/lobby?join=1"><Monitor size={20}/>Join room</Link>
         <Link className="join-link phone-join" href="/join"><ScanLine size={20}/>Join room</Link>
         <Link href="/lobby" className="host-button"><QrCode size={19}/>Host room</Link>
-        <Profile tick={() => {}}/>
+        <div className="library-utilities">
+          <Preferences />
+          <Profile />
+        </div>
       </div>
     </header>
     <main>

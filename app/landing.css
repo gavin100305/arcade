@@ -42,7 +42,7 @@
 .navigation nav, footer, .hero-actions { font-weight: 700; font-size: clamp(17px, 1.3vw, 21px); }
 .navigation nav a:hover, footer :is(button,a):hover { transform: translateY(-3px); }
 .tools, .arrows { gap: 12px; }
-.tools > button, .arrows button {
+.tools > button, .library-utilities > button, .arrows button {
   width: 45px;
   height: 45px;
   display: grid;
@@ -52,7 +52,7 @@
   border-radius: 50%;
 }
 .tools svg { width: 21px; }
-.tools > button:hover, .arrows button:hover { background: var(--lemon); color: var(--ink); border-color: var(--ink); transform: translateY(-3px); }
+.tools > button:hover, .library-utilities > button:hover, .arrows button:hover { background: var(--lemon); color: var(--ink); border-color: var(--ink); transform: translateY(-3px); }
 .play {
   background: var(--play-fill);
   color: var(--ink);

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { ButtonSounds } from "./button-sounds";
 import "./globals.css";
 import "./motion.css";
 
@@ -49,7 +50,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           } catch {}
         ` }} />
       </head>
-      <body>{children}</body>
+      <body><ButtonSounds />{children}</body>
     </html>
   );
 }

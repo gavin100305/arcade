@@ -2,6 +2,7 @@
 
 import * as Select from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp, type LucideIcon } from "lucide-react";
+import { playUiSound } from "./ui-sound";
 import "./dropdown.css";
 
 type DropdownProps<T extends string> = {
@@ -14,11 +15,14 @@ type DropdownProps<T extends string> = {
 
 export function Dropdown<T extends string>({ label, value, placeholder, options, onChange }: DropdownProps<T>) {
   return (
-    <Select.Root value={value ?? ""} onValueChange={next => {
+    <Select.Root onOpenChange={open => { if (open) playUiSound(); }} value={value ?? ""} onValueChange={next => {
       const option = options.find(item => item.value === next);
-      if (option) onChange(option.value);
+      if (option) {
+        playUiSound("select");
+        onChange(option.value);
+      }
     }}>
-      <Select.Trigger className="arcade-select" aria-label={label} disabled={!options.length}>
+      <Select.Trigger className="arcade-select" data-sound="manual" aria-label={label} disabled={!options.length}>
         <Select.Value placeholder={placeholder} />
         <Select.Icon asChild><ChevronDown size={17} /></Select.Icon>
       </Select.Trigger>
