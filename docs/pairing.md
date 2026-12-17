@@ -2,6 +2,8 @@
 
 From `/lobby`, choose **Couch** for one shared laptop, **Online** for one player per laptop or **Hybrid** for groups sharing several laptops. Friends joining from another laptop choose **Join as a laptop** and enter the host’s code. Each laptop creates a player automatically. Use **+** to add a guest in Couch or Hybrid, or to share the laptop code in Online or Hybrid. Select a local name to choose a game bot, ready up or wave. Each laptop gets its own phone invitation. Only the host can change the game or end the room. Leaving a secondary screen removes its players.
 
+For Online and Hybrid rooms, the host can use **Share room link** next to the laptop code. The URL carries the eight digits in a fragment. A friend opens the link on a laptop and confirms **Connect laptop**. Sharing a link grants access until the code expires or is replaced. A link using a private network address only works on that network.
+
 Choose **Pair phone** to show the QR for that screen. A scan opens `/join#room=<id>&invite=<token>`. The phone reads the fragment locally and clears it after saving the membership in session storage. Opening `/join` again in that tab restores the player. Choosing **Leave room** on the phone disconnects the controller and keeps the player on the laptop.
 
 On the phone, open **Camera** and tap the detected link, or open `/join` on the same origin and choose **Open camera**. The in-page scanner uses the rear camera when available and decodes frames locally with jsQR, including on iOS Safari. Camera access requires HTTPS or localhost. On a LAN HTTP address, use the phone’s Camera app or **Paste an invite link** with the complete link including the fragment. Scanned and pasted links must match the current origin. Select an available player and choose **Pair phone**.
@@ -16,7 +18,7 @@ The lookup accepts eight digits as a string, including leading zeroes. The clien
 
 Run `pnpm install --frozen-lockfile` and `pnpm dev`. With no Redis credentials, the development server keeps rooms in memory. Restarting the server clears them. The memory store is scoped to one server process.
 
-For a phone on the same network, start with `pnpm dev --hostname 0.0.0.0` and open Arcade on the laptop using its LAN IP, for example `http://192.168.1.12:3000`. The scan URL uses the origin of the create request. Set `ARCADE_PAIRING_ORIGIN=http://192.168.1.12:3000` in `.env.local` if the host is accessing Arcade on localhost or the dev proxy reports a different origin. Restart the dev server after changing it.
+For a phone on the same network, start with `pnpm dev --hostname 0.0.0.0` and open Arcade on the laptop using its LAN IP, for example `http://192.168.1.12:3000`. When the laptop uses localhost and there is exactly one private IPv4 interface, development invites use that interface. Set `ARCADE_PAIRING_ORIGIN=http://192.168.1.12:3000` in `.env.local` if the host is accessing Arcade on localhost or the dev proxy reports a different origin. Restart the dev server after changing it.
 
 ## HTTP integration
 

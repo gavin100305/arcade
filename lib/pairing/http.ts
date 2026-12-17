@@ -56,13 +56,18 @@ export function pairingOrigin(request: Request) {
   if (!["http:", "https:"].includes(origin.protocol) || origin.username || origin.password) {
     throw new Error("Invalid pairing origin");
   }
-  // Next dev normalizes request.url to localhost, even on LAN requests.
-  // Only accept a matching interface on this machine as the alternate host.
+  // Next dev may report its bind address instead of the address used by the laptop.
+  // Only advertise a local interface, never an arbitrary Host header.
   if (process.env.NODE_ENV === "development" && !process.env.ARCADE_PAIRING_ORIGIN) {
     const address = request.headers.get("host")?.split(":")[0];
-    if (address && Object.values(networkInterfaces()).some(entries =>
-      entries?.some(entry => entry.family === "IPv4" && !entry.internal && entry.address === address)
-    )) origin.hostname = address;
+    const local = Object.values(networkInterfaces()).flatMap(entries =>
+      (entries ?? []).filter(entry => entry.family === "IPv4" && !entry.internal).map(entry => entry.address)
+    );
+    if (address && local.includes(address)) origin.hostname = address;
+    else if (["0.0.0.0","localhost","127.0.0.1","[::]","[::1]"].includes(origin.hostname)) {
+      const lan = local.filter(ip => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip));
+      origin.hostname = lan.length === 1 ? lan[0] : "localhost";
+    }
   }
   return origin.origin;
 }
