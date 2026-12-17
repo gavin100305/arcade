@@ -202,7 +202,7 @@
   .join-viewfinder { height: clamp(180px,34svh,76vw); }
 }
 
-.join-panel:has(.seat) .join-portrait { height: clamp(90px,16svh,165px); }
+.join-member:has(.seat) { padding-top:0; }
 .seat h3 { font-weight: 700; margin-bottom: 12px; }
 .seat-bots { display: grid; grid-template-columns: repeat(6,1fr); gap: 7px; }
 .join-shell .seat-bots button {

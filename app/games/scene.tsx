@@ -3,7 +3,7 @@ import { useId } from "react";
 import type { Game } from "./catalogue";
 import "./scene.css";
 
-function Scenery({ id }: { id: Game["id"] }) {
+export function Scenery({ id }: { id: Game["id"] }) {
   const uid = useId();
   const paint = (name: string) => `url(#${uid}-${name})`;
   const football = id === "football";

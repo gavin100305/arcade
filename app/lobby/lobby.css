@@ -61,26 +61,19 @@
 }
 .lobby-columns { display:grid; grid-template-columns: minmax(0,1fr) clamp(305px,29vw,365px); gap:clamp(24px,3vw,50px); align-items:start; }
 .stage-case {
-  border-radius:34px; color:#211c19; background:#ffdc54; overflow:hidden; position:relative;
-  box-shadow: inset 0 3px 3px #fff9,0 6px #d59626,0 20px 34px #391b0312;
-  &::before { content:""; position:absolute; inset:48% -25% -80%; background: #ffe984; border-radius: 50%; box-shadow: 0 -3px #fff7,0 -26px #ffdb43,0 -29px #fff4; }
+  border-radius:34px; padding: 0 11px 11px; color:#fff7ec; background:#272424;
+  box-shadow: inset 0 2px 2px #ffffff50,0 5px #100f0f,0 16px 30px #38120021;
 }
 .game-step {
-  justify-content:center; position:relative; padding:24px 12px 0;
-  & h2 { font-size:clamp(27px,3.2vw,50px); text-align:center; }
-  & button { width:44px; height:44px; flex:none; border-radius:50%; background:#fff9; }
-  & button:hover { background:white; }
+  justify-content:center; position:relative; padding:12px 6px; min-height:68px;
+  & h2 { font-size:clamp(24px,2.15vw,34px); text-align:center; }
+  & button { width:40px; height:40px; flex:none; border-radius:50%; background:#423c38; box-shadow:inset 0 2px #fff1,0 2px #110f0d; }
+  & button:hover { background:var(--lemon); color:var(--ink); }
+  &::before, &::after { position:absolute; content:""; }
+  &::before { left: 18px; width: 10px; height: 10px; border-radius:50%; background:var(--lemon); box-shadow:0 0 12px #ffcf3a99; }
+  &::after { right: 18px; width: 44px; height: 14px; transform:skew(-18deg); background:repeating-linear-gradient(90deg,#100f0e 0 4px,#fff1 4px 5px,transparent 5px 10px); }
 }
-.lineup {
-  position:relative; height:clamp(270px,37vh,395px);
-  & canvas, & .podiums, & .tags { position:absolute; width:100%; height:100%; inset:0; }
-  & canvas { pointer-events:none; }
-  & .podiums, & .tags { display:flex; }
-  & .podiums > div, & .tags > span { min-width:0; flex:1; position:relative; display:grid; place-items:center; }
-  & .podiums i { position:absolute; width:min(84%,210px); height:10%; bottom:10%; border-radius:50%; background:#b36e1538; box-shadow:0 0 16px #b86b0322; }
-  & .podiums img { max-height:185px; position:relative; z-index:1; object-fit:contain; }
-  & .tags b { position:absolute; bottom:3%; border-radius:30px; max-width:94%; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; padding:5px 14px; background:#211c19; color:white; }
-}
+@media(max-width:640px) { .game-step::before,.game-step::after { display:none; } }
 .roster-heading { margin:32px 0 14px; justify-content:space-between; flex-wrap:wrap; }
 .roster-heading strong { font-size:19px; overflow-wrap:anywhere; }
 .roster-heading span, .crew-panel p { color:var(--muted-foreground); }
@@ -122,6 +115,6 @@
   .lobby-title h1 { width:100%; }
   .lobby-title div { font-size:14px; }
   .lobby-title button { margin-left:auto; font-size:14px; }
-  .lineup { height:230px; }
+
   .lobby-page header a:last-child { font-size:14px; }
 }

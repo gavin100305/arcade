@@ -160,7 +160,7 @@ export function Join() {
           <h2 id="join-panel-title">{player ? "Room joined" : reconnect ? "Restore your spot" : invite ? "Your player" : "Choose how to join"}</h2>
         </div>
         {identified ? <>
-          <div className="join-portrait"><Image src={`/avatars/${avatar}-${player ? "happy" : guest?.expression.toLowerCase() ?? "focused"}.webp`} alt="" width={280} height={280}/></div>
+          {!player && <div className="join-portrait"><Image src={`/avatars/${avatar}-${guest?.expression.toLowerCase() ?? "focused"}.webp`} alt="" width={280} height={280}/></div>}
           {player ? <div className="join-member"><strong>{player.name}</strong><p><span className={'join-dot dot-' + player.color}/> {player.color} player</p>
             {membership && <Seat membership={membership} disconnected={disconnected}/>}
             <button className="join-back" disabled={busy} onClick={leave}>{busy ? "Leaving…" : "Leave room"}</button></div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Crown, Hand } from "lucide-react";
 import { teams, avatarName, type Avatar } from "../profile/guest";
+import { Lineup } from "../lobby/lineup";
 import { Portrait } from "../profile/profile";
 import type { Lobby } from "@/lib/pairing/lobby";
 import type { Membership } from "./invite";
@@ -58,6 +59,7 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
 
   return <div className="seat">
     {room && <>
+      <Lineup room={room}/>
       <h3>Screen {me?.screen ?? 1} · {room.game} · {me?.bot ? avatarName(me.bot) : "Pick a bot"}</h3>
       <div className="seat-bots">
         {teams[room.game].map(bot => <button key={bot} aria-label={avatarName(bot)}
