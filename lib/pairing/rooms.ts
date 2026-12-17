@@ -315,10 +315,16 @@ export class PairingRooms {
     });
   }
 
-  async playerLobby(id: string, playerId: string, token: string, patch?: Record<string, unknown>) {
+  async playerLobby(id: string, playerId: string, token: string, patch?: Record<string, unknown>, fromLaptop = false) {
     return this.update(id, room => {
       const open = requireOpen(room);
-      const player = requirePlayer(open, playerId, digest(token));
+      let player: StoredPlayer;
+      if (fromLaptop) {
+        const here = hashesMatch(open.hostHash, digest(token)) ? 1 : requireScreen(open, token).number;
+        const local = open.players.find(p => p.seat && p.screen === here && p.id === playerId);
+        if (!local) throw new PairingError(403,"wrong_screen","Choose a player on this laptop.");
+        player = local;
+      } else player = requirePlayer(open, playerId, digest(token));
       if (!patch) return { value: roomView(open) };
       if (patch.action === "wave") {
         player.wave = (player.wave ?? 0) + 1;
@@ -356,7 +362,16 @@ export class PairingRooms {
     });
   }
 
-  async join(id: string, inviteToken: string, playerToken: string, name: string, color?: Color, profile?: Identity) {
+  async pairingSeats(id: string, inviteToken: string) {
+    const {room} = await this.read(id);
+    const open = requireOpen(room);
+    const screen = invitedScreen(open, digest(inviteToken), this.now());
+    if (!screen) throw new PairingError(410,"invite_expired","Ask for a fresh phone code.");
+    return open.seated ? open.players.filter(p => p.screen === screen && !p.paired)
+      .map(({id,name,profile}) => ({id,name,profile})) : null;
+  }
+
+  async join(id: string, inviteToken: string, playerToken: string, name: string, color?: Color, profile?: Identity, seatId?: string) {
     const inviteHash = digest(inviteToken);
     const tokenHash = digest(playerToken);
     const playerId = createId();
@@ -371,7 +386,7 @@ export class PairingRooms {
         throw new PairingError(410, "invite_expired", "This invite is no longer valid. Ask the host for a new QR code.");
       }
       if (open.seated) {
-        const seat = open.players.find(p => p.screen === screen && !p.paired);
+        const seat = open.players.find(p => p.screen === screen && !p.paired && (!seatId || seatId === p.id));
         if (!seat) throw new PairingError(409, "screen_full", "Add a player on this laptop before pairing another phone.");
         seat.paired = true;
         seat.tokenHash = tokenHash;

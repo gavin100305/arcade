@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Copy, Check, Smartphone, Users, ChevronLeft, ChevronRight, Crown, Monitor, RefreshCw, X } from "lucide-react";
-import { games } from "../profile/guest";
+import { games, teams, avatarName } from "../profile/guest";
 import { Portrait } from "../profile/profile";
 import { Playfield } from "../playfield";
 import { RoadDemo } from "../road-demo";
@@ -25,6 +25,8 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const [error,setError] = useState("");
   const [offline,setOffline] = useState(false);
   const [copied,setCopied] = useState(false);
+  const [editing,setEditing] = useState("");
+  const active = room.players.find(p=>p.id===editing);
   const [panel,setPanel] = useState<"add"|"copy"|"end"|Seat>();
   const [toast,setToast] = useState({message:"", id:0});
   const notify = (message:string) => setToast(t=>({message,id:t.id+1}));
@@ -88,6 +90,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
         const next = {...session,room,invite:data.invite};
         remember(next); setSession(next);
       }
+      return true;
     } catch { setError("Couldn’t update this room. Try again."); }
     finally { setBusy(false); }
   }
@@ -96,7 +99,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const laptopCode = host && room.mode !== "Couch";
   const code = invite.laptopCode ?? invite.code;
   const digits = code.slice(0,4)+" "+code.slice(4);
-  const close = () => { setPanel(undefined); setError(""); };
+  const close = () => { setEditing(""); setPanel(undefined); setError(""); };
   async function copyCode() {
     try {
       await navigator.clipboard.writeText(code);
@@ -109,8 +112,25 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const removing = typeof panel === "object" ? panel : undefined;
   const decision = removing ? "Remove player" : host ? "End room" : "Leave screen";
   return <section className="arena" aria-label="Game lobby">
-    <Lineup room={room} invite={()=>setPanel("add")} remove={host && !busy ? setPanel : undefined}/>
+    <Lineup room={room} screen={here} edit={p=>setEditing(p.id)} invite={()=>setPanel("add")} remove={host && !busy ? setPanel : undefined}/>
     {toast.message && <Toast key={toast.id} message={toast.message}/>}
+    {active && <Modal title={active.name} busy={busy} close={close}>
+      <p>Choose a bot for {room.game}</p>
+      <div className="local-picks">
+        {teams[room.game].map(bot=><button key={bot} aria-label={avatarName(bot)}
+          aria-pressed={active.bot===bot} disabled={busy || room.players.some(p=>p.id!==active.id && p.bot===bot)}
+          onClick={()=>change("manage",{seatId:active.id,game:room.game,bot,ready:false})}>
+          <Portrait id={bot}/>
+        </button>)}
+      </div>
+      <button className="play" disabled={busy || !active.bot} onClick={async ()=>{
+        if (await change("manage",{seatId:active.id,game:room.game,bot:active.bot,ready:!active.ready})) close();
+      }}>{active.ready ? "Undo ready" : "Ready up"}</button>
+      <button className="wave" disabled={busy} onClick={async ()=>{
+        if (await change("manage",{seatId:active.id,action:"wave"})) close();
+      }}>Wave to everyone</button>
+      {error && <p role="alert">{error}</p>}
+    </Modal>}
     {panel && <Modal close={close} busy={busy} title={panel==="copy" ? "Laptop code" : panel==="add" ?
       room.mode==="Online" ? "Invite a player" : "Add a player" : decision+"?"}>
       {panel==="copy" ? <>
@@ -165,14 +185,14 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
       </div>
       <div className="party-count" aria-live="polite">
         <strong><Users size={17}/>{room.players.length}/{room.capacity} players · {count} ready</strong>
-        <small>{offline ? "Reconnecting…" : error || (room.players.length ? "Use + to add players · Lobby preview" : laptopCode ? "Friends enter the laptop code under Join room" : "Pair a phone to join this screen")}</small>
+        <small>{offline ? "Reconnecting…" : error || (room.players.length ? "Select your name to pick a bot and ready up" : laptopCode ? "Friends enter the laptop code under Join room" : "Pair a phone to join this screen")}</small>
       </div>
       <button className="invite-open" onClick={()=>dialog.current?.showModal()}><Smartphone size={19}/>Pair phone</button>
     </div>
     <dialog ref={dialog} className="invite-ticket" aria-label="Pair phone">
         <button className="close-ticket" aria-label="Close invitation" onClick={() => dialog.current?.close()}><X/></button>
         <h2>Pair phone</h2>
-        <p>{target ? "Pair with "+target.name+" on screen "+here+"." : "Screen "+here}</p>
+        <p>{target ? "Scan to choose a player on screen "+here+"." : "Screen "+here}</p>
         {!target && room.players.some(p=>p.seat) ? <p>All players on this screen have a phone connected.</p> : <>
         {/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(invite.joinUrl) && <p>For phone access, open this site using the laptop’s Wi-Fi address and create a room there.</p>}
         {seconds > 0 ? <>

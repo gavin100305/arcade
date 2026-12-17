@@ -9,7 +9,7 @@ import type { createLineup } from "./stage";
 
 const scenery = { Racing:"racing", Boxing:"boxing", Bowling:"bowling", Penalties:"football", Dodgeball:"dodgeball" } as const;
 
-export function Lineup({ room, invite, remove }: { room: Lobby; invite?: () => void; remove?: (player: Seat) => void }) {
+export function Lineup({ room, invite, remove, screen, edit }: { room: Lobby; screen?:number; edit?:(player:Seat)=>void; invite?: () => void; remove?: (player: Seat) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<ReturnType<typeof createLineup> | null>(null);
   const people = useRef<Seat[]>([]);
@@ -43,7 +43,9 @@ export function Lineup({ room, invite, remove }: { room: Lobby; invite?: () => v
       <canvas ref={canvas} aria-hidden="true"/>
       <div className="tags">{seats.map(p => <span key={p.id}>
         {invite && <em data-ready={!!p.ready}>{p.ready ? "✓ Ready" : p.id==="host" || p.seat==="host" ? "Host" : p.paired ? "Choosing" : "Joined"}</em>}
-        <b data-ready={!!p.ready}>{p.ready && !invite && "✓ "}<span>{p.name}</span>
+        <b data-ready={!!p.ready}>{p.ready && !invite && "✓ "}{edit && p.seat && (p.screen ?? 1)===screen ?
+            <button className="seat-name" aria-label={"Controls for "+p.name} onClick={()=>edit(p)}><span>{p.name}</span></button>
+            : <span>{p.name}</span>}
           {remove && p.seat!=="host" && p.id!=="host" && <button aria-label={"Remove "+p.name} onClick={() => remove(p)}><X size={14}/></button>}
         </b>
         {invite && p.id!=="host" && <small>Screen {p.screen ?? 1}{p.bot && " · "+avatarName(p.bot)}</small>}

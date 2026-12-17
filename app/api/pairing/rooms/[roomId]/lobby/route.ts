@@ -5,7 +5,11 @@ type Context = { params: Promise<{ roomId: string }> };
 
 export function PATCH(request: Request, { params }: Context) {
   return handlePairing(async () => {
-    const { game, remove, guest } = await readJson(request);
+    const body = await readJson(request);
+    const { game, remove, guest, seatId } = body;
+    if (typeof seatId === "string") return json(await rooms().playerLobby(
+      requireId((await params).roomId), requireId(seatId), bearerToken(request), body, true,
+    ));
     if (guest) return json(await rooms().addGuest(requireId((await params).roomId), bearerToken(request), hostProfile(guest)));
     return json(await rooms().manage(requireId((await params).roomId), bearerToken(request), game, remove));
   });

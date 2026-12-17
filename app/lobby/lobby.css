@@ -98,8 +98,11 @@
   & .tags b { box-shadow:none; display:flex; align-items:center; gap:8px; font:700 17px/1.25 var(--display); bottom:5%; padding:5px 13px; }
   & .tags b[data-ready=false] { background:var(--card); color:var(--foreground); }
   & .tags b > span { overflow:hidden; text-overflow:ellipsis; }
-  & .tags button { flex:none; border-radius:50%; background:#0002; width:24px; height:24px; }
-  & .tags button:hover { background:var(--red); color:white; }
+  & .tags .seat-name { min-width:0; }
+  & .seat-name span { overflow:hidden; text-overflow:ellipsis; }
+  & .tags .seat-name:hover { text-decoration:underline; transform:none; }
+  & .tags button:not(.seat-name) { flex:none; border-radius:50%; background:#0002; width:24px; height:24px; }
+  & .tags button:not(.seat-name):hover { background:var(--red); color:white; }
   & .tags small { position:absolute; top:95%; font-weight:700; color:var(--foreground); }
   & .tags em {
     position:absolute; top:0; background:var(--foreground); color:var(--background); font:700 14px/1.2 var(--display);
@@ -190,7 +193,7 @@
   }
   .arena .formation { top:24%; height:50%; width:96%; }
   .arena .formation[data-size="2"] { width:95%; }
-  .arena .formation:not([data-size="1"]) ~ .add-seat { display:none; }
+  .arena .formation:not([data-size="1"]) ~ .add-seat { top:calc(24% + 40px); right:4%; }
   .arena .add-seat { right:4%; top:36%; width:44px; }
   .arena .tags b { font-size:14px; padding:4px; gap:2px; overflow-wrap:anywhere; white-space:normal; text-align:center; }
   .arena .tags em { padding:4px 7px; font-size:13px; }

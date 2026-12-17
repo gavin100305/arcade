@@ -219,3 +219,9 @@
   & img { width: 32px; background: var(--card); border-radius: 50%; }
   & span { margin-left: auto; color: var(--muted-foreground); }
 }
+.pair-targets {
+  display:grid; gap:8px; margin:16px 0;
+  & button { padding:8px 14px; border-radius:18px; gap:14px; background:var(--background); overflow-wrap:anywhere; }
+  & button[aria-pressed=true] { color:#191611; background:var(--brand-lemon); }
+  & img { width:56px; }
+}

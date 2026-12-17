@@ -263,3 +263,21 @@ test("adding local guests respects capacity and keeps the host", async () => {
   assert.equal((await rooms.roster(room.id,hostToken)).players[1].name,"Jo");
   await assert.rejects(rooms.manage(room.id,hostToken,undefined,room.players[0].id),{code:"host_seat"});
 });
+
+test("laptops control only their own seats and phones can choose one seat on their screen", async () => {
+  const {rooms} = fixture();
+  const {room,hostToken,invite} = await rooms.create(4,origin,"Hybrid",undefined,true);
+  const remote = await rooms.connectDisplay(invite.laptopCode!,"friend",origin);
+  const [host,friend] = remote.room.players;
+  const pick = {game:"Racing",bot:"bolt",ready:true};
+  await assert.rejects(rooms.playerLobby(room.id,host.id,remote.displayToken,pick,true), {code:"wrong_screen"});
+  const ready = await rooms.playerLobby(room.id,friend.id,remote.displayToken,pick,true);
+  assert.equal(ready.players[1].ready,true);
+  const local = await rooms.addGuest(room.id,hostToken,{name:"Jo",avatar:"king",expression:"Happy"});
+  const key = inviteFrom(invite.joinUrl);
+  assert.deepEqual((await rooms.pairingSeats(room.id,key))?.map(p=>p.id),[host.id,local.players[2].id]);
+  await assert.rejects(rooms.join(room.id,key,token(),"Jo",undefined,undefined,friend.id), {code:"screen_full"});
+  const selected = await rooms.join(room.id,key,token(),"Jo",undefined,undefined,local.players[2].id);
+  assert.equal(selected.player.name,"Jo");
+  assert.equal((await rooms.pairingSeats(room.id,key))?.length,1);
+});
