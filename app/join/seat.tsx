@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Crown, Hand } from "lucide-react";
 import { teams, avatarName, type Avatar } from "../profile/guest";
 import { Portrait } from "../profile/profile";
 import type { Lobby } from "@/lib/pairing/lobby";
@@ -39,7 +39,7 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
     return () => { clearTimeout(timer); controller.abort(); };
   }, [busy, disconnected, endpoint, membership.bearer]);
 
-  async function choose(bot: Avatar, ready: boolean) {
+  async function choose(bot?: Avatar, ready?: boolean) {
     if (busy || !room) return;
     revision.current++;
     setBusy(true);
@@ -47,7 +47,7 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
     try {
       const response = await fetch(endpoint, {
         method: "POST", headers: { Authorization: "Bearer " + membership.bearer, "Content-Type": "application/json" },
-        body: JSON.stringify({ game: room.game, bot, ready }),
+        body: JSON.stringify(bot ? { game: room.game, bot, ready } : { action: "wave" }),
       });
       const data = await response.json();
       if (response.ok) setRoom(data);
@@ -58,7 +58,7 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
 
   return <div className="seat">
     {room && <>
-      <h3>{room.game} · {me?.bot ? avatarName(me.bot) : "Pick a bot"}</h3>
+      <h3>Screen {me?.screen ?? 1} · {room.game} · {me?.bot ? avatarName(me.bot) : "Pick a bot"}</h3>
       <div className="seat-bots">
         {teams[room.game].map(bot => <button key={bot} aria-label={avatarName(bot)}
           aria-pressed={me?.bot === bot} disabled={busy || room.players.some(p => p.id !== me?.id && p.bot === bot)}
@@ -66,6 +66,14 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
       </div>
       <button className="join-primary" disabled={busy || !me?.bot} aria-pressed={!!me?.ready}
         onClick={() => me?.bot && choose(me.bot,!me.ready)}>{me?.ready ? <><Check/>Ready · Undo</> : "Ready up"}</button>
+      <button className="join-back" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave to everyone</button>
+      <div className="phone-roster">
+        <strong><Crown size={16}/> Host · {room.host.name}</strong>
+        {room.players.map(p => <div key={p.id}>
+          <Portrait id={p.profile?.avatar ?? "wave"}/><b>{p.name}{me?.id === p.id && " (you)"}</b>
+          <span>{p.ready ? "Ready" : "Choosing"}</span>
+        </div>)}
+      </div>
       <p aria-live="polite">{room.players.filter(p => p.ready).length} of {room.players.length} ready</p>
     </>}
     {error && <p role="alert">{error}</p>}

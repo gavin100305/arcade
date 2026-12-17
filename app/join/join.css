@@ -211,3 +211,11 @@
   &:disabled { opacity: .35; cursor: default; }
 }
 .join-member .seat p { margin-bottom: 0; color: var(--muted-foreground); text-transform: none; }
+.phone-roster {
+  border-top: 1px solid var(--border); margin-top: 8px; padding-top: 12px;
+  & strong, & div { display: flex; align-items: center; gap: 8px; font: 650 15px var(--font-sans); margin-bottom: 6px; }
+  & strong { color: var(--accent); }
+  & b { overflow-wrap: anywhere; }
+  & img { width: 32px; background: var(--card); border-radius: 50%; }
+  & span { margin-left: auto; color: var(--muted-foreground); }
+}

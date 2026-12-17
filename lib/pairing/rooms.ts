@@ -1,5 +1,5 @@
 import { teams, type Game, type Avatar } from "../../app/profile/guest";
-import { validGame, type Mode } from "./lobby";
+import { hostProfile, validGame, type Identity, type Host, type Mode } from "./lobby";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { arcadeQR } from "./qr";
 import { PairingError } from "./errors";
@@ -14,7 +14,7 @@ export const ROOM_TTL = 2 * 60 * 60_000;
 
 type Player = { id: string; name: string; color: Color; joinedAt: number };
 type Screen = { number: number; tokenHash: string; inviteHash: string; inviteExpiresAt: number };
-type StoredPlayer = Player & { screen?: number; tokenHash: string; ready?: boolean; bot?: Avatar };
+type StoredPlayer = Player & { profile?: Identity; wave?: number; screen?: number; tokenHash: string; ready?: boolean; bot?: Avatar };
 type ClosedRoom = { id: string; hostHash: string; expiresAt: number; status: "closed" };
 type OpenRoom = Omit<ClosedRoom, "status"> & {
   status: "open";
@@ -25,6 +25,7 @@ type OpenRoom = Omit<ClosedRoom, "status"> & {
   game?: Game;
   mode?: Mode;
   screens?: Screen[];
+  host?: Host;
 };
 type Room = OpenRoom | ClosedRoom;
 
@@ -61,11 +62,14 @@ function roomView(room: OpenRoom) {
     capacity: room.capacity,
     expiresAt: room.expiresAt,
     inviteExpiresAt: room.inviteExpiresAt,
+    host: room.host ?? hostProfile(null),
     screens: [1, ...(room.screens ?? []).map(s => s.number)],
     mode: room.mode ?? "Hybrid",
     game: room.game ?? "Racing",
     players: room.players.map(player => ({
       ...playerView(player),
+      ...(player.profile && { profile: player.profile }),
+      ...(player.wave && { wave: player.wave }),
       ...(player.screen && player.screen !== 1 && { screen: player.screen }),
       ...(player.bot && { bot: player.bot, ready: player.ready }),
     })),
@@ -143,7 +147,7 @@ export class PairingRooms {
     throw new PairingError(503, "room_busy", "The room is busy. Try again.");
   }
 
-  async create(capacity: number, origin: string, mode: Mode = "Hybrid") {
+  async create(capacity: number, origin: string, mode: Mode = "Hybrid", host?: Host) {
     const hostToken = createToken();
     const hostHash = digest(hostToken);
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -155,6 +159,7 @@ export class PairingRooms {
         hostHash,
         capacity,
         mode,
+        host,
         status: "open",
         expiresAt: now + ROOM_TTL,
         inviteHash,
@@ -271,6 +276,10 @@ export class PairingRooms {
       const open = requireOpen(room);
       const player = requirePlayer(open, playerId, digest(token));
       if (!patch) return { value: roomView(open) };
+      if (patch.action === "wave") {
+        player.wave = (player.wave ?? 0) + 1;
+        return { next: open, value: roomView(open) };
+      }
       const game = open.game ?? "Racing";
       const bot = teams[game].find(name => name === patch.bot);
       if (game !== patch.game || !bot || typeof patch.ready !== "boolean") {
@@ -302,7 +311,7 @@ export class PairingRooms {
     });
   }
 
-  async join(id: string, inviteToken: string, playerToken: string, name: string, color?: Color) {
+  async join(id: string, inviteToken: string, playerToken: string, name: string, color?: Color, profile?: Identity) {
     const inviteHash = digest(inviteToken);
     const tokenHash = digest(playerToken);
     const playerId = createId();
@@ -327,7 +336,7 @@ export class PairingRooms {
       if (!availableColor || usedColors.has(availableColor)) {
         throw new PairingError(409, "color_taken", "That color is already in use.");
       }
-      const player = { id: playerId, screen, tokenHash, name, color: availableColor, joinedAt: now };
+      const player = { id: playerId, screen, profile, tokenHash, name, color: availableColor, joinedAt: now };
       return {
         next: { ...open, players: [...open.players, player] },
         value: { player: playerView(player), created: true },

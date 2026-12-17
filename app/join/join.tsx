@@ -15,6 +15,7 @@ const messages: Record<string, string> = {
   room_closed: "The host closed this room. Scan a new invite to play.",
   room_not_found: "This room has expired. Ask the host for a new invite.",
   invite_expired: "This invite has expired. Scan the latest QR on the host’s screen.",
+  screen_full: "This laptop already has a player. Scan the QR on your own laptop.",
   room_full: "This room is full. Try again when a spot opens.",
   invalid_player: "Your spot has been released. Scan the host’s QR to rejoin.",
   invalid_name: "Enter a player name of up to 24 characters on one line.",
@@ -104,7 +105,7 @@ export function Join() {
       catch { setNotice("Allow session storage in this browser so Arcade can save your spot."); return; }
       const response = await fetch(`/api/pairing/rooms/${entry.room}/players`, {
         method: "POST", headers: { Authorization: `Bearer ${entry.bearer}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ inviteToken: invite.invite, name: name.trim() }),
+        body: JSON.stringify({ inviteToken: invite.invite, name: name.trim(), profile: { avatar: guest?.avatar ?? "wave", expression: guest?.expression } }),
       });
       const result = await response.json();
       if (!response.ok) { setNotice(messages[result.error?.code] ?? "Couldn’t join the room. Try again."); return; }

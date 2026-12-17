@@ -1,9 +1,22 @@
-import { teams, type Avatar, type Game } from "../../app/profile/guest";
+import { avatars, faces, teams, validName, type Avatar, type Game } from "../../app/profile/guest";
 
-export type Seat = { screen?: number; id: string; name: string; color: string; ready?: boolean; bot?: Avatar };
+export type Identity = { avatar: Avatar; expression: typeof faces[number] };
+export type Host = Identity & { name: string };
+export function identity(data: unknown): Identity | undefined {
+  if (!data || typeof data !== "object" || !("avatar" in data)) return;
+  const avatar = avatars.find(id => id === data.avatar);
+  const expression = faces.find(face => "expression" in data && face === data.expression) ?? "Calm";
+  if (avatar) return { avatar, expression };
+}
+export function hostProfile(data: unknown): Host {
+  const name = data && typeof data === "object" && "username" in data && typeof data.username === "string" && validName(data.username)
+    ? data.username.trim() : "Player one";
+  return { name, ...(identity(data) ?? {avatar: "wave", expression: "Calm"}) };
+}
+export type Seat = { profile?: Identity; wave?: number; screen?: number; id: string; name: string; color: string; ready?: boolean; bot?: Avatar };
 export const modes = ["Couch", "Online", "Hybrid"] as const;
 export type Mode = typeof modes[number];
-export type Lobby = { screens: number[]; mode: Mode; id: string; game: Game; capacity: number; players: Seat[] };
+export type Lobby = { host: Host; screens: number[]; mode: Mode; id: string; game: Game; capacity: number; players: Seat[] };
 export function validGame(value: unknown): value is Game {
   return typeof value === "string" && Object.hasOwn(teams, value);
 }
