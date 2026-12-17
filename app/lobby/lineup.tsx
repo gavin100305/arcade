@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lobby, Seat } from "@/lib/pairing/lobby";
-import { Plus, Rotate3D, X } from "lucide-react";
+import { Crown, Plus, Rotate3D, X } from "lucide-react";
 import { avatarName } from "../profile/guest";
 import { Portrait } from "../profile/profile";
-import { Scenery } from "../games/scene";
 import "./lineup.css";
 import type { createLineup } from "./stage";
-
-const scenery = { Racing:"racing", Boxing:"boxing", Bowling:"bowling", Penalties:"football", Dodgeball:"dodgeball" } as const;
 
 function Turntable({name,rotate}:{ name:string; rotate:(angle:number)=>void }) {
   const [angle,setAngle] = useState(0);
@@ -67,9 +64,7 @@ export function Lineup({ room, invite, remove, screen, edit }: { room: Lobby; sc
     people.current = seats;
     stage.current?.update(seats);
   }, [seats]);
-  const id = scenery[room.game];
   return <div className="lineup">
-    {!invite && <div className={`game-scene ${id}`} key={id} aria-hidden="true"><Scenery id={id}/></div>}
     <div className="formation" data-size={seats.length}>
       {!loaded && <div className="podiums">{seats.map(p => <div key={p.id}>
         <Portrait id={p.profile?.avatar ?? "wave"}/>
@@ -79,7 +74,7 @@ export function Lineup({ room, invite, remove, screen, edit }: { room: Lobby; sc
       <div className="tags">{seats.map(p => <span key={p.id}>
         {loaded && <Turntable name={p.name} rotate={degrees=>stage.current?.rotate(p.id,degrees)}/>}
         {invite && <em data-ready={!!p.ready}>{p.ready ? "✓ Ready" : p.id==="host" || p.seat==="host" ? "Host" : p.paired ? "Choosing" : "Joined"}</em>}
-        <b data-ready={!!p.ready}>{p.ready && !invite && "✓ "}{edit && p.seat && (p.screen ?? 1)===screen ?
+        <b data-ready={!!p.ready}>{!invite && p.seat==="host" && <Crown size={13} aria-label="Host"/>}{p.ready && !invite && "✓ "}{edit && p.seat && (p.screen ?? 1)===screen ?
             <button className="seat-name" aria-label={"Controls for "+p.name} onClick={()=>edit(p)}><span>{p.name}</span></button>
             : <span>{p.name}</span>}
           {remove && p.seat!=="host" && p.id!=="host" && <button aria-label={"Remove "+p.name} onClick={() => remove(p)}><X size={14}/></button>}

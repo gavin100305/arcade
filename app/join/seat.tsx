@@ -59,19 +59,26 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
     finally { setBusy(false); }
   }
 
+  const gameName = room?.game==="Racing" ? "Car Racing" : room?.game==="Penalties" ? "Penalty Shootout" : room?.game;
   return <div className="seat">
     {room && <>
+      <div className="controller-game">
+        <strong>{gameName}</strong>
+        <span aria-live="polite">{room.players.filter(p=>p.ready).length}/{room.players.length} ready</span>
+      </div>
       <Lineup room={room}/>
       <div className="seat-controls">
-      <h3>Screen {me?.screen ?? 1} · {room.game} · {me?.bot ? avatarName(me.bot) : "Pick a bot"}</h3>
-      <div className="seat-bots">
-        {teams[room.game].map(bot => <button key={bot} aria-label={avatarName(bot)}
-          aria-pressed={me?.bot === bot} disabled={busy || room.players.some(p => p.id !== me?.id && p.bot === bot)}
-          onClick={() => choose(bot, false)}><Portrait id={bot}/></button>)}
-      </div>
-      <button className="join-primary" disabled={busy || !me?.bot} aria-pressed={!!me?.ready}
-        onClick={() => me?.bot && choose(me.bot,!me.ready)}>{me?.ready ? <><Check/>Ready · Undo</> : "Ready up"}</button>
-      <button className="join-back" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave to everyone</button>
+        <div className="bot-strip">
+          <h3>{me?.bot ? (room.game==="Racing" ? "Your kart · " : "Your pick · ")+avatarName(me.bot) : "Pick a bot"}</h3>
+          <div className="seat-bots">
+            {teams[room.game].map(bot => <button key={bot} aria-label={avatarName(bot)}
+              aria-pressed={me?.bot === bot} disabled={busy || room.players.some(p => p.id !== me?.id && p.bot === bot)}
+              onClick={() => choose(bot, false)}><Portrait id={bot}/></button>)}
+        </div>
+        </div>
+        <button className="join-primary" disabled={busy || !me?.bot} aria-pressed={!!me?.ready}
+          onClick={() => me?.bot && choose(me.bot,!me.ready)}>{me?.ready ? <><Check/>Ready · Undo</> : "Ready up"}</button>
+        <button className="join-back" aria-label="Wave to everyone" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave<span> to everyone</span></button>
       </div>
       <div className="phone-roster">
         <strong><Crown size={16}/> Host · {room.host.name}</strong>
@@ -80,7 +87,6 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
           <span>{p.ready ? "Ready" : "Choosing"}</span>
         </div>)}
       </div>
-      <p aria-live="polite">{room.players.filter(p => p.ready).length} of {room.players.length} ready</p>
     </>}
     {error && <p role="alert">{error}</p>}
   </div>;
