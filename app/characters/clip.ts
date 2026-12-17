@@ -1,3 +1,4 @@
+import { duration as danceDuration, isCelebration } from "./celebrations";
 import { isDive, penaltyDuration } from "./penalties";
 import { moveDuration } from "./boxing";
 import { AnimationClip, QuaternionKeyframeTrack, VectorKeyframeTrack } from "three";
@@ -11,14 +12,15 @@ export function motionClip(bot: Robot, settings: Settings) {
   const penalty = settings.gear === "football" && settings.motion === "Action" ? settings.penalty : null;
   const delivery = settings.gear === "bowling" && settings.motion === "Action" ? settings.delivery : null;
   const courtMove = settings.gear === "dodgeball" && settings.motion === "Action" ? settings.courtMove : null;
-  const duration = custom ? moveDuration : penalty ? penaltyDuration(penalty) : delivery || courtMove ? Math.PI : 2 * Math.PI;
+  const dance = isCelebration(settings.motion) ? settings.motion : null;
+  const duration = dance ? danceDuration[dance] : custom ? moveDuration : penalty ? penaltyDuration(penalty) : delivery || courtMove ? Math.PI : 2 * Math.PI;
   const frames = Math.ceil(duration * 30);
   const times = Array.from({ length: frames + 1 }, (_, i) => (duration * i) / frames);
   const balls = [bot.football, bot.bowling, bot.dodgeball].filter((b) => b.visible);
   const parts = [...bot.joints, ...(bot.wheel.visible ? [bot.wheel] : []), ...balls];
-  if (isDive(penalty)) parts.push(bot.athlete);
+  if (dance || isDive(penalty)) parts.push(bot.athlete);
   const moving = [bot.athlete, ...balls];
-  if (bot.kart) {
+  if (bot.kart && !dance) {
     parts.push(bot.kart.chassis, ...bot.kart.axles.flatMap(({ pivot, spin }) => [pivot, spin]));
     moving.push(bot.kart.chassis);
   }

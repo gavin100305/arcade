@@ -1,3 +1,4 @@
+import { celebrate, isCelebration, type Celebration } from "./celebrations";
 import { court, courtPortrait, isCourtPlayer, isDefense, evade, incoming, throwStyle, type CourtMove } from "./dodgeball";
 import { bowlers, isBowler, type Delivery } from "./bowling";
 import { isPlayer, isKeeper, squad, penaltyPhase, penaltyPose, type Penalty } from "./penalties";
@@ -6,7 +7,7 @@ import { footballPose, bowlingPose, dodgeballPose, placeBall, cycle } from "./ba
 import { MathUtils, Vector3 } from "three";
 import { roster, type Robot, type Sport } from "./robot";
 
-export type Motion = "Portrait" | "Idle" | "Action" | "Wave";
+export type Motion = "Portrait" | "Idle" | "Action" | "Wave" | Celebration;
 export type Expression = "Calm" | "Focused" | "Happy" | "Surprised";
 export type Angles = [number, number, number];
 export function defaults(sport: Sport) {
@@ -27,12 +28,11 @@ export function defaults(sport: Sport) {
 export type Settings = ReturnType<typeof defaults>;
 
 // Solve the two arm segments in torso space with the elbow pointing down and out.
-function grip(limb: Robot["left"], target: Vector3) {
-  const { side, shoulder, elbow } = limb;
+function grip(limb: Robot["left"], target: Vector3, pole = new Vector3(limb.side * 0.3, -1, 0)) {
+  const { shoulder, elbow } = limb;
   const delta = target.sub(shoulder.position);
   const distance = delta.length();
   const axis = delta.normalize();
-  const pole = new Vector3(side * 0.3, -1, 0);
   pole.addScaledVector(axis, -pole.dot(axis)).normalize();
   const along = (0.344 ** 2 - 0.347 ** 2 + distance ** 2) / (2 * distance);
   const upper = axis
@@ -51,7 +51,13 @@ export function pose(bot: Robot, settings: Settings, time: number) {
   const { gear, motion } = settings;
   const action = motion === "Action";
   const phase = action ? cycle(time) : 0;
-  bot.equipBall(gear);
+  const dancing = isCelebration(motion);
+  bot.equipBall(dancing ? "none" : gear);
+  if (bot.kart) {
+    const parent = dancing ? bot.root : bot.kart.chassis;
+    if (bot.athlete.parent !== parent) parent.add(bot.athlete);
+    bot.kart.chassis.visible = !dancing;
+  }
   // Sample the exact release frame before the follow-through, even when seeking.
   if ((gear === "bowling" || (gear === "dodgeball" && !isDefense(settings.courtMove))) && phase > 0.46 && phase < 0.75)
     samplePose(bot, settings, 0.46 * Math.PI, 0.46);
@@ -59,7 +65,9 @@ export function pose(bot: Robot, settings: Settings, time: number) {
 }
 function samplePose(bot: Robot, settings: Settings, time: number, phase: number) {
   const { athlete, body, head, eyes, right: a, left: b, wheel } = bot;
-  const { motion, gear, face, offsets } = settings;
+  const { motion, face, offsets } = settings;
+  const dancing = isCelebration(motion);
+  const gear = dancing ? "none" : settings.gear;
   const portrait = motion === "Portrait";
   const wave = motion === "Wave";
   const action = motion === "Action";
@@ -120,7 +128,9 @@ function samplePose(bot: Robot, settings: Settings, time: number, phase: number)
       elbow.rotation.x = -1.78;
     }
   }
-  if (bot.kart) {
+  if (dancing) {
+    celebrate(bot, motion, time, grip);
+  } else if (bot.kart) {
     drive(bot, settings, time);
   } else if (penalty) {
     penaltyPose(bot, penalty, action ? penaltyPhase(penalty, time) : 0, portrait);
@@ -209,7 +219,7 @@ function samplePose(bot: Robot, settings: Settings, time: number, phase: number)
     joint.rotateZ(MathUtils.degToRad(angles[2]));
   }
   if (defense) incoming(bot, defense, phase);
-  else if (!penalty) placeBall(bot, portrait, phase, settings.delivery, settings.courtMove);
+  else if (!dancing && !penalty) placeBall(bot, portrait, phase, settings.delivery, settings.courtMove);
 }
 
 // The mascot springs into its familiar one-handed greeting and settles back on both feet.
