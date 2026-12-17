@@ -1,12 +1,21 @@
-import { avatars, faces, teams, validName, type Avatar, type Game } from "../../app/profile/guest";
+import { avatars, faces, games, teams, validName, type Avatar, type Game } from "../../app/profile/guest";
 
-export type Identity = { avatar: Avatar; expression: typeof faces[number] };
+export type Identity = { favourites?: Partial<Record<Game, Avatar>>; avatar: Avatar; expression: typeof faces[number] };
 export type Host = Identity & { name: string };
 export function identity(data: unknown): Identity | undefined {
   if (!data || typeof data !== "object" || !("avatar" in data)) return;
   const avatar = avatars.find(id => id === data.avatar);
   const expression = faces.find(face => "expression" in data && face === data.expression) ?? "Calm";
-  if (avatar) return { avatar, expression };
+  if (!avatar) return;
+  const raw = "favourites" in data ? data.favourites : null;
+  const favourites: Identity["favourites"] = {};
+  if (raw && typeof raw === "object") {
+    for (const game of games) {
+      const pick = teams[game].find(id => id === Reflect.get(raw, game));
+      if (pick) favourites[game] = pick;
+    }
+  }
+  return { avatar, expression, ...(Object.keys(favourites).length && { favourites }) };
 }
 export function hostProfile(data: unknown): Host {
   const name = data && typeof data === "object" && "username" in data && typeof data.username === "string" && validName(data.username)
@@ -18,7 +27,7 @@ export type Team = (typeof teamNames)[number];
 export type Seat = { seat?: "host" | "laptop" | "guest"; paired?: boolean; profile?: Identity; wave?: number; screen?: number; id: string; name: string; color: string; team?: Team; ready?: boolean; bot?: Avatar };
 export const modes = ["Couch", "Online", "Hybrid"] as const;
 export type Mode = typeof modes[number];
-export type Lobby = { host: Host; screens: number[]; mode: Mode; id: string; game: Game; seatPairing?: boolean; mixedTeams?: boolean; capacity: number; players: Seat[] };
+export type Lobby = { host: Host; screens: number[]; mode: Mode; id: string; game: Game | null; seatPairing?: boolean; mixedTeams?: boolean; capacity: number; players: Seat[] };
 export function validGame(value: unknown): value is Game {
   return typeof value === "string" && Object.hasOwn(teams, value);
 }

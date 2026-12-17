@@ -28,7 +28,7 @@ export function Setup({ enter, local }: { enter: (session: Session) => void; loc
     setError("");
     try {
       const profile = loadGuest();
-      const host = profile && { username: profile.username, avatar: profile.avatar, expression: profile.expression };
+      const host = profile && { username: profile.username, avatar: profile.avatar, expression: profile.expression, favourites: profile.favourites };
       const response = await fetch(joining ? "/api/pairing/code" : api, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(joining ? { code: digits, display: true, profile:host } : { mode, host, seated:true }),

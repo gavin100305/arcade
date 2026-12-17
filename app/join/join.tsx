@@ -128,7 +128,7 @@ export function Join() {
       catch { setNotice("Allow session storage in this browser so Arcade can save your spot."); return; }
       const response = await fetch(`/api/pairing/rooms/${entry.room}/players`, {
         method: "POST", headers: { Authorization: `Bearer ${entry.bearer}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ inviteToken: invite.invite, name: selected?.name ?? name.trim(), seatId:selected?.id, profile: { avatar: guest?.avatar ?? "wave", expression: guest?.expression } }),
+        body: JSON.stringify({ inviteToken: invite.invite, name: selected?.name ?? name.trim(), seatId:selected?.id, profile: { avatar: guest?.avatar ?? "wave", expression: guest?.expression, favourites: guest?.favourites } }),
       });
       const result = await response.json();
       if (!response.ok) { setNotice(messages[result.error?.code] ?? "Couldn’t join the room. Try again."); return; }

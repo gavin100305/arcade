@@ -14,7 +14,7 @@ export const ROOM_TTL = 2 * 60 * 60_000;
 
 type Player = { id: string; name: string; color: Color; joinedAt: number };
 type Screen = { number: number; tokenHash: string; inviteHash: string; inviteExpiresAt: number };
-type StoredPlayer = Player & { team?: Team; seatInvite?: { hash: string; expiresAt: number }; seat?: "host" | "laptop" | "guest"; paired?: boolean; profile?: Identity; wave?: number; screen?: number; tokenHash: string; ready?: boolean; bot?: Avatar };
+type StoredPlayer = Player & { phonePicks?: Identity["favourites"]; manual?: boolean; team?: Team; seatInvite?: { hash: string; expiresAt: number }; seat?: "host" | "laptop" | "guest"; paired?: boolean; profile?: Identity; wave?: number; screen?: number; tokenHash: string; ready?: boolean; bot?: Avatar };
 type ClosedRoom = { id: string; hostHash: string; expiresAt: number; status: "closed" };
 type OpenRoom = Omit<ClosedRoom, "status"> & {
   status: "open";
@@ -75,18 +75,59 @@ function playerView({ id, name, color, joinedAt }: Player) {
   return { id, name, color, joinedAt };
 }
 
+// Keep existing picks stable. Reserve favourites before filling empty seats in join order.
+function assignBots(room: OpenRoom) {
+  const game = room.game;
+  if (!game) return;
+  const free = new Set<Avatar>(teams[game]);
+  for (const player of room.players) if (player.bot) free.delete(player.bot);
+  for (const player of room.players) {
+    const favourite = player.profile?.favourites?.[game] ?? player.phonePicks?.[game];
+    if (!player.bot && favourite && free.delete(favourite)) player.bot = favourite;
+  }
+  for (const player of room.players) {
+    if (player.bot) continue;
+    const bot = teams[game].find(id => free.has(id));
+    if (!bot) throw new PairingError(409, "roster_full", "This game needs fewer players. Choose another game or remove a player.");
+    player.bot = bot;
+    free.delete(bot);
+  }
+}
+
+function pairSeat(room: OpenRoom, seat: StoredPlayer, tokenHash: string, phone?: Identity) {
+  seat.paired = true;
+  seat.tokenHash = tokenHash;
+  seat.phonePicks = phone?.favourites;
+  const game = room.game;
+  const preferred = game && !seat.profile?.favourites?.[game] && seat.phonePicks?.[game];
+  if (game && preferred && !seat.manual && !seat.ready) {
+    const other = room.players.find(p => p.bot === preferred);
+    if (!other) seat.bot = preferred;
+    else if (!other.manual && !other.ready && !other.profile?.favourites?.[game] && !other.phonePicks?.[game]) {
+      other.bot = seat.bot;
+      seat.bot = preferred;
+    }
+  }
+  assignBots(room);
+}
+
+function publicProfile({ avatar, expression }: Identity) {
+  return { avatar, expression };
+}
+
 function addSeat(room: OpenRoom, screen: number, seat: NonNullable<StoredPlayer["seat"]>, profile?: Host) {
   const color = COLORS.find(c => !room.players.some(p => p.color === c));
   if (!color || room.players.length >= room.capacity) throw new PairingError(409, "room_full", "This room is full.");
   let number = 2;
   while (room.players.some(p => p.name === "Player " + number)) number++;
-  const avatar = teams[room.game ?? "Racing"].find(id => !room.players.some(p => p.profile?.avatar === id));
+
   const player: StoredPlayer = {
     id: createId(), screen, seat, color, joinedAt: Date.now(), tokenHash: digest(createToken()),
     name: profile?.name ?? "Player " + number,
-    profile: { avatar: profile?.avatar ?? avatar ?? "wave", expression: profile?.expression ?? "Calm" },
+    profile: { favourites: profile?.favourites, avatar: profile?.avatar ?? "wave", expression: profile?.expression ?? "Calm" },
   };
   room.players.push(player);
+  assignBots(room);
   return player;
 }
 
@@ -142,16 +183,16 @@ function roomView(room: OpenRoom) {
     capacity: room.capacity,
     expiresAt: room.expiresAt,
     inviteExpiresAt: room.inviteExpiresAt,
-    host: room.host ?? hostProfile(null),
+    host: room.host ? { name: room.host.name, ...publicProfile(room.host) } : hostProfile(null),
     screens: [1, ...(room.screens ?? []).map(s => s.number)],
     mode: room.mode ?? "Hybrid",
-    game: room.game ?? "Racing",
+    game: room.game ?? null,
     seatPairing: usesSeatInvites(room),
     mixedTeams: !!room.mixedTeams,
     players: room.players.map(player => ({
       ...playerView(player),
       ...(player.seat && { seat: player.seat, paired: !!player.paired }),
-      ...(player.profile && { profile: player.profile }),
+      ...(player.profile && { profile: publicProfile(player.profile) }),
       ...(hybridTeamGame(room) && { team: assignedByLaptop?.get(player.id) ?? player.team }),
       ...(player.wave && { wave: player.wave }),
       ...(player.screen && player.screen !== 1 && { screen: player.screen }),
@@ -436,8 +477,9 @@ export class PairingRooms {
         next = { ...open, players: open.players.filter(p => p.id !== remove) };
         if (target && hybridTeamGame(next)) resetLineupTeams(next);
       } else if (validGame(game)) {
-        if ((open.game ?? "Racing") === game) return { value: roomView(open) };
-        next = { ...open, game, players: open.players.map(p => ({ ...p, bot: undefined, ready: false })) };
+        if (open.game === game) return { value: roomView(open) };
+        next = { ...open, game, players: open.players.map(p => ({ ...p, bot: undefined, manual: false, ready: false })) };
+        assignBots(next);
         resetLineupTeams(next);
       } else throw new PairingError(400, "invalid_game", "Choose a game.");
       return { next, value: roomView(next) };
@@ -462,7 +504,8 @@ export class PairingRooms {
         player.wave = (player.wave ?? 0) + 1;
         return { next: open, value: roomView(open) };
       }
-      const game = open.game ?? "Racing";
+      const game = open.game;
+      if (!game) throw new PairingError(409, "invalid_pick", "Wait for the host to choose a game.");
       const bot = teams[game].find(name => name === patch.bot);
       if (game !== patch.game || !bot || typeof patch.ready !== "boolean") {
         throw new PairingError(409, "invalid_pick", "The game changed. Choose a bot again.");
@@ -471,6 +514,7 @@ export class PairingRooms {
         throw new PairingError(409, "taken", "Another player picked that bot.");
       }
       player.bot = bot;
+      player.manual = true;
       player.ready = patch.ready;
       return { next: open, value: roomView(open) };
     });
@@ -501,12 +545,12 @@ export class PairingRooms {
     if (usesSeatInvites(open)) {
       const seat = invitedSeat(open, hash, this.now());
       if (!seat) throw new PairingError(410, "invite_expired", "Ask the host for a fresh code for your player.");
-      return [{ id: seat.id, name: seat.name, profile: seat.profile }];
+      return [{ id: seat.id, name: seat.name, profile: seat.profile && publicProfile(seat.profile) }];
     }
     const screen = invitedScreen(open, hash, this.now());
     if (!screen) throw new PairingError(410,"invite_expired","Ask for a fresh phone code.");
     return open.seated ? open.players.filter(p => p.screen === screen && !p.paired)
-      .map(({id,name,profile}) => ({id,name,profile})) : null;
+      .map(({id,name,profile}) => ({id,name,profile: profile && publicProfile(profile)})) : null;
   }
 
   async join(id: string, inviteToken: string, playerToken: string, name: string, color?: Color, profile?: Identity, seatId?: string) {
@@ -530,8 +574,7 @@ export class PairingRooms {
         if (!seat || (seatId && seatId !== seat.id)) {
           throw new PairingError(410, "invite_expired", "Ask the host for a fresh code for your player.");
         }
-        seat.paired = true;
-        seat.tokenHash = tokenHash;
+        pairSeat(open, seat, tokenHash, profile);
         seat.ready = false;
         return { next: open, value: { player: playerView(seat), created: true } };
       }
@@ -542,8 +585,7 @@ export class PairingRooms {
       if (open.seated) {
         const seat = open.players.find(p => p.screen === screen && !p.paired && (!seatId || seatId === p.id));
         if (!seat) throw new PairingError(409, "screen_full", "Add a player on this laptop before pairing another phone.");
-        seat.paired = true;
-        seat.tokenHash = tokenHash;
+        pairSeat(open, seat, tokenHash, profile);
         return { next: open, value: { player: playerView(seat), created: true } };
       }
       if (open.mode === "Online" && open.players.some(p => (p.screen ?? 1) === screen)) {
@@ -558,8 +600,10 @@ export class PairingRooms {
         throw new PairingError(409, "color_taken", "That color is already in use.");
       }
       const player = { id: playerId, screen, profile, tokenHash, name, color: availableColor, joinedAt: now };
+      open.players.push(player);
+      assignBots(open);
       return {
-        next: { ...open, players: [...open.players, player] },
+        next: open,
         value: { player: playerView(player), created: true },
       };
     });
@@ -577,9 +621,12 @@ export class PairingRooms {
       const player = requirePlayer(open, playerId, tokenHash);
       if (player.seat) {
         player.paired = false;
+        delete player.phonePicks;
         if (usesSeatInvites(open)) {
           delete player.seatInvite;
           delete player.bot;
+          delete player.manual;
+          assignBots(open);
           player.ready = false;
         }
         player.tokenHash = digest(createToken());

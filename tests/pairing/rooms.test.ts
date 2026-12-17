@@ -157,12 +157,16 @@ test("lobby authenticates seats, prevents duplicate bots and clears readiness on
   const second = (await rooms.join(room.id, inviteFrom(invite.joinUrl), b, "B")).player;
   const pick = { bot: "bolt", ready: true, game: "Racing" };
   await assert.rejects(rooms.playerLobby(room.id, first.id, b, pick), { status: 401 });
+  assert.equal(room.game, null);
+  await assert.rejects(rooms.playerLobby(room.id, first.id, a, pick), { code: "invalid_pick" });
+  await rooms.manage(room.id, hostToken, "Racing", undefined);
   await rooms.playerLobby(room.id, first.id, a, pick);
   await assert.rejects(rooms.playerLobby(room.id, second.id, b, pick), { code: "taken" });
   assert.equal((await rooms.roster(room.id, hostToken)).players[0].ready, true);
   await assert.rejects(rooms.manage(room.id, a, "Boxing", undefined), { status: 401 });
   const changed = await rooms.manage(room.id, hostToken, "Boxing", undefined);
-  assert.equal(changed.players[0].bot, undefined);
+  assert.equal(changed.players[0].bot, "king");
+  assert.equal(changed.players[0].ready, false);
   await assert.rejects(rooms.playerLobby(room.id, first.id, a, pick), { code: "invalid_pick" });
   await rooms.manage(room.id, hostToken, undefined, first.id);
   await assert.rejects(rooms.playerLobby(room.id, first.id, a), { status: 401 });
@@ -216,7 +220,8 @@ test("waves preserve the profile avatar, game pick and ready state across screen
   const { rooms } = fixture();
   const host = { name: "Jo", avatar: "wave", expression: "Calm" } as const;
   const profile = { avatar: "king", expression: "Happy" } as const;
-  const { room, invite } = await rooms.create(4, origin, "Hybrid", host);
+  const { room, invite, hostToken } = await rooms.create(4, origin, "Hybrid", host);
+  await rooms.manage(room.id, hostToken, "Racing", undefined);
   const laptop = await rooms.connectDisplay(invite.code, "remote", origin);
   const bearer = token();
   const { player } = await rooms.join(room.id, inviteFrom(laptop.invite.joinUrl), bearer, "Cam", undefined, profile);
@@ -276,7 +281,8 @@ test("Hybrid separates laptop room codes from private player tickets across two 
   assert.equal(there.room.players.find(p => p.id === ticket.seatId)?.screen, remote.screen);
   assert.notEqual(here.invite!.code, ticket.code);
 
-  const pick = { game: "Racing", bot: "bolt", ready: true };
+  await rooms.manage(room.id, hostToken, "Racing", undefined);
+  const pick = { game: "Racing", bot: "copper", ready: true };
   await assert.rejects(rooms.playerLobby(room.id, host.id, remote.displayToken, pick, true), { code: "wrong_screen" });
   await assert.rejects(rooms.playerLobby(room.id, friend.id, remote.displayToken, pick, true), { code: "phone_required" });
   await assert.rejects(rooms.renewSeatInvite(room.id, remote.displayToken, host.id, origin), { code: "seat_not_found" });
@@ -345,7 +351,8 @@ test("Couch phone tickets only claim their own seat and waiting players cannot r
   await assert.rejects(rooms.join(room.id, guestKey, token(), "Jo", undefined, undefined, host.id), { code: "invite_expired" });
   await assert.rejects(rooms.renewSeatInvite(room.id, token(), host.id, origin), { code: "invalid_display" });
 
-  const pick = { game: "Racing", bot: "bolt", ready: true };
+  await rooms.manage(room.id, hostToken, "Racing", undefined);
+  const pick = { game: "Racing", bot: "copper", ready: true };
   await assert.rejects(rooms.playerLobby(room.id, guestTicket.seatId, hostToken, pick, true), { code: "phone_required" });
   const phones = [token(), token()];
   const attempts = await Promise.allSettled(phones.map(phone => rooms.join(room.id, guestKey, phone, "Jo")));
@@ -362,7 +369,8 @@ test("Couch phone tickets only claim their own seat and waiting players cannot r
   await rooms.leave(room.id, paired.player.id, phones[winner]);
   const waiting = (await rooms.roster(room.id, hostToken)).players.find(p => p.id === paired.player.id);
   assert.equal(waiting?.paired, false);
-  assert.ok(!waiting?.ready && !waiting?.bot);
+  assert.ok(!waiting?.ready);
+  assert.equal(waiting?.bot, "inferno");
   await assert.rejects(rooms.join(room.id, guestKey, token(), "Jo"), { code: "invite_expired" });
 });
 
@@ -378,4 +386,25 @@ test("Couch tickets stop resolving after refresh, seat removal or expiry", async
   const hostTicket = await rooms.renewSeatInvite(room.id, hostToken, room.players[0].id, origin);
   advance(INVITE_TTL);
   await assert.rejects(rooms.pairingSeats(room.id, inviteFrom(hostTicket.joinUrl)), { code: "invite_expired" });
+});
+
+test("game selection reserves favourites before defaults and preserves manual choices until the next game", async () => {
+  const { rooms } = fixture();
+  const host = { name: "Jo", avatar: "wave", expression: "Calm" } as const;
+  const { room, hostToken, invite } = await rooms.create(4, origin, "Online", host, true);
+  assert.equal(room.game, null);
+  assert.equal(room.players[0].bot, undefined);
+  const friend = { ...host, name: "Sam", favourites: { Bowling: "cherry", Racing: "ghost" } } as const;
+  const laptop = await rooms.connectDisplay(invite.laptopCode!, "friend", origin, friend);
+  const selected = await rooms.manage(room.id, hostToken, "Bowling", undefined);
+  assert.deepEqual(selected.players.map(p => p.bot), ["vinyl", "cherry"]);
+  assert.equal(selected.players[1].profile?.avatar, "wave");
+  assert.ok(!("favourites" in selected.players[1].profile!));
+  const edited = await rooms.playerLobby(room.id, room.players[0].id, hostToken, { game:"Bowling", bot:"ace", ready:true }, true);
+  assert.deepEqual((await rooms.manage(room.id, hostToken, "Bowling", undefined)).players, edited.players);
+  const racing = await rooms.manage(room.id, hostToken, "Racing", undefined);
+  assert.deepEqual(racing.players.map(p => p.bot), ["bolt", "ghost"]);
+  assert.deepEqual((await rooms.display(room.id, laptop.displayToken)).players, racing.players);
+  const late = await rooms.connectDisplay(invite.laptopCode!, "late", origin, friend);
+  assert.deepEqual(late.room.players.map(p => p.bot), ["bolt", "ghost", "inferno"]);
 });
