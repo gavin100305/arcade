@@ -1,12 +1,14 @@
 # QR pairing API
 
-The laptop creates a room and displays its QR code. A scan opens `/join#room=<id>&invite=<token>`. The phone reads the fragment locally and clears it after saving the membership in session storage. Opening `/join` again in that tab restores the player. Choose **Leave room** to release the slot.
+From `/lobby`, choose **Couch** for one shared laptop, **Online** for one phone per laptop or **Hybrid** for groups sharing several laptops. Friends joining from another laptop choose **Join as a laptop** and enter the host’s code. Each laptop gets its own invitation. Only the host can change the game or end the room. Leaving a secondary screen removes its players.
+
+Choose **Pair phone** to show the QR for that screen. A scan opens `/join#room=<id>&invite=<token>`. The phone reads the fragment locally and clears it after saving the membership in session storage. Opening `/join` again in that tab restores the player. Choose **Leave room** to release the slot.
 
 On the phone, open **Camera** and tap the detected link, or open `/join` on the same origin and choose **Open camera**. The in-page scanner uses the rear camera when available and decodes frames locally with jsQR, including on iOS Safari. Camera access requires HTTPS or localhost. On a LAN HTTP address, use the phone’s Camera app or **Paste an invite link** with the complete link including the fragment. Scanned and pasted links must match the current origin. Confirm or edit the suggested profile name and choose **Join room**. The server assigns an available player color.
 
 ### Joining without a camera
 
-On the laptop, open `/games` and select **Host room**. On the phone, open `/join` on the same site, choose **Room code**, and type the eight digits displayed above the QR. Confirm the player name to join. Select **New code** on the laptop to replace both invites. Existing players stay connected. **End room** invalidates both.
+On the laptop, open `/games` and select **Host room**, create a room and choose **Pair phone**. On the phone, open `/join` on the same site, choose **Room code**, and type the eight digits displayed below the QR. Confirm the player name to join. Select **New code** on the laptop to replace both invites. Existing players stay connected. **End room** invalidates both.
 
 The lookup accepts eight digits as a string, including leading zeroes. The client strips spaces before submission. The returned invitation is used in the usual player join request. Avoid logging the code or response. The lookup allows 20 attempts per minute per source IP on Vercel, with one shared budget in local development.
 
@@ -23,6 +25,10 @@ Use the same origin as Arcade. All timestamps are Unix milliseconds. The room la
 | Method and path | Credentials and request | Success |
 | --- | --- | --- |
 | `POST /api/pairing/code` | JSON `{"code":"01234567"}` | `200` with `{room, invite}` (room ID and invite token). Invalid or expired codes return `404`, excessive attempts return `429`. |
+| `POST /api/pairing/code` | JSON `{"code":"01234567","display":true}` with the host code | A new display token, screen number, room and invitation |
+| `GET / POST / DELETE /api/pairing/rooms/{roomId}/display` | Display bearer | Fetch the room, rotate this screen’s invite or disconnect this screen |
+| `PATCH /api/pairing/rooms/{roomId}/lobby` | Host bearer and a game or player ID to remove | Updated room. Changing games clears picks and readiness |
+| `GET / POST /api/pairing/rooms/{roomId}/lobby?player={playerId}` | Player bearer. POST a game, bot and ready flag or `{"action":"wave"}` | Shared room with player profiles and readiness |
 | `POST /api/pairing/rooms` | JSON `{}` or `{"capacity":4}` | `201` with `{room, hostToken, invite}` |
 | `GET /api/pairing/rooms/{roomId}` | Host bearer | `200` with `{room}` |
 | `POST /api/pairing/rooms/{roomId}/invite` | Host bearer, empty body | `200` with `{invite}`. Replaces the previous invitation immediately. |
@@ -37,7 +43,7 @@ Send credentials in `Authorization: Bearer <token>` and JSON bodies with `Conten
 - Invite has `code`, `joinUrl`, `qrCode` and `expiresAt`. Use `qrCode` as an image source. It is a PNG data URL that encodes `joinUrl`.
 - Player has `id`, `name`, `color` and `joinedAt`. Names are trimmed and must fit on one line in up to 24 Unicode code points. Colors are `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple` and `pink`. Omit `color` to take the first available color.
 
-Keep the host token in the laptop session and display only the invite QR to guests. On the phone, generate a 32-byte random bearer before the first join attempt and store it with the room ID. Generate a fresh bearer for each room. One browser-compatible generator is:
+Keep the host token in the laptop session and share only the invite QR or code with guests. On the phone, generate a 32-byte random bearer before the first join attempt and store it with the room ID. Generate a fresh bearer for each room. One browser-compatible generator is:
 
 ```js
 const bytes = crypto.getRandomValues(new Uint8Array(32));
