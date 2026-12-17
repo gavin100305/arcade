@@ -261,6 +261,7 @@ export default function Studio() {
             </strong>
             <canvas
               ref={canvas}
+              data-loaded={joints.length > 0 || undefined}
               aria-label={duo ? pair.map((s) => players[s].name).join(" and ") : current.name}
             />
             {error && <p role="alert">{error}</p>}

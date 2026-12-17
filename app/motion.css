@@ -101,7 +101,7 @@
     & .actor.football { animation-delay: calc(var(--cue) + 230ms); }
   }
 
-  .library-bar, .setup-header, .lobby-page > header, .join-bar,
+  .library-bar, .setup-header, .lobby-page > header, .join-bar, .studio > header,
   .arena-top, .controller-game {
     --entry-y: -14px;
     animation: arcade-dock 330ms var(--arrive) backwards;
@@ -138,10 +138,10 @@
   .player-preview, .join-panel, .duel[open], .demo[open] {
     animation: arcade-badge 330ms var(--settle) backwards;
   }
-  .game-dialog[open] .game-scene, .join-viewfinder {
+  .game-dialog[open] .game-scene, .join-viewfinder, .studio canvas[data-loaded] {
     animation: arcade-screen 380ms var(--arrive) 65ms backwards;
   }
-  .mode-actions, .arena-bottom, .seat-controls, .setup-actions {
+  .mode-actions, .arena-bottom, .seat-controls, .setup-actions, .studio .roster {
     --entry-y: 22px;
     animation: arcade-dock 380ms var(--arrive) 130ms backwards;
   }
@@ -149,6 +149,8 @@
     animation: arcade-badge 310ms var(--settle) calc(80ms + var(--slot) * 38ms) backwards;
   }
   .lineup .tags em { transform-origin: center bottom; animation-delay: calc(220ms + var(--slot) * 38ms); }
+  .studio .editor { --entry-x: 22px; --entry-y: 0; animation: arcade-dock 390ms var(--arrive) 75ms backwards; }
+  .studio .tools3d { animation: arcade-light 300ms 150ms backwards; }
   .landing :is(.cartridge, .mode-list > button, .join-panel):focus-within { animation: none; }
 }
 
