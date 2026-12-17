@@ -3,7 +3,7 @@
   padding: 0 0 9svh;
   & .symbols { opacity: .48; }
   & main, & .library-bar { width: min(90%, 1290px); margin: auto; }
-  & .tools .host-button, & .join-link, & .library-filters > *, & .refresh-code {
+  & .tools .host-button, & .join-link, & .library-filters > * {
     display: flex; align-items: center; justify-content: center; gap: 9px;
     width: auto; height: 46px; border-radius: 25px; padding: 0 19px; font-weight: 700;
   }
@@ -121,14 +121,6 @@ body:has(.game-dialog[open]) { overflow: hidden; }
   & button { border-radius: 26%; overflow: hidden; background: var(--background); border: 1px solid var(--border); }
   & [aria-pressed=true] { background: var(--lemon); outline: 2px solid var(--foreground); }
 }
-.host-dialog {
-  width: min(420px,94vw); text-align: center; padding: 50px 24px 24px;
-  & img { border-radius: 18px; margin: auto; border: 8px solid white; }
-  & .refresh-code { margin: 4px auto; font-size: 15px; }
-  & h3 { font-weight: 700; font-size: 20px; }
-  & h3 ~ p { font-size: 14px; }
-  & .end-room { color: var(--signal); padding: 10px 22px; font-weight: 700; }
-}
 @media (max-width: 1000px) {
   .library-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .shelf-heading { flex-wrap: wrap; gap: 20px; }
@@ -147,11 +139,4 @@ body:has(.game-dialog[open]) { overflow: hidden; }
   .library-filters input { width: 100%; }
   .library-filters kbd { display: none; }
   .library-filters > :is(button,label) { padding: 0 12px; gap: 6px; font-size: 14px; }
-}
-.host-code {
-  display: grid;
-  gap: 3px;
-  margin: 16px 0;
-  & small { font-weight: 700; color: var(--accent); }
-  & strong { font: 740 clamp(30px,7vw,39px)/1.1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: .06em; }
 }

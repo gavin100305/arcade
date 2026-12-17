@@ -9,7 +9,7 @@ import { avatarName, teams, type Avatar } from "../profile/guest";
 import { RoadDemo } from "../road-demo";
 import { Scene } from "./scene";
 import { controls, games, type Game } from "./catalogue";
-import { Host } from "./host";
+import { QrCode } from "lucide-react";
 import "../landing.css";
 import "./games.css";
 
@@ -94,7 +94,7 @@ export default function Library() {
       <Link className="wordmark" href="/" aria-label="Arcade home"><span className="bot-mark"><i/></span>Arcade</Link>
       <div className="tools">
         <Link className="join-link" href="/join"><ScanLine size={20}/>Join room</Link>
-        <Host/>
+        <Link href="/lobby" className="host-button"><QrCode size={19}/>Host room</Link>
         <Profile tick={() => {}}/>
       </div>
     </header>

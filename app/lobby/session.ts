@@ -1,0 +1,32 @@
+import type { Lobby } from "@/lib/pairing/lobby";
+import { validId, validToken } from "../join/invite";
+
+type Invite = { code: string; qrCode: string; joinUrl: string; expiresAt: number };
+export type Session = { room: Lobby; invite: Invite } & (
+  { hostToken: string; screen?: never } | { displayToken: string; screen: number }
+);
+export const api = "/api/pairing/rooms";
+const key = "arcade.host.v1";
+
+export function restore(): Session | undefined {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key) ?? "null");
+    if (validId(saved?.room?.id) && validToken(saved.hostToken ?? saved.displayToken)
+      && saved.invite?.qrCode?.startsWith("data:image/png;")) return saved;
+  } catch { /* No session to resume. */ }
+}
+
+export function remember(next?: Session) {
+  try {
+    if (next) sessionStorage.setItem(key, JSON.stringify(next));
+    else sessionStorage.removeItem(key);
+  } catch { /* Session remains available until navigation. */ }
+}
+
+export function auth(session: Session) {
+  return { Authorization: "Bearer " + ("hostToken" in session ? session.hostToken : session.displayToken) };
+}
+
+export function endpoint(session: Session) {
+  return api + "/" + session.room.id + (session.screen ? "/display" : "");
+}
