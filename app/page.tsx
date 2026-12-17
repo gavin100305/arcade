@@ -37,27 +37,27 @@ function Footer() {
         ))}
       </div>
       <div className="footer-content wrap">
-        <div>
+        <div className="footer-main">
           <Wordmark />
-          <p>Built by Gavin Soares</p>
-        </div>
-        <div className="footer-links">
-          <nav aria-label="Footer">
+          <nav className="footer-links" aria-label="Footer">
             <Link href="/games">Games</Link>
             <a href="#how">How to play</a>
             <a href="https://github.com/gavin100305" target="_blank" rel="noopener noreferrer">
               GitHub <ArrowUpRight aria-hidden />
             </a>
           </nav>
+          <a className="return-home" href="#home" aria-label="Back to top" title="Back to top">
+            <ArrowUp aria-hidden />
+          </a>
+        </div>
+        <div className="footer-credits">
+          <p>Built by Gavin Soares</p>
           <p>Phone controls inspired by{" "}
             <a href="https://codex-24-tt.vercel.app/" target="_blank" rel="noopener noreferrer">
               SPIN Tennis <ArrowUpRight aria-hidden />
             </a>
           </p>
         </div>
-        <a className="return-home" href="#home" aria-label="Back to top" title="Back to top">
-          <ArrowUp aria-hidden />
-        </a>
       </div>
     </footer>
   );
