@@ -18,15 +18,20 @@ export function createLineup(canvas: HTMLCanvasElement) {
   rim.position.set(5,4,-4);
   scene.add(key, rim, new T.HemisphereLight(0xffffff,0xbb8065,1.85));
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  function actor(person: Seat) {
-    const avatar = person.profile?.avatar ?? "wave";
+  const spark = new T.OctahedronGeometry(.075);
+  const gold = new T.MeshBasicMaterial({ color:0xffb71b, toneMapped:false });
+  const pearl = new T.MeshBasicMaterial({ color:0xfff6ce, toneMapped:false });
+  function actor(person: Seat, swap = false) {
+    const avatar = person.bot ?? person.profile?.avatar ?? "wave";
     const robot = buildRobot(avatar);
     const settings = defaults(avatar);
     settings.face = person.profile?.expression ?? "Calm";
     const stand = pedestal(!!robot.kart);
     stand.ready(!!person.ready);
-    scene.add(robot.root,stand.base);
-    return { robot, stand, settings, person, angle:0, arrivedAt: null as number | null, until: performance.now() + 1850 };
+    const burst = new T.Group();
+    if (swap) for (let i=0; i<14; i++) burst.add(new T.Mesh(spark, i%3 ? gold : pearl));
+    scene.add(robot.root,stand.base,burst);
+    return { burst, swap, robot, stand, settings, person, angle:0, arrivedAt: null as number | null, until: performance.now() + 1850 };
   }
   const actors = new Map<string, ReturnType<typeof actor>>();
   let frame = 0, last = -Infinity, span = 0;
@@ -58,15 +63,17 @@ export function createLineup(canvas: HTMLCanvasElement) {
       // Time the entrance from the first rendered frame, after model loading.
       // Polls and ready changes reuse this actor and never restart its entrance.
       member.arrivedAt ??= now + Math.min(i, 3) * 45;
-      if (reduced.matches) member.arrivedAt = now - 520;
+      if (reduced.matches) member.arrivedAt = now - 900;
       const elapsed = now - member.arrivedAt;
-      const deck = T.MathUtils.smoothstep(elapsed, 0, 220);
+      const deck = member.swap ? 1 : T.MathUtils.smoothstep(elapsed, 0, 220);
       const arrival = T.MathUtils.smoothstep(elapsed, 55, 440);
       const settle = Math.sin(arrival * Math.PI);
-      const size = (robot.kart ? .69 : 1) * (.76 + .24 * arrival);
+      const pop = T.MathUtils.smoothstep(elapsed, 0, 320);
+      const bounce = Math.sin(Math.PI * T.MathUtils.smoothstep(elapsed, 320, 540));
+      const size = (robot.kart ? .69 : 1) * (member.swap ? pop + .065 * bounce : .76 + .24 * arrival);
       stand.base.scale.set(deck, deck, deck);
       robot.root.scale.setScalar(size);
-      robot.root.position.y = .12 * (1 - arrival) + .18 * settle;
+      robot.root.position.y = member.swap ? .42 * settle : .12 * (1 - arrival) + .18 * settle;
       const t = reduced.matches ? 0 : now/1000+i*.72;
       const side = (i+.5)/actors.size-.5;
       const waving = !reduced.matches && until > now;
@@ -74,8 +81,22 @@ export function createLineup(canvas: HTMLCanvasElement) {
       settings.face = waving || person.ready ? "Happy" : person.profile?.expression ?? "Calm";
       pose(robot,settings,t);
       stand.base.position.x = robot.root.position.x = span * side;
+      const burst = member.burst;
+      burst.visible = member.swap && elapsed > 0 && elapsed < 800;
+      if (burst.visible) {
+        burst.position.x = robot.root.position.x;
+        const progress = elapsed / 800;
+        burst.children.forEach((star, index) => {
+          const theta = index * 2.4 + progress;
+          const radius = (.6 + .88 * Math.sqrt(progress)) * (robot.kart ? 1.1 : 1);
+          star.position.set(Math.cos(theta)*radius, .1 + progress*(6 + index%4) - 7*progress**2, Math.sin(theta)*radius);
+          star.rotation.set(.3, theta, theta*2);
+          const scale = Math.sin(Math.PI * progress);
+          star.scale.set(scale, scale*1.85, scale);
+        });
+      }
       robot.root.rotation.y = angle - side*.65 + Math.sin(t*1.45)*.095
-        + (i % 2 ? .68 : -.68) * (1 - arrival);
+        + (i % 2 ? 1 : -1) * (member.swap ? 2.4 : .68) * (1 - arrival);
       i++;
     }
     renderer.render(scene,camera);
@@ -91,22 +112,25 @@ export function createLineup(canvas: HTMLCanvasElement) {
       request();
     },
     update(people: Seat[]) {
-      for (const [id,a] of actors) {
-        if (!people.some(person => person.id === id)) {
-          a.robot.dispose();
-          a.stand.dispose();
-          scene.remove(a.robot.root,a.stand.base);
-          actors.delete(id);
-        }
-      }
+      // Reinsert retained actors in the same order as the HTML labels after grouping.
+      const previous = new Map(actors);
+      actors.clear();
       for (const person of people) {
-        const a = actors.get(person.id);
-        if (!a) actors.set(person.id,actor(person));
-        else {
+        const a = previous.get(person.id);
+        if (!a || a.person.bot !== person.bot || (!person.bot && a.person.profile?.avatar !== person.profile?.avatar)) {
+          actors.set(person.id, actor(person, !!a));
+        } else {
+          previous.delete(person.id);
+          actors.set(person.id, a);
           if (a.person.wave !== person.wave || (!a.person.ready && person.ready)) a.until = performance.now()+2200;
           a.stand.ready(!!person.ready);
           a.person = person;
         }
+      }
+      for (const a of previous.values()) {
+        scene.remove(a.robot.root, a.stand.base, a.burst);
+        a.robot.dispose();
+        a.stand.dispose();
       }
       resize();
     },
@@ -115,6 +139,7 @@ export function createLineup(canvas: HTMLCanvasElement) {
       reduced.removeEventListener("change",request);
       cancelAnimationFrame(frame);
       for (const a of actors.values()) { a.robot.dispose(); a.stand.dispose(); }
+      spark.dispose(); gold.dispose(); pearl.dispose();
       renderer.dispose();
     },
   };

@@ -408,3 +408,25 @@ test("game selection reserves favourites before defaults and preserves manual ch
   const late = await rooms.connectDisplay(invite.laptopCode!, "late", origin, friend);
   assert.deepEqual(late.room.players.map(p => p.bot), ["bolt", "ghost", "inferno"]);
 });
+
+test("paired phones can supply game favourites without replacing the seat profile or a confirmed pick", async () => {
+  const { rooms } = fixture();
+  const { room, hostToken } = await rooms.create(4, origin, "Couch", undefined, true);
+  const guest = await rooms.addGuest(room.id, hostToken, {name:"Lee", avatar:"wave", expression:"Happy"}, origin);
+  await rooms.manage(room.id, hostToken, "Racing", undefined);
+  const phone = token();
+  const { player } = await rooms.join(room.id, inviteFrom(guest.invite!.joinUrl), phone, "Lee", undefined,
+    {avatar:"king", expression:"Calm", favourites:{Racing:"bolt", Boxing:"rumble"}});
+  const view = await rooms.playerLobby(room.id, player.id, phone);
+  assert.deepEqual(view.players.map(p => p.bot), ["inferno", "bolt"]);
+  assert.deepEqual(view.players[1].profile, { avatar:"wave", expression:"Happy" });
+  await rooms.playerLobby(room.id, player.id, phone, {game:"Racing", bot:"ghost", ready:true});
+  const host = await rooms.renewSeatInvite(room.id, hostToken, room.players[0].id, origin);
+  await rooms.join(room.id, inviteFrom(host.joinUrl), token(), "Host", undefined,
+    {avatar:"wave", expression:"Calm", favourites:{Racing:"ghost"}});
+  const current = await rooms.roster(room.id, hostToken);
+  assert.equal(current.players[1].bot, "ghost");
+  assert.equal(current.players[1].ready, true);
+  const changed = await rooms.manage(room.id, hostToken, "Boxing", undefined);
+  assert.equal(changed.players[1].bot, "rumble");
+});
