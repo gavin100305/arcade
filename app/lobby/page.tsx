@@ -104,15 +104,19 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
         <Portrait id={room.host.avatar} face={room.host.expression}/>
         <div><small><Crown size={16}/>Host</small><strong>{room.host.name}</strong></div>
       </div>
-      {laptopCode && (seconds > 0 ?
-        <button className="laptop-code" onClick={copyCode} aria-label={"Copy laptop code "+digits}>
-          <span>{copied ? "Copied!" : "Laptop code"}<strong>{digits}</strong></span>
-          {copied ? <Check size={18}/> : <Copy size={18}/>}
-        </button> :
-        <button disabled={busy} onClick={() => change("renew")}><RefreshCw size={18}/>New laptop code</button>)}
-      <div className="screen-id"><Monitor size={19}/>{room.mode} · Screen {here}<span> · {room.screens.length} linked</span></div>
-      <Link href="/games"><ArrowLeft size={18}/>Library</Link>
-      <button disabled={busy} onClick={() => change("end")}><X size={18}/>{host?"End room":"Leave screen"}</button>
+      <div className="room-info">
+        <div className="screen-id"><Monitor size={15}/>{room.mode} · Screen {here}<span> · {room.screens.length} linked</span></div>
+        {laptopCode && (seconds > 0 ?
+          <button className="laptop-code" onClick={copyCode} aria-label={"Copy laptop code "+digits}>
+            <span>{copied ? "Copied!" : "Laptop code"}<strong>{digits}</strong></span>
+            {copied ? <Check size={18}/> : <Copy size={18}/>}
+          </button> :
+          <button disabled={busy} onClick={() => change("renew")}><RefreshCw size={18}/>New laptop code</button>)}
+      </div>
+      <div className="room-actions">
+        <Link href="/games"><ArrowLeft size={16}/>Library</Link>
+        <button disabled={busy} onClick={() => change("end")}><X size={16}/>{host?"End room":"Leave screen"}</button>
+      </div>
     </div>
     <div className="arena-bottom">
       <div className="game-step">
@@ -122,10 +126,10 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
         {host && <button disabled={busy} aria-label="Next game" onClick={() => step(1)}><ChevronRight/></button>}
       </div>
       <div className="party-count" aria-live="polite">
-        <strong><Users size={21}/>{room.players.length}/{room.capacity} players · {count} ready</strong>
+        <strong><Users size={17}/>{room.players.length}/{room.capacity} players · {count} ready</strong>
         <small>{offline ? "Reconnecting…" : error || (room.players.length ? "Ready up on your phone · Lobby preview" : laptopCode ? "Friends enter the laptop code under Join room" : "Pair a phone to join this screen")}</small>
       </div>
-      <button className="invite-open" onClick={invitePlayers}><Smartphone size={30}/>Pair phone</button>
+      <button className="invite-open" onClick={invitePlayers}><Smartphone size={19}/>Pair phone</button>
     </div>
     <dialog ref={dialog} className="invite-ticket" aria-label="Invite players">
         <button className="close-ticket" aria-label="Close invitation" onClick={() => dialog.current?.close()}><X/></button>
