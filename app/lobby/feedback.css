@@ -45,3 +45,33 @@
   .arena-top .room-info { gap:6px; }
   .arena-top .room-info .laptop-code { padding:0 10px; }
 }
+.lobby-page .copy-success {
+  padding: 9px 16px 9px 10px;
+  gap: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .room-toast.copy-success {
+    animation: copy-arrive .42s cubic-bezier(.2,1.55,.42,1), room-enter .22s 2.52s reverse both;
+    animation-fill-mode: backwards, forwards;
+  }
+  .copy-success svg:first-child {
+    animation: copy-hop .56s .12s ease-in-out;
+  }
+  .copy-success svg:first-child path {
+    transform-origin: center;
+    animation: copy-blink .2s .55s;
+  }
+  .copy-success svg:last-child path {
+    stroke-dasharray: 24;
+    animation: copy-tick .32s .28s backwards;
+  }
+  @keyframes copy-arrive {
+    from { opacity: 0; transform: translateY(14px) scale(.86); }
+  }
+  @keyframes copy-hop {
+    35% { transform: translateY(-7px) rotate(-14deg); }
+    72% { transform: translateY(1px) rotate(7deg); }
+  }
+  @keyframes copy-blink { 50% { transform: scaleY(.1); } }
+  @keyframes copy-tick { from { stroke-dashoffset: 24; } }
+}

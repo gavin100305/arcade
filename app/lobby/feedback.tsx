@@ -47,5 +47,14 @@ export function Toast({message}:{message:string}) {
     const timer = setTimeout(()=>setVisible(false),2800);
     return ()=>clearTimeout(timer);
   },[]);
-  return visible && <div className="room-toast" role="status"><Check size={17}/>{message}</div>;
+  const copied = message.endsWith(" copied");
+  return visible && <div className={copied ? "room-toast copy-success" : "room-toast"} role="status">
+    {copied && <svg aria-hidden="true" width="32" height="28" viewBox="0 0 32 28">
+      <rect y="1" width="32" height="26" rx="9" fill="var(--lemon)"/>
+      <rect x="3" y="6" width="26" height="16" rx="5" fill="#181515"/>
+      <path d="M11 11v6m10-6v6" stroke="white" strokeWidth="3" strokeLinecap="round"/>
+    </svg>}
+    {message}
+    <Check size={17} strokeWidth={3}/>
+  </div>;
 }
