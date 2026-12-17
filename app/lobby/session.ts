@@ -2,6 +2,7 @@ import type { Lobby } from "@/lib/pairing/lobby";
 import { validId, validToken } from "../join/invite";
 
 type Invite = { laptopCode?: string; code: string; qrCode: string; joinUrl: string; expiresAt: number };
+export type SeatInvite = Invite & { seatId: string };
 export type Session = { room: Lobby; invite: Invite } & (
   { hostToken: string; screen?: never } | { displayToken: string; screen: number }
 );

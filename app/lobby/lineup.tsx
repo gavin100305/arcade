@@ -73,7 +73,7 @@ export function Lineup({ room, invite, remove, screen, edit }: { room: Lobby; sc
       <canvas ref={canvas} aria-hidden="true"/>
       <div className="tags">{seats.map(p => <span key={p.id}>
         {loaded && <Turntable name={p.name} rotate={degrees=>stage.current?.rotate(p.id,degrees)}/>}
-        {invite && <em data-ready={!!p.ready}>{p.ready ? "✓ Ready" : p.id==="host" || p.seat==="host" ? "Host" : p.paired ? "Choosing" : "Joined"}</em>}
+        {invite && <em data-ready={!!p.ready && (room.mode !== "Couch" || !!p.paired)}>{room.mode === "Couch" && p.seat && !p.paired ? "Waiting for phone" : p.ready ? "✓ Ready" : p.id==="host" || p.seat==="host" ? "Host" : p.paired ? "Choosing" : "Joined"}</em>}
         <b data-ready={!!p.ready}>{!invite && p.seat==="host" && <Crown size={13} aria-label="Host"/>}{p.ready && !invite && "✓ "}{edit && p.seat && (p.screen ?? 1)===screen ?
             <button className="seat-name" aria-label={"Controls for "+p.name} onClick={()=>edit(p)}><span>{p.name}</span></button>
             : <span>{p.name}</span>}

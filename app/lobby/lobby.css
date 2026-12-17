@@ -200,3 +200,20 @@
   .arena .tags em { padding:4px 7px; font-size:13px; }
   .arena .tags small { font-size:11px; text-align:center; }
 }
+
+.couch-ticket {
+  & label { font-size: 15px; color: var(--muted-foreground); }
+  & .seat-code { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 4px 0 10px; }
+  & .seat-code input { width: 9ch; font: 700 clamp(28px, 4vw, 38px) var(--display); text-align: center; }
+  & .seat-code button { width: 44px; margin: 0; }
+  & :is(.paired-message, button) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+  & .paired-message { color: var(--foreground); }
+  & .ticket-stub strong { display: inline; font: inherit; font-weight: 700; overflow-wrap: anywhere; }
+}
+.phone-seats {
+  display: grid;
+  gap: 8px;
+  margin-block: 16px;
+  & button { display: flex; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 14px; }
+  & small { margin-left: auto; color: var(--muted-foreground); }
+}
