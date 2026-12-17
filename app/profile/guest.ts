@@ -50,13 +50,16 @@ export function validName(value: string) {
 }
 export type Draft = Partial<Guest> & Pick<Guest, "username" | "favourites">;
 
+const defaultStyle = {
+  background: "Classic", expression: "Calm", frame: "Simple", color: "yellow", title: "Rookie",
+} as const;
+
 export function emptyDraft(): Draft {
-  return { username: "", favourites: {} };
+  return { username: "", favourites: {}, ...defaultStyle };
 }
 
-export function ready(draft: Draft): draft is Draft & Omit<Guest, "version" | "confirmed" | "id" | "createdAt"> {
-  return !!(validName(draft.username) && draft.avatar && draft.background &&
-    draft.expression && draft.frame && draft.color && draft.title);
+export function ready(draft: Draft): draft is Draft & { avatar: Avatar } {
+  return validName(draft.username) && !!draft.avatar;
 }
 
 export function createGuest(draft: Draft, previous: Guest | null = null): Guest {
@@ -64,6 +67,7 @@ export function createGuest(draft: Draft, previous: Guest | null = null): Guest 
   // getRandomValues also works on a phone visiting the laptop over LAN HTTP.
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return {
+    ...defaultStyle,
     ...draft,
     version: 1,
     confirmed: true,

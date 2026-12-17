@@ -6,8 +6,10 @@ import { avatars, createGuest, emptyDraft, faces, parseGuest, validName } from "
 const draft = { username: "Mango", avatar: "orbit", background: "Sunset", color: "yellow",
   expression: "Happy", title: "Rookie", frame: "Simple", favourites: {} } as const;
 
-test("setup has no automatic selections and cannot save an incomplete guest", () => {
-  assert.deepEqual(emptyDraft(), { username: "", favourites: {} });
+test("setup requires a name and a manually selected avatar", () => {
+  assert.equal(emptyDraft().avatar, undefined);
+  assert.throws(() => createGuest({ ...emptyDraft(), username: "Mango" }));
+  assert.throws(() => createGuest({ ...emptyDraft(), avatar: "orbit" }));
   assert.throws(() => createGuest(emptyDraft()));
   const first = createGuest(draft);
   const legacy = parseGuest(JSON.stringify({ ...first, confirmed: undefined }));
@@ -50,4 +52,14 @@ test("solo runs keep five scores and reset the win streak after a crash", async 
   const { addRun } = await import("../../app/profile/runs");
   const runs = [3, 6, 7, 10, 10, 4].reduce(addRun, { total: 0, wins: 0, best: 0, streak: 0, recent: [] });
   assert.deepEqual(runs, { total: 6, wins: 2, best: 10, streak: 0, recent: [4, 10, 10, 7, 6] });
+});
+
+test("style and game picks can be skipped or partially customized", () => {
+  const minimal = { username: "Mango", avatar: "orbit", favourites: {} } as const;
+  const guest = createGuest(minimal);
+  assert.deepEqual(guest, { ...guest, ...emptyDraft(), ...minimal });
+  assert.deepEqual(parseGuest(JSON.stringify(guest)), guest);
+  const custom = createGuest({ ...minimal, expression: "Happy" });
+  assert.equal(custom.expression, "Happy");
+  assert.equal(custom.background, "Classic");
 });

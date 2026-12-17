@@ -87,7 +87,6 @@ function Editor({ guest }: { guest: Guest | null }) {
   const [runs] = useState(() => original && readRuns(original.id));
   const stale = JSON.stringify(guest) !== JSON.stringify(original);
   const named = validName(draft.username);
-  const identity = named && !!draft.avatar;
   const complete = ready(draft);
   const change = (patch: Partial<Draft>) => setDraft(current => ({ ...current, ...patch }));
   function go(index: number) {
@@ -115,13 +114,10 @@ function Editor({ guest }: { guest: Guest | null }) {
       </button>)}
     </div>;
   }
-  const missing = !named ? "Enter a name" : !draft.avatar ? "Choose a bot" : !draft.background ? "Pick a background"
-    : !draft.expression ? "Choose an expression" : !draft.frame ? "Pick a frame" : !draft.color ? "Pick a colour"
-    : !draft.title ? "Pick a title" : "";
   return <>
     <nav className="setup-steps" aria-label="Profile sections">
       {steps.map((label, i) => <button key={label} aria-current={i === step ? "step" : undefined}
-        disabled={i === 1 ? !identity : i === 2 && !complete} onClick={() => go(i)}>
+        disabled={i > 0 && !complete} onClick={() => go(i)}>
         <span>{i < step ? <Check size={16} /> : i + 1}</span>{label}
       </button>)}
     </nav>
@@ -149,7 +145,7 @@ function Editor({ guest }: { guest: Guest | null }) {
             <input id="guest-name" placeholder="Enter your name" autoComplete="off" spellCheck={false}
               aria-invalid={!!draft.username && !named} value={draft.username}
               onChange={e => change({ username: e.target.value })}
-              onKeyDown={e => { if (identity && e.key === "Enter" && !e.nativeEvent.isComposing) go(1); }} />
+              onKeyDown={e => { if (complete && e.key === "Enter" && !e.nativeEvent.isComposing) go(1); }} />
             <button title="Suggest a name" aria-label="Suggest a name" onClick={() => change({ username: nickname() })}><Dices /></button>
           </div>
           {!!draft.username && !named && <p role="alert">Use 1–24 characters for your name.</p>}
@@ -209,9 +205,9 @@ function Editor({ guest }: { guest: Guest | null }) {
         {(error || stale) && <p role="alert">{stale ? "Profile changed in another tab. Reload to continue." : error}</p>}
         <div className="setup-actions">
           {step > 0 ? <button onClick={() => go(step - 1)}><ArrowLeft size={17} /> Back</button> : <Link href="/">Cancel</Link>}
-          {step < 2 && (!original?.confirmed || !complete) && <small>{step === 0 && identity ? "" : missing}</small>}
-          {original?.confirmed && step < 2 && <button disabled={!complete || stale} onClick={save}>Save profile</button>}
-          {step < 2 ? <button className="play" disabled={step === 0 ? !identity : !complete} onClick={() => go(step + 1)}>
+          {!complete && <small>{named ? "Choose a bot" : "Enter a name"}</small>}
+          {complete && step < 2 && <button disabled={stale} onClick={save}>{play ? "Save & play" : "Save profile"}</button>}
+          {step < 2 ? <button className="play" disabled={!complete} onClick={() => go(step + 1)}>
             Next <ArrowRight /></button> :
             <button className="play" disabled={!complete || stale} onClick={save}>
               {play && <Gamepad2 />}{play ? "Save & play" : "Save profile"}
