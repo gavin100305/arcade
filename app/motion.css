@@ -131,6 +131,9 @@
   .library-grid .screen .game-scene {
     animation: arcade-screen 335ms var(--arrive) calc(var(--deal) + 140ms) backwards;
   }
+  .mode-art img { animation: arcade-peek 440ms var(--settle) calc(var(--deal) + 75ms) backwards; }
+  .mode-art img:nth-child(2) { animation-delay: calc(var(--deal) + 135ms); }
+  .mode-art img:nth-child(3) { animation-delay: calc(var(--deal) + 180ms); }
   .game-dialog[open] .preview-inner, .invite-ticket[open], .empty-shelf,
   .player-preview, .join-panel, .duel[open], .demo[open] {
     animation: arcade-badge 330ms var(--settle) backwards;
@@ -142,9 +145,10 @@
     --entry-y: 22px;
     animation: arcade-dock 380ms var(--arrive) 130ms backwards;
   }
-  .avatar-grid > button, .bot-picker > button {
+  .lineup .tags :is(b, em, small), .avatar-grid > button, .bot-picker > button {
     animation: arcade-badge 310ms var(--settle) calc(80ms + var(--slot) * 38ms) backwards;
   }
+  .lineup .tags em { transform-origin: center bottom; animation-delay: calc(220ms + var(--slot) * 38ms); }
   .landing :is(.cartridge, .mode-list > button, .join-panel):focus-within { animation: none; }
 }
 

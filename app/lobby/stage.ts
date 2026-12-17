@@ -26,7 +26,7 @@ export function createLineup(canvas: HTMLCanvasElement) {
     const stand = pedestal(!!robot.kart);
     stand.ready(!!person.ready);
     scene.add(robot.root,stand.base);
-    return { robot, stand, settings, person, angle:0, until: performance.now() + 1850 };
+    return { robot, stand, settings, person, angle:0, arrivedAt: null as number | null, until: performance.now() + 1850 };
   }
   const actors = new Map<string, ReturnType<typeof actor>>();
   let frame = 0, last = -Infinity, span = 0;
@@ -53,7 +53,20 @@ export function createLineup(canvas: HTMLCanvasElement) {
     if (!reduced.matches && now-last < 32) return;
     last = now;
     let i = 0;
-    for (const {robot,stand,settings,person,until,angle} of actors.values()) {
+    for (const member of actors.values()) {
+      const {robot,stand,settings,person,until,angle} = member;
+      // Time the entrance from the first rendered frame, after model loading.
+      // Polls and ready changes reuse this actor and never restart its entrance.
+      member.arrivedAt ??= now + Math.min(i, 3) * 45;
+      if (reduced.matches) member.arrivedAt = now - 520;
+      const elapsed = now - member.arrivedAt;
+      const deck = T.MathUtils.smoothstep(elapsed, 0, 220);
+      const arrival = T.MathUtils.smoothstep(elapsed, 55, 440);
+      const settle = Math.sin(arrival * Math.PI);
+      const size = (robot.kart ? .69 : 1) * (.76 + .24 * arrival);
+      stand.base.scale.set(deck, deck, deck);
+      robot.root.scale.setScalar(size);
+      robot.root.position.y = .12 * (1 - arrival) + .18 * settle;
       const t = reduced.matches ? 0 : now/1000+i*.72;
       const side = (i+.5)/actors.size-.5;
       const waving = !reduced.matches && until > now;
@@ -61,10 +74,8 @@ export function createLineup(canvas: HTMLCanvasElement) {
       settings.face = waving || person.ready ? "Happy" : person.profile?.expression ?? "Calm";
       pose(robot,settings,t);
       stand.base.position.x = robot.root.position.x = span * side;
-      robot.root.rotation.y = angle - side*.65 + Math.sin(t*1.45)*.095;
-      if (robot.kart) {
-        robot.root.scale.setScalar(.69);
-      }
+      robot.root.rotation.y = angle - side*.65 + Math.sin(t*1.45)*.095
+        + (i % 2 ? .68 : -.68) * (1 - arrival);
       i++;
     }
     renderer.render(scene,camera);
