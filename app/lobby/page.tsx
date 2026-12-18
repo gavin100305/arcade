@@ -72,27 +72,31 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
 
   useEffect(() => {
     if (busy) return;
-    const controller = new AbortController();
+    let controller: AbortController;
+    let disposed = false;
     let timer: number;
     let connectingUntil=0;
     async function sync() {
       const rev = version.current;
+      controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 8000);
       try {
         const res = await fetch(url, {headers:auth(session),signal:controller.signal,cache:"no-store"});
-        if (controller.signal.aborted || rev !== version.current) return;
+        if (disposed || rev !== version.current) return;
         if ([401,403,404,410].includes(res.status)) return exit("This room is no longer active.");
         if (!res.ok) throw new Error();
         const data = await res.json();
-        if (controller.signal.aborted || rev !== version.current) return;
+        if (disposed || rev !== version.current) return;
         if(data.room.race&&!connectingUntil)connectingUntil=Date.now()+8000;
         if(!data.room.race)connectingUntil=0;
         setRoom(data.room);
         setOffline(false);
-      } catch { if (!controller.signal.aborted) setOffline(true); }
-      if (!controller.signal.aborted) timer = window.setTimeout(sync,document.hidden ? 5000 : Date.now()<connectingUntil ? 350 : 1200);
+      } catch { if (!disposed) setOffline(true); }
+      finally { clearTimeout(timeout); }
+      if (!disposed) timer = window.setTimeout(sync,document.hidden ? 5000 : Date.now()<connectingUntil ? 350 : 1200);
     }
     void sync();
-    return () => { controller.abort(); clearTimeout(timer); };
+    return () => { disposed = true; controller.abort(); clearTimeout(timer); };
   }, [session,busy,exit,url]);
 
   async function change(action:"renew"|"end"|"manage"|"add"|"pair", patch?:Record<string, unknown>, success?:string) {

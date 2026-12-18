@@ -9,7 +9,7 @@ import { intro, green } from "../track/round";
 import { samples } from "../track/circuit";
 import type { Board } from "../track/split";
 import type { createTour } from "../track/scene";
-import { laptopLink } from "./link";
+import { laptopLink, type LinkStage } from "./link";
 import { motorAudio } from "../track/motor";
 import { soundEnabled, setSoundEnabled } from "../ui-sound";
 import "./host.css";
@@ -75,7 +75,7 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
     players.map((p) => ({ id: p.id, name: p.name, bot: teams.Racing.find((b) => b === p.bot)! })),
   );
   const [pads] = useState(() => players.map(pad));
-  const [online, setOnline] = useState(() => players.map(() => false));
+  const [online, setOnline] = useState<LinkStage[]>(() => players.map(() => "Waiting for phone"));
   const [board, setBoard] = useState<Board>();
   const [paused, setPaused] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -86,7 +86,7 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
   const link = useRef<ReturnType<typeof laptopLink> | null>(null);
   const audio = useRef<ReturnType<typeof motorAudio> | null>(null);
   const statuses = useRef<Readout[]>([]);
-  const ready = online.every(Boolean);
+  const ready = online.every((stage) => stage === "Connected");
   const running = ready && !paused && !board?.done;
   const loaded = !!board;
   useEffect(() => {
@@ -273,15 +273,21 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
               <>
                 {!ready && (
                   <>
-                    <p>Keep each phone on the same Wi-Fi with Arcade open.</p>
+                    <p>
+                      {online.includes("Unsupported")
+                        ? "Open Arcade in a browser with WebRTC enabled."
+                        : online.includes("Waiting for phone")
+                          ? "Keep Arcade open on each phone and check that the controller appears."
+                          : "Keep the controllers open. If a phone stays offline, tap Retry on that phone."}
+                    </p>
                     <ol>
                       {racers.map((r, i) => (
                         <li key={r.id} style={paint(r)}>
                           <i />
-                          {r.name}
+                          <span className="link-name">{r.name}</span>
                           <b>
-                            {online[i] ? <Check /> : <Wifi />}
-                            {online[i] ? "Connected" : "Waiting"}
+                            {online[i] === "Connected" ? <Check /> : <Wifi />}
+                            {online[i]}
                           </b>
                         </li>
                       ))}

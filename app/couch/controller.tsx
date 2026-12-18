@@ -274,9 +274,19 @@ export function Controller({ race, endpoint, bearer, index, racer, close }: Prop
           </div>
           <div className="pad-tools">
             {race ? (
-              <span className="signal" data-live={status.phase !== "link"}>
-                <Wifi />
-              </span>
+              status.phase === "link" ? (
+                <button
+                  className="done-test signal"
+                  aria-label="Retry connection"
+                  onClick={() => link.current?.retry()}
+                >
+                  Retry
+                </button>
+              ) : (
+                <span className="signal" data-live="true" aria-label="Connected" role="img">
+                  <Wifi />
+                </span>
+              )
             ) : null}
             <button aria-label="Controller settings" onClick={() => configure(true)}>
               <Settings2 />

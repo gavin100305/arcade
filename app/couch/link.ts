@@ -2,6 +2,16 @@ import { validFrame } from "./steering";
 import type { Race, Signal } from "@/lib/pairing/lobby";
 import { idleDisplay, pad, type Pad, type Readout } from "./shared";
 
+// Start LAN-only. If local discovery fails, both peers gather additional
+// addresses via STUN. The discovery service never carries controller data.
+function createPeer(discover: boolean) {
+  return new RTCPeerConnection({
+    iceServers: discover ? [{ urls: "stun:stun.l.google.com:19302" }] : [],
+  });
+}
+
+export type LinkStage = "Waiting for phone" | "Answering" | "Linking" | "Retrying" | "Connected" | "Unsupported";
+
 // Exchange complete descriptions once via the authenticated lobby.
 // Steering and heartbeats stay on local data channels, out of room storage.
 async function describe(peer: RTCPeerConnection, description: RTCSessionDescriptionInit) {
@@ -13,7 +23,7 @@ async function describe(peer: RTCPeerConnection, description: RTCSessionDescript
         peer.onicegatheringstatechange = null;
         resolve();
       };
-      const timer = setTimeout(done, 2200);
+      const timer = setTimeout(done, 3000);
       peer.onicegatheringstatechange = () => {
         if (peer.iceGatheringState === "complete") done();
       };
@@ -23,20 +33,31 @@ async function describe(peer: RTCPeerConnection, description: RTCSessionDescript
 }
 
 async function send(url: string, bearer: string, method: string, data: object, signal: AbortSignal) {
-  const res = await fetch(url, {
-    method,
-    signal,
-    headers: { Authorization: "Bearer " + bearer, "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) throw Error("Reconnect the controller");
+  const request = new AbortController();
+  const cancel = () => request.abort();
+  if (signal.aborted) return;
+  signal.addEventListener("abort", cancel);
+  const timeout = setTimeout(cancel, 6000);
+  try {
+    const res = await fetch(url, {
+      method,
+      signal: request.signal,
+      headers: { Authorization: "Bearer " + bearer, "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) throw Error("Reconnect the controller");
+  } finally {
+    clearTimeout(timeout);
+    signal.removeEventListener("abort", cancel);
+  }
 }
 
 export function phoneLink(endpoint: string, bearer: string, race: string, changed: (state: Readout) => void) {
   const abort = new AbortController();
   let input = pad();
   let channel: RTCDataChannel | undefined, peer: RTCPeerConnection | undefined;
-  let last = 0,
+  let deadline = 0,
+    discover = false,
     nonce = "",
     connecting = false,
     answering = false;
@@ -51,25 +72,32 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
   async function connect() {
     if (connecting || abort.signal.aborted || document.hidden) return;
     connecting = true;
-    last = performance.now();
-    peer?.close();
+    deadline = Infinity;
     clear();
-    changed(idleDisplay("Connecting"));
+    channel = undefined;
+    peer?.close();
+    peer = undefined;
+    if (!window.RTCPeerConnection) {
+      changed(idleDisplay("WebRTC unavailable"));
+      connecting = false;
+      return;
+    }
+    changed(idleDisplay(discover ? "Trying another route" : "Connecting"));
     try {
-      const local = (peer = new RTCPeerConnection({ iceServers: [] }));
+      const local = (peer = createPeer(discover));
       const pipe = (channel = local.createDataChannel("kart", { ordered: true }));
-      nonce = Array.from(crypto.getRandomValues(new Uint8Array(12)), (v) => v.toString(16).padStart(2, "0")).join(
-        "",
-      );
+      nonce =
+        (discover ? "stun_" : "") +
+        Array.from(crypto.getRandomValues(new Uint8Array(12)), (v) => v.toString(16).padStart(2, "0")).join("");
       pipe.onopen = () => {
         if (pipe === channel) {
-          last = performance.now();
+          deadline = performance.now() + 2800;
           publish();
         }
       };
       pipe.onmessage = (e) => {
         if (pipe === channel && typeof e.data === "string" && e.data.length < 350) {
-          last = performance.now();
+          deadline = performance.now() + 2800;
           try {
             const data = JSON.parse(e.data);
             if (
@@ -89,35 +117,59 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
       pipe.onclose = () => {
         // Give the next lobby poll time to unmount a finished round.
         if (pipe === channel) {
-          last = performance.now() - 7800;
+          deadline = performance.now() + 1800;
           clear();
           changed(idleDisplay("Reconnecting"));
         }
       };
       const sdp = await describe(local, await local.createOffer());
+      if (abort.signal.aborted) return;
+      if (!sdp.includes("a=candidate:")) {
+        deadline = performance.now() + (discover ? 4000 : 100);
+        changed(idleDisplay(discover ? "No network route" : "Finding a route"));
+        return;
+      }
+      changed(idleDisplay("Waiting for laptop"));
       await send(endpoint, bearer, "POST", { action: "offer", race, nonce, sdp }, abort.signal);
+      // The laptop can answer while the POST response is still in flight.
+      if (deadline === Infinity) deadline = performance.now() + 12000;
     } catch {
-      if (!abort.signal.aborted) changed(idleDisplay("Check Wi-Fi"));
+      if (!abort.signal.aborted && deadline === Infinity) {
+        deadline = performance.now() + 2000;
+        changed(idleDisplay("Retrying setup"));
+      }
     } finally {
+      discover = true;
       connecting = false;
     }
   }
   void connect();
   const timer = setInterval(() => {
-    if (performance.now() - last > (channel?.readyState === "open" ? 2800 : 10500)) void connect();
+    if (performance.now() > deadline) void connect();
     else publish();
   }, 100);
   window.addEventListener("blur", clear);
   document.addEventListener("visibilitychange", clear);
   return {
+    retry() {
+      if (channel?.readyState !== "open" && !connecting) {
+        deadline = 0;
+        void connect();
+      }
+    },
     async answer(signal?: Signal) {
       if (!peer || !signal || signal.nonce !== nonce || answering || peer.signalingState !== "have-local-offer")
         return;
       answering = true;
       try {
-        await peer.setRemoteDescription({ type: "answer", sdp: signal.sdp });
+        const local = peer;
+        await local.setRemoteDescription({ type: "answer", sdp: signal.sdp });
+        if (peer === local && !abort.signal.aborted && channel?.readyState !== "open") {
+          deadline = performance.now() + (nonce.startsWith("stun_") ? 10000 : 4500);
+          changed(idleDisplay("Linking controls"));
+        }
       } catch {
-        last = -Infinity;
+        if (signal.nonce === nonce) deadline = 0;
       } finally {
         answering = false;
       }
@@ -146,12 +198,12 @@ export function laptopLink(
   ids: string[],
   pads: Pad[],
   status: (i: number) => Readout,
-  online: (list: boolean[]) => void,
+  online: (list: LinkStage[]) => void,
 ) {
   const abort = new AbortController();
   const links = new Map<
     string,
-    { nonce: string; peer: RTCPeerConnection; channel?: RTCDataChannel; last: number }
+    { nonce: string; peer: RTCPeerConnection; channel?: RTCDataChannel; last: number; stage: LinkStage }
   >();
   function reset(i: number) {
     Object.assign(pads[i], pad());
@@ -163,8 +215,19 @@ export function laptopLink(
     old?.peer.close();
     reset(i);
     if (!window.RTCPeerConnection) return;
-    const peer = new RTCPeerConnection({ iceServers: [] });
-    const entry = { nonce: offer.nonce, peer, last: -Infinity, channel: undefined as RTCDataChannel | undefined };
+    let peer: RTCPeerConnection;
+    try {
+      peer = createPeer(offer.nonce.startsWith("stun_"));
+    } catch {
+      return;
+    }
+    const entry = {
+      nonce: offer.nonce,
+      peer,
+      stage: "Answering" as LinkStage,
+      last: -Infinity,
+      channel: undefined as RTCDataChannel | undefined,
+    };
     links.set(player, entry);
     peer.ondatachannel = ({ channel }) => {
       if (channel.label !== "kart" || entry.channel) {
@@ -200,29 +263,36 @@ export function laptopLink(
     try {
       await peer.setRemoteDescription({ type: "offer", sdp: offer.sdp });
       const sdp = await describe(peer, await peer.createAnswer());
-      if (links.get(player) === entry)
-        await send(
-          endpoint,
-          bearer,
-          "PATCH",
-          { action: "answer", race, player, nonce: offer.nonce, sdp },
-          abort.signal,
-        );
+      if (links.get(player) !== entry) return;
+      entry.stage = "Linking";
+      await send(
+        endpoint,
+        bearer,
+        "PATCH",
+        { action: "answer", race, player, nonce: offer.nonce, sdp },
+        abort.signal,
+      );
     } catch {
+      // A lost HTTP response can follow a successfully delivered answer.
+      if (entry.channel?.readyState === "open") return;
       peer.close();
       if (links.get(player) === entry) links.delete(player);
     }
   }
   let before = "";
   const timer = setInterval(() => {
-    const list = ids.map((id, i) => {
+    const list = ids.map((id, i): LinkStage => {
       const link = links.get(id);
       if (link?.channel?.readyState === "open" && link.channel.bufferedAmount < 1024)
         link.channel.send(JSON.stringify(status(i)));
       const age = link ? performance.now() - link.last : Infinity;
       const live = age < 900;
       if (age > 360) reset(i);
-      return live;
+      if (!window.RTCPeerConnection) return "Unsupported";
+      if (!link) return "Waiting for phone";
+      if (live) return "Connected";
+      if (link.channel || link.peer.iceConnectionState === "failed") return "Retrying";
+      return link.stage;
     });
     if (list.join() !== before) {
       before = list.join();

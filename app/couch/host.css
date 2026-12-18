@@ -272,3 +272,9 @@
 .couch-race .race-cover ol {
   margin: 18px 0;
 }
+.couch-race .link-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
