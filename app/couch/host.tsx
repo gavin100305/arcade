@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { Pause, Play, Volume2, VolumeX, Flag, Wifi, Check } from "lucide-react";
 import type { Race, Seat } from "@/lib/pairing/lobby";
 import { teams } from "../profile/guest";
-import { pad, paintwork, type Racer } from "./shared";
+import { idleDisplay, pad, paintwork, type Racer, type Readout } from "./shared";
 import { intro, green } from "../track/round";
 import { samples } from "../track/circuit";
 import type { Board } from "../track/split";
@@ -85,7 +85,7 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
   const tour = useRef<ReturnType<typeof createTour> | null>(null);
   const link = useRef<ReturnType<typeof laptopLink> | null>(null);
   const audio = useRef<ReturnType<typeof motorAudio> | null>(null);
-  const statuses = useRef<string[]>([]);
+  const statuses = useRef<Readout[]>([]);
   const ready = online.every(Boolean);
   const running = ready && !paused && !board?.done;
   const loaded = !!board;
@@ -96,7 +96,7 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
       race.id,
       racers.map((r) => r.id),
       pads,
-      (i) => statuses.current[i] ?? "On the grid",
+      (i) => statuses.current[i] ?? idleDisplay("On the grid"),
       setOnline,
     ));
     return () => {
@@ -110,20 +110,28 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
   useEffect(() => {
     statuses.current = racers.map((_, i) => {
       const row = board?.rows[i];
-      if (!online[i]) return "Connecting";
-      if (!board || !row || !ready) return "Waiting for drivers";
-      if (board.done || row.finish !== null)
-        return "P" + (board.order.indexOf(i) + 1) + " · " + (row.finish === null ? "DNF" : clock(row.finish));
-      if (paused) return "Paused";
-      if (board.time < green) return "Screen " + (i + 1) + " · Hold gas";
-      return (
-        "P" +
-        (board.order.indexOf(i) + 1) +
-        " · " +
-        row.speed +
-        " km/h" +
-        (row.power ? " · " + row.power + " " + row.remaining + "s" : "")
-      );
+      if (!board || !row || !ready) return { ...idleDisplay("Waiting for drivers"), phase: "waiting" };
+      const phase =
+        board.done || row.finish !== null ? "finished" : paused ? "paused" : board.time < green ? "grid" : "drive";
+      const label =
+        phase === "finished"
+          ? row.finish === null
+            ? "DNF"
+            : clock(row.finish)
+          : phase === "paused"
+            ? "Paused"
+            : phase === "grid"
+              ? "Hold gas"
+              : "";
+      return {
+        phase,
+        label,
+        rank: board.order.indexOf(i) + 1,
+        speed: row.speed,
+        power: row.power,
+        remaining: row.remaining,
+        hit: !!row.hit,
+      };
     });
   }, [board, online, racers, paused, ready]);
   useEffect(() => {

@@ -74,6 +74,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
     if (busy) return;
     const controller = new AbortController();
     let timer: number;
+    let connectingUntil=0;
     async function sync() {
       const rev = version.current;
       try {
@@ -83,10 +84,12 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
         if (!res.ok) throw new Error();
         const data = await res.json();
         if (controller.signal.aborted || rev !== version.current) return;
+        if(data.room.race&&!connectingUntil)connectingUntil=Date.now()+8000;
+        if(!data.room.race)connectingUntil=0;
         setRoom(data.room);
         setOffline(false);
       } catch { if (!controller.signal.aborted) setOffline(true); }
-      if (!controller.signal.aborted) timer = window.setTimeout(sync,document.hidden ? 5000 : 1200);
+      if (!controller.signal.aborted) timer = window.setTimeout(sync,document.hidden ? 5000 : Date.now()<connectingUntil ? 350 : 1200);
     }
     void sync();
     return () => { controller.abort(); clearTimeout(timer); };

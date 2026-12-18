@@ -14,3 +14,16 @@ export type Pad = Input & { recover: boolean };
 export function pad(): Pad {
   return { steer: 0, gas: false, brake: false, drift: false, recover: false };
 }
+
+export type Readout = {
+  phase: "link" | "waiting" | "grid" | "drive" | "paused" | "finished";
+  speed: number;
+  rank: number;
+  power: string;
+  remaining: number;
+  hit: boolean;
+  label: string;
+};
+export function idleDisplay(label: string): Readout {
+  return { phase: "link", speed: 0, rank: 0, power: "", remaining: 0, hit: false, label };
+}

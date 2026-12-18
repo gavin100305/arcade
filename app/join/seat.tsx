@@ -21,6 +21,7 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
     if (busy) return;
     const controller = new AbortController();
     let timer: number;
+    let quickUntil=0;
     async function sync() {
       const current = revision.current;
       try {
@@ -32,12 +33,14 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
         if (!response.ok) throw new Error();
         const data = await response.json();
         if (controller.signal.aborted || current !== revision.current) return;
+        if(data.race&&!data.race.answer&&!quickUntil)quickUntil=Date.now()+9000;
+        if(!data.race||data.race.answer)quickUntil=0;
         setRoom(data);
         setError(prev => prev === "Reconnecting…" ? "" : prev);
       } catch {
         if (!controller.signal.aborted) setError("Reconnecting…");
       }
-      if (!controller.signal.aborted) timer = window.setTimeout(sync, 1800);
+      if (!controller.signal.aborted) timer = window.setTimeout(sync, Date.now()<quickUntil ? 350 : 1500);
     }
     void sync();
     return () => { clearTimeout(timer); controller.abort(); };

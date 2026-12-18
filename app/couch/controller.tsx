@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import type { Race } from "@/lib/pairing/lobby";
 import { phoneLink } from "./link";
-import { paintwork, type Racer } from "./shared";
+import { controls, type Key } from "./steering";
+import { idleDisplay, paintwork, type Racer } from "./shared";
 import "./controller.css";
 
 export function Controller({
@@ -20,7 +21,7 @@ export function Controller({
   racer: Racer;
 }) {
   const link = useRef<ReturnType<typeof phoneLink> | null>(null);
-  const [status, setStatus] = useState("Connecting");
+  const [status, setStatus] = useState(idleDisplay("Connecting"));
   useEffect(() => {
     const current = (link.current = phoneLink(endpoint, bearer, race.id, setStatus));
     return () => {
@@ -53,18 +54,24 @@ export function Controller({
       void lock?.release();
     };
   }, []);
-  const key = (id: string, content: React.ReactNode) => (
+  const held = useRef(new Map<number, Key>());
+  function press(pointer: number, key?: Key) {
+    if (key) held.current.set(pointer, key);
+    else held.current.delete(pointer);
+    link.current?.drive(controls(held.current.values(), null, false));
+  }
+  const key = (id: Key, content: React.ReactNode) => (
     <button
       type="button"
       aria-label={id}
       data-key={id}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
-        link.current?.press(e.pointerId, id);
+        press(e.pointerId, id);
       }}
-      onLostPointerCapture={(e) => link.current?.press(e.pointerId)}
-      onPointerCancel={(e) => link.current?.press(e.pointerId)}
-      onPointerUp={(e) => link.current?.press(e.pointerId)}
+      onLostPointerCapture={(e) => press(e.pointerId)}
+      onPointerCancel={(e) => press(e.pointerId)}
+      onPointerUp={(e) => press(e.pointerId)}
     >
       {content}
     </button>
@@ -86,7 +93,7 @@ export function Controller({
           </>,
         )}
       </header>
-      <output>{status}</output>
+      <output>{status.label || "P" + status.rank + " · " + status.speed + " km/h " + status.power}</output>
       <div className="race-buttons">
         {key("left", <ChevronLeft />)}
         {key("right", <ChevronRight />)}

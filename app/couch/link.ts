@@ -1,6 +1,6 @@
 import { validFrame } from "./steering";
 import type { Race, Signal } from "@/lib/pairing/lobby";
-import { pad, type Pad } from "./shared";
+import { idleDisplay, pad, type Pad, type Readout } from "./shared";
 
 // Exchange complete descriptions once via the authenticated lobby.
 // Steering and heartbeats stay on local data channels, out of room storage.
@@ -32,9 +32,9 @@ async function send(url: string, bearer: string, method: string, data: object, s
   if (!res.ok) throw Error("Reconnect the controller");
 }
 
-export function phoneLink(endpoint: string, bearer: string, race: string, changed: (state: string) => void) {
+export function phoneLink(endpoint: string, bearer: string, race: string, changed: (state: Readout) => void) {
   const abort = new AbortController();
-  const keys = new Map<number, string>();
+  let input = pad();
   let channel: RTCDataChannel | undefined, peer: RTCPeerConnection | undefined;
   let last = 0,
     nonce = "",
@@ -42,20 +42,10 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
     answering = false;
   function publish(recover = false) {
     if (channel?.readyState !== "open" || channel.bufferedAmount > 1024) return;
-    const held = new Set(keys.values());
-    channel.send(
-      JSON.stringify([
-        Number(held.has("right")) - Number(held.has("left")),
-        held.has("gas"),
-        held.has("brake"),
-        held.has("drift"),
-        recover,
-        !document.hidden,
-      ]),
-    );
+    channel.send(JSON.stringify([input.steer, input.gas, input.brake, input.drift, recover, !document.hidden]));
   }
   function clear() {
-    keys.clear();
+    input = pad();
     publish();
   }
   async function connect() {
@@ -64,7 +54,7 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
     last = performance.now();
     peer?.close();
     clear();
-    changed("Connecting");
+    changed(idleDisplay("Connecting"));
     try {
       const local = (peer = new RTCPeerConnection({ iceServers: [] }));
       const pipe = (channel = local.createDataChannel("kart", { ordered: true }));
@@ -78,19 +68,36 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
         }
       };
       pipe.onmessage = (e) => {
-        if (pipe === channel && typeof e.data === "string" && e.data.length < 80) {
+        if (pipe === channel && typeof e.data === "string" && e.data.length < 350) {
           last = performance.now();
-          changed(e.data);
+          try {
+            const data = JSON.parse(e.data);
+            if (
+              data &&
+              Number.isFinite(data.speed) &&
+              Number.isFinite(data.rank) &&
+              typeof data.label === "string" &&
+              typeof data.power === "string" &&
+              Number.isFinite(data.remaining)
+            )
+              changed(data);
+          } catch {
+            /* Discard incomplete frames. */
+          }
         }
       };
       pipe.onclose = () => {
         // Give the next lobby poll time to unmount a finished round.
-        if (pipe === channel) last = performance.now() - 7800;
+        if (pipe === channel) {
+          last = performance.now() - 7800;
+          clear();
+          changed(idleDisplay("Reconnecting"));
+        }
       };
       const sdp = await describe(local, await local.createOffer());
       await send(endpoint, bearer, "POST", { action: "offer", race, nonce, sdp }, abort.signal);
     } catch {
-      if (!abort.signal.aborted) changed("Check Wi-Fi");
+      if (!abort.signal.aborted) changed(idleDisplay("Check Wi-Fi"));
     } finally {
       connecting = false;
     }
@@ -99,7 +106,7 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
   const timer = setInterval(() => {
     if (performance.now() - last > (channel?.readyState === "open" ? 2800 : 10500)) void connect();
     else publish();
-  }, 130);
+  }, 100);
   window.addEventListener("blur", clear);
   document.addEventListener("visibilitychange", clear);
   return {
@@ -115,10 +122,10 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
         answering = false;
       }
     },
-    press(id: number, key?: string) {
-      if (key) keys.set(id, key);
-      else keys.delete(id);
-      publish(key === "recover");
+    drive(next: Pad) {
+      const recover = next.recover && !input.recover;
+      input = next;
+      publish(recover);
     },
     dispose() {
       abort.abort();
@@ -138,7 +145,7 @@ export function laptopLink(
   race: string,
   ids: string[],
   pads: Pad[],
-  status: (i: number) => string,
+  status: (i: number) => Readout,
   online: (list: boolean[]) => void,
 ) {
   const abort = new AbortController();
@@ -210,7 +217,8 @@ export function laptopLink(
   const timer = setInterval(() => {
     const list = ids.map((id, i) => {
       const link = links.get(id);
-      if (link?.channel?.readyState === "open" && link.channel.bufferedAmount < 1024) link.channel.send(status(i));
+      if (link?.channel?.readyState === "open" && link.channel.bufferedAmount < 1024)
+        link.channel.send(JSON.stringify(status(i)));
       const age = link ? performance.now() - link.last : Infinity;
       const live = age < 900;
       if (age > 360) reset(i);
