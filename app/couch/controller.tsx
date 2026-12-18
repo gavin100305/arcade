@@ -1,37 +1,160 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Crosshair,
+  RotateCcw,
+  Settings2,
+  Smartphone,
+  Wifi,
+  X,
+} from "lucide-react";
 import type { Race } from "@/lib/pairing/lobby";
 import { phoneLink } from "./link";
-import { controls, type Key } from "./steering";
-import { idleDisplay, paintwork, type Racer } from "./shared";
+import { controls, ranges, type Key, type Sensitivity } from "./steering";
+import { useTilt } from "./use-tilt";
+import { idleDisplay, pad, paintwork, type Racer, type Pad } from "./shared";
+import { Instruments } from "./instruments";
 import "./controller.css";
 
-export function Controller({
-  race,
-  endpoint,
-  bearer,
-  index,
-  racer,
-}: {
-  race: Race;
-  endpoint: string;
-  bearer: string;
-  index: number;
-  racer: Racer;
-}) {
+type Props = { race?: Race; endpoint: string; bearer: string; index: number; racer: Racer; close?: () => void };
+export function Controller({ race, endpoint, bearer, index, racer, close }: Props) {
   const link = useRef<ReturnType<typeof phoneLink> | null>(null);
-  const [status, setStatus] = useState(idleDisplay("Connecting"));
+  const root = useRef<HTMLDivElement>(null);
+  const held = useRef(new Map<number, Key>());
+  const current = useRef<Pad>(pad());
+  const steering = useRef<number | null>(null);
+  const [settings, setSettings] = useState(false);
+  const [automatic, setAutomatic] = useState(() => {
+    try {
+      return sessionStorage.getItem("arcade.gas") === "auto";
+    } catch {
+      return false;
+    }
+  });
+  const auto = useRef(automatic);
+  const blocked = useRef(false);
+  const [status, setStatus] = useState(() => idleDisplay("Connecting"));
+  const [practice, setPractice] = useState(() => idleDisplay("Try the pedals"));
+  const raceId = race?.id;
+  const sync = useCallback(() => {
+    const next =
+      blocked.current || document.hidden ? pad() : controls(held.current.values(), steering.current, auto.current);
+    const prev = current.current;
+    if (
+      next.steer === prev.steer &&
+      next.gas === prev.gas &&
+      next.drift === prev.drift &&
+      next.brake === prev.brake &&
+      next.recover === prev.recover
+    )
+      return;
+    current.current = next;
+    link.current?.drive(next);
+    const node = root.current;
+    node?.style.setProperty("--turn", String(next.steer));
+    if (
+      node &&
+      (prev.gas !== next.gas ||
+        prev.brake !== next.brake ||
+        prev.drift !== next.drift ||
+        prev.steer !== next.steer)
+    ) {
+      node.dataset.pedal = next.brake ? "brake" : next.drift ? "drift" : next.gas ? "gas" : "";
+      if (steering.current === null)
+        node.dataset.direction = next.steer < -0.03 ? "left" : next.steer > 0.03 ? "right" : "";
+    }
+  }, []);
+  const steer = useCallback(
+    (value: number | null) => {
+      steering.current = value;
+      sync();
+    },
+    [sync],
+  );
+  const tilt = useTilt(steer);
+  const clear = useCallback(() => {
+    held.current.clear();
+    steering.current = null;
+    sync();
+  }, [sync]);
   useEffect(() => {
-    const current = (link.current = phoneLink(endpoint, bearer, race.id, setStatus));
+    function blur() {
+      blocked.current = true;
+      clear();
+    }
+    function focus() {
+      blocked.current = !!root.current?.querySelector(".pad-options");
+      sync();
+    }
+    function visibility() {
+      if (document.hidden) blur();
+      else focus();
+    }
+    window.addEventListener("blur", blur);
+    window.addEventListener("focus", focus);
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("orientationchange", clear);
     return () => {
-      current.dispose();
+      window.removeEventListener("blur", blur);
+      window.removeEventListener("focus", focus);
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("orientationchange", clear);
+    };
+  }, [sync, clear]);
+  useEffect(() => {
+    sync();
+    if (!raceId) {
+      let speed = 0,
+        last = performance.now();
+      const id = window.setInterval(() => {
+        const now = performance.now(),
+          dt = Math.min(100, now - last) / 1000;
+        last = now;
+        const p = current.current;
+        speed = p.recover ? 0 : Math.max(0, Math.min(200, speed + dt * (p.brake ? -145 : p.gas ? 68 : -50)));
+        const label = p.recover
+          ? "Reset"
+          : p.brake
+            ? "Braking"
+            : p.drift
+              ? "Drifting"
+              : p.gas
+                ? "Accelerating"
+                : Math.abs(p.steer) > 0.04
+                  ? p.steer > 0
+                    ? "Turning right"
+                    : "Turning left"
+                  : "Try the pedals";
+        const kmh = Math.round(speed);
+        setPractice((prev) =>
+          prev.speed === kmh && prev.label === label ? prev : { ...idleDisplay(label), speed: kmh },
+        );
+      }, 50);
+      return () => clearInterval(id);
+    }
+    let connected = false;
+    const connection = (link.current = phoneLink(endpoint, bearer, raceId, (data) => {
+      if (data.phase === "link") {
+        connected = false;
+        clear();
+      } else if (!connected) {
+        connected = true;
+        link.current?.drive(current.current);
+      }
+      setStatus(data);
+    }));
+    return () => {
+      connection.dispose();
       link.current = null;
     };
-  }, [endpoint, bearer, race.id]);
+  }, [endpoint, bearer, raceId, sync, clear]);
   useEffect(() => {
-    void link.current?.answer(race.answer);
-  }, [race.answer]);
+    void link.current?.answer(race?.answer);
+  }, [race?.answer]);
   useEffect(() => {
     if (!navigator.wakeLock) return;
     let lock: WakeLockSentinel | undefined,
@@ -54,52 +177,189 @@ export function Controller({
       void lock?.release();
     };
   }, []);
-  const held = useRef(new Map<number, Key>());
+  function configure(open: boolean) {
+    blocked.current = open;
+    clear();
+    setSettings(open);
+  }
   function press(pointer: number, key?: Key) {
     if (key) held.current.set(pointer, key);
     else held.current.delete(pointer);
-    link.current?.drive(controls(held.current.values(), null, false));
+    sync();
   }
-  const key = (id: Key, content: React.ReactNode) => (
-    <button
-      type="button"
-      aria-label={id}
-      data-key={id}
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        press(e.pointerId, id);
-      }}
-      onLostPointerCapture={(e) => press(e.pointerId)}
-      onPointerCancel={(e) => press(e.pointerId)}
-      onPointerUp={(e) => press(e.pointerId)}
-    >
-      {content}
-    </button>
-  );
+  function key(id: Key, content: ReactNode) {
+    return (
+      <button
+        key={id}
+        type="button"
+        aria-label={id}
+        data-key={id}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          press(e.pointerId, id);
+        }}
+        onPointerMove={(e) => {
+          if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+          const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-key]")?.dataset
+            .key as Key | undefined;
+          if (over && over !== "recover" && id !== "recover") press(e.pointerId, over);
+        }}
+        onPointerUp={(e) => press(e.pointerId)}
+        onPointerCancel={(e) => press(e.pointerId)}
+        onLostPointerCapture={(e) => press(e.pointerId)}
+        onKeyDown={(e) => {
+          if (e.key === " " || e.key === "Enter") press(-1, id);
+        }}
+        onKeyUp={() => press(-1)}
+      >
+        {content}
+      </button>
+    );
+  }
   return createPortal(
     <div
+      ref={root}
       className="race-pad"
-      style={{ "--paint": paintwork[racer.bot] } as React.CSSProperties}
+      data-sound="manual"
+      data-mode={tilt.phase}
+      style={{ "--paint": paintwork[racer.bot] } as CSSProperties}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <header>
-        <b>SCREEN {index + 1}</b>
-        <strong>{racer.name}</strong>
-        <span>{racer.bot}</span>
-        {key(
-          "recover",
-          <>
-            <RotateCcw size={18} /> Recover
-          </>,
+      <div className="pad-shell">
+        <header>
+          <div className="driver-tag">
+            <i style={{ backgroundImage: "url(/avatars/" + racer.bot + "-focused.webp)" }} />
+            <div>
+              <strong>{racer.name}</strong>
+              <span>
+                Screen {index + 1} · {racer.bot}
+              </span>
+            </div>
+          </div>
+          <div className="steering-select">
+            <button
+              aria-pressed={tilt.phase === "arrows"}
+              onClick={() => {
+                clear();
+                tilt.arrows();
+              }}
+            >
+              <ArrowLeftRight /> Arrows
+            </button>
+            <button
+              aria-pressed={tilt.phase !== "arrows"}
+              onClick={() => {
+                clear();
+                void tilt.start();
+              }}
+            >
+              <Smartphone /> Tilt
+            </button>
+          </div>
+          <div className="pad-tools">
+            {race ? (
+              <span className="signal" data-live={status.phase !== "link"}>
+                <Wifi />
+              </span>
+            ) : null}
+            <button aria-label="Controller settings" onClick={() => configure(true)}>
+              <Settings2 />
+            </button>
+            {race ? (
+              key("recover", <RotateCcw />)
+            ) : (
+              <button className="done-test" onClick={close}>
+                <Check /> Done
+              </button>
+            )}
+          </div>
+        </header>
+        <div className="pad-deck">
+          <div className="steering-side">
+            {tilt.phase === "arrows" ? (
+              <>
+                {key("left", <ChevronLeft />)}
+                {key("right", <ChevronRight />)}
+              </>
+            ) : (
+              <div className="tilt-compass">
+                <div className="tilt-wheel">
+                  <i />
+                  <Smartphone />
+                </div>
+                <button onClick={() => void tilt.start()}>
+                  <Crosshair /> Recenter
+                </button>
+              </div>
+            )}
+          </div>
+          <Instruments data={race ? status : practice} practice={!race} />
+          <div className="pedal-side">
+            {key(
+              "drift",
+              <>
+                <i />
+                Drift
+              </>,
+            )}
+            {key(
+              "brake",
+              <>
+                <i />
+                Brake
+              </>,
+            )}
+            {key(
+              "gas",
+              <>
+                <i />
+                {automatic ? "Auto" : "Gas"}
+              </>,
+            )}
+          </div>
+        </div>
+        {tilt.notice && (
+          <div className="pad-notice" role="status">
+            {tilt.notice}
+          </div>
         )}
-      </header>
-      <output>{status.label || "P" + status.rank + " · " + status.speed + " km/h " + status.power}</output>
-      <div className="race-buttons">
-        {key("left", <ChevronLeft />)}
-        {key("right", <ChevronRight />)}
-        {key("drift", "Drift")}
-        {key("brake", "Brake")}
-        {key("gas", "Gas")}
+        {settings && (
+          <div className="pad-options" role="dialog" aria-label="Controller settings">
+            <section>
+              <h2>
+                Driving controls
+                <button aria-label="Close settings" onClick={() => configure(false)}>
+                  <X />
+                </button>
+              </h2>
+              <label>Tilt sensitivity</label>
+              <div>
+                {Object.keys(ranges).map((v) => (
+                  <button key={v} aria-pressed={tilt.response === v} onClick={() => tilt.adjust(v as Sensitivity)}>
+                    {v}
+                  </button>
+                ))}
+              </div>
+              <button
+                className="auto-gas"
+                role="switch"
+                aria-checked={automatic}
+                onClick={() => {
+                  auto.current = !automatic;
+                  setAutomatic(!automatic);
+                  try {
+                    sessionStorage.setItem("arcade.gas", automatic ? "manual" : "auto");
+                  } catch {}
+                }}
+              >
+                Auto acceleration <b>{automatic ? "On" : "Off"}</b>
+              </button>
+              <p>
+                Brake overrides gas. Hold Drift while steering to slide. Tap the reset arrow to recover your kart.
+              </p>
+            </section>
+          </div>
+        )}
       </div>
     </div>,
     document.body,

@@ -1,6 +1,6 @@
 import {Controller} from "../couch/controller";
 import { useEffect, useRef, useState } from "react";
-import { Check, Hand } from "lucide-react";
+import { Check, Hand,Gamepad2 } from "lucide-react";
 import { teams, avatarName, type Avatar } from "../profile/guest";
 import { useLandscapeController } from "./orientation";
 import { Lineup } from "../lobby/lineup";
@@ -10,6 +10,7 @@ import type { Membership } from "./invite";
 
 export function Seat({ membership, disconnected }: { membership: Membership; disconnected: () => void }) {
   useLandscapeController();
+  const [testing,setTesting]=useState(false);
   const [room, setRoom] = useState<Lobby>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,6 +34,7 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
         if (!response.ok) throw new Error();
         const data = await response.json();
         if (controller.signal.aborted || current !== revision.current) return;
+        if(data.race||data.game!=="Racing")setTesting(false);
         if(data.race&&!data.race.answer&&!quickUntil)quickUntil=Date.now()+9000;
         if(!data.race||data.race.answer)quickUntil=0;
         setRoom(data);
@@ -64,7 +66,7 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
   }
 
   const kart=teams.Racing.find(bot=>bot===me?.bot);
-  if(room?.race && me && kart)return <Controller endpoint={endpoint} bearer={membership.bearer} race={room.race} index={room.players.indexOf(me)} racer={{id:me.id,name:me.name,bot:kart}}/>;
+  if(room?.mode==="Couch"&&room.game==="Racing"&&(room.race||testing)&&me&&kart)return <Controller key={room.race?.id??"demo"} close={()=>setTesting(false)} endpoint={endpoint} bearer={membership.bearer} race={room.race} index={room.players.indexOf(me)} racer={{id:me.id,name:me.name,bot:kart}}/>;
   const gameName = room?.game==="Racing" ? "Car Racing" : room?.game==="Penalties" ? "Penalty Shootout" : room?.game;
   return <div className="seat">
     {room && <>
@@ -86,7 +88,7 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
         <button className="join-primary" disabled={busy || !me?.bot} aria-pressed={!!me?.ready}
           onClick={() => me?.bot && choose(me.bot,!me.ready)}>{me?.ready ? <><Check/>Ready · Undo</> : "Ready up"}</button>
         </> : <p>The host is choosing a game.</p>}
-        <button className="join-back" aria-label="Wave to everyone" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave<span> to everyone</span></button>
+        {room.game==="Racing"&&room.mode==="Couch" ? <button className="join-back" onClick={()=>setTesting(true)}><Gamepad2 size={18}/>Controls</button> : <button className="join-back" aria-label="Wave to everyone" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave<span> to everyone</span></button>}
       </div>
     </>}
     {error && <p role="alert">{error}</p>}
