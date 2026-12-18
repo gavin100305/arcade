@@ -156,13 +156,17 @@ export function ring(scene: T.Scene) {
   canvas.receiveShadow = true;
   scene.add(canvas);
   const apron = banner("FIGHT NIGHT");
+  const flank = banner("ARCADE");
   const ropes: T.Mesh[][] = [];
   for (let i = 0; i < 4; i++) {
     const side = new T.Group();
     side.rotation.y = (i * Math.PI) / 2;
     scene.add(side);
     const color = [blue, 0xfdf4e8, red, 0xfdf4e8][i];
-    sign(side, apron, 8.96, 1.02, -0.58, 4.506);
+    if (i % 2 === 0) {
+      for (const x of [-2.78, 2.78])
+        sign(side, flank, 3.38, 0.72, -0.58, 4.506).position.x = x;
+    } else sign(side, apron, 8.96, 1.02, -0.58, 4.506);
     box(side, 9.05, 0.1, 0.14, 0, -0.055, 4.49, 0x1b2338, 0.04);
     box(side, 9, 0.035, 0.04, 0, -1.09, 4.51, lit(gold));
     box(side, 0.34, 3.1, 0.34, 3.95, 0.4, 3.95, color, 0.08);
