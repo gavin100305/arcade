@@ -86,7 +86,7 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
   const link = useRef<ReturnType<typeof laptopLink> | null>(null);
   const audio = useRef<ReturnType<typeof motorAudio> | null>(null);
   const statuses = useRef<Readout[]>([]);
-  const ready = online.every((stage) => stage === "Connected");
+  const ready = online.every((stage) => stage === "Connected" || stage === "Via server");
   const running = ready && !paused && !board?.done;
   const loaded = !!board;
   useEffect(() => {
@@ -274,8 +274,8 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
                 {!ready && (
                   <>
                     <p>
-                      {online.includes("Unsupported")
-                        ? "Open Arcade in a browser with WebRTC enabled."
+                      {online.includes("Server retry")
+                        ? "Retrying through the server. Keep each phone awake with Arcade open."
                         : online.includes("Waiting for phone")
                           ? "Keep Arcade open on each phone and check that the controller appears."
                           : "Keep the controllers open. If a phone stays offline, tap Retry on that phone."}
@@ -286,7 +286,7 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
                           <i />
                           <span className="link-name">{r.name}</span>
                           <b>
-                            {online[i] === "Connected" ? <Check /> : <Wifi />}
+                            {online[i] === "Connected" || online[i] === "Via server" ? <Check /> : <Wifi />}
                             {online[i]}
                           </b>
                         </li>

@@ -36,7 +36,12 @@ test("a phone with no LAN candidates retries with discovery and ignores late ans
       else Reflect.deleteProperty(globalThis, name);
     });
   }
-  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+  const relayed: unknown[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    if (url === "/relay") {
+      relayed.push(JSON.parse(String(init.body)));
+      return Response.json([null]);
+    }
     offers.push(JSON.parse(String(init.body)));
     return new Response();
   });
@@ -44,9 +49,11 @@ test("a phone with no LAN candidates retries with discovery and ignores late ans
   try {
     await new Promise<void>((resolve) => setImmediate(resolve));
     assert.equal(offers.length, 0);
+    assert.equal(relayed.length, 0);
     link.retry();
     await new Promise<void>((resolve) => setImmediate(resolve));
     assert.deepEqual(routes, [0, 1]);
+    assert.deepEqual(relayed, [{ race: "race", data: [0, false, false, false, false, true] }]);
     assert.match(offers[0].nonce, /^stun_/);
     await link.answer({ nonce: "stale", sdp: "old" });
     await link.answer({ nonce: offers[0].nonce, sdp: "new" });

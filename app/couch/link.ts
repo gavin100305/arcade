@@ -1,3 +1,4 @@
+import { raceRelay } from "./relay";
 import { validFrame } from "./steering";
 import type { Race, Signal } from "@/lib/pairing/lobby";
 import { idleDisplay, pad, type Pad, type Readout } from "./shared";
@@ -10,10 +11,17 @@ function createPeer(discover: boolean) {
   });
 }
 
-export type LinkStage = "Waiting for phone" | "Answering" | "Linking" | "Retrying" | "Connected" | "Unsupported";
+export type LinkStage =
+  | "Waiting for phone"
+  | "Answering"
+  | "Linking"
+  | "Retrying"
+  | "Connected"
+  | "Via server"
+  | "Server retry";
 
 // Exchange complete descriptions once via the authenticated lobby.
-// Steering and heartbeats stay on local data channels, out of room storage.
+// A missing heartbeat enables the authenticated HTTPS fallback per driver.
 async function describe(peer: RTCPeerConnection, description: RTCSessionDescriptionInit) {
   await peer.setLocalDescription(description);
   if (peer.iceGatheringState !== "complete")
@@ -61,9 +69,42 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
     nonce = "",
     connecting = false,
     answering = false;
+  let direct = -Infinity,
+    relayed = -Infinity,
+    stamp = 0;
+  let fallbackAt = performance.now() + 5000;
+  let recovery = false;
+  const frame = (recover: boolean) => [
+    input.steer,
+    input.gas,
+    input.brake,
+    input.drift,
+    recover,
+    !document.hidden,
+  ];
+  const relay = raceRelay(
+    endpoint,
+    bearer,
+    race,
+    () => {
+      const data = frame(recovery);
+      recovery = false;
+      return data;
+    },
+    ([packet]) => {
+      if (!packet || packet[0] <= stamp || performance.now() - direct < 900) return;
+      stamp = packet[0];
+      relayed = performance.now();
+      changed(packet[1] as Readout);
+    },
+  );
   function publish(recover = false) {
+    if (performance.now() - direct >= 900 && performance.now() >= fallbackAt) {
+      recovery ||= recover;
+      void relay.tick(70);
+    }
     if (channel?.readyState !== "open" || channel.bufferedAmount > 1024) return;
-    channel.send(JSON.stringify([input.steer, input.gas, input.brake, input.drift, recover, !document.hidden]));
+    channel.send(JSON.stringify(frame(recover)));
   }
   function clear() {
     input = pad();
@@ -78,7 +119,8 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
     peer?.close();
     peer = undefined;
     if (!window.RTCPeerConnection) {
-      changed(idleDisplay("WebRTC unavailable"));
+      fallbackAt = 0;
+      changed(idleDisplay("Linking via server"));
       connecting = false;
       return;
     }
@@ -107,8 +149,12 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
               typeof data.label === "string" &&
               typeof data.power === "string" &&
               Number.isFinite(data.remaining)
-            )
+            ) {
+              direct = performance.now();
+              fallbackAt = direct + 900;
+              recovery = false;
               changed(data);
+            }
           } catch {
             /* Discard incomplete frames. */
           }
@@ -118,8 +164,10 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
         // Give the next lobby poll time to unmount a finished round.
         if (pipe === channel) {
           deadline = performance.now() + 1800;
-          clear();
-          changed(idleDisplay("Reconnecting"));
+          if (performance.now() - relayed > 900) {
+            clear();
+            changed(idleDisplay("Reconnecting"));
+          }
         }
       };
       const sdp = await describe(local, await local.createOffer());
@@ -129,7 +177,7 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
         changed(idleDisplay(discover ? "No network route" : "Finding a route"));
         return;
       }
-      changed(idleDisplay("Waiting for laptop"));
+      if (performance.now() - relayed > 900) changed(idleDisplay("Waiting for laptop"));
       await send(endpoint, bearer, "POST", { action: "offer", race, nonce, sdp }, abort.signal);
       // The laptop can answer while the POST response is still in flight.
       if (deadline === Infinity) deadline = performance.now() + 12000;
@@ -145,14 +193,29 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
   }
   void connect();
   const timer = setInterval(() => {
-    if (performance.now() > deadline) void connect();
-    else publish();
+    const now = performance.now();
+    if (document.hidden) return;
+    if (now - relayed < 1000 && now - direct >= 900) {
+      if (channel?.readyState === "open") publish();
+      else void relay.tick(170);
+      return;
+    }
+    if (now >= fallbackAt && now - direct >= 900) {
+      void relay.tick(170);
+      if (relayed !== -Infinity) {
+        relayed = -Infinity;
+        changed(idleDisplay("Reconnecting"));
+      }
+    }
+    if (now > deadline) void connect();
+    else if (channel?.readyState === "open") publish();
   }, 100);
   window.addEventListener("blur", clear);
   document.addEventListener("visibilitychange", clear);
   return {
     retry() {
       if (channel?.readyState !== "open" && !connecting) {
+        fallbackAt = 0;
         deadline = 0;
         void connect();
       }
@@ -166,7 +229,7 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
         await local.setRemoteDescription({ type: "answer", sdp: signal.sdp });
         if (peer === local && !abort.signal.aborted && channel?.readyState !== "open") {
           deadline = performance.now() + (nonce.startsWith("stun_") ? 10000 : 4500);
-          changed(idleDisplay("Linking controls"));
+          if (performance.now() - relayed > 900) changed(idleDisplay("Linking controls"));
         }
       } catch {
         if (signal.nonce === nonce) deadline = 0;
@@ -181,6 +244,7 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
     },
     dispose() {
       abort.abort();
+      relay.dispose();
       clearInterval(timer);
       clear();
       channel = undefined;
@@ -205,6 +269,29 @@ export function laptopLink(
     string,
     { nonce: string; peer: RTCPeerConnection; channel?: RTCDataChannel; last: number; stage: LinkStage }
   >();
+  const fallback = ids.map(() => ({ stamp: 0, last: -Infinity }));
+  const fallbackAt = performance.now() + 5000;
+  function apply(i: number, v: unknown) {
+    if (!validFrame(v)) return;
+    if (!v[5]) return reset(i);
+    Object.assign(pads[i], { steer: v[0], gas: v[1], brake: v[2], drift: v[3], recover: v[4] || pads[i].recover });
+  }
+  const relay = raceRelay(
+    endpoint,
+    bearer,
+    race,
+    () => ids.map((_, i) => status(i)),
+    (frames) => {
+      frames.forEach((packet, i) => {
+        const slot = fallback[i];
+        if (!slot || !packet || packet[0] <= slot.stamp || !validFrame(packet[1])) return;
+        slot.stamp = packet[0];
+        if (performance.now() - (links.get(ids[i])?.last ?? -Infinity) < 900) return;
+        slot.last = packet[1][5] ? performance.now() : -Infinity;
+        apply(i, packet[1]);
+      });
+    },
+  );
   function reset(i: number) {
     Object.assign(pads[i], pad());
   }
@@ -213,7 +300,7 @@ export function laptopLink(
       old = links.get(player);
     if (old?.nonce === offer.nonce) return;
     old?.peer.close();
-    reset(i);
+    if (performance.now() - fallback[i].last > 900) reset(i);
     if (!window.RTCPeerConnection) return;
     let peer: RTCPeerConnection;
     try {
@@ -241,21 +328,15 @@ export function laptopLink(
           const v = JSON.parse(e.data);
           if (!validFrame(v)) return;
           entry.last = v[5] ? performance.now() : -Infinity;
-          if (!v[5]) return reset(i);
-          Object.assign(pads[i], {
-            steer: v[0],
-            gas: v[1],
-            brake: v[2],
-            drift: v[3],
-            recover: v[4] || pads[i].recover,
-          });
+          fallback[i].last = -Infinity;
+          apply(i, v);
         } catch {
           /* Ignore malformed input. */
         }
       };
       channel.onclose = () => {
         if (links.get(player) === entry) {
-          reset(i);
+          if (performance.now() - fallback[i].last > 900) reset(i);
           entry.last = -Infinity;
         }
       };
@@ -283,17 +364,23 @@ export function laptopLink(
   const timer = setInterval(() => {
     const list = ids.map((id, i): LinkStage => {
       const link = links.get(id);
-      if (link?.channel?.readyState === "open" && link.channel.bufferedAmount < 1024)
-        link.channel.send(JSON.stringify(status(i)));
       const age = link ? performance.now() - link.last : Infinity;
-      const live = age < 900;
-      if (age > 360) reset(i);
-      if (!window.RTCPeerConnection) return "Unsupported";
+      // Acknowledge only fresh direct inputs. Otherwise one-way links can
+      // keep the phone waiting forever while the laptop hears nothing.
+      if (age < 900 && link?.channel?.readyState === "open" && link.channel.bufferedAmount < 1024)
+        link.channel.send(JSON.stringify(status(i)));
+      const serverAge = performance.now() - fallback[i].last;
+      if (age > 360 && serverAge > 450) reset(i);
+      if (age < 900) return "Connected";
+      if (serverAge < 1200) return "Via server";
+      if (performance.now() > fallbackAt + 4000) return "Server retry";
       if (!link) return "Waiting for phone";
-      if (live) return "Connected";
+
       if (link.channel || link.peer.iceConnectionState === "failed") return "Retrying";
       return link.stage;
     });
+    if (!document.hidden && performance.now() >= fallbackAt && list.some((stage) => stage !== "Connected"))
+      void relay.tick(list.includes("Via server") ? 90 : 300);
     if (list.join() !== before) {
       before = list.join();
       online(list);
@@ -307,6 +394,7 @@ export function laptopLink(
     },
     dispose() {
       abort.abort();
+      relay.dispose();
       clearInterval(timer);
       links.forEach((l) => l.peer.close());
       links.clear();
