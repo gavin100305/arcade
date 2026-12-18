@@ -1,0 +1,245 @@
+.couch-race {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #101627;
+  color: white;
+  font: 700 16px var(--arcade-font-body);
+  overflow: hidden;
+  & canvas,
+  & .race-views,
+  & .race-cover {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  & .race-views {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    animation: grid-in 0.55s both;
+  }
+  &[data-count="2"] .race-views {
+    grid-template-columns: 1fr;
+  }
+  & section,
+  & aside {
+    border: 2px solid #101627;
+    position: relative;
+    overflow: hidden;
+  }
+  & .kart-id,
+  & .kart-speed,
+  & .kart-power,
+  & .race-time {
+    position: absolute;
+    background: #101627ed;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 0.65em;
+    padding: 0.4em 0.8em;
+    box-shadow: 0 3px 9px #07122740;
+    font-size: clamp(12px, 1.3vw, 20px);
+    font-variant-numeric: tabular-nums;
+  }
+  & .kart-id {
+    left: 2.5%;
+    top: 5%;
+    transform: skew(-6deg);
+    padding: 0.22em 0.75em 0.22em 0.24em;
+  }
+  & .kart-id b {
+    background: var(--kart);
+    color: #121727;
+    border-radius: 6px;
+    padding: 0.25em 0.58em;
+  }
+  & .kart-id strong {
+    max-width: 15vw;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .kart-id span {
+    color: var(--kart);
+  }
+  & .kart-speed {
+    bottom: 5%;
+    left: 2.5%;
+    font-size: clamp(11px, 1vw, 17px);
+  }
+  & .kart-speed b {
+    color: var(--kart);
+    font: 900 2em var(--arcade-font-display);
+    transform: skew(-8deg);
+  }
+  & .kart-power {
+    bottom: 5%;
+    right: 2.5%;
+    color: var(--kart);
+  }
+  & .race-time {
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    color: #ffdc24;
+  }
+  & em {
+    position: absolute;
+    top: 26%;
+    width: 100%;
+    text-align: center;
+    font: 1000 clamp(26px, 4vw, 72px) var(--arcade-font-display);
+    transform: skew(-9deg);
+    color: #ffdf2e;
+    -webkit-text-stroke: 6px #101627;
+    paint-order: stroke fill;
+  }
+  & aside {
+    display: flex;
+    align-items: center;
+    gap: 5%;
+    padding: 4%;
+    background: radial-gradient(ellipse at bottom left, #273c62, #0d1426);
+  }
+  & aside svg {
+    width: 45%;
+  }
+  & aside ol {
+    flex: 1;
+    min-width: 0;
+    font-size: clamp(11px, 1.2vw, 19px);
+  }
+  & ol {
+    padding: 0;
+    list-style: none;
+    counter-reset: rank;
+  }
+  & li {
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+    border-bottom: 1px solid #fff3;
+    padding: 0.8em 0;
+    overflow-wrap: anywhere;
+    counter-increment: rank;
+  }
+  & li:before {
+    content: counter(rank);
+    opacity: 0.65;
+  }
+  & li i {
+    width: 0.88em;
+    height: 0.88em;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--kart);
+  }
+  & li b {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    font-size: 0.86em;
+    white-space: nowrap;
+  }
+  & li svg {
+    width: 16px;
+    color: #ffe136;
+  }
+  & nav {
+    position: absolute;
+    right: 1.6%;
+    top: 2%;
+    display: flex;
+    gap: 6px;
+  }
+  & button {
+    cursor: pointer;
+    border: 0;
+    font: 800 16px var(--arcade-font-body);
+    background: #ffda23;
+    color: #11172b;
+    padding: 12px 18px;
+    border-radius: 30px;
+  }
+  & nav button {
+    display: grid;
+    place-items: center;
+    background: #101627ea;
+    color: white;
+    padding: 10px;
+  }
+  & nav svg {
+    width: 19px;
+    height: 19px;
+  }
+  & .race-cover {
+    display: grid;
+    place-items: center;
+    background: #0a11237a;
+    backdrop-filter: blur(5px);
+    overflow: auto;
+  }
+  & .race-cover > div {
+    width: min(460px, 90vw);
+    border-radius: 26px;
+    padding: 30px;
+    background: #10182cf7;
+    border: 1px solid #ffffff33;
+    text-align: center;
+    box-shadow: 0 18px 72px #03091777;
+  }
+  & small,
+  & .race-intro b {
+    color: #ffde2e;
+    letter-spacing: 0.1em;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    justify-content: center;
+  }
+  & h1 {
+    font: 950 clamp(26px, 3.1vw, 54px) / 1 var(--arcade-font-display);
+    letter-spacing: -0.05em;
+    margin: 0.4em 0;
+    overflow-wrap: anywhere;
+  }
+  & .race-back {
+    background: transparent;
+    color: white;
+  }
+  & p {
+    font-size: 14px;
+    color: #cdd6e9;
+  }
+  & .race-intro {
+    position: absolute;
+    bottom: 9%;
+    left: 5%;
+    text-shadow: 0 4px 6px #101627;
+    background: linear-gradient(105deg, #121a2eee, #121a2e99);
+    padding: 20px 32px;
+    border-left: 7px solid #ffde22;
+    transform: skew(-6deg);
+  }
+  & .race-intro b {
+    justify-content: start;
+    font-size: 12px;
+  }
+}
+@keyframes grid-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .couch-race .race-views {
+    animation: none;
+  }
+}

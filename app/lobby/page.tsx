@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Share2, Copy, Check, Smartphone, Users, Crown, Monitor, RefreshCw, Shuffle, UserPlus, X } from "lucide-react";
+import { CouchHost } from "../couch/host";
 import { GamePicker } from "./game-picker";
 import { teams, avatarName } from "../profile/guest";
 import { Portrait } from "../profile/profile";
@@ -159,6 +160,9 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
     <button disabled={busy} className="play" onClick={()=>change("renew")}>Refresh invitation</button>;
   const removing = typeof panel === "object" ? panel : undefined;
   const decision = removing ? "Remove player" : host ? "End room" : "Leave screen";
+  if(room.race && "hostToken" in session)return <CouchHost key={room.race.id} race={room.race} players={room.players}
+    endpoint={url+"/lobby"} bearer={session.hostToken} error={error} busy={busy}
+    exit={()=>void change("manage",{action:"finish",race:room.race?.id})}/>;
   return <section className="arena" data-hybrid={hybrid || undefined} aria-label="Game lobby">
     <Lineup room={room} screen={here} focusId={compact ? primary?.id : undefined}
       edit={editPlayer} invite={()=>setPanel("add")} remove={!busy ? setPanel : undefined} canRemove={canRemove}/>
@@ -253,6 +257,8 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
         <small>{offline ? "Reconnecting…" : error || (!room.game ? host ? "Choose a game to unlock character picks" : "Waiting for the host to choose a game" : waiting ? `${waiting} waiting for a phone` :
           count > 0 && count === room.players.length ? "Everyone is ready" :
           room.players.length ? "Edit your pick or ready up" : "Pair a phone to join this screen")}</small>
+        {host && room.mode==="Couch" && room.game==="Racing" && count===room.players.length && count>=2 &&
+          <button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start race</button>}
         {teamGame && <div className="hybrid-teams">
           <span>{room.mixedTeams ? "Mixed teams" : "Teams by laptop"}</span>
           {host && <>

@@ -1,0 +1,305 @@
+import { useState, useRef, useEffect, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import { Pause, Play, Volume2, VolumeX, X, Flag, Wifi, Check } from "lucide-react";
+import type { Race, Seat } from "@/lib/pairing/lobby";
+import { teams } from "../profile/guest";
+import { intro, green, pad, paintwork, type Racer } from "../track/round";
+import { samples } from "../track/circuit";
+import type { Board } from "../track/split";
+import type { createTour } from "../track/scene";
+import { laptopLink } from "./link";
+import { motorAudio } from "../track/motor";
+import { soundEnabled, setSoundEnabled } from "../ui-sound";
+import "./host.css";
+
+const route = samples
+  .filter((_, i) => i % 4 === 0)
+  .map(({ point }) => point.x + "," + point.z)
+  .join(" ");
+function paint(r: Racer) {
+  return { "--kart": paintwork[r.bot] } as CSSProperties;
+}
+function clock(t: number) {
+  return Math.floor(t / 60) + ":" + (t % 60).toFixed(2).padStart(5, "0");
+}
+function Standings({ racers, board }: { racers: Racer[]; board: Board }) {
+  return (
+    <ol>
+      {board.order.map((i) => (
+        <li key={i} style={paint(racers[i])}>
+          <i />
+          {racers[i].name}
+          <b>
+            {board.rows[i].finish !== null
+              ? clock(board.rows[i].finish!)
+              : board.done
+                ? "DNF"
+                : board.rows[i].speed + " km/h"}
+          </b>
+        </li>
+      ))}
+    </ol>
+  );
+}
+type Props = {
+  race: Race;
+  players: Seat[];
+  endpoint: string;
+  bearer: string;
+  exit: () => void;
+  error: string;
+  busy: boolean;
+};
+export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }: Props) {
+  const [racers] = useState(() =>
+    players.map((p) => ({ id: p.id, name: p.name, bot: teams.Racing.find((b) => b === p.bot)! })),
+  );
+  const [pads] = useState(() => players.map(pad));
+  const [online, setOnline] = useState(() => players.map(() => false));
+  const [board, setBoard] = useState<Board>();
+  const [paused, setPaused] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [rematch, setRematch] = useState(0);
+  const [sound, setSound] = useState(soundEnabled);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const tour = useRef<ReturnType<typeof createTour> | null>(null);
+  const link = useRef<ReturnType<typeof laptopLink> | null>(null);
+  const audio = useRef<ReturnType<typeof motorAudio> | null>(null);
+  const statuses = useRef<string[]>([]);
+  const ready = online.every(Boolean);
+  const running = ready && !paused && !board?.done;
+  const loaded = !!board;
+  useEffect(() => {
+    const current = (link.current = laptopLink(
+      endpoint,
+      bearer,
+      race.id,
+      racers.map((r) => r.id),
+      pads,
+      (i) => statuses.current[i] ?? "On the grid",
+      setOnline,
+    ));
+    return () => {
+      current.dispose();
+      link.current = null;
+    };
+  }, [endpoint, bearer, race.id, racers, pads]);
+  useEffect(() => {
+    link.current?.sync(race.offers);
+  }, [race.offers]);
+  useEffect(() => {
+    statuses.current = racers.map((_, i) => {
+      const row = board?.rows[i];
+      if (!online[i]) return "Connecting";
+      if (!board || !row || !ready) return "Waiting for drivers";
+      if (board.done || row.finish !== null)
+        return "P" + (board.order.indexOf(i) + 1) + " · " + (row.finish === null ? "DNF" : clock(row.finish));
+      if (paused) return "Paused";
+      if (board.time < green) return "Screen " + (i + 1) + " · Hold gas";
+      return (
+        "P" +
+        (board.order.indexOf(i) + 1) +
+        " · " +
+        row.speed +
+        " km/h" +
+        (row.power ? " · " + row.power + " " + row.remaining + "s" : "")
+      );
+    });
+  }, [board, online, racers, paused, ready]);
+  useEffect(() => {
+    let closed = false;
+    const synth = (audio.current = motorAudio());
+    let stage = 0;
+    void import("../track/scene")
+      .then(({ createTour }) => {
+        if (closed) return;
+        const t = (tour.current = createTour(canvas.current!, () => {}));
+        t.couch({
+          racers,
+          pads,
+          impact: synth.hit,
+          report: (data) => {
+            if (data.stage !== stage) {
+              stage = data.stage;
+              synth.signal(stage === 6);
+            }
+            synth.update(
+              Math.max(...data.rows.map((r) => r.speed)),
+              pads.some((p) => p.drift),
+              pads.some((p) => p.gas),
+            );
+            setBoard(data);
+          },
+        });
+      })
+      .catch(() => {
+        if (!closed) setFailed(true);
+      });
+    function visibility() {
+      if (document.hidden) setPaused(true);
+    }
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      closed = true;
+      document.removeEventListener("visibilitychange", visibility);
+      tour.current?.dispose();
+      tour.current = null;
+      synth.dispose();
+      audio.current = null;
+    };
+  }, [racers, pads, rematch]);
+  useEffect(() => {
+    if (loaded) tour.current?.update("Kart", running);
+    audio.current?.enable(running && sound);
+  }, [running, loaded, sound]);
+  const split = board && board.time >= intro - 0.65;
+  return createPortal(
+    <div className="couch-race" data-count={racers.length}>
+      <canvas ref={canvas} aria-label="Sunburst Keys couch race" />
+      {board && split && (
+        <div className="race-views">
+          {racers.map((r, i) => {
+            const row = board.rows[i];
+            return (
+              <section key={r.id} style={paint(r)} aria-label={r.name + " race view"}>
+                <div className="kart-id">
+                  <b>{i + 1}</b>
+                  <strong>{r.name}</strong>
+                  <span>P{board.order.indexOf(i) + 1}</span>
+                </div>
+                <div className="kart-speed">
+                  <b>{row.speed}</b> km/h
+                </div>
+                {row.power && (
+                  <div className="kart-power">
+                    {row.power} · {row.remaining}s
+                  </div>
+                )}
+                {row.finish !== null ? (
+                  <em>Finished · {clock(row.finish)}</em>
+                ) : row.hit ? (
+                  <em>{row.hit}</em>
+                ) : board.time >= green && board.time < green + 0.85 ? (
+                  <em>GO!</em>
+                ) : null}
+              </section>
+            );
+          })}
+          {racers.length === 3 && (
+            <aside>
+              <svg viewBox="-410 -290 810 580" aria-label="Live circuit map">
+                <polygon points={route} stroke="white" strokeWidth={17} fill="none" strokeLinejoin="round" />
+                {board.rows.map((row, i) => (
+                  <circle
+                    key={i}
+                    cx={row.x}
+                    cy={row.y}
+                    r="30"
+                    stroke="#101726"
+                    strokeWidth="9"
+                    fill={paintwork[racers[i].bot]}
+                  />
+                ))}
+              </svg>
+              <Standings racers={racers} board={board} />
+            </aside>
+          )}
+        </div>
+      )}
+      {!split && running && board && (
+        <div className="race-intro">
+          <b>ARCADE RACING &nbsp; / &nbsp; 01</b>
+          <h1>Sunburst Keys</h1>1 lap &nbsp; · &nbsp; {racers.length} drivers
+        </div>
+      )}
+      {board?.left !== null && board?.left !== undefined && !board.done && (
+        <div className="race-time">{board.left}s to finish</div>
+      )}
+      {(!ready || paused || !board || board.done || failed) && (
+        <div className="race-cover">
+          <div>
+            <small>
+              <Flag size={16} /> SUNBURST KEYS
+            </small>
+            <h1>
+              {failed
+                ? "WebGL unavailable"
+                : board?.done
+                  ? racers[board.order[0]].name + " wins!"
+                  : paused
+                    ? "Race paused"
+                    : !board
+                      ? "Preparing track…"
+                      : board.time > 0
+                        ? "Controller disconnected"
+                        : "Connecting phones"}
+            </h1>
+            {board?.done ? (
+              <>
+                <Standings board={board} racers={racers} />
+                <button
+                  disabled={!ready}
+                  onClick={() => {
+                    setBoard(undefined);
+                    setPaused(false);
+                    setRematch((v) => v + 1);
+                  }}
+                >
+                  Race again
+                </button>
+              </>
+            ) : (
+              <>
+                {!ready && (
+                  <>
+                    <p>Keep each phone on the same Wi-Fi with Arcade open.</p>
+                    <ol>
+                      {racers.map((r, i) => (
+                        <li key={r.id} style={paint(r)}>
+                          <i />
+                          {r.name}
+                          <b>
+                            {online[i] ? <Check /> : <Wifi />}
+                            {online[i] ? "Connected" : "Waiting"}
+                          </b>
+                        </li>
+                      ))}
+                    </ol>
+                  </>
+                )}
+                {paused && <button onClick={() => setPaused(false)}>Resume race</button>}
+              </>
+            )}
+            {error && <p role="alert">{error}</p>}
+            <button className="race-back" disabled={busy} onClick={exit}>
+              Back to lobby
+            </button>
+          </div>
+        </div>
+      )}
+      <nav>
+        <button
+          aria-label={sound ? "Mute" : "Enable sound"}
+          onClick={() => {
+            setSoundEnabled(!sound);
+            setSound(!sound);
+            audio.current?.enable(!sound && running);
+          }}
+        >
+          {sound ? <Volume2 /> : <VolumeX />}
+        </button>
+        {!board?.done && (
+          <button aria-label={paused ? "Resume" : "Pause"} onClick={() => setPaused(!paused)}>
+            {paused ? <Play /> : <Pause />}
+          </button>
+        )}
+        {running && (
+          <button aria-label="Exit race" onClick={() => setPaused(true)}>
+            <X />
+          </button>
+        )}
+      </nav>
+    </div>,
+    document.body,
+  );
+}

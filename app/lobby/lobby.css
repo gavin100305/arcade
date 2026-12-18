@@ -330,3 +330,12 @@
   & span { flex:1; min-width:0; text-align:left; font-weight:700; }
   & button { min-width:40px; min-height:40px; padding:0 10px; background:var(--background); border-radius:20px; }
 }
+
+.arena-bottom .party-count .start-race {
+  padding: 12px 28px;
+  border-radius: 30px;
+  color: #12182a;
+  font-weight: 900;
+  background: linear-gradient(#fff07e, #ffcf1b);
+  box-shadow: inset 0 2px 3px #fffa, 0 4px 0 #d38c12;
+}
