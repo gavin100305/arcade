@@ -4,7 +4,9 @@ import { gantry } from "./gantry";
 import * as T from "three";
 import { buildRobot } from "../characters/robot";
 import { defaults, pose } from "../characters/pose";
-import { frame, length } from "./circuit";
+import { atmosphere } from "./sky";
+import { kitsune } from "./kitsune";
+import { mountain, frame, length } from "./circuit";
 import { kit, V, basis } from "./kit";
 import { keys } from "./keys";
 import { road } from "./road";
@@ -30,7 +32,8 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   const fog = new T.FogExp2(0xccecff, 0.00172);
   scene.fog = fog;
   const camera = new T.PerspectiveCamera(58, 1, 0.18, 2600);
-  scene.add(new T.HemisphereLight(0xfffaff, 0xa7bade, 1.63));
+  const fill = new T.HemisphereLight(0xfffaff, 0xa7bade, 1.63);
+  scene.add(fill);
   const sun = new T.DirectionalLight(0xffefcf, 2.08);
   sun.position.set(-370, 680, 365);
   sun.castShadow = true;
@@ -42,7 +45,12 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   const world = kit(scene);
   road(world);
   const lights = gantry(world);
-  const sky = keys(world);
+  const weather = atmosphere(scene,mountain,sun,fill,fog);
+  const landscape = mountain ? kitsune(world) : keys(world);
+  function sky(time:number,eye:T.Camera) {
+    weather(time,eye);
+    landscape(time,eye);
+  }
   const spectators = crowd(scene, features(world));
   world.finish();
   const kart = buildRobot("bolt"),
@@ -238,7 +246,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
       shadow.material.dispose();
       const materials = new Set<T.Material>();
       scene.traverse((o) => {
-        if (o instanceof T.Mesh) {
+        if (o instanceof T.Mesh || o instanceof T.Points) {
           o.geometry.dispose();
           if (o instanceof T.InstancedMesh) o.dispose();
           for (const m of Array.isArray(o.material) ? o.material : [o.material]) materials.add(m);

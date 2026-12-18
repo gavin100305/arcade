@@ -1,6 +1,6 @@
 import { slots } from "./start";
 import * as T from "three";
-import { frame, length, samples, halfWidth } from "./circuit";
+import { mountain, frame, length, samples, halfWidth } from "./circuit";
 import { basis, paint, red, white, ink, yellow, blue, type Kit } from "./kit";
 
 export function road({ scene, rand, put, beam, sign }: Kit) {
@@ -187,7 +187,7 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
       put("box", white, f.at(x + s * 1.42, 0.024).addScaledVector(f.forward, -0.65), 0.16, 0.04, 1.4, basis(f));
   }
   // Cable stays flank the elevated central crossing.
-  for (const d of [1570, 1688]) {
+  for (const d of mountain ? [] : [1570, 1688]) {
     const f = frame(d);
     for (const side of [-1, 1]) {
       const p = f.at(side * 13);

@@ -1,5 +1,5 @@
 import * as T from "three";
-import { frame } from "./circuit";
+import { mountain, frame } from "./circuit";
 import { basis, paint, white, ink, yellow, type Kit } from "./kit";
 
 function banner() {
@@ -39,9 +39,9 @@ function banner() {
     c.font = "italic 1000 154px Arial Black, sans-serif";
     c.textAlign = "center";
     c.fillStyle = "#fffdf5";
-    c.fillText("SUNBURST", 803, 167, 806);
+    c.fillText(mountain ? "KITSUNE" : "SUNBURST", 803, 167, 806);
     c.fillStyle = "#ffdb31";
-    c.fillText("KEYS", 1440, 167, 380);
+    c.fillText(mountain ? "PASS" : "KEYS", 1440, 167, 380);
   });
 }
 export function gantry({ scene, beam, put, sign }: Kit) {

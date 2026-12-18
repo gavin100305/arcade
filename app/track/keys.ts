@@ -3,23 +3,6 @@ import { V, rotation, red, yellow, white, ink, blue, type Kit } from "./kit";
 import { clearance } from "./circuit";
 
 export function keys({ scene, put, beam, rand }: Kit) {
-  const sky = new T.Mesh(
-    new T.SphereGeometry(1900, 32, 20),
-    new T.ShaderMaterial({
-      side: T.BackSide,
-      depthWrite: false,
-      vertexShader:
-        "varying vec3 ray; void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: `varying vec3 ray;
-  void main(){vec3 n=normalize(ray);float t=pow(clamp(n.y*1.5,0.,1.),.65);
-   vec3 col=mix(vec3(.82,.95,1.),vec3(.035,.40,.96),t);
-   float s=max(0.,dot(n,normalize(vec3(-.65,.56,.68))));
-   gl_FragColor=vec4(col+vec3(1.,.8,.47)*(pow(s,35.)*.5+pow(s,900.)),1.);
-   #include <colorspace_fragment>
-  }`,
-    }),
-  );
-  scene.add(sky);
   const ocean = new T.PlaneGeometry(6600, 6600, 1, 1);
   ocean.rotateX(-Math.PI / 2);
   const water = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.47 });
@@ -268,8 +251,7 @@ export function keys({ scene, put, beam, rand }: Kit) {
       put("box", 0x8dcc42, new V(x, 4.6, z), 14.1, 0.65, 22.8);
       if (s < 0 || x < -150) palm(x, 4.6, z, 10 + rand() * 6);
     }
-  return (time: number, camera: T.Camera) => {
+  return (time: number) => {
     clock.value = time;
-    sky.position.copy(camera.position);
   };
 }
