@@ -359,6 +359,7 @@ export class PairingRooms {
     const displayToken = createToken();
     return this.update(parent.room, snapshot => {
       const open = requireOpen(snapshot);
+      unlocked(open);
       if (open.mode === "Couch") throw new PairingError(403, "single_screen", "Couch rooms use one screen. Join on your phone instead.");
       if (open.laptopHash
         ? open.inviteExpiresAt <= this.now() || !hashesMatch(open.laptopHash, digest(parent.invite))
@@ -401,6 +402,7 @@ export class PairingRooms {
     return this.update(id, room => {
       const open = requireOpen(room);
       const screen = requireScreen(open, token);
+      unlocked(open);
       open.screens = open.screens?.filter(s => s !== screen);
       open.players = open.players.filter(p => p.screen !== screen.number);
       if (hybridTeamGame(open)) resetLineupTeams(open);
@@ -421,21 +423,23 @@ export class PairingRooms {
       if (body.action === "laps") {
         unlocked(open);
         const laps = body.laps;
-        if (open.mode !== "Couch" || open.game !== "Racing" || typeof laps !== "number" ||
+        if (open.game !== "Racing" || typeof laps !== "number" ||
             !Number.isInteger(laps) || laps < 1 || laps > 5)
-          throw new PairingError(400,"invalid_laps","Choose between one and five laps for Couch racing.");
+          throw new PairingError(400,"invalid_laps","Choose between one and five laps for racing.");
         open.laps = laps;
       } else if(body.action==="start"){
         unlocked(open);
-        if(open.mode!=="Couch"||open.game!=="Racing"||open.players.length<2||open.players.length>4||
-           !open.players.every(p=>p.ready&&p.paired&&p.bot)){
-          throw new PairingError(409,"not_ready","Pair and ready two to four drivers first.");
+        if(open.game!=="Racing"||open.players.length<2||open.players.length>4||
+           !open.players.every(p=>p.ready && p.bot && (p.paired || (open.mode==="Online" && p.seat)))){
+          throw new PairingError(409,"not_ready","Ready two to four drivers first.");
         }
         open.race={id:createId(),offers:{},answers:{}};
       }else{
         const race=open.race;
         if(!race||race.id!==body.race)throw new PairingError(409,"stale_race","This race has ended.");
-        if(body.action==="finish"){
+        if(body.action==="rematch"){
+          open.race={id:createId(),offers:{},answers:{}};
+        }else if(body.action==="finish"){
           delete open.race;
           for(const p of open.players)p.ready=false;
         }else if(body.action==="answer"){
@@ -629,6 +633,7 @@ export class PairingRooms {
         return { value: { player: playerView(existing), created: false } };
       }
 
+      unlocked(open);
       const now = this.now();
       if (usesSeatInvites(open)) {
         const seat = invitedSeat(open, inviteHash, now);

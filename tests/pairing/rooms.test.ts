@@ -474,3 +474,30 @@ test("Couch race locks ready drivers and scopes signaling to a single host and p
   await assert.rejects(rooms.playerLobby(id, players[0].id, keys[0], offer), { code: "stale_race" });
   await assert.rejects(start(), { code: "not_ready" });
 });
+
+test("Online laptops ready without phones and share host laps, race and rematch", async () => {
+  const { rooms } = fixture();
+  const { room, hostToken, invite } = await rooms.create(4, origin, "Online", undefined, true);
+  const { id } = room;
+  const guest = await rooms.connectDisplay(invite.laptopCode!, "friend", origin);
+  const { players } = await rooms.manage(id, hostToken, "Racing", undefined);
+  const start = () => rooms.race(id, hostToken, { action: "start" });
+  await rooms.race(id, hostToken, { action: "laps", laps: 3 });
+  for (const [i, p] of players.entries()) {
+    await assert.rejects(start(), { code: "not_ready" });
+    await rooms.playerLobby(id, p.id, i ? guest.displayToken : hostToken,
+      { game: "Racing", bot: p.bot, ready: true }, true);
+  }
+  await assert.rejects(rooms.race(id, guest.displayToken, { action: "start" }));
+  const race = (await start()).race!.id;
+  const display = () => rooms.display(id, guest.displayToken);
+  assert.deepEqual((await display()).race, { id: race, laps: 3 });
+  await assert.rejects(rooms.leaveScreen(id, guest.displayToken), { code: "race_active" });
+  await assert.rejects(rooms.connectDisplay(invite.laptopCode!, "late", origin), { code: "race_active" });
+  await assert.rejects(rooms.join(id, inviteFrom(invite.joinUrl), token(), "late"), { code: "race_active" });
+  const next = await rooms.race(id, hostToken, { action: "rematch", race });
+  assert.notEqual(next.race!.id, race);
+  assert.equal((await display()).race!.id, next.race!.id);
+  await rooms.race(id, hostToken, { action: "finish", race: next.race!.id });
+  assert.ok((await display()).players.every(p => !p.ready));
+});
