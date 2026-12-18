@@ -1,7 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { motorAudio } from "./motor";
 import { setSoundEnabled, soundEnabled, subscribeToSound } from "../ui-sound";
-import { Volume2, VolumeX, ArrowLeft, ArrowRight, Pause, Play, RotateCcw, X } from "lucide-react";
+import {
+  Zap,
+  Shield,
+  ChevronsUp,
+  Volume2,
+  VolumeX,
+  ArrowLeft,
+  ArrowRight,
+  Pause,
+  Play,
+  RotateCcw,
+  X,
+} from "lucide-react";
 import type { createTour } from "./scene";
 import { idle } from "./physics";
 import type { Telemetry } from "./drive";
@@ -28,7 +40,15 @@ const buttons = [
 ] as const;
 export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
   const [paused, setPaused] = useState(false);
-  const [stats, setStats] = useState<Telemetry>({ kmh: 0, lap: 1, position: 4, reverse: false, drift: false });
+  const [stats, setStats] = useState<Telemetry>({
+    power: null,
+    seconds: 0,
+    kmh: 0,
+    lap: 1,
+    position: 4,
+    reverse: false,
+    drift: false,
+  });
   const [started, setStarted] = useState(false);
   const pressed = useRef(new Map<string, string>());
   const input = useRef({ ...idle });
@@ -77,6 +97,8 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
       report: (data) => {
         synth.update(data.kmh, data.drift, controls.gas);
         setStats((prev) =>
+          prev.power === data.power &&
+          prev.seconds === data.seconds &&
           prev.kmh === data.kmh &&
           prev.lap === data.lap &&
           prev.position === data.position &&
@@ -159,6 +181,12 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
       <div className="race-order">
         P{stats.position} / 4 <span>Lap {stats.lap}</span>
       </div>
+      {stats.power && (
+        <div className="active-power" data-kind={stats.power}>
+          {stats.power === "Boost" ? <Zap /> : stats.power === "Shield" ? <Shield /> : <ChevronsUp />}
+          {stats.power} {stats.seconds.toFixed(1)}s
+        </div>
+      )}
       <div className="speedo">
         <strong>{stats.kmh}</strong> km/h {stats.reverse ? "· R" : stats.drift ? "· Drift" : ""}
         <div>
@@ -188,7 +216,16 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
       </div>
       {(!started || paused) && (
         <div className="drive-prompt">
-          {paused ? <button onClick={() => toggle(false)}>Resume drive</button> : <>Accelerate to start</>}
+          {paused ? (
+            <button onClick={() => toggle(false)}>Resume drive</button>
+          ) : (
+            <>
+              Accelerate to start
+              <small>
+                <Zap /> Boost <Shield /> Shield <ChevronsUp /> Grip
+              </small>
+            </>
+          )}
         </div>
       )}
     </div>

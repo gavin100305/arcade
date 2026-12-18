@@ -1,3 +1,6 @@
+import { pickupView, aura } from "./pickup-view";
+import { spawn, collect, type Power } from "./pickups";
+import { playUiSound } from "../ui-sound";
 import { effects } from "./effects";
 import * as T from "three";
 import { buildRobot } from "../characters/robot";
@@ -6,7 +9,15 @@ import { frame, length } from "./circuit";
 import { basis, V } from "./kit";
 import { grid, recover, step, tick, type Vehicle, type Input, type Impact } from "./physics";
 
-export type Telemetry = { kmh: number; lap: number; drift: boolean; position: number; reverse: boolean };
+export type Telemetry = {
+  power: Power | null;
+  seconds: number;
+  kmh: number;
+  lap: number;
+  drift: boolean;
+  position: number;
+  reverse: boolean;
+};
 export type Controls = { input: Input; report: (data: Telemetry) => void; impact: (hit: Impact) => void };
 
 function driver(scene: T.Scene, id: "bolt" | "inferno" | "ghost" | "carbon") {
@@ -23,11 +34,13 @@ function driver(scene: T.Scene, id: "bolt" | "inferno" | "ghost" | "carbon") {
   shadow.scale.set(1.25, 1.74, 1);
   shadow.position.y = 0.035;
   robot.root.add(shadow);
+  const glow = aura(robot.root);
   scene.add(robot.root);
   return {
     draw(car: Vehicle, time: number, visible: boolean) {
       robot.root.visible = visible;
       if (!visible) return;
+      glow.draw(car.power);
       const f = frame(car.d);
       robot.root.position.copy(f.at(car.x, 0.055));
       robot.root.quaternion.copy(basis(f));
@@ -44,6 +57,7 @@ function driver(scene: T.Scene, id: "bolt" | "inferno" | "ghost" | "carbon") {
       robot.root.remove(shadow);
       shadow.geometry.dispose();
       shadow.material.dispose();
+      glow.dispose();
       robot.dispose();
     },
   };
@@ -59,6 +73,8 @@ export function practice(scene: T.Scene, controls: Controls) {
     cooldown = 0;
   const look = new V();
   const fx = effects(scene);
+  const items = spawn(),
+    markers = pickupView(scene, items);
   return {
     recover() {
       recover(cars);
@@ -70,6 +86,9 @@ export function practice(scene: T.Scene, controls: Controls) {
       if (started) carry += dt;
       while (carry >= step) {
         const hit = tick(cars, input);
+        const previous = player.remaining;
+        collect(items, cars, step);
+        if (player.remaining > previous) playUiSound("confirm");
         if (hit && hit.strength > 2.1 && cooldown <= 0) {
           fx.hit(hit, player.speed);
           controls.impact(hit);
@@ -78,6 +97,7 @@ export function practice(scene: T.Scene, controls: Controls) {
         cooldown -= step;
         carry -= step;
       }
+      markers.draw(player.d, time);
       const speed = Math.abs(player.speed);
       cars.forEach((car, i) => {
         const delta = car.d - player.d;
@@ -92,6 +112,8 @@ export function practice(scene: T.Scene, controls: Controls) {
       camera.fov += speed * 0.23;
       fx.draw(dt, player, camera);
       controls.report({
+        power: player.power,
+        seconds: Math.ceil(player.remaining * 10) / 10,
         kmh: Math.round(speed * 3.6),
         lap: 1 + Math.max(0, Math.floor(player.d / length)),
         position: 1 + cars.slice(1).filter((c) => c.d > player.d).length,
@@ -101,6 +123,7 @@ export function practice(scene: T.Scene, controls: Controls) {
       return player.d;
     },
     dispose() {
+      markers.dispose();
       fx.dispose();
       drivers.forEach((d) => d.dispose());
     },

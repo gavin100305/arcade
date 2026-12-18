@@ -99,7 +99,7 @@
     color: #ffdf37;
   }
   & .drive-prompt {
-    top: 26%;
+    top: 3%;
     left: 50%;
     translate: -50% 0;
     white-space: nowrap;
@@ -251,5 +251,58 @@
     100% {
       opacity: 0;
     }
+  }
+}
+.drive-panel .active-power {
+  position: absolute;
+  left: 3%;
+  top: calc(4% + 96px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 2px solid #121b30;
+  border-radius: 25px;
+  color: #121b30;
+  background: #ffce22;
+  font: 850 14px var(--arcade-font-body);
+  font-variant-numeric: tabular-nums;
+  &[data-kind="Shield"] {
+    background: #48dcff;
+  }
+  &[data-kind="Grip"] {
+    background: #68ff9d;
+  }
+}
+.drive-panel .drive-prompt {
+  flex-direction: column;
+  & small {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+  }
+  & svg {
+    width: 16px;
+    height: 16px;
+    color: #ffce22;
+  }
+  & svg:nth-child(2) {
+    color: #48dcff;
+  }
+  & svg:nth-child(3) {
+    color: #68ff9d;
+  }
+}
+@media (max-height: 640px), (max-width: 760px) {
+  .drive-panel .drive-prompt:not(:has(button)) {
+    top: auto;
+    bottom: calc(5% + clamp(52px, 10vw, 76px) + 8px);
+    left: auto;
+    right: 3%;
+    translate: none;
+    padding: 7px 12px;
+    font-size: 13px;
+    gap: 3px;
   }
 }
