@@ -1,3 +1,4 @@
+import {BoxingController} from "../boxing/controller";
 import { trackNames } from "@/lib/pairing/lobby";
 import { watchLobby } from "./lobby-watch";
 import {Controller} from "../couch/controller";
@@ -71,6 +72,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
     }
   }
 
+  if(room?.game==="Boxing"&&room.race&&me)return <BoxingController key={room.race.id} race={room.race} name={me.name} index={room.players.indexOf(me)} endpoint={endpoint} bearer={membership.bearer}/>;
   const kart=teams.Racing.find(bot=>bot===me?.bot);
   if(room?.game==="Racing"&&(room.race||testing)&&me&&kart)return <Controller mirror={(me.screen ?? 1)>1} key={room.race?.id??"demo"} close={()=>setTesting(false)} endpoint={endpoint} bearer={membership.bearer} race={room.race} index={room.players.indexOf(me)} racer={{id:me.id,name:me.name,bot:kart}}/>;
   const gameName = room?.game==="Racing" ? "Car Racing" : room?.game==="Penalties" ? "Penalty Shootout" : room?.game;

@@ -1,4 +1,5 @@
 import * as T from "three";
+import {box,lit,red,blue} from "./ring";
 import {arena} from "./arena";
 import {walkout,type Boxer} from "./walkout";
 import {official} from "./official";
@@ -13,6 +14,9 @@ export function boutView(canvas:HTMLCanvasElement,ids:Boxer[]){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(40,1,.1,80);
  const stadium=arena(scene),show=walkout(scene,stadium,ids),ref=official(scene);
  show.update(28,0,camera);
+ show.corners.forEach(({bot},i)=>{
+ for(const arm of [bot.left,bot.right])box(arm.shoulder,.25,.105,.26,0,-.17,0,lit(i?blue:red),.025)
+ });
  const settings=ids.map(id=>defaults(id));
  const resize=()=>{
  const {clientWidth:w,clientHeight:h}=canvas;

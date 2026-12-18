@@ -1,4 +1,4 @@
-import { award,advance,knockdown,type Match,type Side } from "./rules";
+import { award,advance,knockdown,type Match } from "./rules";
 
 export const actions=["Jab","Cross","Uppercut","Block","Dodge","Kick","Slam"] as const;
 export type Action=typeof actions[number];

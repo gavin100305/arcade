@@ -5,6 +5,7 @@ import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Share2, Copy, Check, Smartphone, Users, Crown, Monitor, RefreshCw, Shuffle, UserPlus, X } from "lucide-react";
+import { Bout } from "../boxing/bout";
 import { CouchHost } from "../couch/host";
 import { GamePicker } from "./game-picker";
 import { teams, avatarName } from "../profile/guest";
@@ -175,6 +176,10 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
     <button disabled={busy} className="play" onClick={()=>change("renew")}>Refresh invitation</button>;
   const removing = typeof panel === "object" ? panel : undefined;
   const decision = removing ? "Remove player" : host ? "End room" : "Leave screen";
+  if(room.race&&room.game==="Boxing")return <Bout key={room.race.id} ids={room.players.map(p=>teams.Boxing.find(id=>id===p.bot)??"boxing")}
+    network={{screen:here,players:room.players,race:room.race,endpoint:url.replace(/\/display$/, "")+"/lobby",bearer:"hostToken" in session?session.hostToken:session.displayToken}}
+    rematch={()=>void change("manage",{action:"rematch",race:room.race?.id})}
+    exit={()=>void change("manage",{action:"finish",race:room.race?.id})}/>;
   if(room.race)return <CouchHost screen={here} key={room.race.id} race={room.race} players={room.players}
     endpoint={url.replace(/\/display$/, "")+"/lobby"} bearer={"hostToken" in session ? session.hostToken : session.displayToken}
     rematch={()=>void change("manage",{action:"rematch",race:room.race?.id})} error={error} busy={busy}
@@ -280,6 +285,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
           {Object.entries(trackNames).map(([id,name])=><option key={id} value={id}>{name}</option>)}
         </select>}
         {room.game==="Racing" && !host && <small>{trackNames[room.track ?? "keys"]} · {room.laps ?? 1} {(room.laps ?? 1)===1?"lap":"laps"}</small>}
+        {room.game==="Boxing" && (room.players.length!==2?<small>Boxing needs exactly two players</small>:host&&count===2?<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start bout</button>:null)}
         {host && room.game==="Racing" && count===room.players.length && count>=2 &&
           <button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start race</button>}
         </div>
