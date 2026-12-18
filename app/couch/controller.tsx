@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import type { Race } from "@/lib/pairing/lobby";
 import { phoneLink } from "./link";
-import { paintwork, type Racer } from "../track/round";
+import { paintwork, type Racer } from "./shared";
 import "./controller.css";
 
 export function Controller({

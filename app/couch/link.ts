@@ -1,5 +1,5 @@
 import type { Race, Signal } from "@/lib/pairing/lobby";
-import { pad, type Pad } from "../track/round";
+import { pad, type Pad } from "./shared";
 
 // Exchange complete descriptions once via the authenticated lobby.
 // Steering and heartbeats stay on local data channels, out of room storage.

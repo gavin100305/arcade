@@ -3,7 +3,8 @@ import { frame, length } from "./circuit";
 import { driver } from "./drive";
 import { effects } from "./effects";
 import { pickupView } from "./pickup-view";
-import { intro, round, viewport, type Pad, type Racer } from "./round";
+import type { Pad, Racer } from "../couch/shared";
+import { intro, round, viewport } from "./round";
 import type { Impact } from "./physics";
 
 export type Board = {
@@ -112,17 +113,32 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
         const transition = reduced ? 1 : T.MathUtils.smoothstep(t, intro - 0.65, intro);
         for (let i = 0; i < n; i++) {
           const { camera } = drivers[i];
+          const rect = viewport(n, i);
           if (transition < 1) {
+            // Start on each panel's exact crop of the common flyover, then
+            // widen the crop and pull each lens behind its own driver.
+            const h = rect.h + (1 - rect.h) * transition;
+            const w = h * camera.aspect;
+            const fullWidth = aspect + (camera.aspect - aspect) * transition;
+            camera.setViewOffset(
+              fullWidth,
+              1,
+              (fullWidth - w) * (rect.x ? 1 : 0),
+              (1 - h) * (rect.y ? 1 : 0),
+              w,
+              h,
+            );
+            camera.fov = fly.fov + (camera.fov - fly.fov) * transition;
             camera.position.lerp(fly.position, 1 - transition);
             camera.quaternion.slerp(fly.quaternion, 1 - transition);
-          }
+          } else if (camera.view?.enabled) camera.clearViewOffset();
           // A following kart between the camera and its driver would fill the screen.
           for (let j = 0; j < n; j++) {
             const diff = cars[j].d - cars[i].d;
             const gap = diff - Math.round(diff / length) * length;
             drivers[j].kart.visible(i === j || (!race.times[j] && (gap > -3.8 || gap < -14)));
           }
-          render(camera, viewport(n, i), t);
+          render(camera, rect, t);
         }
       }
       if (t - reported >= 0.08 || race.stage !== lastStage || race.done) {

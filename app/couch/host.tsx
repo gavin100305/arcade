@@ -4,7 +4,8 @@ import { createPortal } from "react-dom";
 import { Pause, Play, Volume2, VolumeX, Flag, Wifi, Check } from "lucide-react";
 import type { Race, Seat } from "@/lib/pairing/lobby";
 import { teams } from "../profile/guest";
-import { intro, green, pad, paintwork, type Racer } from "../track/round";
+import { pad, paintwork, type Racer } from "./shared";
+import { intro, green } from "../track/round";
 import { samples } from "../track/circuit";
 import type { Board } from "../track/split";
 import type { createTour } from "../track/scene";
@@ -21,7 +22,8 @@ function paint(r: Racer) {
   return { "--kart": paintwork[r.bot] } as CSSProperties;
 }
 function clock(t: number) {
-  return Math.floor(t / 60) + ":" + (t % 60).toFixed(2).padStart(5, "0");
+  const ticks = Math.round(t * 100);
+  return Math.floor(ticks / 6000) + ":" + ((ticks % 6000) / 100).toFixed(2).padStart(5, "0");
 }
 function CircuitMap({ board, racers }: { board: Board; racers: Racer[] }) {
   return (
@@ -77,7 +79,7 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
   const [board, setBoard] = useState<Board>();
   const [paused, setPaused] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [rematch, setRematch] = useState(0);
+  const restart = useRef<() => void>(() => {});
   const [sound, setSound] = useState(soundEnabled);
   const canvas = useRef<HTMLCanvasElement>(null);
   const tour = useRef<ReturnType<typeof createTour> | null>(null);
@@ -132,23 +134,28 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
       .then(({ createTour }) => {
         if (closed) return;
         const t = (tour.current = createTour(canvas.current!, () => {}));
-        t.couch({
-          racers,
-          pads,
-          impact: synth.hit,
-          report: (data) => {
-            if (data.stage !== stage) {
-              stage = data.stage;
-              synth.signal(stage === 6);
-            }
-            synth.update(
-              Math.max(...data.rows.map((r) => r.speed)),
-              pads.some((p) => p.drift),
-              pads.some((p) => p.gas),
-            );
-            setBoard(data);
-          },
-        });
+        restart.current = () => {
+          stage = 0;
+          for (const p of pads) Object.assign(p, pad());
+          t.couch({
+            racers,
+            pads,
+            impact: synth.hit,
+            report: (data) => {
+              if (data.stage !== stage) {
+                stage = data.stage;
+                synth.signal(stage === 6);
+              }
+              synth.update(
+                Math.max(...data.rows.map((r) => r.speed)),
+                pads.some((p) => p.drift),
+                pads.some((p) => p.gas),
+              );
+              setBoard(data);
+            },
+          });
+        };
+        restart.current();
       })
       .catch(() => {
         if (!closed) setFailed(true);
@@ -165,7 +172,7 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
       synth.dispose();
       audio.current = null;
     };
-  }, [racers, pads, rematch]);
+  }, [racers, pads]);
   useEffect(() => {
     if (loaded) tour.current?.update("Kart", running);
     audio.current?.enable(running && sound);
@@ -248,7 +255,7 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
                   onClick={() => {
                     setBoard(undefined);
                     setPaused(false);
-                    setRematch((v) => v + 1);
+                    restart.current();
                   }}
                 >
                   Race again

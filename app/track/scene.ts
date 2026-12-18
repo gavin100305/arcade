@@ -61,6 +61,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   kart.root.add(shadow);
   let split: ReturnType<typeof splitRace> | undefined;
   let session: ReturnType<typeof practice> | undefined;
+  let slowFrames = 0;
   let distance = -34,
     playing = false,
     view: View = "Kart",
@@ -70,9 +71,17 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     orbit = 0;
   function draw(now: number) {
     raf = 0;
-    const dt = last ? Math.min(0.09, (now - last) / 1000) : 0;
+    const dt = last ? Math.min(split?.done ? 0 : split ? 0.2 : 0.09, (now - last) / 1000) : 0;
     last = now;
     if (split) {
+      if (playing) {
+        slowFrames = dt > 1 / 27 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+        if (slowFrames >= 24) {
+          if (renderer.getPixelRatio() > 0.65)
+            renderer.setPixelRatio(Math.max(0.65, renderer.getPixelRatio() * 0.84));
+          slowFrames = 0;
+        }
+      }
       const size = renderer.getSize(new T.Vector2());
       renderer.setScissorTest(true);
       split.draw(playing ? dt : 0, camera.aspect, (eye, rect, t) => {
