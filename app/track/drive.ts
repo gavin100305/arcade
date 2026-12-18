@@ -1,3 +1,4 @@
+import type { teams } from "../profile/guest";
 import { launch } from "./start";
 import { aura } from "./kart-power";
 import { pickupView } from "./pickup-view";
@@ -23,7 +24,7 @@ export type Telemetry = {
 };
 export type Controls = { input: Input; report: (data: Telemetry) => void; impact: (hit: Impact) => void };
 
-function driver(scene: T.Scene, id: "bolt" | "inferno" | "ghost" | "carbon") {
+export function driver(scene: T.Scene, id: (typeof teams.Racing)[number]) {
   const robot = buildRobot(id),
     settings = defaults(id);
   settings.motion = "Idle";

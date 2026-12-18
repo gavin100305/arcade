@@ -191,28 +191,33 @@ function boundaries(c: Vehicle) {
   }
   return hit;
 }
-export function tick(cars: Vehicle[], input: Input) {
-  cars.forEach((car, i) => integrate(car, input, i));
+export function tick(cars: Vehicle[], input: Input | Input[], impact?: (i: number, hit: Impact) => void) {
+  cars.forEach((car, i) => (Array.isArray(input) ? integrate(car, input[i], 0) : integrate(car, input, i)));
   let hit: Impact | undefined;
   for (let i = 0; i < cars.length; i++) {
     for (let j = i + 1; j < cars.length; j++) {
       const bump = contact(cars[i], cars[j]);
+      if (bump && impact) {
+        impact(i, bump);
+        impact(j, { ...bump, side: -bump.side });
+      }
       if (i === 0 && bump && bump.strength > (hit?.strength ?? 0)) hit = bump;
     }
   }
   cars.forEach((car, i) => {
     const bump = boundaries(car);
+    if (bump) impact?.(i, bump);
     if (i === 0 && bump && bump.strength > (hit?.strength ?? 0)) hit = bump;
   });
   return hit;
 }
 
 // Return to a clear stretch behind the last contact without advancing a lap.
-export function recover(cars: Vehicle[]) {
-  const player = cars[0];
+export function recover(cars: Vehicle[], index = 0) {
+  const player = cars[index];
   for (let back = 0; back < 100; back += 6) {
     const d = player.d - back;
-    if (cars.slice(1).every((c) => Math.abs(wrap(c.d - d)) > 5)) {
+    if (cars.every((c) => c === player || Math.abs(wrap(c.d - d)) > 5)) {
       Object.assign(player, vehicle(d, 0));
       return;
     }

@@ -171,12 +171,17 @@ export function pickupView(scene: T.Scene, items: Pickup[]) {
     return { item, model, pool, f, orientation };
   });
   return {
-    draw(d: number, time: number) {
+    draw(d: number | number[], time: number) {
       enamel.uniforms.clock.value = reduced ? 0 : time;
+      const views = typeof d === "number" ? [d] : d;
       for (const { item, model, pool, f, orientation } of markers) {
-        const gap = item.d - d;
-        const ahead = gap - Math.round(gap / length) * length;
-        pool.visible = model.visible = !item.cooldown && ahead > -3 && ahead < 165;
+        pool.visible = model.visible =
+          !item.cooldown &&
+          views.some((distance) => {
+            const gap = item.d - distance;
+            const ahead = gap - Math.round(gap / length) * length;
+            return ahead > -3 && ahead < 165;
+          });
         if (!model.visible) continue;
         model.geometry = shapes.get(item.kind)!;
         pool.material = shades.get(item.kind)!;
