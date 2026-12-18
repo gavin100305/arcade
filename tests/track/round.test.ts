@@ -35,17 +35,32 @@ test("finish order locks, remaining drivers can finish and the round times out",
   assert.equal(r.times[2], null);
 });
 
-test("two independently steered karts can finish a full circuit", () => {
-  const r = round(2),
+test("two independently steered karts can finish two full laps", () => {
+  const r = round(2, 2),
     pads = r.cars.map(pad);
-  for (let i = 0; i < 310 * 30 && !r.done; i++) {
+  for (let i = 0; i < 620 * 30 && !r.done; i++) {
     r.cars.forEach((car, j) => {
-      pads[j].gas = car.speed < 13 + j;
-      pads[j].brake = car.speed > 14 + j;
+      pads[j].gas = car.speed < 13 + j * 0.25;
+      pads[j].brake = car.speed > 14 + j * 0.25;
       pads[j].steer = Math.max(-1, Math.min(1, ((j ? 2 : -2) - car.x) * 0.4 - car.slide * 0.12));
     });
     r.advance(1 / 30, pads, noop, noop);
   }
   assert.ok(r.done);
-  assert.ok(r.times.every((t) => t !== null && t > 100));
+  assert.deepEqual(r.completed, [2, 2]);
+  assert.ok(r.times.every((t) => t !== null && t > 200));
+});
+
+test("laps count once per crossing, even after reversing, and only the final lap starts the timeout", () => {
+  const race = round(2, 3),
+    pads = race.cars.map(pad);
+  race.skipIntro();
+  assert.equal(race.stage, 1);
+  for (const lap of [1, 1, 2, 3]) {
+    race.cars[0].d = length * lap - 0.05;
+    race.cars[0].speed = 12;
+    race.advance(lap === 1 ? 2.3 : 0.1, pads, noop, noop);
+    assert.equal(race.completed[0], lap);
+    assert.equal(race.left, lap === 3 ? 30 : null);
+  }
 });
