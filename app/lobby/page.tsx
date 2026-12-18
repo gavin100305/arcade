@@ -58,6 +58,13 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
     return () => query.removeEventListener("change", update);
   }, []);
   const primary = localPlayers.find(p => p.seat === (host ? "host" : "laptop")) ?? localPlayers[0];
+  const paired = !!primary?.paired;
+  useEffect(() => {
+    if (room.mode === "Online" && paired && dialog.current?.open) {
+      dialog.current.close();
+      setToast(t => ({message:"Phone connected",id:t.id+1}));
+    }
+  }, [paired,room.mode]);
   const canRemove = (p: Seat) => host ? p.seat !== "host" : hybrid && p.seat === "guest" && p.screen === here;
   const count = room.players.filter(p => p.ready && (!individualTickets || p.paired)).length;
   const waiting = individualTickets ? room.players.filter(p => !p.paired).length : 0;

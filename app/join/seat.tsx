@@ -8,10 +8,10 @@ import { Portrait } from "../profile/profile";
 import type { Lobby } from "@/lib/pairing/lobby";
 import type { Membership } from "./invite";
 
-export function Seat({ membership, disconnected }: { membership: Membership; disconnected: () => void }) {
+export function Seat({ membership, disconnected, initial }: { initial?: Lobby; membership: Membership; disconnected: () => void }) {
   useLandscapeController();
   const [testing,setTesting]=useState(false);
-  const [room, setRoom] = useState<Lobby>();
+  const [room, setRoom] = useState<Lobby | undefined>(initial);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const revision = useRef(0);

@@ -13,7 +13,7 @@ export function POST(request: Request, { params }: { params: Promise<{ roomId: s
     const token = bearerToken(request);
     const body = await readJson(request);
     const { inviteToken, name, color } = joinDetails(body);
-    const { player, created } = await rooms().join(id, inviteToken, token, name, color, identity(body.profile), typeof body.seatId === "string" ? requireId(body.seatId) : undefined);
-    return json({ player }, created ? 201 : 200);
+    const { created, ...result } = await rooms().join(id, inviteToken, token, name, color, identity(body.profile), typeof body.seatId === "string" ? requireId(body.seatId) : undefined);
+    return json(result, created ? 201 : 200);
   });
 }

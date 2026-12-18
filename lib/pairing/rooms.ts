@@ -630,7 +630,7 @@ export class PairingRooms {
           (seatId && seatId !== existing.id))) {
           throw new PairingError(409, "phone_already_paired", "This phone is already paired. Leave your current seat first.");
         }
-        return { value: { player: playerView(existing), created: false } };
+        return { value: { player: playerView(existing), created: false, ...(existing.seat && { lobby: roomView(open,existing.id) }) } };
       }
 
       unlocked(open);
@@ -642,7 +642,7 @@ export class PairingRooms {
         }
         pairSeat(open, seat, tokenHash, profile);
         seat.ready = false;
-        return { next: open, value: { player: playerView(seat), created: true } };
+        return { next: open, value: { player: playerView(seat), created: true, lobby: roomView(open,seat.id) } };
       }
       const screen = invitedScreen(open, inviteHash, now);
       if (!screen) {
@@ -652,7 +652,7 @@ export class PairingRooms {
         const seat = open.players.find(p => p.screen === screen && !p.paired && (!seatId || seatId === p.id));
         if (!seat) throw new PairingError(409, "screen_full", "Add a player on this laptop before pairing another phone.");
         pairSeat(open, seat, tokenHash, profile);
-        return { next: open, value: { player: playerView(seat), created: true } };
+        return { next: open, value: { player: playerView(seat), created: true, lobby: roomView(open,seat.id) } };
       }
       if (open.mode === "Online" && open.players.some(p => (p.screen ?? 1) === screen)) {
         throw new PairingError(409, "screen_full", "Online mode allows one phone per laptop. Scan your own laptop’s QR.");

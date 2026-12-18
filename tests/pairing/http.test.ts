@@ -126,7 +126,10 @@ test("Couch add-player response issues a phone code and exposes only that player
     const phone = randomBytes(32).toString("base64url");
     const joined = await request(`${path}/players`, "POST", phone, { inviteToken: invite, name: "Jo", seatId: guest.id });
     assert.equal(joined.status, 201);
-    assert.equal((await joined.json()).player.id, guest.id);
+    const paired = await joined.json();
+    assert.equal(paired.player.id, guest.id);
+    assert.equal(paired.lobby.players.find((p: { id: string }) => p.id === guest.id).paired, true);
+    assert.equal(JSON.stringify(paired.lobby).includes(hostToken), false);
     const renewed = await request(`${path}/players/${room.players[0].id}/invite`, "POST", hostToken);
     assert.equal(renewed.status, 200);
     assert.notEqual((await renewed.json()).invite.code, seatInvite.code);

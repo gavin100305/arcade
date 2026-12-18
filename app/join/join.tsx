@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, Gamepad2, Radio, ScanLine } from "lucide-react";
 import { loadGuest, nickname, validName, type Guest } from "../profile/guest";
 import { forgetMembership, newBearer, parseInvite, readMembership, saveMembership, type Membership } from "./invite";
-import type { Identity } from "@/lib/pairing/lobby";
+import type { Identity, Lobby } from "@/lib/pairing/lobby";
 import { Portrait } from "../profile/profile";
 import { Seat } from "./seat";
 import { Scanner } from "./scanner";
@@ -33,6 +33,7 @@ export function Join() {
   const [seats,setSeats] = useState<PairTarget[] | null>();
   const [seatId,setSeatId] = useState("");
   const selected = seats?.find(s=>s.id===seatId);
+  const [initialLobby, setInitialLobby] = useState<Lobby>();
   const [player, setPlayer] = useState<Player | null>(null);
   const [membership, setMembership] = useState<Membership | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,6 +43,7 @@ export function Join() {
     const next = parseInvite(raw, location.origin);
     if (!next || lock.current) return false;
     setBusy(false);
+    setInitialLobby(undefined);
     setPlayer(null);
     setSeats(undefined);
     setInvite(next);
@@ -127,6 +129,7 @@ export function Join() {
       try { saveMembership(entry); }
       catch { setNotice("Allow session storage in this browser so Arcade can save your spot."); return; }
       const response = await fetch(`/api/pairing/rooms/${entry.room}/players`, {
+        signal: AbortSignal.timeout(12000),
         method: "POST", headers: { Authorization: `Bearer ${entry.bearer}`, "Content-Type": "application/json" },
         body: JSON.stringify({ inviteToken: invite.invite, name: selected?.name ?? name.trim(), seatId:selected?.id, profile: { avatar: guest?.avatar ?? "wave", expression: guest?.expression, favourites: guest?.favourites } }),
       });
@@ -134,6 +137,7 @@ export function Join() {
       if (!response.ok) { setNotice(messages[result.error?.code] ?? "Couldn’t join the room. Try again."); return; }
       const saved = { ...entry, playerId: result.player.id };
       saveMembership(saved);
+      setInitialLobby(result.lobby);
       setPlayer(result.player);
       setMembership(saved);
       setInvite(null);
@@ -143,6 +147,7 @@ export function Join() {
   }
 
   function reset() {
+    setInitialLobby(undefined);
     setPlayer(null); setMembership(null); setInvite(null); setNotice("");
     history.replaceState(history.state, "", "/join");
   }
@@ -185,7 +190,7 @@ export function Join() {
         {identified ? <>
           {!player && (!invite || seats===null) && <div className="join-portrait"><Image src={`/avatars/${avatar}-${guest?.expression.toLowerCase() ?? "focused"}.webp`} alt="" width={280} height={280}/></div>}
           {player ? <div className="join-member"><strong>{player.name}</strong><p><span className={'join-dot dot-' + player.color}/> {player.color} player</p>
-            {membership && <Seat membership={membership} disconnected={disconnected}/>}
+            {membership && <Seat key={membership.playerId} initial={initialLobby} membership={membership} disconnected={disconnected}/>}
             <button className="join-back" disabled={busy} onClick={leave}>{busy ? "Leaving…" : "Leave room"}</button></div>
           : reconnect ? <><button className="join-primary" disabled={busy} onClick={() => setRetry(n => n + 1)}>{busy ? "Reconnecting…" : "Reconnect"}</button>
             <button className="join-back" onClick={reset} disabled={busy}><ArrowLeft size={16}/> Use another invite</button></>
