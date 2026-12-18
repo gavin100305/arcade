@@ -166,3 +166,15 @@ test("pickup rows vary in spacing and leave a clear run across the lap seam", ()
     assert.ok(Math.max(...gaps) - Math.min(...gaps) > 60);
   }
 });
+
+test("analog steering reacts faster without changing digital steering or grip", () => {
+  const analog = vehicle(0, 0),
+    arrows = vehicle(0, 0);
+  analog.speed = arrows.speed = 20;
+  run(analog, 0.05, { steer: 0.6, tilt: true });
+  run(arrows, 0.05, { steer: 0.6 });
+  assert.ok(analog.steer > 0.36 && analog.steer < 0.6);
+  assert.ok(Math.abs(arrows.steer - 0.6 * (1 - Math.exp(-0.4))) < 0.001);
+  run(analog, 0.05, { steer: -0.6, tilt: true });
+  assert.ok(analog.steer < 0);
+});

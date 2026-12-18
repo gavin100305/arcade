@@ -20,11 +20,22 @@ export function steering(angle: number, neutral: number, response: Sensitivity) 
   return amount === 0 ? 0 : Math.sign(delta) * Math.min(1, amount / (ranges[response] - 3));
 }
 
+// Follow deliberate motion quickly, damp small fluctuations around a held
+// position, and use elapsed time so 30 Hz and 60 Hz samples feel alike.
+export function filterTilt(current: number, target: number, elapsed: number) {
+  const delta = target - current;
+  const motion = Math.min(1, Math.abs(delta) / 0.16);
+  const tau = target === 0 ? 12 : 42 - motion * 30;
+  const next = current + delta * -Math.expm1(-Math.min(40, Math.max(0, elapsed)) / tau);
+  return Math.abs(next - target) < 0.009 ? target : next;
+}
+
 export function controls(held: Iterable<Key>, tilt: number | null, automatic: boolean): Pad {
   const keys = new Set(held);
   const brake = keys.has("brake");
   const drift = keys.has("drift") && !brake;
   return {
+    ...(tilt !== null && { tilt: true }),
     steer: tilt ?? Number(keys.has("right")) - Number(keys.has("left")),
     gas: !brake && (automatic || keys.has("gas") || drift),
     brake,
@@ -32,10 +43,11 @@ export function controls(held: Iterable<Key>, tilt: number | null, automatic: bo
     recover: keys.has("recover"),
   };
 }
-export function validFrame(v: unknown): v is [number, boolean, boolean, boolean, boolean, boolean] {
+export type ControlFrame = [number, boolean, boolean, boolean, boolean, boolean, true?];
+export function validFrame(v: unknown): v is ControlFrame {
   return (
     Array.isArray(v) &&
-    v.length === 6 &&
+    (v.length === 6 || (v.length === 7 && v[6] === true)) &&
     Number.isFinite(v[0]) &&
     Math.abs(v[0]) <= 1 &&
     v.slice(1).every((b) => typeof b === "boolean")

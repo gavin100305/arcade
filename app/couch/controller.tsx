@@ -53,6 +53,7 @@ export function Controller({ race, endpoint, bearer, index, racer, close }: Prop
       blocked.current || document.hidden ? pad() : controls(held.current.values(), steering.current, auto.current);
     const prev = current.current;
     if (
+      next.tilt === prev.tilt &&
       next.steer === prev.steer &&
       next.gas === prev.gas &&
       next.drift === prev.drift &&

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { controls, steering, roll, validFrame } from "../../app/couch/steering";
+import { filterTilt, controls, steering, roll, validFrame } from "../../app/couch/steering";
 
 test("both landscape grips steer clockwise to the right and ignore flat sensors", () => {
   for (const side of [-1, 1]) {
@@ -28,6 +28,7 @@ test("brake overrides auto gas and drift, either input can steer independently",
     recover: false,
   });
   assert.deepEqual(controls(["drift", "brake"], -0.35, true), {
+    tilt: true,
     steer: -0.35,
     gas: false,
     brake: true,
@@ -45,4 +46,23 @@ test("controller frames only accept bounded analog input and boolean buttons", (
     );
   }
   assert.equal(validFrame([0, 1, false, false, false, true]), false);
+});
+
+test("tilt follows a turn on the first sample and damps hand tremor", () => {
+  assert.ok(filterTilt(0, 0.5, 16) > 0.35);
+  assert.ok(filterTilt(0.5, 0.52, 16) < 0.51);
+  assert.ok(filterTilt(0.6, -0.5, 16) < 0);
+  assert.equal(filterTilt(0.1, 0, 33), 0);
+  for (const hz of [30, 60, 120]) {
+    let value = 0;
+    for (let i = 0; i < hz / 10; i++) value = filterTilt(value, 0.8, 1000 / hz);
+    assert.ok(value > 0.77 && value <= 0.8);
+  }
+});
+test("optional tilt marker leaves legacy arrow frames compatible", () => {
+  const base = [0.4, true, false, false, false, true];
+  assert.ok(validFrame(base));
+  assert.ok(validFrame([...base, true]));
+  assert.equal(validFrame([...base, 1]), false);
+  assert.equal(validFrame([...base, true, true]), false);
 });

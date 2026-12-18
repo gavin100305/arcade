@@ -81,6 +81,7 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
     input.drift,
     recover,
     !document.hidden,
+    ...(input.tilt ? [true] : []),
   ];
   const relay = raceRelay(
     endpoint,
@@ -101,7 +102,7 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
   function publish(recover = false) {
     if (performance.now() - direct >= 900 && performance.now() >= fallbackAt) {
       recovery ||= recover;
-      void relay.tick(70);
+      relay.changed();
     }
     if (channel?.readyState !== "open" || channel.bufferedAmount > 1024) return;
     channel.send(JSON.stringify(frame(recover)));
@@ -274,7 +275,14 @@ export function laptopLink(
   function apply(i: number, v: unknown) {
     if (!validFrame(v)) return;
     if (!v[5]) return reset(i);
-    Object.assign(pads[i], { steer: v[0], gas: v[1], brake: v[2], drift: v[3], recover: v[4] || pads[i].recover });
+    Object.assign(pads[i], {
+      tilt: v[6] === true,
+      steer: v[0],
+      gas: v[1],
+      brake: v[2],
+      drift: v[3],
+      recover: v[4] || pads[i].recover,
+    });
   }
   const relay = raceRelay(
     endpoint,
@@ -360,6 +368,11 @@ export function laptopLink(
       if (links.get(player) === entry) links.delete(player);
     }
   }
+  // Poll more frequently only while a relayed driver is steering by tilt.
+  const analog = setInterval(() => {
+    if (!document.hidden && fallback.some((slot, i) => pads[i].tilt && performance.now() - slot.last < 450))
+      void relay.tick(48);
+  }, 50);
   let before = "";
   const timer = setInterval(() => {
     const list = ids.map((id, i): LinkStage => {
@@ -396,6 +409,7 @@ export function laptopLink(
       abort.abort();
       relay.dispose();
       clearInterval(timer);
+      clearInterval(analog);
       links.forEach((l) => l.peer.close());
       links.clear();
     },

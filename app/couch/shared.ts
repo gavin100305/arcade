@@ -12,7 +12,7 @@ export const paintwork = {
 };
 export type Pad = Input & { recover: boolean };
 export function pad(): Pad {
-  return { steer: 0, gas: false, brake: false, drift: false, recover: false };
+  return { tilt: false, steer: 0, gas: false, brake: false, drift: false, recover: false };
 }
 
 export type Readout = {

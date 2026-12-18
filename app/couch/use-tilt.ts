@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { roll, steering, type Sensitivity } from "./steering";
+import { filterTilt, roll, steering, type Sensitivity } from "./steering";
 
 type MotionAPI = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<string> };
 const preference = "arcade.steering.v1";
@@ -67,7 +67,7 @@ export function useTilt(send: (value: number | null) => void) {
         total = 0,
         count = 0;
       let timer: number,
-        raf = 0,
+        settle = 0,
         target = 0;
       let calibration: number;
       const watchdog = (delay: number) => {
@@ -90,8 +90,7 @@ export function useTilt(send: (value: number | null) => void) {
         clearTimeout(calibration);
         total = 0;
         last = 0;
-        cancelAnimationFrame(raf);
-        raf = 0;
+        clearTimeout(settle);
         send(null);
         setPhase("calibrating");
         setNotice("Hold the phone sideways and steady.");
@@ -100,26 +99,24 @@ export function useTilt(send: (value: number | null) => void) {
       const visibility = () => {
         if (document.hidden) {
           clearTimeout(timer);
-          cancelAnimationFrame(raf);
-          raf = 0;
+          clearTimeout(settle);
           send(null);
         } else center();
       };
-      // A stationary device may stop emitting events. Finish smoothing to
-      // the exact target, especially zero, without waiting for another sample.
-      const update = (now: number) => {
-        const alpha = 1 - Math.exp(-Math.max(1, Math.min(100, now - last)) / 32);
-        filtered += alpha * (target - filtered);
+      // Send from the sensor callback even when rendering is throttled.
+      // Only continue smoothing between samples if the sensor goes quiet.
+      const update = () => {
+        const now = performance.now();
+        filtered = filterTilt(filtered, target, last ? now - last : 16);
         last = now;
-        if (Math.abs(target - filtered) < 0.006) filtered = target;
         send(Math.round(filtered * 100) / 100);
-        raf = filtered === target ? 0 : requestAnimationFrame(update);
+        clearTimeout(settle);
+        if (filtered !== target) settle = window.setTimeout(update, 22);
       };
       const read = (e: DeviceOrientationEvent) => {
         if (document.hidden) return;
         const angle = roll(e.beta, e.gamma);
         if (angle === null) return;
-        const now = performance.now();
         if (neutral === null) {
           if (!count) {
             calibration = window.setTimeout(() => {
@@ -141,17 +138,15 @@ export function useTilt(send: (value: number | null) => void) {
         }
         watchdog(2500);
         target = steering(angle, neutral, sensitivity.current);
-        if (!raf && Math.abs(target - filtered) > 0.004) {
-          last = now - 16;
-          raf = requestAnimationFrame(update);
-        }
+        if (target !== filtered) update();
+        else send(Math.round(filtered * 100) / 100);
       };
       window.addEventListener("deviceorientation", read);
       window.addEventListener("orientationchange", center);
       screen.orientation?.addEventListener?.("change", center);
       document.addEventListener("visibilitychange", visibility);
       stop.current = () => {
-        cancelAnimationFrame(raf);
+        clearTimeout(settle);
         clearTimeout(timer);
         clearTimeout(calibration);
         window.removeEventListener("deviceorientation", read);

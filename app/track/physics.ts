@@ -4,7 +4,7 @@ import { length, samples } from "./circuit";
 import { blocks, barriers } from "./obstacles";
 
 export const step = 1 / 120;
-export type Input = { steer: number; gas: boolean; brake: boolean; drift: boolean };
+export type Input = { tilt?: boolean; steer: number; gas: boolean; brake: boolean; drift: boolean };
 export type Impact = { kind: "kart" | "rail" | "block"; d: number; x: number; strength: number; side: number };
 export const idle: Input = { steer: 0, gas: false, brake: false, drift: false };
 export function vehicle(d: number, x: number) {
@@ -78,7 +78,10 @@ function integrate(car: Vehicle, input: Input, id: number) {
   const v = car.speed,
     abs = Math.abs(v);
   const steer = ai ? clamp((ai.target - car.x) * 0.32 - car.slide * 0.12, 1) : input.steer;
-  car.steer = approach(car.steer, steer, steer ? 8 : 12);
+  // Tilt is already progressive and filtered on the phone. Keep the longer
+  // ramp for digital arrows without applying it twice to analog corrections.
+  const steeringRate = !ai && input.tilt ? (steer ? 20 : 26) : steer ? 8 : 12;
+  car.steer = approach(car.steer, steer, steeringRate);
   const handbrake = !ai && input.drift && abs > 7;
   car.drift = approach(car.drift, handbrake ? 1 : 0, handbrake ? 6 : 3.6);
   const grip = (Math.abs(car.x) > 9 ? 0.74 : 1) * (grippy ? 1.35 : 1);
