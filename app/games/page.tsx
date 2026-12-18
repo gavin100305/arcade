@@ -41,7 +41,7 @@ function Preview({ game, close, race }: { game: Game; close: () => void; race: (
       </div>
       <div className="game-details">
         <h2 id="preview-title">{game.title}</h2>
-        <small><Users size={16}/>{game.players} players · Multiplayer in development</small>
+        <small><Users size={16}/>{game.players} players · {game.id === "boxing" ? "Fight the CPU or host a room" : "Multiplayer in development"}</small>
         <p>{game.copy}</p>
         <p className="game-input"><Smartphone size={18}/>{controls[game.id]}</p>
         <h3>Preview a bot <span aria-live="polite">{avatarName(player)}</span></h3>
@@ -127,7 +127,7 @@ export default function Library() {
               <div className="screen"><Scene game={game}/></div>
               <span className="case-base">
                 <span><strong>{game.title}</strong>
-                  <small><Users size={15}/>{game.players} players <i/> {game.id === "racing" ? "Solo demo" : "Preview"}</small>
+                  <small><Users size={15}/>{game.players} players <i/> {game.id === "racing" ? "Solo demo" : game.id === "boxing" ? "CPU or versus" : "Preview"}</small>
                 </span>
                 <span className="launch"><ArrowUpRight/></span>
               </span>
