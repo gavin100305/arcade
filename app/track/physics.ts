@@ -34,7 +34,7 @@ const wrap = (d: number) => d - Math.round(d / length) * length;
 
 // Frenet coordinates keep the two decks of a crossing physically separate.
 // Cache signed curvature, incline and bank at each station for fixed-step updates.
-const road = samples.map((s, i) => {
+const profile = () => samples.map((s, i) => {
   const ahead = samples[(i + 1) % samples.length],
     behind = samples[(i + samples.length - 1) % samples.length];
   return {
@@ -43,7 +43,12 @@ const road = samples.map((s, i) => {
     bank: s.right.y,
   };
 });
+let stations = samples, road = profile();
 function surface(d: number) {
+  if (stations !== samples) {
+    stations = samples;
+    road = profile();
+  }
   const t = ((((d % length) + length) % length) * road.length) / length;
   const i = Math.floor(t),
     a = road[i],

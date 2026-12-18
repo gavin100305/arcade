@@ -44,27 +44,79 @@ const knots = [
   [-315, 22, 110],
   [-225, 11, 110],
 ];
-// Round the control polygon before sampling. This keeps the inside kerb from folding at the apex.
-let controls = knots.map((p) => new Vector3(...p));
-for (let i = 0; i < 3; i++)
-  controls = controls.flatMap((p, j) => {
-    const next = controls[(j + 1) % controls.length];
-    return [p.clone().lerp(next, 0.25), p.clone().lerp(next, 0.75)];
-  });
-// Smooth in metres instead of control-point space so varying knot spacing does
-// not produce a sudden steering change between the esses and the long straights.
-const guide = new CatmullRomCurve3(controls, true);
-guide.arcLengthDivisions = 8192;
-const count = Math.ceil(guide.getLength() / 2);
-const stations = guide.getSpacedPoints(count).slice(0, -1);
-const weights = Array.from({ length: 15 }, (_, i) => Math.exp(-0.5 * ((i - 7) / 2.2) ** 2));
-const total = weights.reduce((sum, w) => sum + w, 0);
-const smooth = stations.map((_, i) =>
-  weights.reduce((p, w, j) => p.addScaledVector(stations[(i + j - 7 + count) % count], w / total), new Vector3()),
-);
-export const path = new CatmullRomCurve3(smooth, true);
-path.arcLengthDivisions = count * 6;
-export const length = path.getLength();
+const pass = [
+  [-145, 10, 110],
+  [-45, 10, 110],
+  [65, 11, 110],
+  [155, 18, 95],
+  [204, 31, 25],
+  [265, 37, 18],
+  [347, 40, 88],
+  [335, 49, 187],
+  [230, 54, 239],
+  [121, 63, 193],
+  [36, 71, 223],
+  [-70, 79, 258],
+  [-218, 74, 219],
+  [-365, 64, 120],
+  [-384, 54, -15],
+  [-315, 54, -75],
+  [-229, 60, -35],
+  [-158, 68, -88],
+  [-241, 72, -143],
+  [-338, 70, -183],
+  [-289, 64, -257],
+  [-154, 60, -271],
+  [-34, 50, -184],
+  [60, 46, -257],
+  [198, 38, -253],
+  [334, 32, -190],
+  [358, 24, -92],
+  [282, 17, -59],
+  [183, 16, -116],
+  [104, 22, -120],
+  [23, 30, -55],
+  [76, 31, 21],
+  [-25, 26, 36],
+  [-98, 18, -15],
+  [-215, 10, 35],
+  [-261, 9, 102],
+];
+
+function buildPath(knots: number[][]) {
+  // Round the control polygon before sampling. This keeps the inside kerb from folding at the apex.
+  let controls = knots.map((p) => new Vector3(...p));
+  for (let i = 0; i < 3; i++)
+    controls = controls.flatMap((p, j) => {
+      const next = controls[(j + 1) % controls.length];
+      return [p.clone().lerp(next, 0.25), p.clone().lerp(next, 0.75)];
+    });
+  // Smooth in metres instead of control-point space so varying knot spacing does
+  // not produce a sudden steering change between the esses and the long straights.
+  const guide = new CatmullRomCurve3(controls, true);
+  guide.arcLengthDivisions = 8192;
+  const count = Math.ceil(guide.getLength() / 2);
+  const stations = guide.getSpacedPoints(count).slice(0, -1);
+  const radius = knots === pass ? 20 : 7;
+  const weights = Array.from({ length: 2 * radius + 1 }, (_, i) =>
+    Math.exp(-0.5 * ((i - radius) / (knots === pass ? 7 : 2.2)) ** 2),
+  );
+  const total = weights.reduce((sum, w) => sum + w, 0);
+  const smooth = stations.map((_, i) =>
+    weights.reduce(
+      (p, w, j) => p.addScaledVector(stations[(i + j - radius + count) % count], w / total),
+      new Vector3(),
+    ),
+  );
+  const path = new CatmullRomCurve3(smooth, true);
+  path.arcLengthDivisions = count * 6;
+  return path;
+}
+// One active race per tab. Rendering, pickups and fixed-step physics all read
+// the same bindings, including after a rematch on a different route.
+export let mountain = false;
+export let path = buildPath(knots);
+export let length = path.getLength();
 export const halfWidth = 10;
 export function frame(metres: number) {
   const u = (((metres / length) % 1) + 1) % 1;
@@ -78,9 +130,17 @@ export function frame(metres: number) {
     point.clone().addScaledVector(right, lateral).addScaledVector(up, height);
   return { point, forward, right, up, at };
 }
-export const samples = Array.from({ length: Math.ceil(length / 2) }, (_, i) =>
-  frame((i * length) / Math.ceil(length / 2)),
-);
+function samplePath() {
+  return Array.from({ length: Math.ceil(length / 2) }, (_, i) => frame((i * length) / Math.ceil(length / 2)));
+}
+export let samples = samplePath();
+export function selectCircuit(next: boolean) {
+  if (mountain === next) return;
+  mountain = next;
+  path = buildPath(next ? pass : knots);
+  length = path.getLength();
+  samples = samplePath();
+}
 export function clearance(x: number, z: number) {
   let min = Infinity;
   for (let i = 0; i < samples.length; i += 2) {

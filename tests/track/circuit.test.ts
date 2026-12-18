@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { frame, length, samples, halfWidth } from "../../app/track/circuit";
+import { frame, length, samples, halfWidth, selectCircuit } from "../../app/track/circuit";
 import { barriers } from "../../app/track/obstacles";
 
 test("Sunburst Keys loops continuously, with room for both outer rails at the tightest bends", () => {
@@ -44,4 +44,24 @@ test("apex radii and elevation changes stay gradual through the switchbacks", ()
     assert.ok(yaw < 2 / 19, "Sharp bend at " + d);
     assert.ok(Math.abs(f.forward.y) < 0.18, "Steep gradient at " + d);
   }
+});
+
+test("Kitsune Pass has continuous rails, a clear route and a reversible circuit selection", () => {
+  const coast = length;
+  try {
+    selectCircuit(true);
+    assert.ok(length > 3500 && length !== coast);
+    assert.ok(frame(-0.01).forward.dot(frame(0.01).forward) > 0.999);
+    for (const [i, f] of samples.entries()) {
+      const next = samples[(i + 1) % samples.length];
+      assert.ok(Math.abs(f.forward.y) < 0.17);
+      for (const side of [-11.6, 11.6]) assert.ok(next.at(side).sub(f.at(side)).dot(f.forward) > 0);
+      for (let j = i + 24; j < Math.min(samples.length, i + samples.length - 24); j++) {
+        assert.ok(f.point.distanceToSquared(samples[j].point) > 24 ** 2);
+      }
+    }
+  } finally {
+    selectCircuit(false);
+  }
+  assert.equal(length, coast);
 });
