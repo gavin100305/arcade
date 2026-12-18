@@ -79,6 +79,7 @@ export function practice(scene: T.Scene, controls: Controls) {
   const items = spawn(),
     markers = pickupView(scene, items);
   return {
+    cars,
     get stage() {
       return start.stage;
     },

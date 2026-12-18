@@ -1,3 +1,4 @@
+import type { Vehicle } from "./physics";
 import { gantry } from "./gantry";
 import * as T from "three";
 import { buildRobot } from "../characters/robot";
@@ -11,7 +12,7 @@ import { crowd } from "./crowd";
 import { features } from "./features";
 
 export type View = "Flyover" | "Kart" | "Circuit" | "Stands";
-export function createTour(canvas: HTMLCanvasElement, progress: (d: number) => void) {
+export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars?: readonly Vehicle[]) => void) {
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -130,7 +131,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number) => v
     sky(time, camera);
     renderer.render(scene, camera);
     const lap = distance % length;
-    progress(lap < 0 ? lap + length : lap);
+    progress(lap < 0 ? lap + length : lap, session?.cars);
     if (playing) request();
   }
   function request() {

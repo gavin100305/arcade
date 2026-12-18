@@ -5,6 +5,7 @@ import { CarFront, Users, Flag, Map, Pause, Play, Plane, SkipForward } from "luc
 import { DriverPanel } from "./driver-panel";
 import { length, samples } from "./circuit";
 import type { createTour, View } from "./scene";
+import { positions, racers } from "./race-map";
 import "./track.css";
 
 const sectors = [
@@ -31,6 +32,7 @@ const route = samples
   .join(" ");
 export default function Track() {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const markers = useRef<(SVGGElement | null)[]>([]);
   const dot = useRef<SVGCircleElement>(null);
   const scrub = useRef<HTMLInputElement>(null);
   const tour = useRef<ReturnType<typeof createTour> | null>(null);
@@ -44,7 +46,23 @@ export default function Track() {
     void import("./scene")
       .then(({ createTour }) => {
         if (closed) return;
-        tour.current = createTour(canvas.current!, (d) => {
+        tour.current = createTour(canvas.current!, (d, cars) => {
+          if (cars)
+            positions(cars).forEach(({ x, y, anchorX, anchorY, rank }, i) => {
+              const marker = markers.current[i];
+              if (!marker) return;
+              marker.setAttribute("transform", "translate(" + x + " " + y + ")");
+              const stem = marker.querySelector("line")!;
+              stem.setAttribute("x2", String(anchorX - x));
+              stem.setAttribute("y2", String(anchorY - y));
+              const label = marker.querySelector("text")!;
+              const title = racers[i].name + ", P" + rank + (cars[i].power ? ", " + cars[i].power : "");
+              if (marker.getAttribute("aria-label") !== title) {
+                marker.setAttribute("aria-label", title);
+                label.textContent = String(rank);
+                marker.querySelector("title")!.textContent = title;
+              }
+            });
           const p = samples[Math.floor((d / length) * samples.length) % samples.length].point;
           dot.current?.setAttribute("cx", String(p.x));
           dot.current?.setAttribute("cy", String(p.z));
@@ -82,11 +100,39 @@ export default function Track() {
         </div>
       )}
       {status && <p role="status">{status}</p>}
-      <div className="track-map" hidden={view === "Stands"}>
+      <div className="track-map" data-racing={!!drive} hidden={view === "Stands"}>
         <svg viewBox="-390 -262 746 518" aria-label="Circuit map">
           <polygon points={route} stroke="#192035" strokeWidth="39" fill="none" strokeLinejoin="round" />
           <polygon points={route} stroke="white" strokeWidth="18" fill="none" strokeLinejoin="round" />
-          <circle ref={dot} r="27" fill="#ffde32" stroke="#151b28" strokeWidth="11" />
+          {drive ? (
+            racers.map(({ name, color }, i) => (
+              <g
+                key={name}
+                ref={(el) => {
+                  markers.current[i] = el;
+                }}
+                role="img"
+              >
+                <title />
+                <line stroke="#11172c" strokeWidth="9" />
+                <circle
+                  r={i === 0 ? 38 : 33}
+                  fill={color}
+                  stroke={i === 3 ? "#ff9942" : "#10162a"}
+                  strokeWidth="9"
+                />
+                <text
+                  textAnchor="middle"
+                  y="17"
+                  fontSize="49"
+                  fontWeight="1000"
+                  fill={i === 3 ? "white" : "#10162a"}
+                />
+              </g>
+            ))
+          ) : (
+            <circle ref={dot} r="27" fill="#ffde32" stroke="#151b28" strokeWidth="11" />
+          )}
         </svg>
         <span>{sectors[sector][1]}</span>
       </div>

@@ -229,3 +229,20 @@
     flex-direction: column;
   }
 }
+.track-preview .track-map[data-racing="true"] {
+  width: clamp(116px, 17vw, 252px);
+  pointer-events: none;
+  & svg {
+    overflow: visible;
+    display: block;
+    margin-bottom: 6px;
+  }
+  & g {
+    pointer-events: auto;
+  }
+}
+@media (max-height: 465px) {
+  .track-preview .track-map[data-racing="true"] {
+    width: 118px;
+  }
+}
