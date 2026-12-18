@@ -1,3 +1,4 @@
+import { watchLobby } from "./lobby-watch";
 import {Controller} from "../couch/controller";
 import { useEffect, useRef, useState } from "react";
 import { Check, Hand,Gamepad2 } from "lucide-react";
@@ -14,60 +15,59 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
   const [room, setRoom] = useState<Lobby | undefined>(initial);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const revision = useRef(0);
   const endpoint = `/api/pairing/rooms/${membership.room}/lobby?player=${membership.playerId}`;
   const me = room?.players.find(p => p.id === membership.playerId);
 
+  const watcher = useRef<ReturnType<typeof watchLobby> | null>(null);
+  const pending = useRef<AbortController | null>(null);
   useEffect(() => {
-    if (busy) return;
-    let controller: AbortController;
-    let disposed = false;
-    let timer: number;
-    let quickUntil=0;
-    async function sync() {
-      const current = revision.current;
-      controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 8000);
-      try {
-        const response = await fetch(endpoint, {
-          signal: controller.signal, cache: "no-store", headers: { Authorization: "Bearer " + membership.bearer },
-        });
-        if (disposed || current !== revision.current) return;
-        if ([401,404,410].includes(response.status)) return disconnected();
-        if (!response.ok) throw new Error();
-        const data = await response.json();
-        if (disposed || current !== revision.current) return;
-        if(data.race||data.game!=="Racing")setTesting(false);
-        if(data.race&&!data.race.answer&&!quickUntil)quickUntil=Date.now()+9000;
-        if(!data.race||data.race.answer)quickUntil=0;
-        setRoom(data);
-        setError(prev => prev === "Reconnecting…" ? "" : prev);
-      } catch {
-        if (!disposed) setError("Reconnecting…");
-      } finally {
-        clearTimeout(timeout);
-      }
-      if (!disposed) timer = window.setTimeout(sync, Date.now()<quickUntil ? 350 : 1500);
-    }
-    void sync();
-    return () => { disposed = true; clearTimeout(timer); controller.abort(); };
-  }, [busy, disconnected, endpoint, membership.bearer]);
+    const current = watcher.current = watchLobby(endpoint, membership.bearer, data => {
+      if (data.race) {
+        // Never let a late pick response replace a running controller.
+        if (pending.current) {
+          pending.current.abort();
+          pending.current = null;
+          setBusy(false);
+        }
+        setTesting(false);
+        setError("");
+      } else if (data.game !== "Racing") setTesting(false);
+      setRoom(data);
+      setError(prev => prev === "Reconnecting…" ? "" : prev);
+    }, disconnected, () => setError("Reconnecting…"));
+    return () => {
+      current.dispose();
+      watcher.current = null;
+      pending.current?.abort();
+      pending.current = null;
+    };
+  }, [disconnected, endpoint, membership.bearer]);
 
   async function choose(bot?: Avatar, ready?: boolean) {
-    if (busy || !room) return;
-    revision.current++;
+    if (busy || pending.current || !room) return;
+    const request = pending.current = new AbortController();
+    const timeout = window.setTimeout(() => request.abort(), 6000);
     setBusy(true);
     setError("");
     try {
       const response = await fetch(endpoint, {
-        method: "POST", headers: { Authorization: "Bearer " + membership.bearer, "Content-Type": "application/json" },
+        method: "POST", signal: request.signal, headers: { Authorization: "Bearer " + membership.bearer, "Content-Type": "application/json" },
         body: JSON.stringify(bot ? { game: room.game, bot, ready } : { action: "wave" }),
       });
       const data = await response.json();
+      if (request !== pending.current) return;
       if (response.ok) setRoom(data);
       else setError(data.error.message);
-    } catch { setError("Couldn't update your pick. Try again."); }
-    finally { setBusy(false); }
+    } catch {
+      if (request === pending.current) setError("Reconnecting…");
+    } finally {
+      clearTimeout(timeout);
+      if (request === pending.current) {
+        pending.current = null;
+        setBusy(false);
+        watcher.current?.refresh();
+      }
+    }
   }
 
   const kart=teams.Racing.find(bot=>bot===me?.bot);
