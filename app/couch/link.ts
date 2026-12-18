@@ -1,3 +1,4 @@
+import { validFrame } from "./steering";
 import type { Race, Signal } from "@/lib/pairing/lobby";
 import { pad, type Pad } from "./shared";
 
@@ -168,13 +169,7 @@ export function laptopLink(
         if (links.get(player) !== entry || typeof e.data !== "string" || e.data.length > 90) return;
         try {
           const v = JSON.parse(e.data);
-          if (
-            !Array.isArray(v) ||
-            v.length !== 6 ||
-            ![-1, 0, 1].includes(v[0]) ||
-            !v.slice(1).every((b) => typeof b === "boolean")
-          )
-            return;
+          if (!validFrame(v)) return;
           entry.last = v[5] ? performance.now() : -Infinity;
           if (!v[5]) return reset(i);
           Object.assign(pads[i], {
@@ -216,8 +211,9 @@ export function laptopLink(
     const list = ids.map((id, i) => {
       const link = links.get(id);
       if (link?.channel?.readyState === "open" && link.channel.bufferedAmount < 1024) link.channel.send(status(i));
-      const live = !!link && performance.now() - link.last < 900;
-      if (!live) reset(i);
+      const age = link ? performance.now() - link.last : Infinity;
+      const live = age < 900;
+      if (age > 360) reset(i);
       return live;
     });
     if (list.join() !== before) {
