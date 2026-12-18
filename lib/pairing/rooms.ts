@@ -189,8 +189,21 @@ function unlocked(room:OpenRoom){
   if(room.race)throw new PairingError(409,"race_active","Return to the lobby before editing players.");
 }
 function roomView(room: OpenRoom, viewer?:string) {
-  const race:Race|undefined=room.race&&{id:room.race.id, laps:room.laps ?? 1,
-    ...(viewer==="host"?{offers:room.race.offers}:viewer && room.race.answers[viewer]?{answer:room.race.answers[viewer]}:{})};
+  const race: Race | undefined = room.race && {id:room.race.id, laps:room.laps ?? 1};
+  if (room.race && race && viewer) {
+    const {offers, answers} = room.race;
+    if (viewer === "host") {
+      race.offers = Object.fromEntries(Object.entries(offers).filter(([id]) => !id.startsWith("~")));
+    } else {
+      if (answers[viewer]) race.answer = answers[viewer];
+      if (viewer.startsWith("@")) {
+        for (const p of room.players) {
+          const local = offers["~" + p.id];
+          if (local && "@" + p.screen === viewer) (race.offers ??= {})[p.id] = local;
+        }
+      } else if (answers["~" + viewer]) race.localAnswer = answers["~" + viewer];
+    }
+  }
   const assignedByLaptop = hybridTeamGame(room) && !room.mixedTeams ? teamsByLaptop(room.players) : undefined;
   return {
     ...(race && {race}),
@@ -416,6 +429,21 @@ export class PairingRooms {
     return roomView(requireOpen(room),"host");
   }
 
+  async localAnswer(id:string, token:string, body:Record<string,unknown>) {
+    return this.update(id,room=>{
+      const open = requireOpen(room);
+      const screen = requireScreen(open,token);
+      const player = open.players.find(p => p.id === body.player && p.paired && p.screen === screen.number);
+      if (!player) throw new PairingError(403,"wrong_screen","Choose a player on this laptop.");
+      const key = "~" + player.id;
+      const answer = signal(body);
+      if (!open.race || open.race.id !== body.race || open.race.offers[key]?.nonce !== answer.nonce)
+        throw new PairingError(409,"stale_offer","Reconnect the controller.");
+      open.race.answers[key] = answer;
+      return {next:open, value:{accepted:true}};
+    });
+  }
+
   async screenOffer(id:string, token:string, body:Record<string,unknown>) {
     return this.update(id,room=>{
       const open = requireOpen(room);
@@ -567,10 +595,14 @@ export class PairingRooms {
         player = local;
       } else player = requirePlayer(open, playerId, digest(token));
       if (!patch) return { value: roomView(open,playerId) };
-      if(!fromLaptop && patch.action==="offer"){
+      if(!fromLaptop && (patch.action==="offer" || patch.action==="localOffer")){
         if(!open.race||open.race.id!==patch.race)throw new PairingError(409,"stale_race","This race has ended.");
-        open.race.offers[playerId]=signal(patch);
-        delete open.race.answers[playerId];
+        const local = patch.action === "localOffer";
+        if (local && (!player.paired || (player.screen ?? 1) === 1))
+          throw new PairingError(403,"wrong_screen","This player uses the host screen.");
+        const key = local ? "~" + playerId : playerId;
+        open.race.offers[key]=signal(patch);
+        delete open.race.answers[key];
         return {next:open,value:roomView(open,playerId)};
       }
       unlocked(open);

@@ -512,3 +512,31 @@ test("Online laptops ready without phones and share host laps, race and rematch"
   await rooms.race(id, hostToken, { action: "finish", race: next.race!.id });
   assert.ok((await display()).players.every(p => !p.ready));
 });
+
+test("a guest phone can mirror controls only to its own screen, independently of the host", async () => {
+  const { rooms } = fixture();
+  const { room, hostToken, invite } = await rooms.create(4, origin, "Online", undefined, true);
+  const { id } = room;
+  const guest = await rooms.connectDisplay(invite.laptopCode!, "friend", origin);
+  const other = await rooms.connectDisplay(invite.laptopCode!, "other", origin);
+  const phone = token();
+  const { player } = await rooms.join(id, inviteFrom(guest.invite.joinUrl), phone, "Guest");
+  const { players } = await rooms.manage(id, hostToken, "Racing", undefined);
+  for (const [i, p] of players.entries()) {
+    await rooms.playerLobby(id, p.id, [hostToken, guest.displayToken, other.displayToken][i],
+      { game: "Racing", bot: p.bot, ready: true }, true);
+  }
+  const race = (await rooms.race(id, hostToken, {action:"start"})).race!.id;
+  const offer = {race, action:"localOffer", nonce:"mirror_1234567890", sdp:"m=application local"};
+  await rooms.playerLobby(id, player.id, phone, offer);
+  assert.equal((await rooms.display(id, guest.displayToken)).race?.offers?.[player.id].nonce, offer.nonce);
+  assert.equal((await rooms.display(id, other.displayToken)).race?.offers, undefined);
+  assert.deepEqual((await rooms.roster(id, hostToken)).race?.offers, {});
+  const answer = {...offer, player:player.id, sdp:"m=application answer"};
+  await assert.rejects(rooms.localAnswer(id,other.displayToken,answer), {code:"wrong_screen"});
+  await assert.rejects(rooms.localAnswer(id,guest.displayToken,{...answer,nonce:"stale_1234567890"}), {code:"stale_offer"});
+  await rooms.localAnswer(id, guest.displayToken, answer);
+  const view = await rooms.playerLobby(id,player.id,phone);
+  assert.equal(view.race?.localAnswer?.sdp, answer.sdp);
+  assert.equal(view.race?.answer, undefined);
+});
