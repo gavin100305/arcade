@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { frame, length, samples, halfWidth } from "../../app/track/circuit";
-import { barriers } from "../../app/track/features";
+import { barriers } from "../../app/track/obstacles";
 
 test("Sunburst Keys loops continuously, with room for both outer rails at the tightest bends", () => {
   assert.ok(length > 3000);

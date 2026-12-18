@@ -2,28 +2,15 @@ import { frame } from "./circuit";
 import { jerseys, type Fan } from "./crowd";
 import { rotation, type Kit, basis, white, ink, yellow, red, blue, paint } from "./kit";
 
-// Obstacles are measured along the centreline. Keep the racing line clear through blind bends.
-export const barriers = [
-  { distance: 188, side: 1 },
-  { distance: 276, side: -1 },
-  { distance: 866, side: 1 },
-  { distance: 935, side: -1 },
-  { distance: 1230, side: 1 },
-  { distance: 1300, side: -1 },
-  { distance: 1840, side: -1 },
-  { distance: 1920, side: 1 },
-  { distance: 2510, side: 1 },
-  { distance: 2570, side: -1 },
-];
+import { barriers, blocks } from "./obstacles";
 export function features({ put, sign, rand, beam }: Kit) {
+  for (const { d, x, index } of blocks) {
+    const f = frame(d),
+      q = basis(f);
+    put("soft", index % 2 ? yellow : ink, f.at(x, 0.72), 1.55, 1.44, 2.35, q);
+    put("box", white, f.at(x, 1.04).addScaledVector(f.forward, -1.18), 1.19, 0.24, 0.04, q);
+  }
   for (const { distance, side } of barriers) {
-    for (let i = 0; i < 4; i++) {
-      const f = frame(distance + i * 1.2);
-      const x = side * (9 - i * 1.33),
-        q = basis(f);
-      put("soft", i % 2 ? yellow : ink, f.at(x, 0.72), 1.55, 1.44, 2.35, q);
-      put("box", white, f.at(x, 1.04).addScaledVector(f.forward, -1.18), 1.19, 0.24, 0.04, q);
-    }
     for (let i = 0; i < 5; i++) {
       const f = frame(distance - 19 + i * 4),
         x = side * (9 - i * 0.85);

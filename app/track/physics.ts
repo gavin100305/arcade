@@ -1,0 +1,194 @@
+import { length, samples } from "./circuit";
+import { blocks, barriers } from "./obstacles";
+
+export const step = 1 / 120;
+export type Input = { steer: number; gas: boolean; brake: boolean; drift: boolean };
+export type Impact = { kind: "kart" | "rail" | "block"; d: number; x: number; strength: number; side: number };
+export const idle: Input = { steer: 0, gas: false, brake: false, drift: false };
+export function vehicle(d: number, x: number) {
+  return {
+    d,
+    x,
+    speed: 0,
+    slide: 0,
+    steer: 0,
+    heading: 0,
+    drift: 0,
+    roll: 0,
+    acceleration: 0,
+    spin: 0,
+    reverseDelay: 0,
+  };
+}
+export type Vehicle = ReturnType<typeof vehicle>;
+export function grid() {
+  return [vehicle(-34, -2.2), vehicle(-22, -2.2), vehicle(-29, 2.2), vehicle(-13, 5.8)];
+}
+const clamp = (v: number, limit: number) => Math.max(-limit, Math.min(limit, v));
+const approach = (v: number, target: number, rate: number) => v + (target - v) * (1 - Math.exp(-rate * step));
+const wrap = (d: number) => d - Math.round(d / length) * length;
+
+// Frenet coordinates keep the two decks of a crossing physically separate.
+// Cache signed curvature, incline and bank at each station for fixed-step updates.
+const road = samples.map((s, i) => {
+  const ahead = samples[(i + 1) % samples.length],
+    behind = samples[(i + samples.length - 1) % samples.length];
+  return {
+    curve: (s.right.dot(ahead.forward.clone().sub(behind.forward)) * samples.length) / (2 * length),
+    grade: s.forward.y,
+    bank: s.right.y,
+  };
+});
+function surface(d: number) {
+  const t = ((((d % length) + length) % length) * road.length) / length;
+  const i = Math.floor(t),
+    a = road[i],
+    b = road[(i + 1) % road.length],
+    u = t - i;
+  return {
+    curve: a.curve + (b.curve - a.curve) * u,
+    grade: a.grade + (b.grade - a.grade) * u,
+    bank: a.bank + (b.bank - a.bank) * u,
+  };
+}
+function rival(car: Vehicle, id: number) {
+  let target = [0, -2.2, 2.2, 5.8][id],
+    speed = 31 + id * 2;
+  for (let ahead = 0; ahead <= 72; ahead += 6) {
+    const bend = Math.abs(surface(car.d + ahead).curve);
+    speed = Math.min(speed, Math.sqrt(13 / (bend + 0.0001) + 2 * 10 * ahead));
+  }
+  for (const barrier of barriers) {
+    const ahead = wrap(barrier.distance - car.d);
+    if (ahead > -10 && ahead < 50 && target * barrier.side > 0) target *= Math.max(0, (ahead - 14) / 36);
+  }
+  return { target, speed };
+}
+function integrate(car: Vehicle, input: Input, id: number) {
+  const { curve, grade, bank } = surface(car.d);
+  const ai = id ? rival(car, id) : null;
+  const v = car.speed,
+    abs = Math.abs(v);
+  const steer = ai ? clamp((ai.target - car.x) * 0.32 - car.slide * 0.12, 1) : input.steer;
+  car.steer = approach(car.steer, steer, steer ? 8 : 12);
+  const handbrake = !ai && input.drift && abs > 7;
+  car.drift = approach(car.drift, handbrake ? 1 : 0, handbrake ? 6 : 3.6);
+  const grip = Math.abs(car.x) > 9 ? 0.74 : 1;
+  const drag = 0.0048 * v * abs;
+  let thrust = 0;
+  if (ai) thrust = Math.max(-14, Math.min(5.5 + id * 0.47, (ai.speed - v) * 2.4));
+  else if (input.brake) {
+    car.reverseDelay = v > 0.1 ? 0 : car.reverseDelay + step;
+    thrust = v > 0.1 ? -17 : car.reverseDelay > 0.35 ? -5 : 0;
+  } else {
+    car.reverseDelay = 0;
+    if (input.gas) thrust = v < 0 ? 16 : 10.8 - abs * 0.068;
+  }
+  const resistance = drag + Math.sign(v) * (0.8 + car.drift * 3.7 + Math.abs(car.steer) * abs * 0.045);
+  let acceleration = thrust * grip - resistance - 9.81 * grade;
+  if (!thrust && abs < 0.12) acceleration = 0;
+  car.speed = Math.min(48, Math.max(-7, v + acceleration * step));
+  if ((!thrust && abs < 0.12) || (input.brake && !ai && v > 0 && car.speed < 0.12)) car.speed = 0;
+  car.acceleration = approach(car.acceleration, acceleration, 9);
+  // Steering requests a slip angle. A finite lateral force budget must both
+  // turn the kart around the bend and change its velocity across the road.
+  const radiusScale = Math.max(0.43, 1 - curve * car.x);
+  const centrifugal = (v * v * curve) / radiusScale + 9.81 * bank * Math.min(1, abs);
+  const desired = car.steer * Math.min(10, abs * 0.56) * Math.sign(v);
+  const available = (19.5 - 5.5 * car.drift) * grip * (acceleration < -10 ? 0.83 : 1);
+  const force = clamp((desired - car.slide) * (7 - 4.5 * car.drift) + centrifugal * (ai ? 1 : 0.64), available);
+  car.slide = clamp(car.slide + (force - centrifugal) * step, Math.min(14, abs * 0.72 + 2));
+  car.roll = approach(car.roll, force / available, 8);
+  car.heading = approach(
+    car.heading,
+    clamp(Math.atan2(car.slide * Math.sign(v), abs + 4), 0.45) + car.steer * (0.09 + car.drift * 0.44),
+    10,
+  );
+  const travel = v * step * Math.cos(car.heading * 0.75);
+  car.spin += travel;
+  car.d += travel / radiusScale;
+  car.x += car.slide * step;
+}
+function contact(a: Vehicle, b: Vehicle) {
+  const gap = wrap(b.d - a.d),
+    dx = b.x - a.x;
+  // Rounded chassis ends allow glancing blows to become side-by-side contact.
+  const dz = gap - clamp(gap, 1.38);
+  const distance = Math.hypot(dx, dz);
+  if (distance >= 2.58) return;
+  const nx = distance ? dx / distance : 1,
+    nz = distance ? dz / distance : 0;
+  const overlap = (2.58 - distance) * 0.5;
+  a.x -= overlap * nx;
+  b.x += overlap * nx;
+  a.d -= overlap * nz;
+  b.d += overlap * nz;
+  const closing = (a.slide - b.slide) * nx + (a.speed - b.speed) * nz;
+  if (closing <= 0) return;
+  const impulse = closing * 0.68;
+  a.speed -= impulse * nz;
+  b.speed += impulse * nz;
+  a.slide -= impulse * nx;
+  b.slide += impulse * nx;
+  return { d: a.d + gap * 0.5, x: (a.x + b.x) * 0.5, strength: closing, side: nx, kind: "kart" as const };
+}
+function boundaries(c: Vehicle) {
+  let hit: Impact | undefined;
+  for (const block of blocks) {
+    const dz = wrap(c.d - block.d),
+      dx = c.x - block.x;
+    if (Math.abs(dz) > 3.2 || Math.abs(dx) > 2.13) continue;
+    const rx = dx - clamp(dx, 0.775),
+      rz = dz - clamp(dz, 1.85);
+    const r = Math.hypot(rx, rz);
+    if (r >= 1.29) continue;
+    const nx = r ? rx / r : -block.side,
+      nz = r ? rz / r : 0;
+    c.x += (1.29 - r) * nx;
+    c.d += (1.29 - r) * nz;
+    const closing = -(c.speed * nz + c.slide * nx);
+    if (closing <= 0) continue;
+    c.speed += closing * 1.24 * nz;
+    c.slide += closing * 1.24 * nx;
+    if (!hit || closing > hit.strength)
+      hit = { kind: "block", d: block.d, x: block.x, strength: closing, side: block.side };
+  }
+  const side = Math.sign(c.x);
+  if (Math.abs(c.x) > 9.76) {
+    c.x = side * 9.76;
+    const closing = c.slide * side;
+    if (closing > 0) {
+      c.slide *= -0.42;
+      c.speed *= 1 - Math.min(0.35, closing * 0.033);
+      hit = { kind: "rail", d: c.d, x: side * 11, strength: closing, side };
+    }
+  }
+  return hit;
+}
+export function tick(cars: Vehicle[], input: Input) {
+  cars.forEach((car, i) => integrate(car, input, i));
+  let hit: Impact | undefined;
+  for (let i = 0; i < cars.length; i++) {
+    for (let j = i + 1; j < cars.length; j++) {
+      const bump = contact(cars[i], cars[j]);
+      if (i === 0 && bump && bump.strength > (hit?.strength ?? 0)) hit = bump;
+    }
+  }
+  cars.forEach((car, i) => {
+    const bump = boundaries(car);
+    if (i === 0 && bump && bump.strength > (hit?.strength ?? 0)) hit = bump;
+  });
+  return hit;
+}
+
+// Return to a clear stretch behind the last contact without advancing a lap.
+export function recover(cars: Vehicle[]) {
+  const player = cars[0];
+  for (let back = 0; back < 100; back += 6) {
+    const d = player.d - back;
+    if (cars.slice(1).every((c) => Math.abs(wrap(c.d - d)) > 5)) {
+      Object.assign(player, vehicle(d, 0));
+      return;
+    }
+  }
+}
