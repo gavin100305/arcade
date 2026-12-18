@@ -468,3 +468,7 @@ footer a:hover { color: var(--primary); }
   color: var(--primary);
 }
 .browse-library:hover svg { transform: translateX(4px); }
+@media (max-width: 360px), (max-height: 539px) and (pointer: coarse) {
+  .hero-actions:has(a.play) { gap: 12px; font-size: 14px; flex-wrap: wrap; }
+  .hero-actions a.play { padding-inline: 14px; }
+}

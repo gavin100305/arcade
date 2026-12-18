@@ -164,7 +164,7 @@
 /* Compact heroes share the first viewport with the gallery. Move the
    artwork into its final position before the navigation docks appear. */
 @keyframes arcade-center {
-  from { translate: 0 calc(50svh - 50%); }
+  from { translate: 0 clamp(0px, 50svh - 50% - 72px - 4svh - 20vw, 20svh); }
 }
 @keyframes arcade-landscape {
   from { translate: -25vw -36px; }
@@ -173,7 +173,7 @@
        (prefers-reduced-motion: no-preference) and (max-height: 539px) and (pointer: coarse) {
   :root[data-boot] #home .boot-art { stroke-width: 3.4; }
   :root[data-boot] #home .boot-art .traces { stroke-width: 2.2; }
-  :root[data-boot] #home .story { animation: arcade-center .56s cubic-bezier(.65,0,.2,1) .76s backwards; }
+  :root[data-boot] #home .scene { animation: arcade-center .56s cubic-bezier(.65,0,.2,1) .76s backwards; }
   :root[data-boot] #home .games { animation: arcade-light .42s 1.27s backwards; }
 }
 @media (prefers-reduced-motion: no-preference) and (max-height: 539px) and (pointer: coarse) and (orientation: landscape) {
