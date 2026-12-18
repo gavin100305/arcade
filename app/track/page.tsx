@@ -5,6 +5,7 @@ import { CarFront, Users, Flag, Map, Pause, Play, Plane, SkipForward } from "luc
 import { DriverPanel } from "./driver-panel";
 import { length, samples } from "./circuit";
 import type { createTour, View } from "./scene";
+import { colors, duration } from "./pickups";
 import { positions, racers } from "./race-map";
 import "./track.css";
 
@@ -55,6 +56,12 @@ export default function Track() {
               const stem = marker.querySelector("line")!;
               stem.setAttribute("x2", String(anchorX - x));
               stem.setAttribute("y2", String(anchorY - y));
+              const timer = marker.querySelector(".power-arc")!;
+              const { power, remaining } = cars[i];
+              if (power) {
+                timer.setAttribute("stroke", colors[power]);
+                timer.setAttribute("stroke-dasharray", (100 * remaining) / duration[power] + " 100");
+              } else if (timer.hasAttribute("stroke")) timer.removeAttribute("stroke");
               const label = marker.querySelector("text")!;
               const title = racers[i].name + ", P" + rank + (cars[i].power ? ", " + cars[i].power : "");
               if (marker.getAttribute("aria-label") !== title) {
@@ -120,6 +127,14 @@ export default function Track() {
                   fill={color}
                   stroke={i === 3 ? "#ff9942" : "#10162a"}
                   strokeWidth="9"
+                />
+                <circle
+                  className="power-arc"
+                  r={i === 0 ? 40 : 36}
+                  fill="none"
+                  strokeWidth="10"
+                  pathLength="100"
+                  transform="rotate(-90)"
                 />
                 <text
                   textAnchor="middle"
