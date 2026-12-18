@@ -1,5 +1,6 @@
 import { launch } from "./start";
-import { pickupView, aura } from "./pickup-view";
+import { aura } from "./kart-power";
+import { pickupView } from "./pickup-view";
 import { spawn, collect, type Power } from "./pickups";
 import { playUiSound } from "../ui-sound";
 import { effects } from "./effects";
@@ -36,13 +37,14 @@ function driver(scene: T.Scene, id: "bolt" | "inferno" | "ghost" | "carbon") {
   shadow.scale.set(1.25, 1.74, 1);
   shadow.position.y = 0.035;
   robot.root.add(shadow);
-  const glow = aura(robot.root);
+  const glow = aura(robot.root, scene);
   scene.add(robot.root);
   return {
+    sample: glow.sample,
     draw(car: Vehicle, time: number, visible: boolean) {
       robot.root.visible = visible;
+      glow.draw(car, time, visible);
       if (!visible) return;
-      glow.draw(car.power, time);
       const f = frame(car.d);
       robot.root.position.copy(f.at(car.x, 0.055));
       robot.root.quaternion.copy(basis(f));
@@ -70,6 +72,7 @@ export function practice(scene: T.Scene, controls: Controls) {
     player = cars[0];
   const drivers = (["bolt", "inferno", "ghost", "carbon"] as const).map((id) => driver(scene, id));
   let carry = 0,
+    boostZoom = 0,
     offset = player.x,
     cooldown = 0;
   const start = launch();
@@ -93,9 +96,11 @@ export function practice(scene: T.Scene, controls: Controls) {
       carry += start.advance(dt, input.gas);
       while (carry >= step) {
         const hit = tick(cars, input);
-        const previous = player.remaining;
+        const previous = player.remaining,
+          oldPower = player.power;
         collect(items, cars, step);
-        if (player.remaining > previous) playUiSound("confirm");
+        for (let i = 0; i < cars.length; i++) drivers[i].sample(cars[i]);
+        if (player.remaining > previous || player.power !== oldPower) playUiSound("confirm");
         if (hit && hit.strength > 2.1 && cooldown <= 0) {
           fx.hit(hit, player.speed);
           controls.impact(hit);
@@ -117,7 +122,8 @@ export function practice(scene: T.Scene, controls: Controls) {
       camera.position.copy(follow.at(offset + pullback * 1.05, 4.1 + speed * 0.012 + pullback * 1.15));
       look.copy(frame(player.d + 8 + speed * 0.09).at(player.x * 0.79 + player.slide * 0.12, 1.32));
       camera.lookAt(look);
-      camera.fov += speed * 0.23;
+      boostZoom += ((player.power === "Boost" && cinematic ? 5 : 0) - boostZoom) * (1 - Math.exp(-dt * 6));
+      camera.fov += speed * 0.23 + boostZoom;
       fx.draw(dt, player, camera);
       controls.report({
         stage: start.stage,

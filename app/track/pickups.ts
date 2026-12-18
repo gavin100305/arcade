@@ -2,6 +2,7 @@ import { length } from "./circuit";
 import { barriers } from "./obstacles";
 import type { Vehicle } from "./physics";
 
+export const colors = { Boost: "#ffbf12", Shield: "#35ceff", Grip: "#64ed91" };
 export const duration = { Boost: 3, Shield: 8, Grip: 6 } as const;
 export type Power = keyof typeof duration;
 export const powers = Object.keys(duration) as Power[];

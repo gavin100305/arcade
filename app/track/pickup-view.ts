@@ -2,9 +2,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { frame, length } from "./circuit";
 import { basis, paint } from "./kit";
-import { powers, type Pickup, type Power } from "./pickups";
-
-const colors = { Boost: "#ffbf12", Shield: "#35ceff", Grip: "#64ed91" };
+import { colors, powers, type Pickup, type Power } from "./pickups";
 
 // Bake the coloured parts into a single draw call per collectible.
 function sculpt(kind: Power) {
@@ -78,6 +76,29 @@ function sculpt(kind: Power) {
     for (let i = 0; i < 20; i++)
       add(new T.BoxGeometry(0.21, 0.09, 0.4).translate(0, 1.06, 0), "#384055", 0, (i * Math.PI) / 10);
   }
+  // The emblem sits above a recessed, enamelled hexagonal casing.
+  for (const g of pieces) g.scale(0.82, 0.82, 0.82).translate(0, 0, 0.18);
+  const shell = new T.Shape();
+  const points = Array.from(
+    { length: 6 },
+    (_, i) => new T.Vector2(Math.sin((i * Math.PI) / 3), Math.cos((i * Math.PI) / 3)),
+  );
+  for (let i = 0; i < 6; i++) {
+    const tip = points[i],
+      a = tip.clone().lerp(points[(i + 5) % 6], 0.16),
+      b = tip.clone().lerp(points[(i + 1) % 6], 0.16);
+    shell[i ? "lineTo" : "moveTo"](a.x, a.y);
+    shell.quadraticCurveTo(tip.x, tip.y, b.x, b.y);
+  }
+  shell.closePath();
+  relief(shell, 1.52, "#17223c", -0.49, 0.26);
+  relief(shell, 1.47, colors[kind], -0.23, 0.09);
+  relief(shell, 1.36, "#effaff", -0.14, 0.03);
+  relief(shell, 1.3, "#10213d", -0.11, 0.06);
+  for (let i = 0; i < 6; i++) {
+    const angle = ((i + 0.5) * Math.PI) / 3;
+    add(new T.BoxGeometry(0.43, 0.074, 0.08).translate(0, 1.22, 0), ice, 0.015, angle);
+  }
   const geometry = mergeGeometries(pieces);
   for (const piece of pieces) piece.dispose();
   return geometry;
@@ -85,7 +106,30 @@ function sculpt(kind: Power) {
 
 export function pickupView(scene: T.Scene, items: Pickup[]) {
   const shapes = new Map(powers.map((k) => [k, sculpt(k)]));
-  const enamel = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.12 });
+  // Keep the face readable under bridges. A narrow reflection rolls over the bevels.
+  const enamel = new T.ShaderMaterial({
+    vertexColors: true,
+    uniforms: { clock: { value: 0 } },
+    vertexShader: `
+     varying vec3 tint, n, local;
+     void main(){
+      tint=color; n=normalMatrix*normal;local=position;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+     }`,
+    fragmentShader: `
+     varying vec3 tint,n,local;
+     uniform float clock;
+     void main(){
+      vec3 N=normalize(n);
+      float key=max(dot(N,normalize(vec3(-.4,.65,.7))),0.);
+      float spec=pow(max(dot(N,normalize(vec3(-.26,.43,1.))),0.),18.);
+      float streak=1.-smoothstep(0.,.24,abs(local.x+.55*local.y+2.5-mod(clock*2.5,7.)));
+      vec3 surface=tint*(.72+key*.68)+vec3(.17*spec+streak*.24);
+      gl_FragColor=vec4(surface,1.);
+      #include <colorspace_fragment>
+     }`,
+  });
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const map = paint(128, 128, (c) => {
     const shade = c.createRadialGradient(64, 64, 0, 64, 64, 64);
     shade.addColorStop(0, "#fff");
@@ -93,14 +137,29 @@ export function pickupView(scene: T.Scene, items: Pickup[]) {
     shade.addColorStop(1, "#ffffff00");
     c.fillStyle = shade;
     c.fillRect(0, 0, 128, 128);
+    c.strokeStyle = "white";
+    c.lineWidth = 3;
+    for (let i = 0; i < 6; i++) {
+      c.beginPath();
+      c.arc(64, 64, 46, (i * Math.PI) / 3 + 0.09, ((i + 1) * Math.PI) / 3 - 0.09);
+      c.stroke();
+    }
+    c.lineWidth = 4;
+    for (const y of [100, 111]) {
+      c.beginPath();
+      c.moveTo(49, y);
+      c.lineTo(64, y - 6);
+      c.lineTo(79, y);
+      c.stroke();
+    }
   });
   const shades = new Map(
     powers.map((k) => [
       k,
-      new T.MeshBasicMaterial({ color: colors[k], map, transparent: true, opacity: 0.72, depthWrite: false }),
+      new T.MeshBasicMaterial({ color: colors[k], map, transparent: true, opacity: 0.94, depthWrite: false }),
     ]),
   );
-  const plane = new T.PlaneGeometry(3.6, 2.8);
+  const plane = new T.PlaneGeometry(3.9, 4.6);
   const markers = items.map((item) => {
     const model = new T.Mesh(shapes.get(item.kind)!, enamel);
     const pool = new T.Mesh(plane, shades.get(item.kind)!);
@@ -113,6 +172,7 @@ export function pickupView(scene: T.Scene, items: Pickup[]) {
   });
   return {
     draw(d: number, time: number) {
+      enamel.uniforms.clock.value = reduced ? 0 : time;
       for (const { item, model, pool, f, orientation } of markers) {
         const gap = item.d - d;
         const ahead = gap - Math.round(gap / length) * length;
@@ -120,12 +180,12 @@ export function pickupView(scene: T.Scene, items: Pickup[]) {
         if (!model.visible) continue;
         model.geometry = shapes.get(item.kind)!;
         pool.material = shades.get(item.kind)!;
-        const phase = time * 3 + item.x;
-        model.position.copy(f.at(item.x, 1.54 + 0.12 * Math.sin(phase)));
+        const phase = reduced ? 0 : time * 2.7 + item.x;
+        model.position.copy(f.at(item.x, 1.78 + 0.11 * Math.sin(phase)));
         model.quaternion.copy(orientation);
-        model.rotateY(0.42 * Math.sin(phase * 0.65));
+        model.rotateY(0.25 * Math.sin(phase * 0.65));
         model.rotateX(-0.12);
-        if (item.kind === "Grip") model.rotateZ(time * 1.6);
+        model.scale.setScalar(1 + 0.035 * Math.sin(phase));
         pool.position.copy(f.at(item.x, 0.08));
       }
     },
@@ -136,74 +196,6 @@ export function pickupView(scene: T.Scene, items: Pickup[]) {
       map.dispose();
       plane.dispose();
       enamel.dispose();
-    },
-  };
-}
-export function aura(root: T.Group) {
-  const jets = new T.Group(),
-    tracks = new T.Group();
-  for (const side of [-1, 1]) {
-    const jet = new T.Group();
-    jet.position.set(side * 0.47, 0.448, -1.56);
-    for (const [radius, length, color] of [
-      [0.11, 1.7, 0xff7516],
-      [0.08, 1.24, 0xffed57],
-      [0.055, 0.72, 0xfffbe6],
-    ]) {
-      const flame = new T.Mesh(
-        new T.ConeGeometry(radius, length, 10),
-        new T.MeshBasicMaterial({
-          color,
-          transparent: true,
-          opacity: 0.8,
-          depthWrite: false,
-          blending: T.AdditiveBlending,
-        }),
-      );
-      flame.rotation.x = -Math.PI / 2;
-      flame.position.z = -length / 2;
-      jet.add(flame);
-    }
-    jets.add(jet);
-    for (let i = 0; i < 5; i++) {
-      const stripe = new T.Mesh(
-        new T.PlaneGeometry(0.33, 0.19),
-        new T.MeshBasicMaterial({
-          color: colors.Grip,
-          transparent: true,
-          opacity: 0.9 - i * 0.16,
-          depthWrite: false,
-        }),
-      );
-      stripe.rotation.x = -Math.PI / 2;
-      stripe.position.set(side * 1.04, 0.035, -1.2 - i * 0.32);
-      tracks.add(stripe);
-    }
-  }
-  const bubble = new T.Mesh(
-    new T.SphereGeometry(1.67, 24, 16),
-    new T.MeshBasicMaterial({ color: colors.Shield, transparent: true, opacity: 0.21, depthWrite: false }),
-  );
-  bubble.scale.z = 1.32;
-  bubble.position.y = 0.85;
-  root.add(jets, tracks, bubble);
-  return {
-    draw(power: Power | null, time: number) {
-      jets.visible = power === "Boost";
-      tracks.visible = power === "Grip";
-      if (jets.visible) jets.children.forEach((jet, i) => (jet.scale.z = 1 + 0.16 * Math.sin(time * 31 + i * 3)));
-      if (tracks.visible) tracks.position.z = -((time * 6) % 0.32);
-      bubble.visible = power === "Shield";
-    },
-    dispose() {
-      root.remove(jets, tracks, bubble);
-      for (const part of [jets, tracks, bubble])
-        part.traverse((mesh) => {
-          if (mesh instanceof T.Mesh) {
-            mesh.geometry.dispose();
-            mesh.material.dispose();
-          }
-        });
     },
   };
 }
