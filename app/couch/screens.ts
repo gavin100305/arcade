@@ -2,7 +2,7 @@ import { screenPeers } from "./screen-peer";
 import { raceRelay } from "./relay";
 import { controls, validFrame, type Key } from "./steering";
 import { pad, type Pad } from "./shared";
-import { validSnapshot, type Feed } from "../track/snapshot";
+import { packFrame, unpackFrame, validSnapshot, type Feed } from "../track/snapshot";
 
 const keys: Record<string, Key> = {
   ArrowLeft: "left",
@@ -38,6 +38,9 @@ export function screens(
   function receive(target: number, v: unknown) {
     if (remote) {
       if (!validSnapshot(v) || v.cars.length !== racers.length) return false;
+      // A delayed HTTP fallback response can overlap the direct path.
+      const last = feed.frame;
+      if (last && performance.now() - seen[0] < 1500 && v.time + 0.001 < last.time) return false;
       seen[0] = performance.now();
       feed.frame = v;
     } else {
@@ -62,7 +65,10 @@ export function screens(
     }
     return true;
   }
-  const peers = screenPeers(endpoint, bearer, id, remote, targets, receive);
+  const peers = screenPeers(endpoint, bearer, id, remote, targets, (target, data) =>
+    receive(target, remote ? unpackFrame(data) : data),
+  );
+  const directSample = () => (remote ? sample() : packFrame(feed.capture!()));
   function sample() {
     if (!remote) return feed.capture!();
     const frame = [
@@ -97,7 +103,7 @@ export function screens(
     },
   );
   function changed() {
-    if (remote && !peers.transmit(sample)) relay.changed();
+    if (remote && !peers.transmit(directSample)) relay.changed();
   }
   function key(event: KeyboardEvent) {
     const k = keys[event.code];
@@ -137,7 +143,8 @@ export function screens(
       previous = status;
       update(missing, paused);
     }
-    if (!peers.transmit(sample)) void relay.tick(feed.results ? 500 : feed.paused || feed.waiting ? 250 : 75);
+    if (!peers.transmit(directSample))
+      void relay.tick(feed.results ? 500 : feed.paused || feed.waiting ? 250 : 75);
   }
   const timer = setInterval(tick, 25);
   window.addEventListener("keydown", key);

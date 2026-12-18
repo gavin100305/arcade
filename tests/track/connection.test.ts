@@ -4,6 +4,8 @@ import { raceRelay } from "../../app/couch/relay";
 import { phoneLink } from "../../app/couch/link";
 
 test("a phone with no LAN candidates retries with discovery and ignores late answers", async (t) => {
+  // Exercise the explicit retry without racing the periodic heartbeat on busy runners.
+  t.mock.timers.enable({ apis: ["setInterval"] });
   const routes: number[] = [];
   const answers: string[] = [];
   const offers: { nonce: string }[] = [];

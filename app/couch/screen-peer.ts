@@ -8,6 +8,7 @@ type Peer = {
   heard: number;
   acknowledged: boolean;
   applying?: boolean;
+  received: number;
 };
 
 // Only the joining laptop originates offers. The room service derives the
@@ -24,6 +25,7 @@ export function screenPeers(
   const abort = new AbortController();
   let retryAt = 0;
   let attempts = 0;
+  let sequence = 0;
   const current = (target: number, p: Peer) => peers.get(target) === p && !abort.signal.aborted;
   function attach(target: number, p: Peer, pipe: RTCDataChannel) {
     if (!current(target, p) || p.pipe || pipe.label !== "race") return pipe.close();
@@ -31,8 +33,10 @@ export function screenPeers(
     pipe.onmessage = ({ data }) => {
       if (!current(target, p) || typeof data !== "string" || data.length > (remote ? 8192 : 128)) return;
       try {
-        const [ack, value] = JSON.parse(data);
+        const [ack, seq, value] = JSON.parse(data);
+        if (!Number.isSafeInteger(seq) || seq <= p.received) return;
         if (typeof ack !== "boolean" || !receive(target, value)) return;
+        p.received = seq;
         p.heard = performance.now();
         p.acknowledged = ack;
         if (remote) retryAt = p.heard + 3500;
@@ -54,7 +58,7 @@ export function screenPeers(
     try {
       const rtc = createPeer(discover);
       const previous = peers.get(target);
-      p = { rtc, nonce, heard: -Infinity, acknowledged: false };
+      p = { rtc, nonce, heard: -Infinity, received: 0, acknowledged: false };
       peers.set(target, p);
       previous?.rtc.close();
       if (offer) {
@@ -63,7 +67,7 @@ export function screenPeers(
         await rtc.setRemoteDescription({ type: "offer", sdp: offer.sdp });
       } else {
         // A newer state supersedes a lost one. Don't retransmit old poses.
-        attach(target, p, rtc.createDataChannel("race", { ordered: true, maxRetransmits: 0 }));
+        attach(target, p, rtc.createDataChannel("race", { ordered: false, maxRetransmits: 0 }));
       }
       const sdp = await describe(rtc, offer ? await rtc.createAnswer() : await rtc.createOffer());
       if (!current(target, p)) return;
@@ -112,6 +116,7 @@ export function screenPeers(
         retryAt = now + (attempts ? 18000 : 6500);
         void negotiate(1);
       }
+      sequence++;
       let healthy = true;
       let value: unknown;
       for (const target of targets) {
@@ -122,9 +127,9 @@ export function screenPeers(
         }
         const fresh = now - p.heard < 400;
         if (!fresh || !p.acknowledged) healthy = false;
-        if (p.pipe.bufferedAmount > 8192) continue;
+        if (p.pipe.bufferedAmount > 2048) continue;
         value ??= sample();
-        p.pipe.send(JSON.stringify([fresh, value]));
+        p.pipe.send(JSON.stringify([fresh, sequence, value]));
       }
       return healthy;
     },

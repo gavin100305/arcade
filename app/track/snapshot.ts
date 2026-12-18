@@ -72,3 +72,44 @@ export function seeded(id: string) {
   for (const ch of id) state = (Math.imul(31, state) + ch.charCodeAt(0)) | 0;
   return () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
+
+// Keep the frequent peer updates small enough to avoid fragmenting a typical
+// race frame. Positions use millimetres. Finish times retain full precision.
+const kinds = ["Boost", "Grip", "Shield"] as const;
+export function packFrame(frame: Snapshot) {
+  return {
+    ...frame,
+    cars: frame.cars.map((car) => [car.power, ...fields.map((key) => Math.round(car[key] * 1000))]),
+    // Guest renderers need only the lane, power and whether the pickup is live.
+    items: frame.items.map(
+      ([x, kind, cooldown]) => (Math.round(x * 10) + 100) * 10 + kinds.indexOf(kind) * 2 + Number(cooldown > 0),
+    ),
+  };
+}
+
+export function unpackFrame(value: unknown): Snapshot | undefined {
+  if (!value || typeof value !== "object") return;
+  const packed = value as ReturnType<typeof packFrame>;
+  if (!Array.isArray(packed.cars) || packed.cars.length > 4 || !Array.isArray(packed.items)) return;
+  const cars: Vehicle[] = [];
+  for (const row of packed.cars) {
+    if (!Array.isArray(row) || row.length !== fields.length + 1) return;
+    const car = {} as Vehicle;
+    const kind = row[0];
+    if (kind !== null && !power(kind)) return;
+    car.power = kind;
+    for (const [i, key] of fields.entries()) {
+      const num = row[i + 1];
+      if (typeof num !== "number" || !Number.isSafeInteger(num)) return;
+      car[key] = num / 1000;
+    }
+    cars.push(car);
+  }
+  const items: Snapshot["items"] = [];
+  for (const code of packed.items) {
+    if (!Number.isInteger(code) || code < 0 || code > 2005 || code % 10 > 5) return;
+    items.push([(Math.floor(code / 10) - 100) / 10, kinds[Math.floor((code % 10) / 2)], code % 2]);
+  }
+  const frame = { ...packed, cars, items };
+  return validSnapshot(frame) ? frame : undefined;
+}

@@ -70,6 +70,7 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
     items: race.items.map((p) => [p.x, p.kind, p.cooldown]),
   });
   let finale: Finale | null = null;
+  let reportAge = 0;
   let reported = -1,
     lastStage = -1;
   return {
@@ -224,7 +225,15 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
           render(camera, rect, t);
         }
       }
-      if (t + post - reported >= 0.08 || race.stage !== lastStage || finale === "results") {
+      reportAge += dt;
+      const localMotion = feed.remote && feed.localInputs?.size && !finale && t >= intro;
+      if (
+        t + post - reported >= 0.08 ||
+        (localMotion && reportAge >= 0.06) ||
+        race.stage !== lastStage ||
+        finale === "results"
+      ) {
+        reportAge = 0;
         reported = t + post;
         lastStage = race.stage;
         options.report({

@@ -131,3 +131,38 @@ test("guest controls move only the local kart before the host update, then yield
   assert.equal(guest.times[1], 73);
   assert.equal(guest.cars[1].speed, 0);
 });
+
+test("compact direct packets retain driver state and results and reject invalid items", async () => {
+  const { packFrame, unpackFrame, seeded } = await import("../../app/track/snapshot");
+  const host = round(4, 5, seeded("packet"));
+  host.advance(
+    green + 2,
+    host.cars.map(() => ({ ...pad(), gas: true })),
+    noop,
+    noop,
+  );
+  host.items[0].cooldown = 4;
+  const frame: import("../../app/track/snapshot").Snapshot = {
+    time: host.time,
+    post: 0,
+    left: 24,
+    paused: false,
+    waiting: false,
+    cars: host.cars,
+    completed: [5, 4, 4, 3],
+    times: [342.123456, null, null, null],
+    items: host.items.map((p) => [p.x, p.kind, p.cooldown]),
+    hits: host.cars.map(() => [0, ""]),
+  };
+  const data = packFrame(frame);
+  assert.ok(JSON.stringify(data).length < 1100);
+  const result = unpackFrame(JSON.parse(JSON.stringify(data)))!;
+  assert.deepEqual(result.times, frame.times);
+  assert.deepEqual(
+    result.items,
+    frame.items.map(([x, k, c]) => [x, k, Number(c > 0)]),
+  );
+  assert.ok(Math.abs(result.cars[2].speed - frame.cars[2].speed) < 0.001);
+  assert.equal(unpackFrame({ ...data, items: [1099] }), undefined);
+  assert.equal(unpackFrame({ ...data, cars: [[]] }), undefined);
+});

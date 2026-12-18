@@ -62,6 +62,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   let split: ReturnType<typeof splitRace> | undefined;
   let session: ReturnType<typeof practice> | undefined;
   let slowFrames = 0;
+  let minScale = 0.65;
   let distance = -34,
     playing = false,
     view: View = "Kart",
@@ -75,10 +76,10 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     last = now;
     if (split) {
       if (playing) {
-        slowFrames = dt > 1 / 27 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
-        if (slowFrames >= 24) {
-          if (renderer.getPixelRatio() > 0.65)
-            renderer.setPixelRatio(Math.max(0.65, renderer.getPixelRatio() * 0.84));
+        slowFrames = dt > 1 / 40 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+        if (slowFrames >= 16) {
+          if (renderer.getPixelRatio() > minScale)
+            renderer.setPixelRatio(Math.max(minScale, renderer.getPixelRatio() * 0.87));
           slowFrames = 0;
         }
       }
@@ -186,7 +187,9 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     },
     couch(options: CouchOptions) {
       split?.dispose();
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 1, 1600 / Math.max(1, canvas.clientWidth)));
+      const scale = Math.min(devicePixelRatio, 1, 1600 / Math.max(1, canvas.clientWidth));
+      minScale = scale * 0.68;
+      renderer.setPixelRatio(scale);
       split = splitRace(scene, options);
       kart.root.visible = false;
       playing = false;
