@@ -57,6 +57,7 @@ export function pose(bot: Robot, settings: Settings, time: number) {
     const parent = dancing ? bot.root : bot.kart.chassis;
     if (bot.athlete.parent !== parent) parent.add(bot.athlete);
     bot.kart.chassis.visible = !dancing;
+    for (const { pivot } of bot.kart.axles) pivot.visible = !dancing;
   }
   // Sample the exact release frame before the follow-through, even when seeking.
   if ((gear === "bowling" || (gear === "dodgeball" && !isDefense(settings.courtMove))) && phase > 0.46 && phase < 0.75)

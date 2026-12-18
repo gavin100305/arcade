@@ -20,7 +20,7 @@ export function keys({ scene, put, beam, rand }: Kit) {
     }),
   );
   scene.add(sky);
-  const ocean = new T.PlaneGeometry(3200, 3200, 1, 1);
+  const ocean = new T.PlaneGeometry(6600, 6600, 1, 1);
   ocean.rotateX(-Math.PI / 2);
   const water = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.47 });
   const clock = { value: 0 };

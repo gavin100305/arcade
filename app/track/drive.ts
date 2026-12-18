@@ -6,6 +6,7 @@ import { spawn, collect, type Power } from "./pickups";
 import { playUiSound } from "../ui-sound";
 import { effects } from "./effects";
 import * as T from "three";
+import type { Celebration } from "../characters/celebrations";
 import { buildRobot } from "../characters/robot";
 import { defaults, pose } from "../characters/pose";
 import { frame, length } from "./circuit";
@@ -42,10 +43,24 @@ export function driver(scene: T.Scene, id: (typeof teams.Racing)[number]) {
   scene.add(robot.root);
   return {
     sample: glow.sample,
+    celebrate(position: T.Vector3, facing: T.Quaternion, motion: Celebration, time: number) {
+      robot.root.visible = true;
+      robot.root.position.copy(position);
+      robot.root.quaternion.copy(facing);
+      glow.hide();
+      shadow.scale.set(0.64, 0.46, 1);
+      settings.face = "Happy";
+      settings.motion = motion;
+      pose(robot, settings, time);
+    },
     visible(value: boolean) {
       robot.root.visible = value;
     },
-    draw(car: Vehicle, time: number, visible: boolean) {
+    draw(car: Vehicle, time: number, visible: boolean, winner = false) {
+      if (winner) {
+        settings.motion = "Wave";
+        settings.face = "Happy";
+      }
       robot.root.visible = visible;
       glow.draw(car, time, visible);
       if (!visible) return;

@@ -201,6 +201,7 @@ export function aura(root: T.Group, scene: T.Scene) {
     burst = -1;
   return {
     sample: prints.sample,
+    hide() { group.visible = false; },
     draw(car: Vehicle, time: number, visible: boolean) {
       prints.draw(car, visible);
       if (!visible) return;
