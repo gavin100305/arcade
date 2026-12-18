@@ -190,7 +190,7 @@ function unlocked(room:OpenRoom){
 }
 function roomView(room: OpenRoom, viewer?:string) {
   const race:Race|undefined=room.race&&{id:room.race.id, laps:room.laps ?? 1,
-    ...(viewer==="host"?{offers:room.race.offers}:viewer?{answer:room.race.answers[viewer]}:{})};
+    ...(viewer==="host"?{offers:room.race.offers}:viewer && room.race.answers[viewer]?{answer:room.race.answers[viewer]}:{})};
   const assignedByLaptop = hybridTeamGame(room) && !room.mixedTeams ? teamsByLaptop(room.players) : undefined;
   return {
     ...(race && {race}),
@@ -380,8 +380,8 @@ export class PairingRooms {
   async display(id: string, token: string) {
     const { room } = await this.read(id);
     const open = requireOpen(room);
-    requireScreen(open, token);
-    return roomView(open);
+    const screen = requireScreen(open, token);
+    return roomView(open, "@" + screen.number);
   }
 
   async renewScreen(id: string, token: string, origin: string) {
@@ -416,6 +416,18 @@ export class PairingRooms {
     return roomView(requireOpen(room),"host");
   }
 
+  async screenOffer(id:string, token:string, body:Record<string,unknown>) {
+    return this.update(id,room=>{
+      const open = requireOpen(room);
+      const key = "@" + requireScreen(open,token).number;
+      if (!open.race || open.race.id !== body.race)
+        throw new PairingError(409,"stale_race","This race has ended.");
+      open.race.offers[key] = signal(body);
+      delete open.race.answers[key];
+      return { next: open, value: { accepted: true } };
+    });
+  }
+
   async race(id:string,token:string,body:Record<string,unknown>){
     return this.update(id,room=>{
       requireHost(room,digest(token));
@@ -445,7 +457,7 @@ export class PairingRooms {
         }else if(body.action==="answer"){
           const player=body.player;
           const answer=signal(body);
-          if(typeof player!=="string"||!open.players.some(p=>p.id===player)||race.offers[player]?.nonce!==answer.nonce)
+          if(typeof player!=="string"||(!open.players.some(p=>p.id===player) && !open.screens?.some(s=>"@"+s.number===player))||race.offers[player]?.nonce!==answer.nonce)
             throw new PairingError(409,"stale_offer","Reconnect the controller.");
           race.answers[player]=answer;
         }else throw new PairingError(400,"invalid_action","Unknown race action.");

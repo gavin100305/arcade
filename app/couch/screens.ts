@@ -1,3 +1,4 @@
+import { screenPeers } from "./screen-peer";
 import { raceRelay } from "./relay";
 import { controls, validFrame, type Key } from "./steering";
 import { pad, type Pad } from "./shared";
@@ -33,51 +34,71 @@ export function screens(
   const stamps = racers.map(() => -Infinity);
   let previous = "";
   const remote = feed.remote;
+  const targets = remote ? [1] : [...new Set(racers.map((r) => r.screen).filter((n) => n !== 1))];
+  function receive(target: number, v: unknown) {
+    if (remote) {
+      if (!validSnapshot(v) || v.cars.length !== racers.length) return false;
+      seen[0] = performance.now();
+      feed.frame = v;
+    } else {
+      if (!validFrame(v)) return false;
+      racers.forEach((r, i) => {
+        if (r.screen !== target) return;
+        seen[i] = v[5] ? performance.now() : -Infinity;
+        if (r.keyboard)
+          Object.assign(
+            pads[i],
+            v[5]
+              ? {
+                  steer: v[0],
+                  gas: v[1],
+                  brake: v[2],
+                  drift: v[3],
+                  recover: pads[i].recover || v[4],
+                }
+              : pad(),
+          );
+      });
+    }
+    return true;
+  }
+  const peers = screenPeers(endpoint, bearer, id, remote, targets, receive);
+  function sample() {
+    if (!remote) return feed.capture!();
+    const frame = [
+      input.steer,
+      input.gas,
+      input.brake,
+      input.drift,
+      input.recover,
+      feed.loaded && !document.hidden,
+    ];
+    input.recover = false;
+    return frame;
+  }
   const relay = raceRelay(
     endpoint + "?screen=" + screen,
     bearer,
     id,
     () => {
-      if (!remote) {
-        // Round for transport only. The simulation retains full precision.
-        return JSON.parse(
-          JSON.stringify(feed.capture!(), (_, v) => (typeof v === "number" ? Math.round(v * 10000) / 10000 : v)),
-        );
-      }
-      const frame = [
-        input.steer,
-        input.gas,
-        input.brake,
-        input.drift,
-        input.recover,
-        feed.loaded && !document.hidden,
-      ];
-      input.recover = false;
-      return frame;
+      if (remote) return sample();
+      return JSON.parse(
+        JSON.stringify(sample(), (_, v) => (typeof v === "number" ? Math.round(v * 10000) / 10000 : v)),
+      );
     },
     (packets) => {
       packets.forEach((packet, i) => {
-        if (!packet || packet[0] <= stamps[i]) return;
-        const [stamp, v] = packet;
-        stamps[i] = stamp;
-        if (remote) {
-          if (!validSnapshot(v) || v.cars.length !== racers.length) return;
-          seen[0] = performance.now();
-          feed.frame = v;
-        } else if (validFrame(v) && racers[i].screen !== 1) {
-          seen[i] = v[5] ? performance.now() : -Infinity;
-          if (racers[i].keyboard)
-            Object.assign(pads[i], {
-              steer: v[0],
-              gas: v[1],
-              brake: v[2],
-              drift: v[3],
-              recover: pads[i].recover || v[4],
-            });
-        }
+        const target = remote ? 1 : racers[i]?.screen;
+        if (!target || (!remote && target === 1) || !packet || packet[0] <= stamps[i] || peers.direct(target))
+          return;
+        stamps[i] = packet[0];
+        receive(target, packet[1]);
       });
     },
   );
+  function changed() {
+    if (remote && !peers.transmit(sample)) relay.changed();
+  }
   function key(event: KeyboardEvent) {
     const k = keys[event.code];
     if (!k || local < 0 || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -90,12 +111,12 @@ export function screens(
     const next = controls(held, null, false);
     next.recover = input.recover || (k === "recover" && event.type === "keydown");
     Object.assign(input, next);
-    if (remote) relay.changed();
+    changed();
   }
   function clear() {
     held.clear();
     Object.assign(input, pad());
-    if (remote) relay.changed();
+    changed();
   }
   function tick() {
     if (!feed.capture) return;
@@ -116,19 +137,23 @@ export function screens(
       previous = status;
       update(missing, paused);
     }
-    void relay.tick(feed.results ? 500 : feed.paused || feed.waiting ? 250 : 75);
+    if (!peers.transmit(sample)) void relay.tick(feed.results ? 500 : feed.paused || feed.waiting ? 250 : 75);
   }
   const timer = setInterval(tick, 25);
   window.addEventListener("keydown", key);
   window.addEventListener("keyup", key);
   window.addEventListener("blur", clear);
   document.addEventListener("visibilitychange", clear);
-  return () => {
-    clearInterval(timer);
-    relay.dispose();
-    window.removeEventListener("keydown", key);
-    window.removeEventListener("keyup", key);
-    window.removeEventListener("blur", clear);
-    document.removeEventListener("visibilitychange", clear);
+  return {
+    sync: peers.sync,
+    dispose() {
+      peers.dispose();
+      clearInterval(timer);
+      relay.dispose();
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("keyup", key);
+      window.removeEventListener("blur", clear);
+      document.removeEventListener("visibilitychange", clear);
+    },
   };
 }

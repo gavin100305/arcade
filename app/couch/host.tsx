@@ -101,6 +101,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
   const [sound, setSound] = useState(soundEnabled);
   const canvas = useRef<HTMLCanvasElement>(null);
   const tour = useRef<ReturnType<typeof createTour> | null>(null);
+  const network = useRef<ReturnType<typeof screens> | null>(null);
   const link = useRef<ReturnType<typeof laptopLink> | null>(null);
   const audio = useRef<ReturnType<typeof motorAudio> | null>(null);
   const statuses = useRef<Readout[]>([]);
@@ -138,14 +139,28 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
   }, [feed, loaded, paused, racingReady, board?.finale, board?.done]);
   useEffect(() => {
     if (!multi) return;
-    return screens(endpoint, bearer, race.id, screen, racers, pads, feed.current, (lost, stopped) => {
-      setMissing(lost);
-      if (!host) setPaused(stopped);
-    });
+    const connection = (network.current = screens(
+      endpoint,
+      bearer,
+      race.id,
+      screen,
+      racers,
+      pads,
+      feed.current,
+      (lost, stopped) => {
+        setMissing(lost);
+        if (!host) setPaused(stopped);
+      },
+    ));
+    return () => {
+      connection.dispose();
+      network.current = null;
+    };
   }, [multi, endpoint, bearer, race.id, screen, racers, pads, feed, host]);
   useEffect(() => {
     link.current?.sync(race.offers);
-  }, [race.offers]);
+    network.current?.sync(race);
+  }, [race]);
   useEffect(() => {
     statuses.current = racers.map((_, i) => {
       const row = board?.rows[i];

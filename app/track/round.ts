@@ -45,10 +45,15 @@ export function round(n: number, laps = 1, rand = Math.random) {
           times[i] !== null ||
           frame.left === 0 ||
           Math.abs(car.d - source.d) > 12;
-        const weight = snap ? 1 : 1 - Math.exp(-22 * dt);
+        // Carry velocity between updates and damp only the correction. This
+        // keeps steering responsive without changing the host's finish order.
+        const weight = snap ? 1 : 1 - Math.exp(-32 * dt);
         const lead = snap ? 0 : Math.min(age, 0.14);
-        const d = car.d + (source.d + source.speed * lead - car.d) * weight;
-        const x = car.x + (source.x + source.slide * lead - car.x) * weight;
+        const travel = snap || age > 0.14 ? 0 : Math.min(dt,0.05);
+        const predictedD = car.d + car.speed * travel;
+        const predictedX = car.x + car.slide * travel;
+        const d = predictedD + (source.d + source.speed * lead - predictedD) * weight;
+        const x = predictedX + (source.x + source.slide * lead - predictedX) * weight;
         for (const key of Object.keys(car) as (keyof typeof car)[]) {
           if (key === "power") car.power = source.power;
           else car[key] = source[key];

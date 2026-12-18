@@ -5,7 +5,7 @@ import { idleDisplay, pad, type Pad, type Readout } from "./shared";
 
 // Start LAN-only. If local discovery fails, both peers gather additional
 // addresses via STUN. The discovery service never carries controller data.
-function createPeer(discover: boolean) {
+export function createPeer(discover: boolean) {
   return new RTCPeerConnection({
     iceServers: discover ? [{ urls: "stun:stun.l.google.com:19302" }] : [],
   });
@@ -22,7 +22,7 @@ export type LinkStage =
 
 // Exchange complete descriptions once via the authenticated lobby.
 // A missing heartbeat enables the authenticated HTTPS fallback per driver.
-async function describe(peer: RTCPeerConnection, description: RTCSessionDescriptionInit) {
+export async function describe(peer: RTCPeerConnection, description: RTCSessionDescriptionInit) {
   await peer.setLocalDescription(description);
   if (peer.iceGatheringState !== "complete")
     await new Promise<void>((resolve) => {
@@ -40,7 +40,7 @@ async function describe(peer: RTCPeerConnection, description: RTCSessionDescript
   return peer.localDescription.sdp;
 }
 
-async function send(url: string, bearer: string, method: string, data: object, signal: AbortSignal) {
+export async function send(url: string, bearer: string, method: string, data: object, signal: AbortSignal) {
   const request = new AbortController();
   const cancel = () => request.abort();
   if (signal.aborted) return;
@@ -72,7 +72,7 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
   let direct = -Infinity,
     relayed = -Infinity,
     stamp = 0;
-  let fallbackAt = performance.now() + 5000;
+  let fallbackAt = performance.now() + 2200;
   let recovery = false;
   const frame = (recover: boolean) => [
     input.steer,
@@ -115,7 +115,8 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
     if (connecting || abort.signal.aborted || document.hidden) return;
     connecting = true;
     deadline = Infinity;
-    clear();
+    const liveRelay = performance.now() - relayed < 1000;
+    if (!liveRelay) clear();
     channel = undefined;
     peer?.close();
     peer = undefined;
@@ -125,7 +126,7 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
       connecting = false;
       return;
     }
-    changed(idleDisplay(discover ? "Trying another route" : "Connecting"));
+    if (!liveRelay) changed(idleDisplay(discover ? "Trying another route" : "Connecting"));
     try {
       const local = (peer = createPeer(discover));
       const pipe = (channel = local.createDataChannel("kart", { ordered: true }));
@@ -175,7 +176,7 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
       if (abort.signal.aborted) return;
       if (!sdp.includes("a=candidate:")) {
         deadline = performance.now() + (discover ? 4000 : 100);
-        changed(idleDisplay(discover ? "No network route" : "Finding a route"));
+        if (performance.now()-relayed>1000) changed(idleDisplay(discover ? "No network route" : "Finding a route"));
         return;
       }
       if (performance.now() - relayed > 900) changed(idleDisplay("Waiting for laptop"));
@@ -185,7 +186,7 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
     } catch {
       if (!abort.signal.aborted && deadline === Infinity) {
         deadline = performance.now() + 2000;
-        changed(idleDisplay("Retrying setup"));
+        if (performance.now()-relayed>1000) changed(idleDisplay("Retrying setup"));
       }
     } finally {
       discover = true;
@@ -197,8 +198,10 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
     const now = performance.now();
     if (document.hidden) return;
     if (now - relayed < 1000 && now - direct >= 900) {
+      // Keep relaying while retrying direct discovery after a stale offer.
+      if (now > deadline) void connect();
       if (channel?.readyState === "open") publish();
-      else void relay.tick(170);
+      void relay.tick(100);
       return;
     }
     if (now >= fallbackAt && now - direct >= 900) {
@@ -272,7 +275,7 @@ export function laptopLink(
     { nonce: string; peer: RTCPeerConnection; channel?: RTCDataChannel; last: number; stage: LinkStage }
   >();
   const fallback = ids.map(() => ({ stamp: 0, last: -Infinity }));
-  const fallbackAt = performance.now() + 5000;
+  const fallbackAt = performance.now() + 2200;
   function apply(i: number, v: unknown) {
     if (!validFrame(v)) return;
     if (!v[5]) return reset(i);
