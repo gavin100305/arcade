@@ -476,9 +476,9 @@ export class PairingRooms {
         open.laps = laps;
       } else if(body.action==="start"){
         unlocked(open);
-        if(open.game!=="Racing"||open.players.length<2||open.players.length>4||
+        if((open.game==="Boxing"?open.players.length!==2:open.game!=="Racing"||open.players.length<2||open.players.length>4)||
            !open.players.every(p=>p.ready && p.bot && (p.paired || (open.mode==="Online" && p.seat)))){
-          throw new PairingError(409,"not_ready","Ready two to four drivers first.");
+          throw new PairingError(409,"not_ready",open.game==="Boxing"?"Ready exactly two boxers first.":"Ready two to four drivers first.");
         }
         open.race={id:createId(),offers:{},answers:{}};
       }else{

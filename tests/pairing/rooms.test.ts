@@ -546,3 +546,24 @@ test("a guest phone can mirror controls only to its own screen, independently of
   assert.equal(view.race?.localAnswer?.sdp, answer.sdp);
   assert.equal(view.race?.answer, undefined);
 });
+
+test("Boxing requires exactly two ready fighters and the host controls the rematch", async () => {
+  const { rooms } = fixture();
+  const { room: {id}, hostToken, invite } = await rooms.create(4, origin, "Online", undefined, true);
+  const start = () => rooms.race(id, hostToken, {action:"start"});
+  await rooms.manage(id, hostToken, "Boxing", undefined);
+  await assert.rejects(start(), {code:"not_ready"});
+  const guest = await rooms.connectDisplay(invite.laptopCode!, "friend", origin);
+  for(const [i,p] of guest.room.players.entries()){
+    await assert.rejects(start(), {code:"not_ready"});
+    await rooms.playerLobby(id,p.id,i?guest.displayToken:hostToken,{game:"Boxing",bot:p.bot,ready:true},true);
+  }
+  const race=(await start()).race!.id;
+  assert.equal((await rooms.display(id,guest.displayToken)).race?.id,race);
+  await assert.rejects(rooms.race(id,guest.displayToken,{action:"rematch",race}));
+  const next=(await rooms.race(id,hostToken,{action:"rematch",race})).race!.id;
+  assert.notEqual(next,race);
+  await rooms.race(id,hostToken,{action:"finish",race:next});
+  await rooms.connectDisplay(invite.laptopCode!, "third", origin);
+  await assert.rejects(start(), {code:"not_ready"});
+});

@@ -1,3 +1,4 @@
+import {validBout} from "../../app/boxing/wire";
 import { validSnapshot } from "../../app/track/snapshot";
 import { createHash } from "node:crypto";
 import { validFrame } from "../../app/couch/steering";
@@ -39,7 +40,7 @@ export async function relay(
 ) {
   if (
     player === "@1"
-      ? !validSnapshot(payload)
+      ? !validSnapshot(payload) && !validBout(payload)
       : player
         ? !validFrame(payload)
         : !Array.isArray(payload) || payload.length < 2 || payload.length > 4 || !payload.every(validStatus)
