@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Check, Copy, RefreshCw, X } from "lucide-react";
 import type { Seat } from "@/lib/pairing/lobby";
+import { Portrait } from "../profile/profile";
 import { copyText } from "./clipboard";
 import type { SeatInvite } from "./session";
 
@@ -46,12 +47,17 @@ export function PlayerTicket({ player, invite, busy, error, renew, close }: {
   return <dialog ref={dialog} className="invite-ticket player-ticket" aria-labelledby="player-ticket-title"
     onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
     <button className="close-ticket" aria-label="Close pairing" onClick={close} disabled={busy}><X /></button>
-    <h2 id="player-ticket-title">Pair {player.name}’s phone</h2>
-    {player.paired ? <>
-      <p className="paired-message" role="status"><Check size={18} /> Phone connected</p>
-      <button onClick={close}>Done</button>
-    </> : <>
-      <p>{busy ? "Generating this player’s invite…" : "Only this player can use this invite."}</p>
+    {player.paired ? <div className="ticket-success" role="status">
+      <div className="ticket-avatar">
+        <Portrait id={player.bot ?? player.profile?.avatar ?? "wave"}/>
+        <span><Check size={20} strokeWidth={3.5}/></span>
+      </div>
+      <h2 id="player-ticket-title">Phone connected</h2>
+      <p>{player.name} can now use their phone to play.</p>
+      <button className="ticket-done" onClick={close}>Done</button>
+    </div> : <>
+      <h2 id="player-ticket-title">Pair phone</h2>
+      <p className="ticket-owner">{busy ? "Creating an invite…" : <>Player · <b>{player.name}</b></>}</p>
       {invite && seconds > 0 && <>
         <Image src={invite.qrCode} unoptimized alt={`QR code for ${player.name}`} width={306} height={306} />
         <label htmlFor="seat-pairing-code">Player code</label>

@@ -193,8 +193,29 @@
   & .seat-code { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 4px 0 10px; }
   & .seat-code input { width: 9ch; font: 700 clamp(28px, 4vw, 38px) var(--display); text-align: center; }
   & .seat-code button { width: 44px; margin: 0; }
-  & :is(.paired-message, button) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
-  & .paired-message { color: var(--foreground); }
+  & button { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+  & .close-ticket { border-radius:50%; background:color-mix(in srgb,currentColor 6%,transparent); }
+  & .close-ticket:hover { background:color-mix(in srgb,currentColor 12%,transparent); }
+  & .close-ticket svg { width:19px; }
+  & > h2 { padding-inline:36px; }
+  & .ticket-owner { overflow-wrap:anywhere; margin:5px 0 10px; }
+  & .ticket-owner b { color:var(--foreground); }
+  & .ticket-success { padding:4px 6px 24px; }
+  & .ticket-avatar {
+    position:relative; margin:0 auto 20px; width:92px; border-radius:50%;
+    background:linear-gradient(#fff5b0,var(--brand-lemon)); box-shadow:0 4px 0 #d79813;
+  }
+  & .ticket-avatar img { display:block; margin:0; border-radius:50%; }
+  & .ticket-avatar span {
+    display:grid; place-items:center; position:absolute; right:-4px; bottom:-4px;
+    width:36px; height:36px; color:white; background:#108354; border:3px solid var(--card); border-radius:50%;
+  }
+  & .ticket-success p { margin:8px auto 22px; max-width:30ch; overflow-wrap:anywhere; text-wrap:balance; }
+  & .ticket-done {
+    margin:0; width:100%; min-height:48px; border-radius:30px; font-size:17px; font-weight:750;
+    background:linear-gradient(#ffed85,var(--brand-lemon) 65%,#ffca2c); color:#171513;
+  }
+  & .ticket-done:hover { filter:brightness(1.05); }
   & .ticket-stub strong { display: inline; font: inherit; font-weight: 700; overflow-wrap: anywhere; }
 }
 .phone-seats {
