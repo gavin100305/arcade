@@ -49,7 +49,10 @@ function Standings({ racers, board }: { racers: Racer[]; board: Board }) {
         <li key={i} style={paint(racers[i])}>
           <i />
           {racers[i].name}
-          <b>
+          <b className={board.done ? "result-time" : undefined}>
+            {board.done && board.rows[i].finish !== null && i !== board.order[0] && (
+              <small>+{(board.rows[i].finish! - board.rows[board.order[0]].finish!).toFixed(2)}s</small>
+            )}
             {board.rows[i].finish !== null
               ? clock(board.rows[i].finish!)
               : board.done
@@ -87,7 +90,10 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
   const audio = useRef<ReturnType<typeof motorAudio> | null>(null);
   const statuses = useRef<Readout[]>([]);
   const ready = online.every((stage) => stage === "Connected" || stage === "Via server");
-  const running = ready && !paused && !board?.done;
+  const racingReady = online.every(
+    (stage, i) => stage === "Connected" || stage === "Via server" || board?.rows[i]?.finish != null,
+  );
+  const running = (racingReady || !!board?.finale) && !paused && !board?.done;
   const loaded = !!board;
   useEffect(() => {
     const current = (link.current = laptopLink(
@@ -110,9 +116,15 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
   useEffect(() => {
     statuses.current = racers.map((_, i) => {
       const row = board?.rows[i];
-      if (!board || !row || !ready) return { ...idleDisplay("Waiting for drivers"), phase: "waiting" };
+      if (!board || !row || !racingReady) return { ...idleDisplay("Waiting for drivers"), phase: "waiting" };
       const phase =
-        board.done || row.finish !== null ? "finished" : paused ? "paused" : board.time < green ? "grid" : "drive";
+        board.finale || row.finish !== null
+          ? "finished"
+          : paused
+            ? "paused"
+            : board.time < green
+              ? "grid"
+              : "drive";
       const label =
         phase === "finished"
           ? row.finish === null
@@ -122,22 +134,23 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
             ? "Paused"
             : phase === "grid"
               ? "Hold gas"
-              : "";
+              : `Lap ${row.lap}/${board.laps}`;
       return {
         phase,
         label,
         rank: board.order.indexOf(i) + 1,
-        speed: row.speed,
+        speed: phase === "finished" ? 0 : row.speed,
         power: row.power,
         remaining: row.remaining,
         hit: !!row.hit,
       };
     });
-  }, [board, online, racers, paused, ready]);
+  }, [board, racers, paused, racingReady]);
   useEffect(() => {
     let closed = false;
     const synth = (audio.current = motorAudio());
     let stage = 0;
+    let lastFinale: Board["finale"] = null;
     void import("../track/scene")
       .then(({ createTour }) => {
         if (closed) return;
@@ -146,6 +159,7 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
           stage = 0;
           for (const p of pads) Object.assign(p, pad());
           t.couch({
+            laps: race.laps ?? 1,
             racers,
             pads,
             impact: synth.hit,
@@ -154,11 +168,16 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
                 stage = data.stage;
                 synth.signal(stage === 6);
               }
-              synth.update(
-                Math.max(...data.rows.map((r) => r.speed)),
-                pads.some((p) => p.drift),
-                pads.some((p) => p.gas),
-              );
+              if (data.finale !== lastFinale) {
+                lastFinale = data.finale;
+                if (data.finale === "winner" || data.finale === "podium") synth.victory();
+              }
+              if (!data.finale)
+                synth.update(
+                  Math.max(...data.rows.map((r) => r.speed)),
+                  pads.some((p) => p.drift),
+                  pads.some((p) => p.gas),
+                );
               setBoard(data);
             },
           });
@@ -180,7 +199,7 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
       synth.dispose();
       audio.current = null;
     };
-  }, [racers, pads]);
+  }, [racers, pads, race.laps]);
   useEffect(() => {
     if (loaded) tour.current?.update("Kart", running);
     audio.current?.enable(running && sound);
@@ -189,7 +208,7 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
   return createPortal(
     <div className="couch-race" data-count={racers.length}>
       <canvas ref={canvas} aria-label="Sunburst Keys couch race" />
-      {board && split && (
+      {board && split && !board.finale && (
         <div className="race-views">
           {racers.map((r, i) => {
             const row = board.rows[i];
@@ -199,6 +218,9 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
                   <b>{i + 1}</b>
                   <strong>{r.name}</strong>
                   <span>P{board.order.indexOf(i) + 1}</span>
+                  <small>
+                    Lap {row.lap}/{board.laps}
+                  </small>
                 </div>
                 <div className="kart-speed">
                   <b>{row.speed}</b> km/h
@@ -209,7 +231,9 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
                   </div>
                 )}
                 {row.finish !== null ? (
-                  <em>Finished · {clock(row.finish)}</em>
+                  <em>
+                    {i === board.order[0] ? "Winner" : "Finished"} · {clock(row.finish)}
+                  </em>
                 ) : row.hit ? (
                   <em>{row.hit}</em>
                 ) : board.time >= green && board.time < green + 0.85 ? (
@@ -229,14 +253,29 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
       )}
       {!split && running && board && (
         <div className="race-intro">
-          <b>ARCADE RACING &nbsp; / &nbsp; 01</b>
-          <h1>Sunburst Keys</h1>1 lap &nbsp; · &nbsp; {racers.length} drivers
+          <b>
+            <Flag size={16} /> ARCADE RACING
+          </b>
+          <h1>Sunburst Keys</h1>
+          {board.laps} {board.laps === 1 ? "lap" : "laps"} &nbsp; · &nbsp; {racers.length} drivers
         </div>
       )}
-      {board?.left !== null && board?.left !== undefined && !board.done && (
+      {board?.finale && !board.done && running && (
+        <div className="race-victory" key={board.finale} style={paint(racers[board.order[0]])}>
+          <b>
+            {board.finale === "podium"
+              ? "Sunburst Keys"
+              : board.finale === "winner"
+                ? "Race winner"
+                : "Victory dance"}
+          </b>
+          <h1>{board.finale === "podium" ? "Podium" : racers[board.order[0]].name}</h1>
+        </div>
+      )}
+      {board?.left !== null && board?.left !== undefined && !board.finale && (
         <div className="race-time">{board.left}s to finish</div>
       )}
-      {(!ready || paused || !board || board.done || failed) && (
+      {((!racingReady && !board?.finale) || paused || !board || board.done || failed) && (
         <div className="race-cover">
           <div>
             <small>
@@ -257,7 +296,11 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
             </h1>
             {board?.done ? (
               <>
+                <p>
+                  {board.laps} {board.laps === 1 ? "lap" : "laps"} · Final standings
+                </p>
                 <Standings board={board} racers={racers} />
+                {!ready && <p>Reconnect all phones to race again.</p>}
                 <button
                   disabled={!ready}
                   onClick={() => {
@@ -271,7 +314,7 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
               </>
             ) : (
               <>
-                {!ready && (
+                {!racingReady && !board?.finale && (
                   <>
                     <p>
                       {online.includes("Server retry")
@@ -305,6 +348,11 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
         </div>
       )}
       <nav>
+        {running && board && (!split || board.finale) && (
+          <button className="skip-show" onClick={() => tour.current?.skip()}>
+            {board.finale ? "Show results" : "Skip intro"}
+          </button>
+        )}
         <button
           aria-label={sound ? "Mute" : "Enable sound"}
           onClick={() => {

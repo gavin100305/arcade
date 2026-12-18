@@ -46,6 +46,24 @@ function synth() {
       volume.gain.setTargetAtTime(gas ? 0.065 : 0.032, now, 0.05);
       slip.gain.setTargetAtTime(drift ? 0.32 : 0, now, 0.04);
     },
+    victory() {
+      const start = audio.currentTime;
+      volume.gain.setTargetAtTime(0, start, 0.22);
+      slip.gain.setTargetAtTime(0, start, 0.08);
+      [392, 493.88, 587.33, 784, 987.77, 1174.66].forEach((hz, i) => {
+        const t = start + i * 0.105;
+        const tone = audio.createOscillator(),
+          level = audio.createGain();
+        tone.type = "triangle";
+        tone.frequency.value = hz;
+        level.gain.setValueAtTime(0, t);
+        level.gain.linearRampToValueAtTime(0.135, t + 0.018);
+        level.gain.exponentialRampToValueAtTime(0.001, t + (i < 3 ? 0.4 : 1.35));
+        tone.connect(level).connect(out);
+        tone.start(t);
+        tone.stop(t + 1.4);
+      });
+    },
     signal(go: boolean) {
       const note = audio.createOscillator(),
         level = audio.createGain(),
@@ -104,6 +122,9 @@ export function motorAudio() {
     },
     signal(go: boolean) {
       engine?.signal(go);
+    },
+    victory() {
+      engine?.victory();
     },
     dispose() {
       engine?.dispose();

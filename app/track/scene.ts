@@ -91,6 +91,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
           height = Math.round(size.y * (1 - rect.y)) - bottom;
         renderer.setViewport(left, bottom, width, height);
         renderer.setScissor(left, bottom, width, height);
+        fog.density = eye.position.y > 100 ? 0.00112 : 0.00172;
         lights(split!.stage);
         eye.updateProjectionMatrix();
         spectators.update(t, eye);
@@ -179,6 +180,10 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   });
   resize.observe(canvas);
   return {
+    skip() {
+      split?.skip();
+      request();
+    },
     couch(options: CouchOptions) {
       split?.dispose();
       renderer.setPixelRatio(Math.min(devicePixelRatio, 1, 1600 / Math.max(1, canvas.clientWidth)));

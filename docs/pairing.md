@@ -28,7 +28,7 @@ After about five seconds without a direct connection, the laptop and any affecte
 
 The laptop sends and receives connection descriptions through the authenticated lobby endpoints. Each phone can offer only for its own seat, and only the host can answer. The laptop simulates the race and pauses when a controller stops reporting. Reopen the same tab to reconnect. Refreshing the host restarts the race because the simulation lives in that tab.
 
-The shared flyover leads into one lap. Two drivers get horizontal views. Three drivers share the fourth panel with the live map and standings. Four drivers get a two-by-two grid. After the winner finishes, other drivers have 30 seconds to cross the line. **Race again** retains the phones. **Back to lobby** resets readiness and keeps the seats paired.
+The host can set one to five laps before starting. One lap is the default. The opening tour shows the coast, grandstands and starting grid. **Skip intro** goes straight to the lights. Two drivers get horizontal views. Three drivers share the fourth panel with the live map and standings. Four drivers get a two-by-two grid. After the winner finishes, other drivers have 30 seconds to cross the line. Once the race closes, the winner waves and performs a randomly selected celebration. The podium includes up to three finishers. **Show results** jumps to the full standings with finish times and gaps. **Race again** retains the phones and lap count. **Back to lobby** resets readiness and keeps the seats paired.
 
 ## Local development
 

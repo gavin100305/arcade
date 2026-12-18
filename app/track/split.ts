@@ -1,5 +1,6 @@
 import * as T from "three";
 import { frame, length } from "./circuit";
+import { panorama, ceremony, type Finale } from "./presentation";
 import { driver } from "./drive";
 import { effects } from "./effects";
 import { pickupView } from "./pickup-view";
@@ -9,12 +10,15 @@ import type { Impact } from "./physics";
 
 export type Board = {
   time: number;
+  finale: Finale | null;
+  laps: number;
   stage: number;
   order: number[];
   done: boolean;
   left: number | null;
   rows: {
     d: number;
+    lap: number;
     speed: number;
     power: string;
     remaining: number;
@@ -23,6 +27,7 @@ export type Board = {
   }[];
 };
 export type CouchOptions = {
+  laps: number;
   racers: Racer[];
   pads: Pad[];
   report: (data: Board) => void;
@@ -31,7 +36,7 @@ export type CouchOptions = {
 export function splitRace(scene: T.Scene, options: CouchOptions) {
   const { racers, pads } = options,
     n = racers.length;
-  const race = round(n);
+  const race = round(n, options.laps);
   const { cars } = race;
   const pickups = pickupView(scene, race.items);
   const drivers = racers.map((r, i) => ({
@@ -44,11 +49,18 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
   }));
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fly = new T.PerspectiveCamera(56, 1, 0.18, 2600);
+  let awards: ReturnType<typeof ceremony> | undefined;
+  let post = 0;
+  let finale: Finale | null = null;
   let reported = -1,
     lastStage = -1;
   return {
     get done() {
-      return race.done;
+      return finale === "results";
+    },
+    skip() {
+      if (race.done && awards) post = awards.end;
+      else race.skipIntro();
     },
     get stage() {
       return race.stage;
@@ -75,26 +87,40 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
         },
       );
       const t = race.time;
-      pickups.draw(
-        cars.map((c) => c.d),
-        t,
-      );
+      const order = race.order();
+      const winner = order[0];
+      if (race.done) {
+        awards ??= ceremony(scene, reduced);
+        post = Math.min(awards.end, post + dt);
+        finale = post >= awards.end ? "results" : post < 3 ? "winner" : post < 7 ? "dance" : "podium";
+      }
+      pickups.draw(race.done ? [] : cars.map((c) => c.d), t);
       const opening = t < intro - 0.65;
       const rows = drivers.map((d, i) => {
         const car = cars[i],
           speed = Math.abs(car.speed);
         const { camera } = d;
-        d.kart.draw(car, t, true);
+        if (!race.done) d.kart.draw(car, t, true, i === winner && race.times[i] !== null);
+        else d.kart.draw(car, t, false);
         d.offset += (car.x - d.offset) * (1 - Math.exp(-10 * dt));
         const rect = viewport(n, i);
         camera.aspect = (aspect * rect.w) / rect.h;
         camera.fov = (n === 2 ? 47 : 59) + speed * 0.2;
         camera.position.copy(frame(car.d - 9 - speed * 0.027).at(d.offset, 4.45 + speed * 0.012));
         camera.lookAt(frame(car.d + 9 + speed * 0.08).at(car.x * 0.8 + car.slide * 0.12, 1.38));
+        if (!race.done && race.times[i] !== null) {
+          const a = reduced ? 0 : Math.sin(t * 0.7) * 0.65;
+          const finish = frame(car.d);
+          camera.position
+            .copy(finish.at(car.x + Math.sin(a) * 6, 1.7))
+            .addScaledVector(finish.forward, 6 * Math.cos(a));
+          camera.lookAt(finish.at(car.x, 1.35));
+        }
         d.fx.draw(dt, car, camera);
 
         return {
           d: car.d,
+          lap: Math.min(options.laps, race.completed[i] + 1),
           speed: Math.round(speed * 3.6),
           power: car.power ?? "",
           remaining: Math.ceil(car.remaining),
@@ -102,12 +128,38 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
           hit: t < d.until ? d.hit : "",
         };
       });
-      if (opening) {
-        const u = reduced ? 0.85 : T.MathUtils.smoothstep(t, 0, intro - 0.65);
-        const f = frame(-34);
-        fly.aspect = aspect;
-        fly.position.copy(f.at(-42 * (1 - u), 6 + 56 * (1 - u))).addScaledVector(f.forward, -13 - 75 * (1 - u));
-        fly.lookAt(frame(-26 + 105 * (1 - u)).at(0, 1.5));
+      fly.aspect = aspect;
+      if (awards) {
+        if (post < 3) {
+          const u = reduced ? 0.5 : post / 3;
+          const car = cars[winner];
+          const distance = 6 + 31 * u - 8 * u * u;
+          const hero = {
+            ...car,
+            d: distance,
+            x: car.x * (1 - u) * 0.6,
+            spin: car.spin + distance,
+            roll: 0,
+            heading: 0,
+            steer: 0,
+            power: null,
+            remaining: 0,
+          };
+          drivers[winner].kart.draw(hero, t + post, true, true);
+          const finish = frame(distance);
+          fly.fov = 43;
+          fly.position.copy(finish.at(hero.x - 4 + 5 * u, 1.15 + u)).addScaledVector(finish.forward, 5.5 + u);
+          fly.lookAt(finish.at(hero.x, 1.25));
+        } else {
+          const podium = order
+            .filter((i) => race.times[i] !== null)
+            .slice(0, 3)
+            .map((i) => drivers[i].kart);
+          awards.dance(fly, post, podium);
+        }
+        render(fly, { x: 0, y: 0, w: 1, h: 1 }, t + post);
+      } else if (opening) {
+        panorama(fly, t, reduced);
         render(fly, { x: 0, y: 0, w: 1, h: 1 }, t);
       } else {
         const transition = reduced ? 1 : T.MathUtils.smoothstep(t, intro - 0.65, intro);
@@ -141,20 +193,23 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
           render(camera, rect, t);
         }
       }
-      if (t - reported >= 0.08 || race.stage !== lastStage || race.done) {
-        reported = t;
+      if (t + post - reported >= 0.08 || race.stage !== lastStage || finale === "results") {
+        reported = t + post;
         lastStage = race.stage;
         options.report({
           time: t,
           stage: race.stage,
-          order: race.order(),
+          order,
+          laps: options.laps,
+          finale,
           left: race.left,
-          done: race.done,
+          done: finale === "results",
           rows,
         });
       }
     },
     dispose() {
+      awards?.dispose();
       pickups.dispose();
       drivers.forEach((d) => {
         d.kart.dispose();
