@@ -121,16 +121,8 @@ export function Scanner({ accept }: { accept: (raw: string) => boolean }) {
   }
 
   return <>
-    <div className="join-method" role="group" aria-label="Join method">
-      <button aria-pressed={!manual} disabled={checking} onClick={() => { setManual(false); setNotice(""); }}>
-        <ScanLine size={17}/>Scan QR
-      </button>
-      <button aria-pressed={manual} disabled={checking} onClick={() => {
-        setRunning(false); setLive(false); setManual(true); setNotice("");
-      }}><Hash size={17}/>Room code</button>
-    </div>
     {manual ? <form className="join-code" onSubmit={event => { event.preventDefault(); void resolveCode(); }}>
-      <label htmlFor="room-code">Enter the 8-digit room code</label>
+      <label htmlFor="room-code">Enter your 8-digit phone code</label>
       <input id="room-code" type="text" inputMode="numeric" autoComplete="one-time-code"
         placeholder="0000 0000" required value={code.replace(/^(\d{4})(\d+)/, "$1 $2")}
         disabled={checking} onChange={event => {
@@ -140,12 +132,13 @@ export function Scanner({ accept }: { accept: (raw: string) => boolean }) {
       <button className="join-primary" disabled={checking || code.length !== 8}>
         {checking ? "Checking…" : "Continue"}<ArrowRight/>
       </button>
+      <button type="button" className="join-alternate" disabled={checking} onClick={()=>{setManual(false);setNotice("");}}><ScanLine size={19}/>Scan QR instead</button>
     </form> : <>
-    <div className="join-viewfinder">
+    <div className="join-viewfinder" data-active={running || undefined}>
       <Image src="/avatars/wave-focused.webp" alt="" width={320} height={320} loading="eager" />
       <video ref={video} muted playsInline autoPlay className={live ? "is-live" : ""} />
       <div className="join-corners" aria-hidden="true"><i/><i/><i/><i/></div>
-      <span className="join-lens" role="status"><ScanLine size={14} /> {live ? "SCANNING" : running ? "OPENING CAMERA" : "CAMERA STANDBY"}</span>
+      {running && <span className="join-lens" role="status"><ScanLine size={14} /> {live ? "SCANNING" : "OPENING CAMERA"}</span>}
     </div>
     <button className="join-primary" onClick={() => {
       setNotice("");
@@ -153,6 +146,9 @@ export function Scanner({ accept }: { accept: (raw: string) => boolean }) {
       else if (!navigator.mediaDevices?.getUserMedia) setNotice("Use your phone’s Camera app to scan the QR, or paste the invite below. In-browser scanning needs HTTPS.");
       else setRunning(true);
     }}>{running ? <X/> : <Camera/>}{running ? "Stop camera" : "Open camera"}</button>
+    <button className="join-alternate" onClick={() => {
+      setRunning(false); setLive(false); setManual(true); setNotice("");
+    }}><Hash size={19}/>Enter room code</button>
     <details onToggle={event => {
       if (event.currentTarget.open) { setRunning(false); setLive(false); }
     }}>

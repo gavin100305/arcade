@@ -177,11 +177,11 @@ export function Join() {
   const identified = !!(invite || reconnect || player);
   const avatar = guest?.avatar ?? "wave";
   return <main className="join-shell" data-paired={player ? "" : undefined}>
-    <header className="join-bar"><Link href="/" aria-label="Arcade home"><span className="join-logo" aria-hidden="true"><i/></span> Arcade</Link><span><Radio size={16}/> Room pairing</span></header>
+    <header className="join-bar"><Link href="/" prefetch={false} aria-label="Arcade home"><span className="join-logo" aria-hidden="true"><i/></span> Arcade</Link><span><Radio size={16}/> Controller</span></header>
     <section className="join-layout" aria-labelledby="join-title">
       <div className="join-intro">
-        <h1 id="join-title">{player ? <>You’re <em>in.</em></> : <>Join the <em>arcade.</em></>}</h1>
-        <p>{player ? "Pick your bot and ready up. Keep this tab open for your controls." : reconnect ? "Reconnect to the room on the host’s screen." : invite ? seats?.length === 1 ? "Confirm the player shown on this phone." : seats ? "Choose your player on this laptop." : "Check your player name before joining the room." : "Scan the QR or enter the room code on the host’s screen."}</p>
+        <h1 id="join-title">{player ? <>You’re <em>in.</em></> : <>Join the <em>room.</em></>}</h1>
+        <p>{player ? "Pick your bot and ready up. Keep this tab open for your controls." : reconnect ? "Reconnect to the room on the host’s screen." : invite ? seats?.length === 1 ? "Confirm the player shown on this phone." : seats ? "Choose your player on this laptop." : "Check your player name before joining the room." : "Scan the QR on your laptop or enter the 8-digit phone code."}</p>
       </div>
       <section className="join-panel" aria-labelledby="join-panel-title">
         <div className="join-panelhead" aria-live="polite">{player ? <Check/> : identified ? <Gamepad2/> : <ScanLine/>}

@@ -29,6 +29,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         {/* Apply the saved preference before first paint. CSS handles the system default. */}
         <script dangerouslySetInnerHTML={{ __html: `
+          (() => {
+          if (location.pathname === "/join") return;
+          if (location.pathname === "/" && matchMedia("(pointer:coarse) and (max-width:600px), (pointer:coarse) and (max-height:500px)").matches) {
+            location.replace("/join");
+            return;
+          }
           if (location.pathname === "/" && !location.search && !location.hash &&
               matchMedia("(prefers-reduced-motion: no-preference)").matches &&
               performance.getEntriesByType("navigation")[0]?.type !== "back_forward") {
@@ -48,6 +54,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             const theme = localStorage.getItem("arcade.theme");
             if (theme === "light" || theme === "dark") document.documentElement.classList.add(theme);
           } catch {}
+          })();
         ` }} />
       </head>
       <body><ButtonSounds />{children}</body>
