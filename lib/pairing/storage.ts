@@ -26,10 +26,21 @@ export class MemoryRoomStore implements RoomStore {
     if (!raw) return null;
     const state = JSON.parse(raw);
     if (state.status !== "open" || state.race?.id !== race || state.expiresAt <= now) return null;
-    const seats: { id: string; tokenHash: string; paired: boolean }[] = state.players;
+    const seats: { screen?: number; id: string; tokenHash: string; paired: boolean }[] = state.players;
     const key = "relay:" + race + ":";
     const put = (field: string, value: string) => this.rooms.set(key + field, { value, expiresAt: now + 3000 });
     const get = (field: string) => this.current(key + field)?.value ?? null;
+    if (player === "@1") {
+      if (state.hostHash !== hash) return null;
+      put(player, frames[0]);
+      return seats.map(p => p.screen && p.screen !== 1 ? get("@" + p.screen) : null);
+    }
+    if (player.startsWith("@")) {
+      if (!state.screens?.some((s: {number: number; tokenHash: string}) =>
+        "@" + s.number === player && s.tokenHash === hash)) return null;
+      put(player, frames[0]);
+      return [get("@1")];
+    }
     if (!player) {
       if (state.hostHash !== hash || seats.length !== frames.length) return null;
       return frames.map((frame, i) => {

@@ -1,3 +1,4 @@
+import { validSnapshot } from "../../app/track/snapshot";
 import { createHash } from "node:crypto";
 import { validFrame } from "../../app/couch/steering";
 import { PairingError } from "./errors";
@@ -37,9 +38,11 @@ export async function relay(
   now = Date.now(),
 ) {
   if (
-    player
-      ? !validFrame(payload)
-      : !Array.isArray(payload) || payload.length < 2 || payload.length > 4 || !payload.every(validStatus)
+    player === "@1"
+      ? !validSnapshot(payload)
+      : player
+        ? !validFrame(payload)
+        : !Array.isArray(payload) || payload.length < 2 || payload.length > 4 || !payload.every(validStatus)
   ) {
     throw new PairingError(400, "invalid_frame", "Invalid controller data.");
   }
@@ -68,6 +71,26 @@ if not raw then return false end
 local room = cjson.decode(raw)
 if room.status ~= "open" or not room.race or room.race.id ~= ARGV[1] or room.expiresAt <= tonumber(ARGV[4]) then return false end
 local key = KEYS[2]
+if ARGV[2] == "@1" then
+  if room.hostHash ~= ARGV[3] then return false end
+  redis.call("HSET",key,"@1",ARGV[5])
+  redis.call("EXPIRE",key,3)
+  local inputs = {}
+  for i,p in ipairs(room.players) do
+    inputs[i] = p.screen and p.screen ~= 1 and redis.call("HGET",key,"@"..p.screen) or false
+  end
+  return inputs
+end
+if string.sub(ARGV[2],1,1) == "@" then
+  for _,s in ipairs(room.screens or {}) do
+    if "@"..s.number == ARGV[2] and s.tokenHash == ARGV[3] then
+      redis.call("HSET",key,ARGV[2],ARGV[5])
+      redis.call("EXPIRE",key,3)
+      return {redis.call("HGET",key,"@1") or false}
+    end
+  end
+  return false
+end
 if ARGV[2] == "" then
   if room.hostHash ~= ARGV[3] or #room.players ~= #ARGV-4 then return false end
   local inputs = {}
