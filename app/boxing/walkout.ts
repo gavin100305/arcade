@@ -231,7 +231,7 @@ export function walkout(
         p.material.opacity = (1 - f) * 0.56;
       });
     }
-    return { s, screen, frame };
+    return { s, screen, frame, bot, coach, shadows };
   });
   function update(t: number, clock: number, camera: T.PerspectiveCamera) {
     corners.forEach((corner, i) => corner.frame(t - duration * i, clock));
@@ -285,7 +285,7 @@ export function walkout(
     }
   }
   return {
-    update,
+    corners, update,
     dispose() {
       for (const corner of corners) corner.screen.dispose();
       stadium.board.dispose();
