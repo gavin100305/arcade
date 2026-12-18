@@ -1,3 +1,4 @@
+import { slots } from "./start";
 import * as T from "three";
 import { frame, length, samples, halfWidth } from "./circuit";
 import { basis, paint, red, white, ink, yellow, blue, type Kit } from "./kit";
@@ -179,9 +180,8 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
         0.78,
         basis(finish),
       );
-  for (let i = 0; i < 8; i++) {
-    const f = frame(-6 - i * 4),
-      x = ((i % 4) - 1.5) * 4.4;
+  for (const { d, x } of slots) {
+    const f = frame(d + 2.45);
     put("box", white, f.at(x, 0.025), 3, 0.04, 0.19, basis(f));
     for (const s of [-1, 1])
       put("box", white, f.at(x + s * 1.42, 0.024).addScaledVector(f.forward, -0.65), 0.16, 0.04, 1.4, basis(f));

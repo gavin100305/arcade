@@ -1,3 +1,4 @@
+import { slots } from "./start";
 import type { Power } from "./pickups";
 import { length, samples } from "./circuit";
 import { blocks, barriers } from "./obstacles";
@@ -25,7 +26,7 @@ export function vehicle(d: number, x: number) {
 }
 export type Vehicle = ReturnType<typeof vehicle>;
 export function grid() {
-  return [vehicle(-34, -2.2), vehicle(-22, -2.2), vehicle(-29, 2.2), vehicle(-13, 5.8)];
+  return slots.map(({ d, x }) => vehicle(d, x));
 }
 const clamp = (v: number, limit: number) => Math.max(-limit, Math.min(limit, v));
 const approach = (v: number, target: number, rate: number) => v + (target - v) * (1 - Math.exp(-rate * step));
@@ -55,7 +56,7 @@ function surface(d: number) {
   };
 }
 function rival(car: Vehicle, id: number) {
-  let target = [0, -2.2, 2.2, 5.8][id],
+  let target = slots[id].x,
     speed = 31 + id * 2 + (car.power === "Boost" ? 8 : 0);
   for (let ahead = 0; ahead <= 72; ahead += 6) {
     const bend = Math.abs(surface(car.d + ahead).curve);

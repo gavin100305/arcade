@@ -1,3 +1,4 @@
+import { launch } from "../../app/track/start";
 import { spawn, collect, duration, type Pickup } from "../../app/track/pickups";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -129,4 +130,27 @@ test("rivals finish with random power-ups in play", () => {
     }
     assert.ok(cars.slice(1).every((c) => c.d > length));
   }
+});
+test("grid holds until green and only advances by time after the signal", () => {
+  const lights = launch();
+  assert.equal(lights.advance(10, false), 0);
+  assert.equal(lights.stage, 0);
+  for (let i = 1; i <= 5; i++) {
+    assert.equal(lights.advance(0.4, true), 0);
+    assert.equal(lights.stage, i);
+    assert.equal(lights.advance(0, false), 0);
+    assert.equal(lights.stage, i);
+  }
+  assert.ok(Math.abs(lights.advance(0.12, true) - 0.02) < 1e-6);
+  assert.equal(lights.stage, 6);
+  assert.equal(lights.advance(0.2, false), 0.2);
+});
+test("straight launch clears the other karts and reaches a pickup", () => {
+  const cars = grid(),
+    items = spawn(() => 0.5);
+  for (let i = 0; i < 5 / step; i++) {
+    assert.equal(tick(cars, { ...idle, gas: true }), undefined);
+    collect(items, cars, step);
+  }
+  assert.ok(cars[0].power);
 });
