@@ -255,6 +255,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
           ? <button className="room-total" onClick={() => setPanel("players")}>{totals}</button>
           : <strong>{totals}</strong>}
         <small>{offline ? "Reconnecting…" : error || (!room.game ? host ? "Choose a game to unlock character picks" : "Waiting for the host to choose a game" : waiting ? `${waiting} waiting for a phone` :
+          room.mode==="Couch" && room.game==="Racing" && room.players.length<2 ? "Add a second driver for split-screen racing" :
           count > 0 && count === room.players.length ? "Everyone is ready" :
           room.players.length ? "Edit your pick or ready up" : "Pair a phone to join this screen")}</small>
         {host && room.mode==="Couch" && room.game==="Racing" && count===room.players.length && count>=2 &&

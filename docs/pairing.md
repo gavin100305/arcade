@@ -12,6 +12,14 @@ The in-page scanner requires HTTPS or localhost. On a LAN HTTP address, use the 
 
 The lookup accepts eight digits as a string, including leading zeroes. The client strips spaces before submission. The returned invitation is used in the usual player join request. Avoid logging the code or response. The lookup allows 20 attempts per minute per source IP on Vercel, with one shared budget in local development.
 
+## Couch racing
+
+Choose **Couch → Open phone lobby → Car Racing**. Add two to four drivers, including the host. Pair a different phone to each seat, pick karts, then ready everyone. **Start race** appears on the laptop. Leave each controller tab open and hold Gas through the start lights. The screen number and color on the phone match the driver’s view. Hold Brake at a stop to reverse, or tap Recover if stuck.
+
+Use the same local network on all devices. Guest Wi-Fi with client isolation can prevent the direct WebRTC connection. There is no relay. The laptop sends and receives connection descriptions through the authenticated lobby endpoints. Each phone can offer only for its own seat, and only the host can answer. Steering, pedal states, status updates and heartbeats then travel over the direct data channels. The laptop simulates the race and pauses when a controller stops reporting. Reopen the same tab to reconnect. Refreshing the host restarts the race because the simulation lives in that tab.
+
+The shared flyover leads into one lap. Two drivers get horizontal views. Three drivers share the fourth panel with the live map and standings. Four drivers get a two-by-two grid. After the winner finishes, other drivers have 30 seconds to cross the line. **Race again** retains the phones. **Back to lobby** resets readiness and keeps the seats paired.
+
 ## Local development
 
 Run `pnpm install --frozen-lockfile` and `pnpm dev`. With no Redis credentials, the development server keeps rooms in memory. Restarting the server clears them. The memory store is scoped to one server process.

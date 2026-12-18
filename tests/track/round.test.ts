@@ -9,8 +9,10 @@ test("every couch driver has independent input after a shared launch", () => {
     const r = round(n),
       pads = r.cars.map(pad);
     pads[n - 1].gas = true;
+    pads[0].recover = true;
     r.advance(green - 0.1, pads, noop, noop);
     assert.ok(r.cars.every((c) => !c.speed));
+    assert.equal(pads[0].recover, false);
     r.advance(1, pads, noop, noop);
     assert.ok(r.cars[n - 1].speed > 7);
     assert.equal(r.cars[0].speed, 0);

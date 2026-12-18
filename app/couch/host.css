@@ -261,3 +261,14 @@
   left: 50%;
   top: 4%;
 }
+
+.couch-race[data-count="4"] .race-views > section:nth-child(2) .kart-speed,
+.couch-race[data-count="4"] .race-views > section:nth-child(4) .kart-id {
+  left: max(8%, min(6.5vw, 100px));
+}
+.couch-race[data-count="4"] .race-views > section:first-child .kart-power {
+  right: max(8%, min(6.5vw, 100px));
+}
+.couch-race .race-cover ol {
+  margin: 18px 0;
+}

@@ -40,7 +40,11 @@ export function round(n: number) {
       while (carry >= step && !this.done) {
         carry -= step;
         elapsed += step;
-        if (elapsed < green) continue;
+        if (elapsed < green) {
+          // Pedals may be held on the grid. Never queue a recovery for launch.
+          for (const input of pads) input.recover = false;
+          continue;
+        }
         const indices = cars.map((_, i) => i).filter((i) => times[i] === null);
         const live = indices.map((i) => cars[i]);
         for (const i of indices) {

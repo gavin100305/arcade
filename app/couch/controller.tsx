@@ -31,6 +31,28 @@ export function Controller({
   useEffect(() => {
     void link.current?.answer(race.answer);
   }, [race.answer]);
+  useEffect(() => {
+    if (!navigator.wakeLock) return;
+    let lock: WakeLockSentinel | undefined,
+      closed = false;
+    async function stayAwake() {
+      if (document.hidden) return;
+      try {
+        const next = await navigator.wakeLock.request("screen");
+        if (closed) await next.release();
+        else lock = next;
+      } catch {
+        /* Battery saver or an insecure LAN origin may prevent a wake lock. */
+      }
+    }
+    void stayAwake();
+    document.addEventListener("visibilitychange", stayAwake);
+    return () => {
+      closed = true;
+      document.removeEventListener("visibilitychange", stayAwake);
+      void lock?.release();
+    };
+  }, []);
   const key = (id: string, content: React.ReactNode) => (
     <button
       type="button"
