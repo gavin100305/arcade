@@ -9,4 +9,9 @@
   .phone-home .play { min-width:36vw; }
   .phone-home .hero .story-title { margin-top:52px; }
   .phone-home .story-foot { margin-top:10px; }
+  .phone-home .hero { grid-template-rows:1fr 1fr; }
+  .phone-home .scene { grid-area:1 / 2 / 3; }
+  .phone-home .story-foot { grid-area:2 / 1; }
+  .phone-home .intro { margin-inline:auto; }
+  .phone-home .navigation { min-height: min(16svh,68px); }
 }
