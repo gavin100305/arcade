@@ -31,7 +31,7 @@ export function arena(scene: T.Scene) {
     for (let i = 0; i < n; i++) {
       const a = ((i + (row % 2) * 0.5) * 2 * Math.PI) / n,
         feet = polar(a, radius, y);
-      if (Math.abs(feet.x) < 2.65) continue;
+      if (Math.abs(feet.x) < (row === 0 ? 3.5 : 4.95)) continue;
       set.put(
         "box",
         0x1c203e,
@@ -53,6 +53,20 @@ export function arena(scene: T.Scene) {
       });
     }
   }
+  // A standing section below the bleachers follows each runway.
+  for (const side of [-1, 1])
+    for (const end of [-1, 1])
+      for (let i = 0; i < 8; i++) {
+        fans.push({
+          feet: new V(side * 3.1, -1.15, end * (8.3 + i * 1.1)),
+          facing: rotation((-side * Math.PI) / 2),
+          phase: set.rand() * 7,
+          scale: 0.75,
+          both: true,
+          color: jerseys[i % jerseys.length],
+          mascot: false,
+        });
+      }
   for (let j = 0; j < 24; j++) {
     const a = (j * Math.PI) / 12;
     for (const [r, y] of [
@@ -111,6 +125,11 @@ export function arena(scene: T.Scene) {
     wing.rotation.y = s === 1 ? Math.PI : 0;
     scene.add(wing);
     const color = lit(s === 1 ? blue : red);
+    for (const x of [-1, 1]) {
+      box(wing, 0.22, 7.6, 12, 3.93 * x, 2.6, -13.25, ink);
+      for (let k = 0; k < 8; k++)
+        box(wing, 0.08, 0.055, 11, 3.8 * x, 0.85 + k * 0.65, -13, color);
+    }
     box(wing, 5.1, 0.05, 13, 0, -1.15, -12.7, 0x252640);
     for (const x of [-1, 1]) {
       box(wing, 0.14, 0.04, 13, 2.27 * x, -1.11, -12.7, color);
@@ -243,5 +262,5 @@ export function arena(scene: T.Scene) {
       shaft.quaternion.setFromUnitVectors(Y, p.clone().sub(end).normalize());
     }
   }
-  return { update, ropes, screens, board, dispose: audience.dispose };
+  return { key, update, ropes, screens, board, dispose: audience.dispose };
 }
