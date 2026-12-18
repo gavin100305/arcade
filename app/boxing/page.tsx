@@ -101,10 +101,10 @@ export default function Boxing() {
         </section>
       ) : (
         <>
-          <footer>
+          <span className="orbit-hint">
             <Rotate3D />
             Drag to look around
-          </footer>
+          </span>
           <button
             className="walkout-start"
             onClick={() => {
