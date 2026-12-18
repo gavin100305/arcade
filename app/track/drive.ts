@@ -1,3 +1,4 @@
+import { effects } from "./effects";
 import * as T from "three";
 import { buildRobot } from "../characters/robot";
 import { defaults, pose } from "../characters/pose";
@@ -57,6 +58,7 @@ export function practice(scene: T.Scene, controls: Controls) {
     offset = player.x,
     cooldown = 0;
   const look = new V();
+  const fx = effects(scene);
   return {
     recover() {
       recover(cars);
@@ -69,6 +71,7 @@ export function practice(scene: T.Scene, controls: Controls) {
       while (carry >= step) {
         const hit = tick(cars, input);
         if (hit && hit.strength > 2.1 && cooldown <= 0) {
+          fx.hit(hit, player.speed);
           controls.impact(hit);
           cooldown = 0.38;
         }
@@ -87,6 +90,7 @@ export function practice(scene: T.Scene, controls: Controls) {
       look.copy(frame(player.d + 8 + speed * 0.09).at(player.x * 0.79 + player.slide * 0.12, 1.32));
       camera.lookAt(look);
       camera.fov += speed * 0.23;
+      fx.draw(dt, player, camera);
       controls.report({
         kmh: Math.round(speed * 3.6),
         lap: 1 + Math.max(0, Math.floor(player.d / length)),
@@ -97,6 +101,7 @@ export function practice(scene: T.Scene, controls: Controls) {
       return player.d;
     },
     dispose() {
+      fx.dispose();
       drivers.forEach((d) => d.dispose());
     },
   };

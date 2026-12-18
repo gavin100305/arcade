@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
-import { ArrowLeft, ArrowRight, Pause, Play, RotateCcw, X } from "lucide-react";
+import { motorAudio } from "./motor";
+import { setSoundEnabled, soundEnabled, subscribeToSound } from "../ui-sound";
+import { Volume2, VolumeX, ArrowLeft, ArrowRight, Pause, Play, RotateCcw, X } from "lucide-react";
 import type { createTour } from "./scene";
 import { idle } from "./physics";
 import type { Telemetry } from "./drive";
@@ -30,6 +32,9 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
   const [started, setStarted] = useState(false);
   const pressed = useRef(new Map<string, string>());
   const input = useRef({ ...idle });
+  const [sound, setSound] = useState(soundEnabled);
+  const audio = useRef<ReturnType<typeof motorAudio> | null>(null);
+  const [burst, setBurst] = useState({ word: "", side: 0, id: 0 });
   const pause = useRef(false);
   function press(id: string, action?: string) {
     const keys = pressed.current;
@@ -42,13 +47,17 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
       steer: Number(down.has("right")) - Number(down.has("left")),
       drift: down.has("drift"),
     });
-    if (input.current.gas || input.current.brake) setStarted(true);
+    if (input.current.gas || input.current.brake) {
+      audio.current?.enable(true);
+      setStarted(true);
+    }
   }
   const toggle = useCallback(
     (value: boolean) => {
       pressed.current.clear();
       Object.assign(input.current, idle);
       pause.current = value;
+      audio.current?.enable(!value);
       setPaused(value);
       tour.update("Kart", !value);
     },
@@ -57,9 +66,16 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
   useEffect(() => {
     const keys = pressed.current,
       controls = input.current;
+    const synth = motorAudio();
+    audio.current = synth;
+    const unsubscribe = subscribeToSound(() => {
+      setSound(soundEnabled());
+      synth.enable(!pause.current);
+    });
     tour.drive({
       input: controls,
-      report: (data) =>
+      report: (data) => {
+        synth.update(data.kmh, data.drift, controls.gas);
         setStats((prev) =>
           prev.kmh === data.kmh &&
           prev.lap === data.lap &&
@@ -68,8 +84,21 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
           prev.reverse === data.reverse
             ? prev
             : data,
-        ),
-      impact: () => {},
+        );
+      },
+      impact: (hit) => {
+        synth.hit(hit);
+        if (hit.strength < 3.3) return;
+        const word =
+          hit.kind === "kart"
+            ? Math.abs(hit.side) > 0.55
+              ? "DASH!"
+              : "BAM!"
+            : hit.kind === "rail"
+              ? "SKRR!"
+              : "WHAM!";
+        setBurst((prev) => ({ word, id: prev.id + 1, side: hit.side < 0 ? -1 : 1 }));
+      },
     });
     function key(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -91,6 +120,9 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
       window.removeEventListener("keydown", key);
       window.removeEventListener("keyup", key);
       window.removeEventListener("blur", blur);
+      unsubscribe();
+      synth.dispose();
+      audio.current = null;
       keys.clear();
       Object.assign(controls, idle);
       tour.drive();
@@ -101,6 +133,11 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
   }
   return (
     <div className="drive-panel">
+      {burst.word && (
+        <div key={burst.id} aria-hidden className="collision" data-side={burst.side}>
+          <strong>{burst.word}</strong>
+        </div>
+      )}
       <div className="drive-actions">
         <button aria-label="Exit practice" onClick={exit}>
           <X size={19} />
@@ -110,6 +147,13 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
         </button>
         <button aria-label="Recover kart" disabled={paused} onClick={() => tour.recover()}>
           <RotateCcw size={18} />
+        </button>
+        <button
+          data-sound="manual"
+          aria-label={sound ? "Mute sound" : "Enable sound"}
+          onClick={() => setSoundEnabled(!sound)}
+        >
+          {sound ? <Volume2 size={18} /> : <VolumeX size={18} />}
         </button>
       </div>
       <div className="race-order">
@@ -124,7 +168,7 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
       <div className="driver-hints">
         <b>WASD / ↑ ↓ ← →</b> Drive &nbsp; <b>Space</b> Drift &nbsp; <b>R</b> Recover &nbsp; <b>Esc</b> Pause
       </div>
-      <div className="pedals">
+      <div className="pedals" data-sound="manual">
         {buttons.map(([action, label]) => (
           <button
             key={action}
