@@ -1,3 +1,4 @@
+import { trackNames } from "@/lib/pairing/lobby";
 import { screens } from "./screens";
 import type { Feed } from "../track/snapshot";
 import { positions } from "../track/race-map";
@@ -8,7 +9,7 @@ import type { Race, Seat } from "@/lib/pairing/lobby";
 import { teams } from "../profile/guest";
 import { idleDisplay, pad, paintwork, type Racer, type Readout } from "./shared";
 import { intro, green } from "../track/round";
-import { samples } from "../track/circuit";
+import { samples, selectCircuit } from "../track/circuit";
 import type { Board } from "../track/split";
 import type { createTour } from "../track/scene";
 import { laptopLink, type LinkStage } from "./link";
@@ -16,7 +17,7 @@ import { motorAudio } from "../track/motor";
 import { soundEnabled, setSoundEnabled } from "../ui-sound";
 import "./host.css";
 
-const route = samples
+const mapRoute = () => samples
   .filter((_, i) => i % 4 === 0)
   .map(({ point }) => point.x + "," + point.z)
   .join(" ");
@@ -28,6 +29,7 @@ function clock(t: number) {
   return Math.floor(ticks / 6000) + ":" + ((ticks % 6000) / 100).toFixed(2).padStart(5, "0");
 }
 function CircuitMap({ board, racers }: { board: Board; racers: Racer[] }) {
+  const [route] = useState(mapRoute);
   return (
     <svg className="race-circuit" viewBox="-435 -320 865 640" aria-label="Live circuit map">
       <polygon points={route} stroke="#101627" strokeWidth={39} fill="none" strokeLinejoin="round" />
@@ -78,6 +80,7 @@ type Props = {
   busy: boolean;
 };
 export function CouchHost({ screen, rematch, race, players, endpoint, bearer, exit, error, busy }: Props) {
+  const course = trackNames[race.track ?? "keys"];
   const [racers] = useState(() =>
     players.map((p) => ({
       screen: p.screen ?? 1,
@@ -229,6 +232,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
     void import("../track/scene")
       .then(({ createTour }) => {
         if (closed) return;
+        selectCircuit(race.track==="kitsune");
         const t = (tour.current = createTour(canvas.current!, () => {}));
         restart.current = () => {
           stage = 0;
@@ -274,10 +278,11 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
       document.removeEventListener("visibilitychange", visibility);
       tour.current?.dispose();
       tour.current = null;
+      selectCircuit(false);
       synth.dispose();
       audio.current = null;
     };
-  }, [racers, pads, race.laps, race.id, views, feed, host, multi]);
+  }, [racers, pads, race.track, race.laps, race.id, views, feed, host, multi]);
   useEffect(() => {
     if (loaded) tour.current?.update("Kart", running);
     audio.current?.enable(running && sound);
@@ -285,7 +290,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
   const split = board && board.time >= intro - 0.65;
   return createPortal(
     <div className="couch-race" data-count={views.length}>
-      <canvas ref={canvas} aria-label="Sunburst Keys race" />
+      <canvas ref={canvas} aria-label={course+" race"} />
       {board && split && !board.finale && (
         <div className="race-views">
           {views.map((i) => {
@@ -338,7 +343,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
           <b>
             <Flag size={16} /> ARCADE RACING
           </b>
-          <h1>Sunburst Keys</h1>
+          <h1>{course}</h1>
           {board.laps} {board.laps === 1 ? "lap" : "laps"} &nbsp; · &nbsp; {racers.length} drivers
         </div>
       )}
@@ -346,7 +351,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
         <div className="race-victory" key={board.finale} style={paint(racers[board.order[0]])}>
           <b>
             {board.finale === "podium"
-              ? "Sunburst Keys"
+              ? course
               : board.finale === "winner"
                 ? "Race winner"
                 : "Victory dance"}
@@ -361,7 +366,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
         <div className="race-cover">
           <div>
             <small>
-              <Flag size={16} /> SUNBURST KEYS
+              <Flag size={16} /> {course.toUpperCase()}
             </small>
             <h1>
               {failed

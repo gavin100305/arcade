@@ -1,5 +1,6 @@
 "use client";
 
+import { trackNames } from "@/lib/pairing/lobby";
 import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -269,13 +270,19 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
         {compact && room.players.length > 1
           ? <button className="room-total" onClick={() => setPanel("players")}>{totals}</button>
           : <strong>{totals}</strong>}
-        <small>{offline ? "Reconnecting…" : error || (!room.game ? host ? "Choose a game to unlock character picks" : "Waiting for the host to choose a game" : waiting ? `${waiting} waiting for a phone` :
+        {(offline || error || !(host && room.game==="Racing" && count===room.players.length && count>=2)) && <small>{offline ? "Reconnecting…" : error || (!room.game ? host ? "Choose a game to unlock character picks" : "Waiting for the host to choose a game" : waiting ? `${waiting} waiting for a phone` :
           room.game==="Racing" && room.players.length<2 ? "Add a second driver to race" :
           count > 0 && count === room.players.length ? (!host && room.game==="Racing" ? "Waiting for host to start" : "Everyone is ready") :
-          room.players.length ? "Edit your pick or ready up" : "Pair a phone to join this screen")}</small>
-        {room.game==="Racing" && !host && <small>{room.laps ?? 1} {(room.laps ?? 1)===1?"lap":"laps"}</small>}
+          room.players.length ? "Edit your pick or ready up" : "Pair a phone to join this screen")}</small>}
+        <div className="course-actions">
+        {room.game==="Racing" && host && <select className="race-course" aria-label="Circuit" value={room.track ?? "keys"} disabled={busy || offline}
+          onChange={e=>change("manage",{action:"track",track:e.target.value})}>
+          {Object.entries(trackNames).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+        </select>}
+        {room.game==="Racing" && !host && <small>{trackNames[room.track ?? "keys"]} · {room.laps ?? 1} {(room.laps ?? 1)===1?"lap":"laps"}</small>}
         {host && room.game==="Racing" && count===room.players.length && count>=2 &&
           <button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start race</button>}
+        </div>
         {teamGame && <div className="hybrid-teams">
           <span>{room.mixedTeams ? "Mixed teams" : "Teams by laptop"}</span>
           {host && <>

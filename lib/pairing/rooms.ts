@@ -19,6 +19,7 @@ type StoredPlayer = Player & { phonePicks?: Identity["favourites"]; manual?: boo
 type ClosedRoom = { id: string; hostHash: string; expiresAt: number; status: "closed" };
 type OpenRoom = Omit<ClosedRoom, "status"> & {
   status: "open";
+  track?: Race["track"];
   laps?: number;
   race?: {id:string;offers:Record<string,Signal>;answers:Record<string,Signal>};
   capacity: number;
@@ -189,7 +190,7 @@ function unlocked(room:OpenRoom){
   if(room.race)throw new PairingError(409,"race_active","Return to the lobby before editing players.");
 }
 function roomView(room: OpenRoom, viewer?:string) {
-  const race: Race | undefined = room.race && {id:room.race.id, laps:room.laps ?? 1};
+  const race: Race | undefined = room.race && {id:room.race.id, ...(room.track && {track:room.track}), laps:room.laps ?? 1};
   if (room.race && race && viewer) {
     const {offers, answers} = room.race;
     if (viewer === "host") {
@@ -215,6 +216,7 @@ function roomView(room: OpenRoom, viewer?:string) {
     screens: [1, ...(room.screens ?? []).map(s => s.number)],
     mode: room.mode ?? "Hybrid",
     game: room.game ?? null,
+    ...(room.track && {track:room.track}),
     laps: room.laps ?? 1,
     seatPairing: usesSeatInvites(room),
     mixedTeams: !!room.mixedTeams,
@@ -460,7 +462,12 @@ export class PairingRooms {
     return this.update(id,room=>{
       requireHost(room,digest(token));
       const open=requireOpen(room);
-      if (body.action === "laps") {
+      if (body.action === "track") {
+        unlocked(open);
+        if (open.game !== "Racing" || (body.track !== "keys" && body.track !== "kitsune"))
+          throw new PairingError(400,"invalid_track","Choose a race circuit.");
+        open.track = body.track;
+      } else if (body.action === "laps") {
         unlocked(open);
         const laps = body.laps;
         if (open.game !== "Racing" || typeof laps !== "number" ||

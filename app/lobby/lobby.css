@@ -377,3 +377,15 @@
 @media(max-width:1150px) {
   .lobby-pair-actions:has(.race-laps) .add-local { width:44px; gap:0; font-size:0; padding:0; }
 }
+.arena-bottom .race-course {
+  background:var(--card); color:inherit; border:1px solid var(--border);
+  border-radius:24px; font:700 14px var(--arcade-font-body); padding:7px 12px; cursor:pointer;
+}
+.arena-bottom .course-actions { display:flex; align-items:center; gap:8px; }
+.arena-bottom .course-actions:empty { display:none; }
+
+.arena-bottom .course-actions .start-race { padding:11px 18px; white-space:nowrap; }
+@media (min-width:761px) and (max-width:1100px) {
+ .arena-bottom .party-count:has(.race-course) { max-width:none; }
+ .lobby-pair-actions:has(.race-laps) .invite-open { font-size:0; gap:0; width:46px; padding:0; }
+}
