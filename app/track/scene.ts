@@ -1,3 +1,4 @@
+import { splitRace, type CouchOptions } from "./split";
 import type { Vehicle } from "./physics";
 import { gantry } from "./gantry";
 import * as T from "three";
@@ -58,6 +59,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   shadow.scale.set(1.23, 1.7, 1);
   shadow.position.y = 0.035;
   kart.root.add(shadow);
+  let split: ReturnType<typeof splitRace> | undefined;
   let session: ReturnType<typeof practice> | undefined;
   let distance = -34,
     playing = false,
@@ -70,6 +72,27 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     raf = 0;
     const dt = last ? Math.min(0.09, (now - last) / 1000) : 0;
     last = now;
+    if (split) {
+      const size = renderer.getSize(new T.Vector2());
+      renderer.setScissorTest(true);
+      split.draw(playing ? dt : 0, camera.aspect, (eye, rect, t) => {
+        const left = Math.round(size.x * rect.x),
+          bottom = Math.round(size.y * (1 - rect.y - rect.h));
+        const width = Math.round(size.x * (rect.x + rect.w)) - left,
+          height = Math.round(size.y * (1 - rect.y)) - bottom;
+        renderer.setViewport(left, bottom, width, height);
+        renderer.setScissor(left, bottom, width, height);
+        lights(split!.stage);
+        eye.updateProjectionMatrix();
+        spectators.update(t, eye);
+        sky(t, eye);
+        renderer.render(scene, eye);
+      });
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, size.x, size.y);
+      if (playing && !split.done) request();
+      return;
+    }
     if (playing) {
       time += dt;
       if (!session && view === "Circuit") orbit += dt * 0.12;
@@ -147,6 +170,15 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   });
   resize.observe(canvas);
   return {
+    couch(options: CouchOptions) {
+      split?.dispose();
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1, 1600 / Math.max(1, canvas.clientWidth)));
+      split = splitRace(scene, options);
+      kart.root.visible = false;
+      playing = false;
+      last = 0;
+      request();
+    },
     drive(controls?: Controls) {
       session?.dispose();
       session = controls ? practice(scene, controls) : undefined;
@@ -171,6 +203,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
       resize.disconnect();
       cancelAnimationFrame(raf);
       session?.dispose();
+      split?.dispose();
       spectators.dispose();
       scene.remove(kart.root);
       kart.root.remove(shadow);

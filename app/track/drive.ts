@@ -42,6 +42,9 @@ export function driver(scene: T.Scene, id: (typeof teams.Racing)[number]) {
   scene.add(robot.root);
   return {
     sample: glow.sample,
+    visible(value: boolean) {
+      robot.root.visible = value;
+    },
     draw(car: Vehicle, time: number, visible: boolean) {
       robot.root.visible = visible;
       glow.draw(car, time, visible);
