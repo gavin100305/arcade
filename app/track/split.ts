@@ -13,8 +13,7 @@ export type Board = {
   done: boolean;
   left: number | null;
   rows: {
-    x: number;
-    y: number;
+    d: number;
     speed: number;
     power: string;
     remaining: number;
@@ -79,7 +78,7 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
         cars.map((c) => c.d),
         t,
       );
-      const opening = t < intro - 0.65 && !reduced;
+      const opening = t < intro - 0.65;
       const rows = drivers.map((d, i) => {
         const car = cars[i],
           speed = Math.abs(car.speed);
@@ -92,10 +91,9 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
         camera.position.copy(frame(car.d - 9 - speed * 0.027).at(d.offset, 4.45 + speed * 0.012));
         camera.lookAt(frame(car.d + 9 + speed * 0.08).at(car.x * 0.8 + car.slide * 0.12, 1.38));
         d.fx.draw(dt, car, camera);
-        const point = frame(car.d).point;
+
         return {
-          x: point.x,
-          y: point.z,
+          d: car.d,
           speed: Math.round(speed * 3.6),
           power: car.power ?? "",
           remaining: Math.ceil(car.remaining),
@@ -104,7 +102,7 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
         };
       });
       if (opening) {
-        const u = T.MathUtils.smoothstep(t, 0, intro - 0.65);
+        const u = reduced ? 0.85 : T.MathUtils.smoothstep(t, 0, intro - 0.65);
         const f = frame(-34);
         fly.aspect = aspect;
         fly.position.copy(f.at(-42 * (1 - u), 6 + 56 * (1 - u))).addScaledVector(f.forward, -13 - 75 * (1 - u));

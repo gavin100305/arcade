@@ -83,7 +83,8 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
         }
       };
       pipe.onclose = () => {
-        if (pipe === channel) last = -Infinity;
+        // Give the next lobby poll time to unmount a finished round.
+        if (pipe === channel) last = performance.now() - 7800;
       };
       const sdp = await describe(local, await local.createOffer());
       await send(endpoint, bearer, "POST", { action: "offer", race, nonce, sdp }, abort.signal);

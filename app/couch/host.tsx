@@ -1,6 +1,7 @@
+import { positions } from "../track/race-map";
 import { useState, useRef, useEffect, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { Pause, Play, Volume2, VolumeX, X, Flag, Wifi, Check } from "lucide-react";
+import { Pause, Play, Volume2, VolumeX, Flag, Wifi, Check } from "lucide-react";
 import type { Race, Seat } from "@/lib/pairing/lobby";
 import { teams } from "../profile/guest";
 import { intro, green, pad, paintwork, type Racer } from "../track/round";
@@ -21,6 +22,23 @@ function paint(r: Racer) {
 }
 function clock(t: number) {
   return Math.floor(t / 60) + ":" + (t % 60).toFixed(2).padStart(5, "0");
+}
+function CircuitMap({ board, racers }: { board: Board; racers: Racer[] }) {
+  return (
+    <svg className="race-circuit" viewBox="-435 -320 865 640" aria-label="Live circuit map">
+      <polygon points={route} stroke="#101627" strokeWidth={39} fill="none" strokeLinejoin="round" />
+      <polygon points={route} stroke="white" strokeWidth={17} fill="none" strokeLinejoin="round" />
+      {positions(board.rows).map((pin, i) => (
+        <g key={i}>
+          <line x1={pin.x} y1={pin.y} x2={pin.anchorX} y2={pin.anchorY} stroke="#101627" strokeWidth={9} />
+          <circle cx={pin.x} cy={pin.y} r="36" stroke="#101627" strokeWidth="9" fill={paintwork[racers[i].bot]} />
+          <text x={pin.x} y={pin.y + 17} fontSize={49} fill="#101627" fontWeight="1000" textAnchor="middle">
+            {board.order.indexOf(i) + 1}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
 }
 function Standings({ racers, board }: { racers: Racer[]; board: Board }) {
   return (
@@ -185,22 +203,10 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
               </section>
             );
           })}
+          {racers.length !== 3 && <CircuitMap board={board} racers={racers} />}
           {racers.length === 3 && (
             <aside>
-              <svg viewBox="-410 -290 810 580" aria-label="Live circuit map">
-                <polygon points={route} stroke="white" strokeWidth={17} fill="none" strokeLinejoin="round" />
-                {board.rows.map((row, i) => (
-                  <circle
-                    key={i}
-                    cx={row.x}
-                    cy={row.y}
-                    r="30"
-                    stroke="#101726"
-                    strokeWidth="9"
-                    fill={paintwork[racers[i].bot]}
-                  />
-                ))}
-              </svg>
+              <CircuitMap board={board} racers={racers} />
               <Standings racers={racers} board={board} />
             </aside>
           )}
@@ -291,11 +297,6 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
         {!board?.done && (
           <button aria-label={paused ? "Resume" : "Pause"} onClick={() => setPaused(!paused)}>
             {paused ? <Play /> : <Pause />}
-          </button>
-        )}
-        {running && (
-          <button aria-label="Exit race" onClick={() => setPaused(true)}>
-            <X />
           </button>
         )}
       </nav>

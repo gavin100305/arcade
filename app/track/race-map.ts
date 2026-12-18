@@ -10,7 +10,7 @@ export const racers = [
 
 // Keep the line endpoints on the circuit. Spread labels when karts are
 // side-by-side, crossing bridges, or stacked at the starting line.
-export function positions(cars: readonly Vehicle[]) {
+export function positions(cars: readonly Pick<Vehicle, "d">[]) {
   const pins = cars.map((car, i) => {
     const d = ((car.d % length) + length) % length;
     const p = samples[Math.floor((d / length) * samples.length)].point;

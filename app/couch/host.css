@@ -243,3 +243,21 @@
     animation: none;
   }
 }
+.couch-race .race-views > .race-circuit {
+  position: absolute;
+  width: clamp(115px, 12vw, 185px);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 2px 4px #0d132a77);
+  pointer-events: none;
+}
+.couch-race[data-count="2"] .race-views > .race-circuit {
+  left: auto;
+  right: 2%;
+  transform: translateY(-50%);
+}
+.couch-race .race-time {
+  left: 50%;
+  top: 4%;
+}
