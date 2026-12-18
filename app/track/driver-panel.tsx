@@ -1,10 +1,11 @@
+import { duration } from "./pickups";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { motorAudio } from "./motor";
 import { setSoundEnabled, soundEnabled, subscribeToSound } from "../ui-sound";
 import {
   Zap,
   Shield,
-  ChevronsUp,
+  Disc3,
   Volume2,
   VolumeX,
   ArrowLeft,
@@ -41,6 +42,7 @@ const buttons = [
 export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
   const [paused, setPaused] = useState(false);
   const [stats, setStats] = useState<Telemetry>({
+    stage: 0,
     power: null,
     seconds: 0,
     kmh: 0,
@@ -49,7 +51,7 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
     reverse: false,
     drift: false,
   });
-  const [started, setStarted] = useState(false);
+
   const pressed = useRef(new Map<string, string>());
   const input = useRef({ ...idle });
   const [sound, setSound] = useState(soundEnabled);
@@ -69,7 +71,6 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
     });
     if (input.current.gas || input.current.brake) {
       audio.current?.enable(true);
-      setStarted(true);
     }
   }
   const toggle = useCallback(
@@ -92,11 +93,17 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
       setSound(soundEnabled());
       synth.enable(!pause.current);
     });
+    let stage = 0;
     tour.drive({
       input: controls,
       report: (data) => {
+        if (data.stage !== stage) {
+          stage = data.stage;
+          synth.signal(stage === 6);
+        }
         synth.update(data.kmh, data.drift, controls.gas);
         setStats((prev) =>
+          prev.stage === data.stage &&
           prev.power === data.power &&
           prev.seconds === data.seconds &&
           prev.kmh === data.kmh &&
@@ -167,7 +174,7 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
         <button aria-label={paused ? "Resume" : "Pause"} onClick={() => toggle(!paused)}>
           {paused ? <Play size={18} /> : <Pause size={18} />}
         </button>
-        <button aria-label="Recover kart" disabled={paused} onClick={() => tour.recover()}>
+        <button aria-label="Recover kart" disabled={paused || stats.stage < 6} onClick={() => tour.recover()}>
           <RotateCcw size={18} />
         </button>
         <button
@@ -183,8 +190,18 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
       </div>
       {stats.power && (
         <div className="active-power" data-kind={stats.power}>
-          {stats.power === "Boost" ? <Zap /> : stats.power === "Shield" ? <Shield /> : <ChevronsUp />}
-          {stats.power} {stats.seconds.toFixed(1)}s
+          {stats.power === "Boost" ? (
+            <Zap fill="currentColor" />
+          ) : stats.power === "Shield" ? (
+            <Shield fill="currentColor" />
+          ) : (
+            <Disc3 />
+          )}
+          <b>{stats.power}</b>
+          <span>{stats.seconds.toFixed(1)}s</span>
+          <div>
+            <i style={{ width: (100 * stats.seconds) / duration[stats.power] + "%" }} />
+          </div>
         </div>
       )}
       <div className="speedo">
@@ -214,19 +231,21 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
           </button>
         ))}
       </div>
-      {(!started || paused) && (
+      {paused ? (
         <div className="drive-prompt">
-          {paused ? (
-            <button onClick={() => toggle(false)}>Resume drive</button>
-          ) : (
-            <>
-              Accelerate to start
-              <small>
-                <Zap /> Boost <Shield /> Shield <ChevronsUp /> Grip
-              </small>
-            </>
-          )}
+          <button onClick={() => toggle(false)}>Resume drive</button>
         </div>
+      ) : stats.stage === 0 ? (
+        <div className="grid-hint">
+          Hold <kbd>W</kbd>
+          <b>Gas</b> to launch
+        </div>
+      ) : (
+        stats.stage === 6 && (
+          <div className="launch-go" aria-live="polite">
+            GO!
+          </div>
+        )
       )}
     </div>
   );

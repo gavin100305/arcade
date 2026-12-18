@@ -9,31 +9,39 @@ function banner() {
     sky.addColorStop(1, "#0a1329");
     c.fillStyle = sky;
     c.fillRect(0, 0, 2048, 224);
-    for (const side of [0, 1]) {
+    // A sunset over the Keys, with the waves cut into the disc.
+    for (const x of [225, 1823]) {
       c.save();
-      if (side) {
-        c.translate(2048, 0);
-        c.scale(-1, 1);
-      }
-      c.transform(1, 0, -0.32, 1, 0, 0);
-      for (let i = 0; i < 5; i++)
-        for (let j = 0; j < 4; j++) {
-          if ((i + j) % 2) continue;
-          c.fillStyle = i < 3 ? "#ffffff" : "#7b9fc8";
-          c.fillRect(i * 56, j * 56, 56, 56);
-        }
+      c.translate(x, 112);
+      const sun = c.createLinearGradient(0, -90, 0, 80);
+      sun.addColorStop(0, "#ffdf41");
+      sun.addColorStop(1, "#ff692e");
+      c.fillStyle = sun;
+      c.beginPath();
+      c.arc(0, 0, 86, Math.PI, Math.PI * 2);
+      c.fill();
       for (let i = 0; i < 3; i++) {
-        c.fillStyle = ["#ff6641", "#ffa42b", "#ffdf42"][i];
-        c.fillRect(294 + 34 * i, 0, 24, 224);
+        c.fillStyle = ["#ffc229", "#47dcea", "#12a5d2"][i];
+        c.beginPath();
+        c.moveTo(-100, 14 + i * 24);
+        c.bezierCurveTo(-48, 34 + i * 24, 30, -14 + i * 24, 100, 14 + i * 24);
+        c.bezierCurveTo(42, 9 + i * 24, -37, 53 + i * 24, -100, 14 + i * 24);
+        c.fill();
       }
       c.restore();
     }
+    for (const x of [0, 1952])
+      for (let i = 0; i < 2; i++)
+        for (let j = 0; j < 5; j++) {
+          c.fillStyle = (i + j) % 2 ? "#263e5d" : "#f7f6e9";
+          c.fillRect(x + i * 48, j * 48, 48, 48);
+        }
     c.font = "italic 1000 154px Arial Black, sans-serif";
     c.textAlign = "center";
     c.fillStyle = "#fffdf5";
-    c.fillText("SUNBURST", 815, 167, 745);
+    c.fillText("SUNBURST", 803, 167, 806);
     c.fillStyle = "#ffdb31";
-    c.fillText("KEYS", 1420, 167, 350);
+    c.fillText("KEYS", 1440, 167, 380);
   });
 }
 export function gantry({ scene, beam, put, sign }: Kit) {
@@ -73,7 +81,7 @@ export function gantry({ scene, beam, put, sign }: Kit) {
     );
   }
   // A common housing with individual hoods and circular LED lenses.
-  put("soft", black, at(0, 7.24, 0.3), 5.86, 1.83, 0.72, q);
+  put("soft", black, at(0, 7.24, 0.3), 6.76, 2.02, 0.72, q);
   const lamp = new T.MeshBasicMaterial({
     map: paint(128, 128, (c) => {
       const glow = c.createRadialGradient(64, 57, 12, 64, 64, 64);
@@ -86,19 +94,21 @@ export function gantry({ scene, beam, put, sign }: Kit) {
       for (let i = 0; i < 128; i += 12) for (let j = 0; j < 128; j += 12) c.fillRect(i, j, 4, 4);
     }),
   });
-  const lens = new T.CircleGeometry(0.292, 32);
+  const columns = Array.from({ length: 5 }, () => lamp.clone());
+  const lens = new T.CircleGeometry(0.35, 32);
   for (let i = -2; i <= 2; i++) {
-    const x = i * 1.12;
-    put("soft", ink, at(x, 7.24, 0.7), 1.02, 1.72, 0.22, q);
+    const x = i * 1.32;
+    put("soft", ink, at(x, 7.24, 0.7), 1.19, 1.88, 0.22, q);
     for (const y of [6.85, 7.63]) {
       const axis = q.clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.PI / 2));
-      put("pole", black, at(x, y, 0.84), 0.745, 0.21, 0.745, axis);
-      put("soft", black, at(x, y + 0.32, 1), 0.82, 0.105, 0.45, q);
-      const light = new T.Mesh(lens, lamp);
+      put("pole", black, at(x, y, 0.84), 0.81, 0.21, 0.81, axis);
+      put("soft", black, at(x, y + 0.38, 1), 0.82, 0.105, 0.45, q);
+      const light = new T.Mesh(lens, columns[i + 2]);
       light.position.copy(at(x, y, 0.96));
       light.quaternion.copy(q);
       scene.add(light);
     }
   }
-  return (go: boolean) => lamp.color.set(go ? 0x3bff93 : 0xff392a);
+  return (stage: number) =>
+    columns.forEach((light, i) => light.color.set(stage === 6 ? 0x39ff85 : i < stage ? 0xff2517 : 0x391b22));
 }

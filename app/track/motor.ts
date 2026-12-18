@@ -46,6 +46,17 @@ function synth() {
       volume.gain.setTargetAtTime(gas ? 0.065 : 0.032, now, 0.05);
       slip.gain.setTargetAtTime(drift ? 0.32 : 0, now, 0.04);
     },
+    signal(go: boolean) {
+      const note = audio.createOscillator(),
+        level = audio.createGain(),
+        now = audio.currentTime;
+      note.frequency.value = go ? 1046 : 523;
+      level.gain.setValueAtTime(0.1, now);
+      level.gain.exponentialRampToValueAtTime(0.001, now + (go ? 0.55 : 0.19));
+      note.connect(level).connect(out);
+      note.start(now);
+      note.stop(now + 0.56);
+    },
     hit(hit: Impact) {
       const now = audio.currentTime,
         power = Math.min(1, hit.strength / 12);
@@ -90,6 +101,9 @@ export function motorAudio() {
     },
     hit(hit: Impact) {
       engine?.hit(hit);
+    },
+    signal(go: boolean) {
+      engine?.signal(go);
     },
     dispose() {
       engine?.dispose();

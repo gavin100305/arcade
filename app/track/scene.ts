@@ -124,7 +124,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number) => v
         }
       }
     }
-    lights(session ? session.started : playing || distance >= 0);
+    lights(session ? session.stage : playing || distance >= 0 ? 6 : 5);
     camera.updateProjectionMatrix();
     spectators.update(time, camera);
     sky(time, camera);

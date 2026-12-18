@@ -1,3 +1,4 @@
+import { launch } from "./start";
 import { pickupView, aura } from "./pickup-view";
 import { spawn, collect, type Power } from "./pickups";
 import { playUiSound } from "../ui-sound";
@@ -10,6 +11,7 @@ import { basis, V } from "./kit";
 import { grid, recover, step, tick, type Vehicle, type Input, type Impact } from "./physics";
 
 export type Telemetry = {
+  stage: number;
   power: Power | null;
   seconds: number;
   kmh: number;
@@ -40,7 +42,7 @@ function driver(scene: T.Scene, id: "bolt" | "inferno" | "ghost" | "carbon") {
     draw(car: Vehicle, time: number, visible: boolean) {
       robot.root.visible = visible;
       if (!visible) return;
-      glow.draw(car.power);
+      glow.draw(car.power, time);
       const f = frame(car.d);
       robot.root.position.copy(f.at(car.x, 0.055));
       robot.root.quaternion.copy(basis(f));
@@ -68,25 +70,26 @@ export function practice(scene: T.Scene, controls: Controls) {
     player = cars[0];
   const drivers = (["bolt", "inferno", "ghost", "carbon"] as const).map((id) => driver(scene, id));
   let carry = 0,
-    started = false,
     offset = player.x,
     cooldown = 0;
+  const start = launch();
+  const cinematic = !matchMedia("(prefers-reduced-motion: reduce)").matches;
   const look = new V();
   const fx = effects(scene);
   const items = spawn(),
     markers = pickupView(scene, items);
   return {
-    get started() {
-      return started;
+    get stage() {
+      return start.stage;
     },
     recover() {
+      if (start.stage < 6) return;
       recover(cars);
       offset = player.x;
     },
     draw(dt: number, time: number, camera: T.PerspectiveCamera) {
       const input = controls.input;
-      if (input.gas || input.brake) started = true;
-      if (started) carry += dt;
+      carry += start.advance(dt, input.gas);
       while (carry >= step) {
         const hit = tick(cars, input);
         const previous = player.remaining;
@@ -108,13 +111,15 @@ export function practice(scene: T.Scene, controls: Controls) {
         drivers[i].draw(car, time, i === 0 || (gap > -3.8 && gap < 240));
       });
       offset += (player.x - offset) * (1 - Math.exp(-dt * 10));
-      const follow = frame(player.d - 8.5 - speed * 0.025);
-      camera.position.copy(follow.at(offset, 4.1 + speed * 0.012));
+      const pullback = cinematic ? 1 - T.MathUtils.smoothstep(speed, 0, 14) : 0;
+      const follow = frame(player.d - 8.5 - speed * 0.025 - 2.3 * pullback);
+      camera.position.copy(follow.at(offset + pullback * 1.05, 4.1 + speed * 0.012 + pullback * 1.15));
       look.copy(frame(player.d + 8 + speed * 0.09).at(player.x * 0.79 + player.slide * 0.12, 1.32));
       camera.lookAt(look);
       camera.fov += speed * 0.23;
       fx.draw(dt, player, camera);
       controls.report({
+        stage: start.stage,
         power: player.power,
         seconds: Math.ceil(player.remaining * 10) / 10,
         kmh: Math.round(speed * 3.6),
