@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { raceRelay } from "../../app/couch/relay";
 import { phoneLink } from "../../app/couch/link";
 
 test("a phone with no LAN candidates retries with discovery and ignores late answers", async (t) => {
@@ -60,5 +61,39 @@ test("a phone with no LAN candidates retries with discovery and ignores late ans
     assert.deepEqual(answers, ["new"]);
   } finally {
     link.dispose();
+  }
+});
+
+test("a delayed heartbeat sends the latest tilt correction as soon as it finishes", async (t) => {
+  const samples: number[] = [];
+  const blocked = Promise.withResolvers<void>();
+  const received = Promise.withResolvers<void>();
+  let turn = 0.5;
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    samples.push(JSON.parse(String(init.body)).data);
+    if (samples.length === 1) await blocked.promise;
+    else received.resolve();
+    return Response.json([]);
+  });
+  const relay = raceRelay(
+    "/lobby",
+    "token",
+    "race",
+    () => turn,
+    () => {},
+  );
+  try {
+    const first = relay.tick(170);
+    turn = 0.8;
+    relay.changed();
+    turn = -0.4;
+    relay.changed();
+    assert.deepEqual(samples, [0.5]);
+    blocked.resolve();
+    await first;
+    await received.promise;
+    assert.deepEqual(samples, [0.5, -0.4]);
+  } finally {
+    relay.dispose();
   }
 });

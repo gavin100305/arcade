@@ -1,5 +1,5 @@
-// Keep at most one request in flight. Sample the latest controls when a
-// request starts so a slow network never queues a backlog of steering.
+// Keep one request in flight. During a turn, coalesce sensor changes into
+// one pending send that samples the newest position when the link is free.
 export function raceRelay(
   endpoint: string,
   bearer: string,
@@ -9,34 +9,56 @@ export function raceRelay(
 ) {
   const url = endpoint.replace(/\/lobby(?=\?|$)/, "/relay");
   let active: AbortController | undefined;
-  let next = 0;
+  let pending: ReturnType<typeof setTimeout> | undefined;
+  let last = -Infinity;
+  let retryAt = 0;
+  let dirty = false;
   let disposed = false;
+  const minInterval = 50;
+  function changed() {
+    if (disposed) return;
+    dirty = true;
+    if (active || pending !== undefined) return;
+    const delay = Math.max(last + minInterval, retryAt) - performance.now();
+    if (delay <= 0) void tick(0);
+    else pending = setTimeout(() => {
+      pending = undefined;
+      changed();
+    }, Math.ceil(delay));
+  }
+  async function tick(interval: number) {
+    const start = performance.now();
+    if (disposed || active || start < retryAt || start - last < interval) return;
+    clearTimeout(pending);
+    pending = undefined;
+    dirty = false;
+    last = start;
+    const request = (active = new AbortController());
+    const timeout = setTimeout(() => request.abort(), 1500);
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        signal: request.signal,
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + bearer },
+        body: JSON.stringify({ race, data: sample() }),
+      });
+      if (!response.ok) throw Error();
+      const result = await response.json();
+      if (!disposed && performance.now() - start < 900 && Array.isArray(result)) receive(result);
+    } catch {
+      retryAt = performance.now() + 500;
+    } finally {
+      clearTimeout(timeout);
+      active = undefined;
+      if (dirty) changed();
+    }
+  }
   return {
-    async tick(interval: number) {
-      if (disposed || active || performance.now() < next) return;
-      const request = (active = new AbortController());
-      const start = performance.now();
-      next = start + interval;
-      const timeout = setTimeout(() => request.abort(), 1500);
-      try {
-        const response = await fetch(url, {
-          method: "POST",
-          signal: request.signal,
-          headers: { "Content-Type": "application/json", Authorization: "Bearer " + bearer },
-          body: JSON.stringify({ race, data: sample() }),
-        });
-        if (!response.ok) throw Error();
-        const result = await response.json();
-        if (!disposed && performance.now() - start < 900 && Array.isArray(result)) receive(result);
-      } catch {
-        next = performance.now() + 500;
-      } finally {
-        clearTimeout(timeout);
-        active = undefined;
-      }
-    },
+    tick,
+    changed,
     dispose() {
       disposed = true;
+      clearTimeout(pending);
       active?.abort();
     },
   };
