@@ -15,6 +15,11 @@ function synth() {
   volume.gain.value = 0.045;
   motor.connect(filter).connect(volume).connect(out);
   motor.start();
+  const harmonic = audio.createOscillator(), mix = audio.createGain();
+  harmonic.type = "triangle";
+  mix.gain.value = 0.42;
+  harmonic.connect(mix).connect(filter);
+  harmonic.start();
   const buffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -29,24 +34,43 @@ function synth() {
   slip.gain.value = 0;
   tyres.connect(squeal).connect(slip).connect(out);
   tyres.start();
+  function cheer(duration: number) {
+    const t = audio.currentTime;
+    for (const hz of [470, 890, 1450]) {
+      const crowd = audio.createBufferSource(), voices = audio.createBiquadFilter(), swell = audio.createGain();
+      crowd.buffer = buffer;
+      crowd.loop = true;
+      voices.type = "bandpass";
+      voices.Q.value = 3;
+      voices.frequency.setValueAtTime(hz, t);
+      voices.frequency.linearRampToValueAtTime(hz*1.33, t+0.48);
+      voices.frequency.linearRampToValueAtTime(hz, t+duration);
+      swell.gain.setValueAtTime(0, t);
+      swell.gain.linearRampToValueAtTime(0.085, t+0.32);
+      swell.gain.exponentialRampToValueAtTime(0.001, t+duration);
+      crowd.connect(voices).connect(swell).connect(out);
+      crowd.start(t, Math.random());
+      crowd.stop(t+duration);
+    }
+  }
   return {
     enabled(active: boolean) {
       if (active && audio.state === "suspended") void audio.resume().catch(() => {});
       out.gain.setTargetAtTime(active ? 1 : 0, audio.currentTime, 0.012);
     },
-    update(speed: number, drift: boolean, gas: boolean) {
+    update(speed: number, drift: boolean | number, gas: boolean) {
       const now = audio.currentTime;
-      const ratio = speed / 38;
-      motor.frequency.setTargetAtTime(
-        39 + speed * 0.56 + Math.min(1, ratio - Math.floor(ratio) * 0.69) * 60 + (gas ? 9 : 0),
-        now,
-        0.075,
-      );
+      const gear = Math.min(4, Math.floor(speed / 38));
+      const rpm = 38 + 14 * gear + (speed - 38 * gear) * 1.32 + (gas ? 10 : 0);
+      motor.frequency.setTargetAtTime(rpm, now, 0.065);
+      harmonic.frequency.setTargetAtTime(rpm * 2.015, now, 0.08);
+      squeal.frequency.setTargetAtTime(1100 + speed * 5 + Number(drift) * 310, now, 0.055);
       filter.frequency.setTargetAtTime(170 + speed * 1.8 + (gas ? 110 : 0), now, 0.09);
       volume.gain.setTargetAtTime(gas ? 0.065 : 0.032, now, 0.05);
-      slip.gain.setTargetAtTime(drift ? 0.32 : 0, now, 0.04);
+      slip.gain.setTargetAtTime(Number(drift) * 0.28, now, 0.04);
     },
     victory() {
+      cheer(4);
       const start = audio.currentTime;
       volume.gain.setTargetAtTime(0, start, 0.22);
       slip.gain.setTargetAtTime(0, start, 0.08);
@@ -65,6 +89,7 @@ function synth() {
       });
     },
     signal(go: boolean) {
+      if (go) cheer(2.5);
       const note = audio.createOscillator(),
         level = audio.createGain(),
         now = audio.currentTime;
@@ -114,7 +139,7 @@ export function motorAudio() {
         /* Continue driving when audio is unavailable. */
       }
     },
-    update(speed: number, drift: boolean, gas: boolean) {
+    update(speed: number, drift: boolean | number, gas: boolean) {
       engine?.update(speed, drift, gas);
     },
     hit(hit: Impact) {

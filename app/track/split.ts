@@ -21,6 +21,7 @@ export type Board = {
     d: number;
     lap: number;
     speed: number;
+    slip: number;
     power: string;
     remaining: number;
     finish: number | null;
@@ -48,6 +49,7 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
     camera: new T.PerspectiveCamera(56, 1, 0.18, 2600),
     fx: effects(scene),
     offset: cars[i].x,
+    look: 0,
     hit: "",
     until: 0,
   }));
@@ -139,7 +141,9 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
         camera.aspect = (aspect * rect.w) / rect.h;
         camera.fov = (views.length === 2 ? 47 : 59) + speed * 0.2;
         camera.position.copy(frame(car.d - 9 - speed * 0.027).at(d.offset, 4.45 + speed * 0.012));
-        camera.lookAt(frame(car.d + 9 + speed * 0.08).at(car.x * 0.8 + car.slide * 0.12, 1.38));
+        const lead = reduced ? 0 : Math.min(1, speed / 18) * (car.steer * 1.4 + car.slide * 0.13);
+        d.look += (lead - d.look) * (1 - Math.exp(-8 * dt));
+        camera.lookAt(frame(car.d + 9 + speed * 0.1).at(car.x * 0.85 + d.look, 1.38));
         if (!race.done && race.times[i] !== null) {
           const a = reduced ? 0 : Math.sin(t * 0.7) * 0.65;
           const finish = frame(car.d);
@@ -154,6 +158,8 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
           d: car.d,
           lap: Math.min(options.laps, race.completed[i] + 1),
           speed: Math.round(speed * 3.6),
+          slip: Math.min(1, speed / 9) * Math.min(1, car.drift + Math.max(0, Math.abs(car.slide)-6)*0.1 +
+            Math.max(0, -car.acceleration-13)*0.05),
           power: car.power ?? "",
           remaining: Math.ceil(car.remaining),
           finish: race.times[i],

@@ -252,9 +252,9 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
               }
               if (!data.finale)
                 synth.update(
-                  Math.max(...data.rows.map((r) => r.speed)),
-                  pads.some((p) => p.drift),
-                  pads.some((p) => p.gas),
+                  Math.max(0, ...views.map(i => data.rows[i].speed)),
+                  Math.max(0, ...views.map(i => data.rows[i].slip)),
+                  views.some(i => pads[i].gas),
                 );
               setBoard(data);
             },

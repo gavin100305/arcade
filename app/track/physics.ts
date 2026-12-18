@@ -80,17 +80,18 @@ function integrate(car: Vehicle, input: Input, id: number) {
   const steer = ai ? clamp((ai.target - car.x) * 0.32 - car.slide * 0.12, 1) : input.steer;
   // Tilt is already progressive and filtered on the phone. Keep the longer
   // ramp for digital arrows without applying it twice to analog corrections.
-  const steeringRate = !ai && input.tilt ? (steer ? 20 : 26) : steer ? 8 : 12;
+  const steeringRate = !ai && input.tilt ? (steer ? 20 : 26) : !steer ? 15
+    : steer * car.steer < 0 ? 16 : 10 - Math.min(3, abs * 0.1);
   car.steer = approach(car.steer, steer, steeringRate);
   const handbrake = !ai && input.drift && abs > 7;
-  car.drift = approach(car.drift, handbrake ? 1 : 0, handbrake ? 6 : 3.6);
+  car.drift = approach(car.drift, handbrake ? 1 : 0, handbrake ? 7 : 4.5);
   const grip = (Math.abs(car.x) > 9 ? 0.74 : 1) * (grippy ? 1.35 : 1);
   const drag = 0.0048 * v * abs;
   let thrust = 0;
   if (ai) thrust = Math.max(-14, Math.min(5.5 + id * 0.47, (ai.speed - v) * 2.4));
   else if (input.brake) {
     car.reverseDelay = v > 0.1 ? 0 : car.reverseDelay + step;
-    thrust = v > 0.1 ? -17 : car.reverseDelay > 0.35 ? -5 : 0;
+    thrust = v > 0.1 ? -Math.min(18, 13 + v * 0.25) : car.reverseDelay > 0.35 ? -5 : 0;
   } else {
     car.reverseDelay = 0;
     if (input.gas) thrust = v < 0 ? 16 : 10.8 - abs * 0.068;
@@ -108,7 +109,7 @@ function integrate(car: Vehicle, input: Input, id: number) {
   const radiusScale = Math.max(0.43, 1 - curve * car.x);
   const centrifugal = (v * v * curve) / radiusScale + 9.81 * bank * Math.min(1, abs);
   const desired = car.steer * Math.min(10, abs * 0.56) * Math.sign(v);
-  const available = (19.5 - 5.5 * car.drift) * grip * (acceleration < -10 ? 0.83 : 1);
+  const available = (19.5 - 5.5 * car.drift) * grip * (1 - 0.17 * Math.min(1, Math.max(0, -acceleration - 6) / 12));
   const force = clamp(
     (desired - car.slide) * (7 - 4.5 * car.drift) + centrifugal * (ai ? 1 : grippy ? 0.9 : 0.64),
     available,
