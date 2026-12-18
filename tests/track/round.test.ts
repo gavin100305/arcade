@@ -64,3 +64,33 @@ test("laps count once per crossing, even after reversing, and only the final lap
     assert.equal(race.left, lap === 3 ? 30 : null);
   }
 });
+
+test("a single laptop view fills the screen and follows the host through a DNF", async () => {
+  const { seeded, validSnapshot } = await import("../../app/track/snapshot");
+  assert.deepEqual(viewport(1, 0), { x: 0, y: 0, w: 1, h: 1 });
+  const host = round(4, 2, seeded("round"));
+  const guest = round(4, 2, seeded("round"));
+  assert.deepEqual(guest.items, host.items);
+  host.items[0].cooldown = 6;
+  host.cars[2].d = length * 2;
+  const frame: import("../../app/track/snapshot").Snapshot = {
+    time: 200,
+    post: 1,
+    left: 0,
+    paused: false,
+    waiting: false,
+    cars: host.cars,
+    times: [null, null, 158, null],
+    completed: [0, 0, 2, 0],
+    hits: host.cars.map(() => [0, ""]),
+    items: host.items.map((p) => [p.x, p.kind, p.cooldown]),
+  };
+  assert.ok(validSnapshot(frame));
+  assert.ok(JSON.stringify({ race: "a".repeat(22), data: frame }).length < 4096);
+  guest.follow(frame, 0.016, 0);
+  assert.equal(guest.done, true);
+  assert.equal(guest.order()[0], 2);
+  assert.equal(guest.completed[2], 2);
+  assert.deepEqual(guest.items, host.items);
+  assert.deepEqual(guest.times, frame.times);
+});

@@ -167,8 +167,9 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
     <button disabled={busy} className="play" onClick={()=>change("renew")}>Refresh invitation</button>;
   const removing = typeof panel === "object" ? panel : undefined;
   const decision = removing ? "Remove player" : host ? "End room" : "Leave screen";
-  if(room.race && "hostToken" in session)return <CouchHost key={room.race.id} race={room.race} players={room.players}
-    endpoint={url+"/lobby"} bearer={session.hostToken} error={error} busy={busy}
+  if(room.race)return <CouchHost screen={here} key={room.race.id} race={room.race} players={room.players}
+    endpoint={url.replace(/\/display$/, "")+"/lobby"} bearer={"hostToken" in session ? session.hostToken : session.displayToken}
+    rematch={()=>void change("manage",{action:"rematch",race:room.race?.id})} error={error} busy={busy}
     exit={()=>void change("manage",{action:"finish",race:room.race?.id})}/>;
   return <section className="arena" data-hybrid={hybrid || undefined} aria-label="Game lobby">
     <Lineup room={room} screen={here} focusId={compact ? primary?.id : undefined}
@@ -262,10 +263,11 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
           ? <button className="room-total" onClick={() => setPanel("players")}>{totals}</button>
           : <strong>{totals}</strong>}
         <small>{offline ? "Reconnecting…" : error || (!room.game ? host ? "Choose a game to unlock character picks" : "Waiting for the host to choose a game" : waiting ? `${waiting} waiting for a phone` :
-          room.mode==="Couch" && room.game==="Racing" && room.players.length<2 ? "Add a second driver for split-screen racing" :
-          count > 0 && count === room.players.length ? "Everyone is ready" :
+          room.game==="Racing" && room.players.length<2 ? "Add a second driver to race" :
+          count > 0 && count === room.players.length ? (!host && room.game==="Racing" ? "Waiting for host to start" : "Everyone is ready") :
           room.players.length ? "Edit your pick or ready up" : "Pair a phone to join this screen")}</small>
-        {host && room.mode==="Couch" && room.game==="Racing" && count===room.players.length && count>=2 &&
+        {room.game==="Racing" && !host && <small>{room.laps ?? 1} {(room.laps ?? 1)===1?"lap":"laps"}</small>}
+        {host && room.game==="Racing" && count===room.players.length && count>=2 &&
           <button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start race</button>}
         {teamGame && <div className="hybrid-teams">
           <span>{room.mixedTeams ? "Mixed teams" : "Teams by laptop"}</span>
@@ -278,7 +280,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
         </div>}
       </div>
       <div className="lobby-pair-actions">
-        {host && room.mode==="Couch" && room.game==="Racing" &&
+        {host && room.game==="Racing" &&
           <div className="race-laps" role="group" aria-label="Race distance">
             <button aria-label="Fewer laps" disabled={busy || (room.laps ?? 1)<=1} onClick={()=>change("manage",{action:"laps",laps:(room.laps ?? 1)-1})}>−</button>
             <output>{room.laps ?? 1} {(room.laps ?? 1)===1?"lap":"laps"}</output>

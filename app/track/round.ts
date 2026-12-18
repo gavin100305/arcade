@@ -1,3 +1,4 @@
+import type { Snapshot } from "./snapshot";
 import { length } from "./circuit";
 import { vehicle, tick, recover, step, type Impact } from "./physics";
 import { spawn, collect } from "./pickups";
@@ -5,26 +6,60 @@ import type { Pad } from "../couch/shared";
 export const intro = 10;
 export const green = intro + 2.1;
 export function viewport(n: number, i: number) {
+  if (n === 1) return { x: 0, y: 0, w: 1, h: 1 };
   const w = n === 2 ? 1 : 0.5;
   return { x: n === 2 ? 0 : (i % 2) * w, y: (n === 2 ? i : Math.floor(i / 2)) * 0.5, w, h: 0.5 };
 }
-export function round(n: number, laps = 1) {
+export function round(n: number, laps = 1, rand = Math.random) {
   if (!Number.isInteger(laps) || laps < 1 || laps > 5) throw new RangeError("Choose one to five laps");
   const cars = Array.from({ length: n }, (_, i) => vehicle(-34, (i - (n - 1) / 2) * 4.4));
-  const items = spawn();
+  const items = spawn(rand);
   const times: (number | null)[] = cars.map(() => null);
   const completed = cars.map(() => 0);
   const cooldown = cars.map(() => 0);
   let elapsed = 0,
     carry = 0,
     deadline = Infinity;
-  const order = () =>
-    cars.map((_, i) => i).sort((a, b) => (times[a] ?? Infinity) - (times[b] ?? Infinity) || cars[b].d - cars[a].d);
+  const order = (positions = cars) =>
+    cars
+      .map((_, i) => i)
+      .sort((a, b) => (times[a] ?? Infinity) - (times[b] ?? Infinity) || positions[b].d - positions[a].d);
   return {
     cars,
     items,
     times,
     completed,
+    // Guest screens follow the host clock. Only the host runs collisions,
+    // pickup rolls and finish detection.
+    follow(frame: Snapshot, dt: number, age: number) {
+      elapsed = frame.time;
+      deadline = frame.left === null ? Infinity : elapsed + frame.left;
+      for (const [i, source] of frame.cars.entries()) {
+        times[i] = frame.times[i];
+        completed[i] = frame.completed[i];
+        const car = cars[i];
+        const snap =
+          !dt ||
+          frame.paused ||
+          frame.waiting ||
+          times[i] !== null ||
+          frame.left === 0 ||
+          Math.abs(car.d - source.d) > 12;
+        const weight = snap ? 1 : 1 - Math.exp(-22 * dt);
+        const lead = snap ? 0 : Math.min(age, 0.14);
+        const d = car.d + (source.d + source.speed * lead - car.d) * weight;
+        const x = car.x + (source.x + source.slide * lead - car.x) * weight;
+        for (const key of Object.keys(car) as (keyof typeof car)[]) {
+          if (key === "power") car.power = source.power;
+          else car[key] = source[key];
+        }
+        car.d = d;
+        car.x = x;
+      }
+      items.forEach((item, i) => {
+        if (frame.items[i]) [item.x, item.kind, item.cooldown] = frame.items[i];
+      });
+    },
     skipIntro() {
       if (elapsed < intro) elapsed = intro;
     },

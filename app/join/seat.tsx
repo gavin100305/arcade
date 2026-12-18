@@ -71,13 +71,13 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
   }
 
   const kart=teams.Racing.find(bot=>bot===me?.bot);
-  if(room?.mode==="Couch"&&room.game==="Racing"&&(room.race||testing)&&me&&kart)return <Controller key={room.race?.id??"demo"} close={()=>setTesting(false)} endpoint={endpoint} bearer={membership.bearer} race={room.race} index={room.players.indexOf(me)} racer={{id:me.id,name:me.name,bot:kart}}/>;
+  if(room?.game==="Racing"&&(room.race||testing)&&me&&kart)return <Controller key={room.race?.id??"demo"} close={()=>setTesting(false)} endpoint={endpoint} bearer={membership.bearer} race={room.race} index={room.players.indexOf(me)} racer={{id:me.id,name:me.name,bot:kart}}/>;
   const gameName = room?.game==="Racing" ? "Car Racing" : room?.game==="Penalties" ? "Penalty Shootout" : room?.game;
   return <div className="seat">
     {!room && <p className="seat-pending" role="status"><Gamepad2 size={22}/>{error || "Connecting to the lobby…"}</p>}
     {room && <>
       <div className="controller-game">
-        <strong>{gameName ?? "Waiting for host"}{room.mode==="Couch" && room.game==="Racing" && ` · ${room.laps ?? 1} ${(room.laps ?? 1)===1?"lap":"laps"}`}{me?.team && <> · Team {me.team}</>}</strong>
+        <strong>{gameName ?? "Waiting for host"}{room.game==="Racing" && ` · ${room.laps ?? 1} ${(room.laps ?? 1)===1?"lap":"laps"}`}{me?.team && <> · Team {me.team}</>}</strong>
         <span aria-live="polite">{room.players.filter(p=>p.ready).length}/{room.players.length} ready</span>
       </div>
       <Lineup room={room} focusId={membership.playerId}/>
@@ -94,7 +94,7 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
         <button className="join-primary" disabled={busy || !me?.bot} aria-pressed={!!me?.ready}
           onClick={() => me?.bot && choose(me.bot,!me.ready)}>{me?.ready ? <><Check/>Ready · Undo</> : "Ready up"}</button>
         </> : <p>The host is choosing a game.</p>}
-        {room.game==="Racing"&&room.mode==="Couch" ? <button className="join-back" onClick={()=>setTesting(true)}><Gamepad2 size={18}/>Controls</button> : <button className="join-back" aria-label="Wave to everyone" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave<span> to everyone</span></button>}
+        {room.game==="Racing" ? <button className="join-back" onClick={()=>setTesting(true)}><Gamepad2 size={18}/>Controls</button> : <button className="join-back" aria-label="Wave to everyone" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave<span> to everyone</span></button>}
       </div>
     </>}
     {room && error && <p role="alert">{error}</p>}

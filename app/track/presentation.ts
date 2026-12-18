@@ -32,8 +32,8 @@ export function panorama(camera: T.PerspectiveCamera, time: number, reduced: boo
 }
 
 export type Finale = "winner" | "dance" | "podium" | "results";
-export function ceremony(scene: T.Scene, reduced: boolean) {
-  const move = celebrations[Math.floor(Math.random() * celebrations.length)];
+export function ceremony(scene: T.Scene, reduced: boolean, rand = Math.random) {
+  const move = celebrations[Math.floor(rand() * celebrations.length)];
   const stage = new T.Group();
   const f = frame(-25);
   stage.position.copy(f.at(2, 0.1));

@@ -1,3 +1,5 @@
+import { screens } from "./screens";
+import type { Feed } from "../track/snapshot";
 import { positions } from "../track/race-map";
 import { useState, useRef, useEffect, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -65,6 +67,8 @@ function Standings({ racers, board }: { racers: Racer[]; board: Board }) {
   );
 }
 type Props = {
+  screen: number;
+  rematch: () => void;
   race: Race;
   players: Seat[];
   endpoint: string;
@@ -73,12 +77,23 @@ type Props = {
   error: string;
   busy: boolean;
 };
-export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }: Props) {
+export function CouchHost({ screen, rematch, race, players, endpoint, bearer, exit, error, busy }: Props) {
   const [racers] = useState(() =>
-    players.map((p) => ({ id: p.id, name: p.name, bot: teams.Racing.find((b) => b === p.bot)! })),
+    players.map((p) => ({
+      screen: p.screen ?? 1,
+      keyboard: !!p.seat && !p.paired,
+      id: p.id,
+      name: p.name,
+      bot: teams.Racing.find((b) => b === p.bot)!,
+    })),
   );
+  const host = screen === 1;
+  const multi = racers.some((r) => r.screen !== 1);
+  const [views] = useState(() => racers.flatMap((r, i) => (r.screen === screen ? [i] : [])));
+  const feed = useRef<Feed>({ remote: !host, loaded: false, paused: false, waiting: true });
+  const [missing, setMissing] = useState(() => racers.flatMap((r, i) => (r.screen !== 1 ? [i] : [])));
   const [pads] = useState(() => players.map(pad));
-  const [online, setOnline] = useState<LinkStage[]>(() => players.map(() => "Waiting for phone"));
+  const [phones, setOnline] = useState<LinkStage[]>(() => players.map(() => "Waiting for phone"));
   const [board, setBoard] = useState<Board>();
   const [paused, setPaused] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -89,13 +104,17 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
   const link = useRef<ReturnType<typeof laptopLink> | null>(null);
   const audio = useRef<ReturnType<typeof motorAudio> | null>(null);
   const statuses = useRef<Readout[]>([]);
+  const online = phones.map((stage, i) => (missing.includes(i) ? "Waiting for screen" : stage));
   const ready = online.every((stage) => stage === "Connected" || stage === "Via server");
-  const racingReady = online.every(
-    (stage, i) => stage === "Connected" || stage === "Via server" || board?.rows[i]?.finish != null,
-  );
+  const racingReady = !host
+    ? !missing.length
+    : online.every(
+        (stage, i) => stage === "Connected" || stage === "Via server" || board?.rows[i]?.finish != null,
+      );
   const running = (racingReady || !!board?.finale) && !paused && !board?.done;
   const loaded = !!board;
   useEffect(() => {
+    if (!host) return;
     const current = (link.current = laptopLink(
       endpoint,
       bearer,
@@ -104,12 +123,26 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
       pads,
       (i) => statuses.current[i] ?? idleDisplay("On the grid"),
       setOnline,
+      racers.map((r) => r.keyboard),
     ));
     return () => {
       current.dispose();
       link.current = null;
     };
-  }, [endpoint, bearer, race.id, racers, pads]);
+  }, [host, endpoint, bearer, race.id, racers, pads]);
+  useEffect(() => {
+    feed.current.loaded = loaded;
+    feed.current.results = board?.done;
+    feed.current.paused = paused;
+    feed.current.waiting = !racingReady && !board?.finale;
+  }, [feed, loaded, paused, racingReady, board?.finale, board?.done]);
+  useEffect(() => {
+    if (!multi) return;
+    return screens(endpoint, bearer, race.id, screen, racers, pads, feed.current, (lost, stopped) => {
+      setMissing(lost);
+      if (!host) setPaused(stopped);
+    });
+  }, [multi, endpoint, bearer, race.id, screen, racers, pads, feed, host]);
   useEffect(() => {
     link.current?.sync(race.offers);
   }, [race.offers]);
@@ -159,6 +192,9 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
           stage = 0;
           for (const p of pads) Object.assign(p, pad());
           t.couch({
+            feed: feed.current,
+            views,
+            id: multi ? race.id : undefined,
             laps: race.laps ?? 1,
             racers,
             pads,
@@ -188,7 +224,7 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
         if (!closed) setFailed(true);
       });
     function visibility() {
-      if (document.hidden) setPaused(true);
+      if (host && document.hidden) setPaused(true);
     }
     document.addEventListener("visibilitychange", visibility);
     return () => {
@@ -199,18 +235,19 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
       synth.dispose();
       audio.current = null;
     };
-  }, [racers, pads, race.laps]);
+  }, [racers, pads, race.laps, race.id, views, feed, host, multi]);
   useEffect(() => {
     if (loaded) tour.current?.update("Kart", running);
     audio.current?.enable(running && sound);
   }, [running, loaded, sound]);
   const split = board && board.time >= intro - 0.65;
   return createPortal(
-    <div className="couch-race" data-count={racers.length}>
-      <canvas ref={canvas} aria-label="Sunburst Keys couch race" />
+    <div className="couch-race" data-count={views.length}>
+      <canvas ref={canvas} aria-label="Sunburst Keys race" />
       {board && split && !board.finale && (
         <div className="race-views">
-          {racers.map((r, i) => {
+          {views.map((i) => {
+            const r = racers[i];
             const row = board.rows[i];
             return (
               <section key={r.id} style={paint(r)} aria-label={r.name + " race view"}>
@@ -242,14 +279,17 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
               </section>
             );
           })}
-          {racers.length !== 3 && <CircuitMap board={board} racers={racers} />}
-          {racers.length === 3 && (
+          {views.length !== 3 && <CircuitMap board={board} racers={racers} />}
+          {views.length === 3 && (
             <aside>
               <CircuitMap board={board} racers={racers} />
               <Standings racers={racers} board={board} />
             </aside>
           )}
         </div>
+      )}
+      {running && !board?.finale && views.some((i) => racers[i].keyboard) && (
+        <div className="race-keys">↑ Gas · ↓ Brake · ← → Steer · Space Drift · R Recover</div>
       )}
       {!split && running && board && (
         <div className="race-intro">
@@ -290,9 +330,13 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
                     ? "Race paused"
                     : !board
                       ? "Preparing track…"
-                      : board.time > 0
-                        ? "Controller disconnected"
-                        : "Connecting phones"}
+                      : !host
+                        ? "Waiting for host"
+                        : missing.length
+                          ? "Connecting screens"
+                          : board.time > 0
+                            ? "Controller disconnected"
+                            : "Connecting phones"}
             </h1>
             {board?.done ? (
               <>
@@ -300,28 +344,35 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
                   {board.laps} {board.laps === 1 ? "lap" : "laps"} · Final standings
                 </p>
                 <Standings board={board} racers={racers} />
-                {!ready && <p>Reconnect all phones to race again.</p>}
-                <button
-                  disabled={!ready}
-                  onClick={() => {
-                    setBoard(undefined);
-                    setPaused(false);
-                    restart.current();
-                  }}
-                >
-                  Race again
-                </button>
+                {host && (
+                  <>
+                    {!ready && <p>Reconnect all drivers to race again.</p>}
+                    <button
+                      disabled={!ready || busy}
+                      onClick={() => {
+                        if (multi) return rematch();
+                        setBoard(undefined);
+                        setPaused(false);
+                        restart.current();
+                      }}
+                    >
+                      Race again
+                    </button>
+                  </>
+                )}
               </>
             ) : (
               <>
-                {!racingReady && !board?.finale && (
+                {host && !racingReady && !board?.finale && (
                   <>
                     <p>
-                      {online.includes("Server retry")
-                        ? "Retrying through the server. Keep each phone awake with Arcade open."
-                        : online.includes("Waiting for phone")
-                          ? "Keep Arcade open on each phone and check that the controller appears."
-                          : "Keep the controllers open. If a phone stays offline, tap Retry on that phone."}
+                      {missing.length
+                        ? "Keep Arcade open on each laptop while the track loads."
+                        : online.includes("Server retry")
+                          ? "Retrying through the server. Keep each phone awake with Arcade open."
+                          : online.includes("Waiting for phone")
+                            ? "Keep Arcade open on each phone and check that the controller appears."
+                            : "Keep the controllers open. If a phone stays offline, tap Retry on that phone."}
                     </p>
                     <ol>
                       {racers.map((r, i) => (
@@ -337,18 +388,22 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
                     </ol>
                   </>
                 )}
-                {paused && <button onClick={() => setPaused(false)}>Resume race</button>}
+                {host && paused && <button onClick={() => setPaused(false)}>Resume race</button>}
               </>
             )}
             {error && <p role="alert">{error}</p>}
-            <button className="race-back" disabled={busy} onClick={exit}>
-              Back to lobby
-            </button>
+            {host ? (
+              <button className="race-back" disabled={busy} onClick={exit}>
+                Back to lobby
+              </button>
+            ) : (
+              <p>Keep this screen open. The host controls the race.</p>
+            )}
           </div>
         </div>
       )}
       <nav>
-        {running && board && (!split || board.finale) && (
+        {host && running && board && (!split || board.finale) && (
           <button className="skip-show" onClick={() => tour.current?.skip()}>
             {board.finale ? "Show results" : "Skip intro"}
           </button>
@@ -363,7 +418,7 @@ export function CouchHost({ race, players, endpoint, bearer, exit, error, busy }
         >
           {sound ? <Volume2 /> : <VolumeX />}
         </button>
-        {!board?.done && (
+        {host && !board?.done && (
           <button aria-label={paused ? "Resume" : "Pause"} onClick={() => setPaused(!paused)}>
             {paused ? <Play /> : <Pause />}
           </button>

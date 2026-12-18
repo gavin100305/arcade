@@ -325,3 +325,20 @@
   .couch-race :is(.race-victory,.race-intro) { animation:race-title .48s cubic-bezier(.2,.8,.2,1) both; }
 }
 @keyframes race-title { from { opacity:0; translate:-8vw 0; } }
+
+.couch-race[data-count="1"] .race-views {
+  grid-template: 1fr / 1fr;
+  & > .race-circuit { left:auto; right:2%; top:15%; transform:none; }
+}
+.race-keys {
+  position:absolute;
+  left:50%;
+  bottom:4%;
+  transform:translateX(-50%);
+  border-radius:24px;
+  background:#101627dc;
+  padding:10px 18px;
+  font-size:clamp(11px,1.25vw,16px);
+  white-space:nowrap;
+  pointer-events:none;
+}

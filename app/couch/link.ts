@@ -264,6 +264,7 @@ export function laptopLink(
   pads: Pad[],
   status: (i: number) => Readout,
   online: (list: LinkStage[]) => void,
+  keyboard: boolean[] = [],
 ) {
   const abort = new AbortController();
   const links = new Map<
@@ -376,6 +377,7 @@ export function laptopLink(
   let before = "";
   const timer = setInterval(() => {
     const list = ids.map((id, i): LinkStage => {
+      if (keyboard[i]) return "Connected";
       const link = links.get(id);
       const age = link ? performance.now() - link.last : Infinity;
       // Acknowledge only fresh direct inputs. Otherwise one-way links can

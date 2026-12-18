@@ -1,3 +1,4 @@
+import { seeded, type Feed } from "./snapshot";
 import * as T from "three";
 import { frame, length } from "./circuit";
 import { panorama, ceremony, type Finale } from "./presentation";
@@ -27,6 +28,9 @@ export type Board = {
   }[];
 };
 export type CouchOptions = {
+  id?: string;
+  views: number[];
+  feed: Feed;
   laps: number;
   racers: Racer[];
   pads: Pad[];
@@ -34,9 +38,9 @@ export type CouchOptions = {
   impact: (hit: Impact) => void;
 };
 export function splitRace(scene: T.Scene, options: CouchOptions) {
-  const { racers, pads } = options,
+  const { racers, pads, views, feed } = options,
     n = racers.length;
-  const race = round(n, options.laps);
+  const race = round(n, options.laps, options.id ? seeded(options.id) : Math.random);
   const { cars } = race;
   const pickups = pickupView(scene, race.items);
   const drivers = racers.map((r, i) => ({
@@ -51,6 +55,20 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
   const fly = new T.PerspectiveCamera(56, 1, 0.18, 2600);
   let awards: ReturnType<typeof ceremony> | undefined;
   let post = 0;
+  let lastFrame: Feed["frame"];
+  let age = 0;
+  feed.capture = () => ({
+    time: race.time,
+    post,
+    left: race.left,
+    paused: feed.paused,
+    waiting: feed.waiting,
+    cars,
+    times: race.times,
+    completed: race.completed,
+    hits: drivers.map((d) => [d.until, d.hit]),
+    items: race.items.map((p) => [p.x, p.kind, p.cooldown]),
+  });
   let finale: Finale | null = null;
   let reported = -1,
     lastStage = -1;
@@ -70,28 +88,41 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
       aspect: number,
       render: (camera: T.PerspectiveCamera, rect: ReturnType<typeof viewport>, time: number) => void,
     ) {
-      race.advance(
-        dt,
-        pads,
-        (i, hit) => {
-          const d = drivers[i];
-          if (hit.strength > 2.5 && race.time >= d.until) {
-            d.until = race.time + 0.5;
-            d.hit = hit.kind === "kart" ? "BAM!" : "WHAM!";
-            d.fx.hit(hit, cars[i].speed);
-            options.impact(hit);
-          }
-        },
-        () => {
-          for (let i = 0; i < n; i++) drivers[i].kart.sample(cars[i]);
-        },
-      );
+      if (feed.remote) {
+        const f = feed.frame;
+        if (f) {
+          age = f === lastFrame ? age + dt : 0;
+          lastFrame = f;
+          race.follow(f, dt, age);
+          post = f.post;
+          drivers.forEach((driver, i) => {
+            [driver.until, driver.hit] = f.hits[i];
+            driver.kart.sample(cars[i]);
+          });
+        }
+      } else
+        race.advance(
+          dt,
+          pads,
+          (i, hit) => {
+            const d = drivers[i];
+            if (hit.strength > 2.5 && race.time >= d.until) {
+              d.until = race.time + 0.5;
+              d.hit = hit.kind === "kart" ? "BAM!" : "WHAM!";
+              d.fx.hit(hit, cars[i].speed);
+              options.impact(hit);
+            }
+          },
+          () => {
+            for (let i = 0; i < n; i++) drivers[i].kart.sample(cars[i]);
+          },
+        );
       const t = race.time;
-      const order = race.order();
+      const order = race.order(lastFrame?.cars);
       const winner = order[0];
       if (race.done) {
-        awards ??= ceremony(scene, reduced);
-        post = Math.min(awards.end, post + dt);
+        awards ??= ceremony(scene, reduced, options.id ? seeded("dance" + options.id) : Math.random);
+        if (!feed.remote) post = Math.min(awards.end, post + dt);
         finale = post >= awards.end ? "results" : post < 3 ? "winner" : post < 7 ? "dance" : "podium";
       }
       pickups.draw(race.done ? [] : cars.map((c) => c.d), t);
@@ -103,9 +134,9 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
         if (!race.done) d.kart.draw(car, t, true, i === winner && race.times[i] !== null);
         else d.kart.draw(car, t, false);
         d.offset += (car.x - d.offset) * (1 - Math.exp(-10 * dt));
-        const rect = viewport(n, i);
+        const rect = viewport(views.length, Math.max(0, views.indexOf(i)));
         camera.aspect = (aspect * rect.w) / rect.h;
-        camera.fov = (n === 2 ? 47 : 59) + speed * 0.2;
+        camera.fov = (views.length === 2 ? 47 : 59) + speed * 0.2;
         camera.position.copy(frame(car.d - 9 - speed * 0.027).at(d.offset, 4.45 + speed * 0.012));
         camera.lookAt(frame(car.d + 9 + speed * 0.08).at(car.x * 0.8 + car.slide * 0.12, 1.38));
         if (!race.done && race.times[i] !== null) {
@@ -163,9 +194,9 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
         render(fly, { x: 0, y: 0, w: 1, h: 1 }, t);
       } else {
         const transition = reduced ? 1 : T.MathUtils.smoothstep(t, intro - 0.65, intro);
-        for (let i = 0; i < n; i++) {
+        for (const [slot, i] of views.entries()) {
           const { camera } = drivers[i];
-          const rect = viewport(n, i);
+          const rect = viewport(views.length, slot);
           if (transition < 1) {
             // Start on each panel's exact crop of the common flyover, then
             // widen the crop and pull each lens behind its own driver.
