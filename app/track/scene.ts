@@ -5,9 +5,10 @@ import { frame, length } from "./circuit";
 import { kit, V, basis } from "./kit";
 import { keys } from "./keys";
 import { road } from "./road";
+import { crowd } from "./crowd";
 import { features } from "./features";
 
-export type View = "Flyover" | "Kart" | "Circuit";
+export type View = "Flyover" | "Kart" | "Circuit" | "Stands";
 export function createTour(canvas: HTMLCanvasElement, progress: (d: number) => void) {
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -37,7 +38,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number) => v
   const world = kit(scene);
   road(world);
   const sky = keys(world);
-  features(world);
+  const spectators = crowd(scene, features(world));
   world.finish();
   const kart = buildRobot("bolt"),
     settings = defaults("bolt");
@@ -67,7 +68,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number) => v
     if (playing) {
       time += dt;
       if (view === "Circuit") orbit += dt * 0.12;
-      else {
+      else if (view !== "Stands") {
         // Brake before the apex and unwind through the exit.
         const turn = frame(distance - 5).forward.angleTo(frame(distance + 27).forward);
         distance += (dt * (view === "Flyover" ? 39 : 41)) / (1 + 1.65 * turn);
@@ -80,7 +81,12 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number) => v
     pose(kart, settings, time);
     for (const axle of kart.kart!.axles) axle.spin.rotation.x = distance / (1.23 * axle.radius);
     camera.fov = camera.aspect < 1 ? 76 : 58;
-    if (view === "Circuit") {
+    if (view === "Stands") {
+      const focus = frame(-33 + Math.sin(time * 0.32) * 11);
+      camera.position.copy(focus.at(10, 4.65)).addScaledVector(focus.forward, -2.7);
+      camera.lookAt(focus.at(17, 4.48));
+      fog.density = 0.00172;
+    } else if (view === "Circuit") {
       const radius = 430;
       camera.position.set(
         -25 + Math.sin(orbit) * radius,
@@ -107,6 +113,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number) => v
       }
     }
     camera.updateProjectionMatrix();
+    spectators.update(time, camera);
     sky(time, camera);
     renderer.render(scene, camera);
     const lap = distance % length;
@@ -136,6 +143,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number) => v
     dispose() {
       resize.disconnect();
       cancelAnimationFrame(raf);
+      spectators.dispose();
       scene.remove(kart.root);
       kart.root.remove(shadow);
       kart.dispose();

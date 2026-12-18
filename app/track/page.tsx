@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CarFront, Flag, Map, Pause, Play, Plane, SkipForward } from "lucide-react";
+import { CarFront, Users, Flag, Map, Pause, Play, Plane, SkipForward } from "lucide-react";
 import { length, samples } from "./circuit";
 import type { createTour, View } from "./scene";
 import "./track.css";
@@ -22,6 +22,7 @@ const views = [
   ["Kart", CarFront],
   ["Flyover", Plane],
   ["Circuit", Map],
+  ["Stands", Users],
 ] as const;
 const route = samples
   .filter((_, i) => i % 4 === 0)
@@ -77,7 +78,7 @@ export default function Track() {
         <p>{(length / 1000).toFixed(2)} km &nbsp; · &nbsp; 20 m wide &nbsp; · &nbsp; 3 flyovers</p>
       </div>
       {status && <p role="status">{status}</p>}
-      <div className="track-map">
+      <div className="track-map" hidden={view === "Stands"}>
         <svg viewBox="-390 -262 746 518" aria-label="Circuit map">
           <polygon points={route} stroke="#192035" strokeWidth="39" fill="none" strokeLinejoin="round" />
           <polygon points={route} stroke="white" strokeWidth="18" fill="none" strokeLinejoin="round" />
@@ -88,7 +89,14 @@ export default function Track() {
       <section aria-label="Track preview controls">
         <div>
           {views.map(([mode, Icon]) => (
-            <button key={mode} aria-pressed={view === mode} disabled={!!status} onClick={() => change(mode, play)}>
+            <button
+              key={mode}
+              aria-pressed={view === mode}
+              disabled={!!status}
+              onClick={() =>
+                change(mode, mode === "Stands" ? !matchMedia("(prefers-reduced-motion: reduce)").matches : play)
+              }
+            >
               <Icon size={17} />
               {mode}
             </button>
@@ -111,7 +119,7 @@ export default function Track() {
             max={length}
             step=".1"
             defaultValue={0}
-            disabled={!!status || view === "Circuit"}
+            disabled={!!status || view === "Circuit" || view === "Stands"}
             onChange={(e) => change(view, false, Number(e.target.value) - 34)}
           />
           <button
@@ -119,7 +127,11 @@ export default function Track() {
             title="Next section"
             disabled={!!status}
             onClick={() =>
-              change(view === "Circuit" ? "Flyover" : view, play, sectors[(sector + 1) % sectors.length][0])
+              change(
+                view === "Circuit" || view === "Stands" ? "Flyover" : view,
+                play,
+                sectors[(sector + 1) % sectors.length][0],
+              )
             }
           >
             <SkipForward size={19} />

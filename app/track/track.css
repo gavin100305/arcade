@@ -129,7 +129,7 @@
     opacity: 0.45;
   }
 }
-@media (max-width: 680px) {
+@media (max-width: 840px) {
   .track-preview {
     & .course-title p {
       font-size: 11px;
@@ -161,21 +161,71 @@
 }
 @media (max-width: 380px) {
   .track-preview {
-    & h1 { font-size: 7.7vw; }
-    & .track-map { width: 26vw; }
-    & small { font-size: 9px; }
+    & h1 {
+      font-size: 7.7vw;
+    }
+    & .track-map {
+      width: 26vw;
+    }
+    & small {
+      font-size: 9px;
+    }
   }
 }
 @media (max-height: 465px) {
   .track-preview {
-    & .course-title { top: 12px; left: 2%; }
-    & .course-title p, & .course-title small { display: none; }
-    & h1 { font-size: 26px; margin: 0; }
-    & .track-map { width: 100px; }
-    & .track-map span { font-size: 10px; padding: 3px 6px; }
-    & section { flex-direction: row; padding: 4px; bottom: 8px; }
-    & section div + div { margin: 0; padding: 0 0 0 6px; }
-    & input { width: 15vw; }
-    & button { padding: 0 9px; min-height: 36px; }
+    & .course-title {
+      top: 12px;
+      left: 2%;
+    }
+    & .course-title p,
+    & .course-title small {
+      display: none;
+    }
+    & h1 {
+      font-size: 26px;
+      margin: 0;
+    }
+    & .track-map {
+      width: 100px;
+    }
+    & .track-map span {
+      font-size: 10px;
+      padding: 3px 6px;
+    }
+    & section {
+      flex-direction: row;
+      padding: 4px;
+      bottom: 8px;
+    }
+    & section div + div {
+      margin: 0;
+      padding: 0 0 0 6px;
+    }
+    & input {
+      width: 15vw;
+    }
+    & button {
+      padding: 0 7px;
+      min-height: 36px;
+    }
+  }
+}
+
+@media (max-width: 440px), (max-height: 465px) and (max-width: 730px) {
+  .track-preview section div:first-child {
+    gap: 2px;
+  }
+  .track-preview section div:first-child button {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .track-preview section div:first-child svg {
+    display: none;
+  }
+}
+@media (max-width: 540px) and (max-height: 465px) {
+  .track-preview section {
+    flex-direction: column;
   }
 }

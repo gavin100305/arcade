@@ -1,5 +1,6 @@
 import { frame } from "./circuit";
-import { V, type Kit, basis, white, ink, yellow, red, blue, paint } from "./kit";
+import { jerseys, type Fan } from "./crowd";
+import { rotation, type Kit, basis, white, ink, yellow, red, blue, paint } from "./kit";
 
 // Obstacles are measured along the centreline. Keep the racing line clear through blind bends.
 export const barriers = [
@@ -39,6 +40,7 @@ export function features({ put, sign, rand, beam }: Kit) {
     c.textAlign = "center";
     c.fillText("ARCADE   ///   01", 512, 118);
   });
+  const sections: Fan[][] = [];
   for (const [start, end, side] of [
     [-42, 64, 1],
     [345, 406, -1],
@@ -46,6 +48,8 @@ export function features({ put, sign, rand, beam }: Kit) {
     [1750, 1810, 1],
     [2190, 2240, -1],
   ]) {
+    const fans: Fan[] = [];
+    sections.push(fans);
     for (let d = start; d < end; d += 14) {
       const f = frame(d),
         q = basis(f);
@@ -57,27 +61,26 @@ export function features({ put, sign, rand, beam }: Kit) {
       for (let i = 0; i < 5; i++) {
         const x = side * (16 + i * 2.3);
         put("box", blue, f.at(x, 2 + i), 2.4, 1.6, 14, q);
-        for (let j = -6; j <= 6; j += 1.3) {
-          const p = f.at(x, 3.25 + i).addScaledVector(f.forward, j + rand() * 0.3);
-          put("soft", [red, blue, yellow, white, 0x1ce6be][Math.floor(rand() * 5)], p, 1.08, 1.15, 1.07, q);
-          put(
-            "soft",
-            ink,
-            p
-              .clone()
-              .addScaledVector(f.right, -side * 0.49)
-              .add(new V(0, 0.08, 0)),
-            0.23,
-            0.52,
-            0.85,
-            q,
-          );
+        for (let j = -5.25; j <= 5.25; j += 2.1) {
+          const mascot = i === 0 && j === -5.25 && start === -42 && d <= -14;
+          if (!mascot && rand() < 0.11) continue;
+          const feet = f.at(x, 2.8 + i).addScaledVector(f.forward, j + rand() * 0.19);
+          const facing = q.clone().multiply(rotation((-side * Math.PI) / 2 + (rand() - 0.5) * 0.52));
+          fans.push({
+            feet,
+            facing,
+            mascot,
+            phase: rand() * Math.PI * 2,
+            scale: 0.92 + rand() * 0.14,
+            color: jerseys[Math.floor(rand() * jerseys.length)],
+            both: rand() < 0.39,
+          });
         }
       }
       for (const z of [-6, 6])
         put("pole", white, f.at(side * 26, 6).addScaledVector(f.forward, z), 0.52, 13, 0.52, q);
-      put("box", white, f.at(side * 21, 12), 15, 0.6, 14.3, q);
-      put("box", red, f.at(side * 13.6, 12), 0.6, 1.05, 14.3, q);
+      put("box", white, f.at(side * 23.5, 12), 10, 0.6, 14.3, q);
+      put("box", red, f.at(side * 18.6, 12), 0.6, 1.05, 14.3, q);
     }
   }
   for (const d of [70, 357, 915, 1270, 1700, 1990, 2275, 2670, 2920]) {
@@ -91,4 +94,5 @@ export function features({ put, sign, rand, beam }: Kit) {
       sign(banner, f.at(x, 6).addScaledVector(f.forward, -0.22), 9.7, 1.8, q);
     }
   }
+  return sections;
 }
