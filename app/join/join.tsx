@@ -171,7 +171,7 @@ export function Join() {
 
   const identified = !!(invite || reconnect || player);
   const avatar = guest?.avatar ?? "wave";
-  return <main className={player ? "join-shell controller" : "join-shell"}>
+  return <main className="join-shell" data-paired={player ? "" : undefined}>
     <header className="join-bar"><Link href="/" aria-label="Arcade home"><span className="join-logo" aria-hidden="true"><i/></span> Arcade</Link><span><Radio size={16}/> Room pairing</span></header>
     <section className="join-layout" aria-labelledby="join-title">
       <div className="join-intro">

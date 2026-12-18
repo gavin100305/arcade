@@ -20,32 +20,37 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
 
   useEffect(() => {
     if (busy) return;
-    const controller = new AbortController();
+    let controller: AbortController;
+    let disposed = false;
     let timer: number;
     let quickUntil=0;
     async function sync() {
       const current = revision.current;
+      controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 8000);
       try {
         const response = await fetch(endpoint, {
-          signal: controller.signal, headers: { Authorization: "Bearer " + membership.bearer },
+          signal: controller.signal, cache: "no-store", headers: { Authorization: "Bearer " + membership.bearer },
         });
-        if (controller.signal.aborted || current !== revision.current) return;
+        if (disposed || current !== revision.current) return;
         if ([401,404,410].includes(response.status)) return disconnected();
         if (!response.ok) throw new Error();
         const data = await response.json();
-        if (controller.signal.aborted || current !== revision.current) return;
+        if (disposed || current !== revision.current) return;
         if(data.race||data.game!=="Racing")setTesting(false);
         if(data.race&&!data.race.answer&&!quickUntil)quickUntil=Date.now()+9000;
         if(!data.race||data.race.answer)quickUntil=0;
         setRoom(data);
         setError(prev => prev === "Reconnecting…" ? "" : prev);
       } catch {
-        if (!controller.signal.aborted) setError("Reconnecting…");
+        if (!disposed) setError("Reconnecting…");
+      } finally {
+        clearTimeout(timeout);
       }
-      if (!controller.signal.aborted) timer = window.setTimeout(sync, Date.now()<quickUntil ? 350 : 1500);
+      if (!disposed) timer = window.setTimeout(sync, Date.now()<quickUntil ? 350 : 1500);
     }
     void sync();
-    return () => { clearTimeout(timer); controller.abort(); };
+    return () => { disposed = true; clearTimeout(timer); controller.abort(); };
   }, [busy, disconnected, endpoint, membership.bearer]);
 
   async function choose(bot?: Avatar, ready?: boolean) {
@@ -69,6 +74,7 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
   if(room?.mode==="Couch"&&room.game==="Racing"&&(room.race||testing)&&me&&kart)return <Controller key={room.race?.id??"demo"} close={()=>setTesting(false)} endpoint={endpoint} bearer={membership.bearer} race={room.race} index={room.players.indexOf(me)} racer={{id:me.id,name:me.name,bot:kart}}/>;
   const gameName = room?.game==="Racing" ? "Car Racing" : room?.game==="Penalties" ? "Penalty Shootout" : room?.game;
   return <div className="seat">
+    {!room && <p className="seat-pending" role="status"><Gamepad2 size={22}/>{error || "Connecting to the lobby…"}</p>}
     {room && <>
       <div className="controller-game">
         <strong>{gameName ?? "Waiting for host"}{me?.team && <> · Team {me.team}</>}</strong>
@@ -91,6 +97,6 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
         {room.game==="Racing"&&room.mode==="Couch" ? <button className="join-back" onClick={()=>setTesting(true)}><Gamepad2 size={18}/>Controls</button> : <button className="join-back" aria-label="Wave to everyone" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave<span> to everyone</span></button>}
       </div>
     </>}
-    {error && <p role="alert">{error}</p>}
+    {room && error && <p role="alert">{error}</p>}
   </div>;
 }

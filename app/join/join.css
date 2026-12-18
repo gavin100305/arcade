@@ -203,6 +203,7 @@
 }
 
 .join-member:has(.seat) { padding-top:0; }
+.seat .seat-pending { grid-row:2; place-self:center; gap:10px; padding:18px; }
 .seat h3 { font-weight: 700; margin-bottom: 12px; }
 .seat-bots { display: grid; grid-template-columns: repeat(6,1fr); gap: 7px; }
 .join-shell .seat-bots button {
@@ -225,7 +226,7 @@
 
 /* Keep the camera upright. The paired phone becomes a horizontal controller. */
 @media (max-width:600px), (max-height:540px) and (orientation:landscape) {
-  .join-shell.controller {
+  .join-shell[data-paired] {
     --short:100dvh;
     --sideways:0;
     --dock:clamp(67px,calc(var(--short)*.225),98px);
@@ -315,7 +316,7 @@
   }
 }
 @media (max-width:600px) and (orientation:portrait) {
-  .join-shell.controller {
+  .join-shell[data-paired] {
     --short:100dvw;
     --sideways:1;
     --gutter:max(18px,env(safe-area-inset-bottom),env(safe-area-inset-top));
