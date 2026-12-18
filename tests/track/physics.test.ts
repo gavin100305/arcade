@@ -80,7 +80,7 @@ test("rivals can complete the circuit without escaping the barriers", () => {
 
 test("random pickup rows are safe, distinct and available to any kart once", () => {
   const items = spawn(() => 0.37);
-  assert.ok(items.length >= 30);
+  assert.ok(items.length > 0);
   for (let i = 0; i < items.length; i += 3) {
     const row = items.slice(i, i + 3);
     assert.equal(new Set(row.map((p) => p.x)).size, 3);
@@ -153,4 +153,16 @@ test("straight launch clears the other karts and reaches a pickup", () => {
     collect(items, cars, step);
   }
   assert.ok(cars[0].power);
+});
+
+test("pickup rows vary in spacing and leave a clear run across the lap seam", () => {
+  let seed = 42;
+  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+  for (let lap = 0; lap < 100; lap++) {
+    const rows = spawn(random).filter((_, i) => i % 3 === 0);
+    const gaps = rows.map((row, i) => (rows[i + 1]?.d ?? rows[0].d + length) - row.d);
+    assert.ok(rows.length >= 5 && rows.length <= 13);
+    assert.ok(Math.min(...gaps) >= 220);
+    assert.ok(Math.max(...gaps) - Math.min(...gaps) > 60);
+  }
 });

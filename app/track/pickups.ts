@@ -12,9 +12,15 @@ function randomItem<T>(items: T[], rand: () => number) {
 }
 export function spawn(rand = Math.random) {
   const pickups: Pickup[] = [];
-  for (let d = 32 + rand() * 22; d < length - 46; d += 119 + rand() * 45) {
-    // Allow enough space to choose a lane before the next obstacle.
-    if (barriers.some((b) => Math.abs(d - b.distance) < 39)) continue;
+  const first = 32 + rand() * 22;
+  const minGap = 220;
+  // Leave room for the opening row on the next lap, too.
+  for (let d = first; d <= length + first - minGap; d += minGap + rand() * 280) {
+    // Move past nearby roadblocks without skipping an entire stretch.
+    for (const { distance } of barriers) {
+      if (Math.abs(d - distance) < 39) d = distance + 39;
+    }
+    if (d > length + first - minGap) break;
     const available = lanes.slice(0, pickups.length ? 4 : 3),
       items = powers.slice();
     for (let i = 0; i < 3; i++)
