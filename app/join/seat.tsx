@@ -1,3 +1,4 @@
+import {Controller} from "../couch/controller";
 import { useEffect, useRef, useState } from "react";
 import { Check, Hand } from "lucide-react";
 import { teams, avatarName, type Avatar } from "../profile/guest";
@@ -59,6 +60,8 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
     finally { setBusy(false); }
   }
 
+  const kart=teams.Racing.find(bot=>bot===me?.bot);
+  if(room?.race && me && kart)return <Controller endpoint={endpoint} bearer={membership.bearer} race={room.race} index={room.players.indexOf(me)} racer={{id:me.id,name:me.name,bot:kart}}/>;
   const gameName = room?.game==="Racing" ? "Car Racing" : room?.game==="Penalties" ? "Penalty Shootout" : room?.game;
   return <div className="seat">
     {room && <>

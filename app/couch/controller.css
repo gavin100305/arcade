@@ -1,0 +1,119 @@
+.race-pad {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  color: white;
+  background: radial-gradient(ellipse at 50% 120%, #293958, #0c1220 77%);
+  font: 800 16px var(--arcade-font-body);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  padding: max(12px, env(safe-area-inset-top)) max(4vw, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(4vw, env(safe-area-inset-left));
+  & header,
+  & button,
+  & .race-buttons {
+    display: flex;
+    align-items: center;
+    gap: 1.5vw;
+  }
+  & header strong {
+    font: 900 clamp(17px, 3vw, 30px) var(--arcade-font-display);
+    max-width: 27vw;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & header b {
+    background: var(--paint);
+    color: #121625;
+    padding: 7px 12px;
+    border-radius: 7px;
+    transform: skew(-7deg);
+  }
+  & header span {
+    text-transform: capitalize;
+    color: var(--paint);
+  }
+  & output {
+    margin: auto;
+    text-align: center;
+    font: 900 clamp(21px, 5vw, 44px) var(--arcade-font-display);
+  }
+  & button {
+    justify-content: center;
+    border: 1px solid #ffffff38;
+    border-radius: 24%;
+    background: linear-gradient(#394357, #1e2738);
+    box-shadow:
+      0 7px #060912,
+      inset 0 2px 2px #ffffff33;
+    color: white;
+    touch-action: none;
+    font: 900 clamp(15px, 2.4vw, 28px) var(--arcade-font-body);
+    width: 16vw;
+    height: min(42dvh, 18vw);
+    gap: 6px;
+  }
+  & header button {
+    border-radius: 30px;
+    margin-left: auto;
+    width: auto;
+    height: 42px;
+    font-size: 14px;
+    padding: 0 16px;
+  }
+  & .race-buttons {
+    margin-bottom: 4dvh;
+  }
+  & .race-buttons svg {
+    width: 50%;
+    height: 50%;
+  }
+  & button[data-key="drift"] {
+    margin-left: auto;
+    width: 12vw;
+    height: min(31dvh, 12vw);
+    border-radius: 50%;
+  }
+  & button[data-key="brake"] {
+    background: linear-gradient(#fe665b, #bd2b2f);
+  }
+  & button[data-key="gas"] {
+    background: linear-gradient(#fff184, #ffca17);
+    color: #121625;
+  }
+  & button:active {
+    transform: translateY(5px);
+    box-shadow: 0 2px #060912;
+    filter: brightness(1.35);
+  }
+}
+@media (orientation: portrait) {
+  .race-pad {
+    width: 100dvh;
+    height: 100vw;
+    right: auto;
+    bottom: auto;
+    transform-origin: top left;
+    transform: translateX(100vw) rotate(90deg);
+    padding: 14px 5dvh;
+    & button {
+      width: 16dvh;
+      height: 16dvh;
+      max-height: 40vw;
+    }
+    & button[data-key="drift"] {
+      width: 12dvh;
+      height: 12dvh;
+    }
+    & header span {
+      display: none;
+    }
+    & .race-buttons {
+      margin-bottom: 3vw;
+    }
+  }
+}

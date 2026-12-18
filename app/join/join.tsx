@@ -176,7 +176,7 @@ export function Join() {
     <section className="join-layout" aria-labelledby="join-title">
       <div className="join-intro">
         <h1 id="join-title">{player ? <>You’re <em>in.</em></> : <>Join the <em>arcade.</em></>}</h1>
-        <p>{player ? "Pick your bot and ready up. Multiplayer rounds are still in development." : reconnect ? "Reconnect to the room on the host’s screen." : invite ? seats?.length === 1 ? "Confirm the player shown on this phone." : seats ? "Choose your player on this laptop." : "Check your player name before joining the room." : "Scan the QR or enter the room code on the host’s screen."}</p>
+        <p>{player ? "Pick your bot and ready up. Keep this tab open for your controls." : reconnect ? "Reconnect to the room on the host’s screen." : invite ? seats?.length === 1 ? "Confirm the player shown on this phone." : seats ? "Choose your player on this laptop." : "Check your player name before joining the room." : "Scan the QR or enter the room code on the host’s screen."}</p>
       </div>
       <section className="join-panel" aria-labelledby="join-panel-title">
         <div className="join-panelhead" aria-live="polite">{player ? <Check/> : identified ? <Gamepad2/> : <ScanLine/>}
