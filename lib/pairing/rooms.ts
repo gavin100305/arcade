@@ -1,3 +1,4 @@
+import type {Signal,Race} from "./lobby";
 import { teams, type Game, type Avatar } from "../../app/profile/guest";
 import { hostProfile, teamNames, validGame, type Team, type Identity, type Host, type Mode } from "./lobby";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
@@ -18,6 +19,7 @@ type StoredPlayer = Player & { phonePicks?: Identity["favourites"]; manual?: boo
 type ClosedRoom = { id: string; hostHash: string; expiresAt: number; status: "closed" };
 type OpenRoom = Omit<ClosedRoom, "status"> & {
   status: "open";
+  race?: {id:string;offers:Record<string,Signal>;answers:Record<string,Signal>};
   capacity: number;
   inviteHash: string;
   inviteExpiresAt: number;
@@ -176,9 +178,21 @@ function shuffleTeams(room: OpenRoom) {
   order.forEach((player, index) => { player.team = teamNames[index % 2]; });
 }
 
-function roomView(room: OpenRoom) {
+function signal(data:Record<string,unknown>):Signal {
+  const {nonce,sdp}=data;
+  if(typeof nonce!=="string"||!/^\w{16,48}$/.test(nonce)||typeof sdp!=="string"||sdp.length>3600||!sdp.includes("m=application")||/m=(audio|video) /.test(sdp))
+    throw new PairingError(400,"invalid_signal","Invalid controller connection.");
+  return {nonce,sdp};
+}
+function unlocked(room:OpenRoom){
+  if(room.race)throw new PairingError(409,"race_active","Return to the lobby before editing players.");
+}
+function roomView(room: OpenRoom, viewer?:string) {
+  const race:Race|undefined=room.race&&{id:room.race.id,
+    ...(viewer==="host"?{offers:room.race.offers}:viewer?{answer:room.race.answers[viewer]}:{})};
   const assignedByLaptop = hybridTeamGame(room) && !room.mixedTeams ? teamsByLaptop(room.players) : undefined;
   return {
+    ...(race && {race}),
     id: room.id,
     capacity: room.capacity,
     expiresAt: room.expiresAt,
@@ -395,7 +409,36 @@ export class PairingRooms {
   async roster(id: string, hostToken: string) {
     const { room } = await this.read(id);
     requireHost(room, digest(hostToken));
-    return roomView(requireOpen(room));
+    return roomView(requireOpen(room),"host");
+  }
+
+  async race(id:string,token:string,body:Record<string,unknown>){
+    return this.update(id,room=>{
+      requireHost(room,digest(token));
+      const open=requireOpen(room);
+      if(body.action==="start"){
+        unlocked(open);
+        if(open.mode!=="Couch"||open.game!=="Racing"||open.players.length<2||open.players.length>4||
+           !open.players.every(p=>p.ready&&p.paired&&p.bot)){
+          throw new PairingError(409,"not_ready","Pair and ready two to four drivers first.");
+        }
+        open.race={id:createId(),offers:{},answers:{}};
+      }else{
+        const race=open.race;
+        if(!race||race.id!==body.race)throw new PairingError(409,"stale_race","This race has ended.");
+        if(body.action==="finish"){
+          delete open.race;
+          for(const p of open.players)p.ready=false;
+        }else if(body.action==="answer"){
+          const player=body.player;
+          const answer=signal(body);
+          if(typeof player!=="string"||!open.players.some(p=>p.id===player)||race.offers[player]?.nonce!==answer.nonce)
+            throw new PairingError(409,"stale_offer","Reconnect the controller.");
+          race.answers[player]=answer;
+        }else throw new PairingError(400,"invalid_action","Unknown race action.");
+      }
+      return {next:open,value:roomView(open,"host")};
+    });
   }
 
   async addGuest(id: string, token: string, profile: Host, origin?: string) {
@@ -412,6 +455,7 @@ export class PairingRooms {
       const open = requireOpen(room);
       const screen = localScreen(open, token);
       if (open.mode === "Online") throw new PairingError(409, "online_only", "Invite another laptop with the room code.");
+      unlocked(open);
       const player = addSeat(open, screen, "guest", profile);
       if (hybridTeamGame(open)) resetLineupTeams(open);
       const invite = ticket && this.assignSeatTicket(player, ticket);
@@ -457,6 +501,7 @@ export class PairingRooms {
           throw new PairingError(403, "wrong_screen", "You can only remove guests on this laptop.");
         }
       } else requireHost(room, hostHash);
+      unlocked(open);
       let next: OpenRoom;
       if (teamLayout !== undefined) {
         if (!hybridTeamGame(open) || (teamLayout !== "mixed" && teamLayout !== "laptops")) {
@@ -496,7 +541,14 @@ export class PairingRooms {
         if (!local) throw new PairingError(403,"wrong_screen","Choose a player on this laptop.");
         player = local;
       } else player = requirePlayer(open, playerId, digest(token));
-      if (!patch) return { value: roomView(open) };
+      if (!patch) return { value: roomView(open,playerId) };
+      if(!fromLaptop && patch.action==="offer"){
+        if(!open.race||open.race.id!==patch.race)throw new PairingError(409,"stale_race","This race has ended.");
+        open.race.offers[playerId]=signal(patch);
+        delete open.race.answers[playerId];
+        return {next:open,value:roomView(open,playerId)};
+      }
+      unlocked(open);
       if (usesSeatInvites(open) && !player.paired) {
         throw new PairingError(409, "phone_required", "Pair this player’s phone before choosing a bot or getting ready.");
       }
@@ -620,6 +672,7 @@ export class PairingRooms {
       const open = requireOpen(room);
       const player = requirePlayer(open, playerId, tokenHash);
       if (player.seat) {
+        delete open.race;
         player.paired = false;
         delete player.phonePicks;
         if (usesSeatInvites(open)) {

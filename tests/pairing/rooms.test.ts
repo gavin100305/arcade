@@ -430,3 +430,40 @@ test("paired phones can supply game favourites without replacing the seat profil
   const changed = await rooms.manage(room.id, hostToken, "Boxing", undefined);
   assert.equal(changed.players[1].bot, "rumble");
 });
+
+test("Couch race locks ready drivers and scopes signaling to a single host and phone", async () => {
+  const { rooms } = fixture();
+  const { room, hostToken } = await rooms.create(4, origin, "Couch", undefined, true);
+  const id = room.id;
+  const guest = await rooms.addGuest(id, hostToken, { name: "Jo", avatar: "wave", expression: "Calm" }, origin);
+  const keys = [token(), token()];
+  const players = (await rooms.manage(id, hostToken, "Racing", undefined)).players;
+  const start = () => rooms.race(id, hostToken, { action: "start" });
+  await assert.rejects(start(), { code: "not_ready" });
+  for (const [i, p] of players.entries()) {
+    const ticket = i ? guest.invite! : await rooms.renewSeatInvite(id, hostToken, p.id, origin);
+    await rooms.join(id, inviteFrom(ticket.joinUrl), keys[i], p.name);
+    await rooms.playerLobby(id, p.id, keys[i], { game: "Racing", bot: p.bot, ready: true });
+  }
+  await assert.rejects(rooms.race(id, keys[0], { action: "start" }));
+  const race = (await start()).race!.id;
+  await assert.rejects(rooms.manage(id, hostToken, "Bowling", undefined), { code: "race_active" });
+  const offer = {
+    action: "offer",
+    race,
+    nonce: "1234567890abcdef",
+    sdp: "m=application 9 UDP/DTLS/SCTP webrtc-datachannel",
+  };
+  await rooms.playerLobby(id, players[0].id, keys[0], offer);
+  assert.equal((await rooms.roster(id, hostToken)).race?.offers?.[players[0].id].nonce, offer.nonce);
+  const answer = { ...offer, action: "answer", player: players[0].id };
+  await assert.rejects(rooms.race(id, hostToken, { ...answer, nonce: "0000000000000000" }), {
+    code: "stale_offer",
+  });
+  await rooms.race(id, hostToken, answer);
+  assert.equal((await rooms.playerLobby(id, players[0].id, keys[0])).race?.answer?.nonce, offer.nonce);
+  assert.equal(JSON.stringify(await rooms.playerLobby(id, players[1].id, keys[1])).includes(offer.nonce), false);
+  await rooms.race(id, hostToken, { action: "finish", race });
+  await assert.rejects(rooms.playerLobby(id, players[0].id, keys[0], offer), { code: "stale_race" });
+  await assert.rejects(start(), { code: "not_ready" });
+});
