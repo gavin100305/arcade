@@ -36,3 +36,12 @@ test("successive roadblocks leave a recovery straight", () => {
     assert.ok((next.distance - block.distance + length) % length >= 60);
   }
 });
+
+test("apex radii and elevation changes stay gradual through the switchbacks", () => {
+  for (let d = 0; d < length; d++) {
+    const f = frame(d);
+    const yaw = Math.abs(f.right.dot(frame(d + 2).forward));
+    assert.ok(yaw < 2 / 19, "Sharp bend at " + d);
+    assert.ok(Math.abs(f.forward.y) < 0.18, "Steep gradient at " + d);
+  }
+});

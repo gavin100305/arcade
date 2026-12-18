@@ -26,36 +26,64 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
       c.fillStyle = "#fffde9";
       c.fillRect(x === 0 ? 40 : 974, 0, 10, 1024);
     }
-    c.fillStyle = "#fcfbf1c7";
-    for (let x = 256; x < 1024; x += 256) for (let y = 0; y < 1024; y += 512) c.fillRect(x - 4, y + 144, 8, 196);
+    c.fillStyle = "#fcfbf16a";
+    for (let x = 256; x < 1024; x += 256) for (let y = 0; y < 1024; y += 512) c.fillRect(x - 3, y + 164, 6, 150);
   });
   asphalt.wrapT = T.RepeatWrapping;
-  const n = samples.length;
-  // Each strip follows the same banked frame, including the bridge soffits and kerbs.
+  // Subdivide tight corners to retain a rounded silhouette on the outside rail.
+  // Keep the kerb paint anchored to metres, independent of the mesh density.
+  const stripeCount = 2 * Math.round(length / 8);
+  const rings = Array.from({ length: stripeCount * 2 }, (_, i) => frame((i * length) / (stripeCount * 2)));
+  const sections = rings.flatMap((start, i) => {
+    const next = rings[(i + 1) % rings.length];
+    const steps = Math.max(1, Math.ceil(start.forward.angleTo(next.forward) / 0.025));
+    return Array.from({ length: steps }, (_, j) => {
+      const u = (i + j / steps) / rings.length;
+      return { s: j === 0 ? start : frame(u * length), u, stripe: Math.floor(i / 2) };
+    });
+  });
+  sections.push({ s: rings[0], u: 1, stripe: stripeCount - 1 });
   function strip(a: number, h: number, b: number, k: number, color: number, alternate?: number, map?: T.Texture) {
     const xyz = [],
       uv = [],
       idx = [],
-      colors = [];
+      colors = [],
+      normals = [];
     const tint = new T.Color();
-    for (let i = 0; i < n; i++) {
-      tint.set(alternate && Math.floor(i / 2) % 2 ? alternate : color);
-      for (const j of [i, i + 1]) {
-        const s = samples[j % n];
-        xyz.push(...s.at(a, h).toArray(), ...s.at(b, k).toArray());
-        const v = (j / n) * Math.round(length / 20);
-        uv.push(0, v, 1, v);
-        colors.push(tint.r, tint.g, tint.b, tint.r, tint.g, tint.b);
+    const spans = map ? 8 : 1;
+
+    // Matched vertex normals remove lighting seams even across a change of paint.
+    for (let i = 0; i < sections.length; i++) {
+      const { s, u, stripe } = sections[i];
+      const normal = s.up
+        .clone()
+        .multiplyScalar(b - a)
+        .addScaledVector(s.right, h - k)
+        .normalize();
+      const split = alternate && i > 0 && sections[i - 1].stripe !== stripe;
+      const base = xyz.length / 3;
+      for (const at of split ? [stripe - 1, stripe] : [stripe]) {
+        tint.set(alternate && at % 2 ? alternate : color);
+        for (let j = 0; j <= spans; j++) {
+          const t = j / spans;
+          xyz.push(...s.at(a + (b - a) * t, h + (k - h) * t).toArray());
+          normals.push(normal.x, normal.y, normal.z);
+          uv.push(t, u * Math.round(length / 20));
+          colors.push(tint.r, tint.g, tint.b);
+        }
       }
-      const t = i * 4;
-      idx.push(t, t + 1, t + 2, t + 1, t + 3, t + 2);
+      if (i > 0)
+        for (let j = 0; j < spans; j++) {
+          const t = base + j - spans - 1;
+          idx.push(t, t + 1, base + j, t + 1, base + j + 1, base + j);
+        }
     }
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.Float32BufferAttribute(xyz, 3));
     g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
     g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
     g.setIndex(idx);
-    g.computeVertexNormals();
+    g.setAttribute("normal", new T.Float32BufferAttribute(normals, 3));
     const mesh = new T.Mesh(
       g,
       new T.MeshStandardMaterial({ side: T.DoubleSide, vertexColors: true, map: map ?? null }),
@@ -99,17 +127,27 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
       c.fill();
     }
   });
-  for (let d = 0; d < length; d += 12) {
+  const brakingZones = [
+    [241, -1],
+    [1008, 1],
+    [1351, 1],
+    [2405, -1],
+    [2754, 1],
+  ];
+  let previous = -Infinity;
+  for (let d = 0; d < length; d += 3) {
     const f = frame(d),
       turn = f.right.dot(frame(d + 18).forward);
-    if (Math.abs(turn) < 0.23) continue;
+    if (Math.abs(turn) < 0.32 || d - previous < 21) continue;
+    if (brakingZones.some(([apex]) => [50, 100].some((m) => Math.abs(apex - m - d) < 16))) continue;
+    previous = d;
     const side = -Math.sign(turn),
-      p = f.at(side * 11.32, 2.35);
+      p = f.at(side * 11.65, 2.15);
     const q = basis(f).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -side * 1.08));
-    put("box", ink, p, 4.5, 2.25, 0.25, q);
+    put("box", ink, p, 3.8, 1.9, 0.25, q);
     const face = p.clone().add(new T.Vector3(0, 0, 0.14).applyQuaternion(q));
     if (side > 0) q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), Math.PI));
-    sign(chevron, face, 4.5, 2.25, q);
+    sign(chevron, face, 3.8, 1.9, q);
   }
   // Distance boards count down to the braking zone on the outside of each approach.
   for (const metres of [100, 50]) {
@@ -121,13 +159,7 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
       c.textAlign = "center";
       c.fillText(String(metres), 128, 121);
     });
-    for (const [apex, side] of [
-      [236, 1],
-      [1008, 1],
-      [1355, 1],
-      [2395, -1],
-      [2760, 1],
-    ]) {
+    for (const [apex, side] of brakingZones) {
       const f = frame(apex - metres);
       const back = f.at(side * 12.9, 2.95);
       put("box", ink, back, 3.7, 2.45, 0.27, basis(f));

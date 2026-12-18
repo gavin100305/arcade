@@ -38,9 +38,10 @@ export function keys({ scene, put, beam, rand }: Kit) {
     float a=sin(uv.x*.009+sin(uv.y*.021))*sin(uv.y*.017+sin(uv.x*.023))+.22*cos(uv.x*.042+sin(uv.y*.08));
     float wave=sin(uv.x*.68+uv.y*2.1+clock+sin(uv.x*.31+clock))+sin(uv.y*1.3+clock*.43+cos(uv.x*.42-uv.y*.47));
     vec3 sea=mix(vec3(.006,.29,.56),vec3(.015,.83,.69),smoothstep(-1.1,.95,a));
-    sea+=.018*sin(uv.y*.55+sin(uv.x*.13+clock)+sin(uv.y*.28))+.016*cos(uv.x*.26+sin(uv.y*.07));
+    float detail=1.-smoothstep(.3,1.6,length(fwidth(uv)));
+    sea+=detail*(.018*sin(uv.y*.55+sin(uv.x*.13+clock)+sin(uv.y*.28))+.016*cos(uv.x*.26+sin(uv.y*.07)));
     sea=mix(sea,vec3(.055,.28,.64),smoothstep(300.,680.,length(uv)));
-    diffuseColor.rgb=mix(sea,vec3(.7,1.,1.),smoothstep(1.79,1.98,wave)*.54);
+    diffuseColor.rgb=mix(sea,vec3(.7,1.,1.),smoothstep(1.79,1.98,wave)*.54*detail);
   `,
       );
   };
