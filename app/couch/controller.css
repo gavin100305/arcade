@@ -4,6 +4,15 @@
   --turn: 0;
   --paint: #ffda29;
   --accent: #ffdb36;
+  &[data-power="Grip"] {
+    --accent: #6df7a3;
+  }
+  &[data-power="Shield"] {
+    --accent: #52deff;
+  }
+  &[data-power="Boost"] {
+    --accent: #ffbd2b;
+  }
   position: fixed;
   inset: 0;
   z-index: 10000;
@@ -312,6 +321,13 @@
       inset 0 4px 10px #0006,
       0 0 20px #ffcf2230;
   }
+  &[data-pedal="gas"] .pedal-side button[data-key="gas"] {
+    color: #181302;
+    filter: brightness(1.08);
+  }
+  &[data-pedal="brake"] .pedal-side button[data-key="brake"] {
+    color: white;
+  }
   & .instruments {
     display: grid;
     justify-items: center;
@@ -490,6 +506,7 @@
     overflow: auto;
     padding: 12px;
     touch-action: pan-y;
+    overscroll-behavior: contain;
   }
   & .pad-options section {
     background: linear-gradient(135deg, #283241, #121722);
@@ -557,5 +574,18 @@
 @media (prefers-reduced-motion: reduce) {
   .race-pad button {
     transition: none !important;
+  }
+}
+
+@container (height < 340px) {
+  .race-pad .pad-options section {
+    padding: 8px 18px;
+  }
+  .race-pad .pad-options h2,
+  .race-pad .pad-options .auto-gas {
+    margin: 0;
+  }
+  .race-pad .pad-options p {
+    font-size: 12px;
   }
 }

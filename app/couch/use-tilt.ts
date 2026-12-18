@@ -64,12 +64,11 @@ export function useTilt(send: (value: number | null) => void) {
       let neutral: number | null = null,
         filtered = 0,
         last = 0,
-        first = 0,
         total = 0,
         count = 0;
       let timer: number,
         raf = 0,
-        pending = 0;
+        target = 0;
       let calibration: number;
       const watchdog = (delay: number) => {
         clearTimeout(timer);
@@ -85,8 +84,8 @@ export function useTilt(send: (value: number | null) => void) {
       const center = () => {
         neutral = null;
         filtered = 0;
-        pending = 0;
-        first = 0;
+        target = 0;
+
         count = 0;
         clearTimeout(calibration);
         total = 0;
@@ -106,6 +105,16 @@ export function useTilt(send: (value: number | null) => void) {
           send(null);
         } else center();
       };
+      // A stationary device may stop emitting events. Finish smoothing to
+      // the exact target, especially zero, without waiting for another sample.
+      const update = (now: number) => {
+        const alpha = 1 - Math.exp(-Math.max(1, Math.min(100, now - last)) / 32);
+        filtered += alpha * (target - filtered);
+        last = now;
+        if (Math.abs(target - filtered) < 0.006) filtered = target;
+        send(Math.round(filtered * 100) / 100);
+        raf = filtered === target ? 0 : requestAnimationFrame(update);
+      };
       const read = (e: DeviceOrientationEvent) => {
         if (document.hidden) return;
         const angle = roll(e.beta, e.gamma);
@@ -113,7 +122,6 @@ export function useTilt(send: (value: number | null) => void) {
         const now = performance.now();
         if (neutral === null) {
           if (!count) {
-            first = now;
             calibration = window.setTimeout(() => {
               if (neutral === null && count && !document.hidden) {
                 neutral = total / count;
@@ -129,25 +137,14 @@ export function useTilt(send: (value: number | null) => void) {
           const mean = count ? total / count : angle;
           total += mean + ((angle - mean + 540) % 360) - 180;
           count++;
-          if (now - first < 180) return;
-          neutral = total / count;
-          setPhase("tilt");
-          setNotice("");
-          remember(true);
+          return;
         }
         watchdog(2500);
-        const target = steering(angle, neutral, sensitivity.current);
-        const alpha = 1 - Math.exp(-Math.min(100, now - last) / 38);
-        filtered += alpha * (target - filtered);
-        last = now;
-        const next = Math.round(filtered * 100) / 100;
-        if (next === pending) return;
-        pending = next;
-        if (!raf)
-          raf = requestAnimationFrame(() => {
-            raf = 0;
-            send(pending);
-          });
+        target = steering(angle, neutral, sensitivity.current);
+        if (!raf && Math.abs(target - filtered) > 0.004) {
+          last = now - 16;
+          raf = requestAnimationFrame(update);
+        }
       };
       window.addEventListener("deviceorientation", read);
       window.addEventListener("orientationchange", center);

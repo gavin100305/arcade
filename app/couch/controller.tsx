@@ -35,6 +35,14 @@ export function Controller({ race, endpoint, bearer, index, racer, close }: Prop
       return false;
     }
   });
+  const [feedback, setFeedback] = useState(() => {
+    try {
+      return navigator.vibrate !== undefined && sessionStorage.getItem("arcade.vibration") !== "off";
+    } catch {
+      return false;
+    }
+  });
+  const haptics = useRef(feedback);
   const auto = useRef(automatic);
   const blocked = useRef(false);
   const [status, setStatus] = useState(() => idleDisplay("Connecting"));
@@ -137,6 +145,7 @@ export function Controller({ race, endpoint, bearer, index, racer, close }: Prop
       return () => clearInterval(id);
     }
     let connected = false;
+    let previous = idleDisplay("");
     const connection = (link.current = phoneLink(endpoint, bearer, raceId, (data) => {
       if (data.phase === "link") {
         connected = false;
@@ -145,6 +154,11 @@ export function Controller({ race, endpoint, bearer, index, racer, close }: Prop
         connected = true;
         link.current?.drive(current.current);
       }
+      if (haptics.current && data.phase === "drive" && !document.hidden) {
+        if (data.hit && !previous.hit) navigator.vibrate?.(40);
+        else if (data.power && data.power !== previous.power) navigator.vibrate?.([14, 32, 14]);
+      }
+      previous = data;
       setStatus(data);
     }));
     return () => {
@@ -183,6 +197,7 @@ export function Controller({ race, endpoint, bearer, index, racer, close }: Prop
     setSettings(open);
   }
   function press(pointer: number, key?: Key) {
+    if (key && held.current.get(pointer) !== key && haptics.current) navigator.vibrate?.(8);
     if (key) held.current.set(pointer, key);
     else held.current.delete(pointer);
     sync();
@@ -222,11 +237,12 @@ export function Controller({ race, endpoint, bearer, index, racer, close }: Prop
       className="race-pad"
       data-sound="manual"
       data-mode={tilt.phase}
+      data-power={race && status.phase === "drive" ? status.power : undefined}
       style={{ "--paint": paintwork[racer.bot] } as CSSProperties}
       onContextMenu={(e) => e.preventDefault()}
     >
       <div className="pad-shell">
-        <header>
+        <header inert={settings}>
           <div className="driver-tag">
             <i style={{ backgroundImage: "url(/avatars/" + racer.bot + "-focused.webp)" }} />
             <div>
@@ -274,7 +290,7 @@ export function Controller({ race, endpoint, bearer, index, racer, close }: Prop
             )}
           </div>
         </header>
-        <div className="pad-deck">
+        <div className="pad-deck" inert={settings}>
           <div className="steering-side">
             {tilt.phase === "arrows" ? (
               <>
@@ -354,6 +370,23 @@ export function Controller({ race, endpoint, bearer, index, racer, close }: Prop
               >
                 Auto acceleration <b>{automatic ? "On" : "Off"}</b>
               </button>
+              {typeof navigator.vibrate === "function" && (
+                <button
+                  className="auto-gas"
+                  role="switch"
+                  aria-checked={feedback}
+                  onClick={() => {
+                    haptics.current = !feedback;
+                    setFeedback(!feedback);
+                    navigator.vibrate(feedback ? 0 : 14);
+                    try {
+                      sessionStorage.setItem("arcade.vibration", feedback ? "off" : "on");
+                    } catch {}
+                  }}
+                >
+                  Vibration <b>{feedback ? "On" : "Off"}</b>
+                </button>
+              )}
               <p>
                 Brake overrides gas. Hold Drift while steering to slide. Tap the reset arrow to recover your kart.
               </p>

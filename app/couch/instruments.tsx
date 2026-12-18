@@ -32,7 +32,7 @@ const Scale = memo(function Scale() {
   );
 });
 export function Instruments({ data, practice }: { data: Readout; practice: boolean }) {
-  const power = data.power;
+  const power = data.phase === "drive" ? data.power : "";
   return (
     <div className="instruments">
       <div className="speed-clock">

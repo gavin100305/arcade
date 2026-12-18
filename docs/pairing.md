@@ -14,6 +14,10 @@ The lookup accepts eight digits as a string, including leading zeroes. The clien
 
 ## Couch racing
 
+On the phone, tap **Controls** in the Car Racing lobby to practice before readying up. Hold the phone sideways. Steer with **Arrows** on the left and use the pedals on the right. **Drift** keeps the throttle open while you steer. **Brake** overrides both Drift and Gas. Controller settings include automatic acceleration and vibration on supported devices.
+
+For **Tilt**, open the phone link over HTTPS, allow motion access if prompted and hold the phone steady at a comfortable driving angle. Tap **Recenter** to change that angle. Choose Smooth, Normal or Quick in settings to adjust how far you need to turn. If motion is unavailable, the controller switches back to arrows. Plain HTTP links on a local network support arrows.
+
 Choose **Couch → Open phone lobby → Car Racing**. Add two to four drivers, including the host. Pair a different phone to each seat, pick karts, then ready everyone. **Start race** appears on the laptop. Leave each controller tab open and hold Gas through the start lights. The screen number and color on the phone match the driver’s view. Hold Brake at a stop to reverse, or tap Recover if stuck.
 
 Use the same local network on all devices. Guest Wi-Fi with client isolation can prevent the direct WebRTC connection. There is no relay. The laptop sends and receives connection descriptions through the authenticated lobby endpoints. Each phone can offer only for its own seat, and only the host can answer. Steering, pedal states, status updates and heartbeats then travel over the direct data channels. The laptop simulates the race and pauses when a controller stops reporting. Reopen the same tab to reconnect. Refreshing the host restarts the race because the simulation lives in that tab.
