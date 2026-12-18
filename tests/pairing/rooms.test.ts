@@ -446,7 +446,14 @@ test("Couch race locks ready drivers and scopes signaling to a single host and p
     await rooms.playerLobby(id, p.id, keys[i], { game: "Racing", bot: p.bot, ready: true });
   }
   await assert.rejects(rooms.race(id, keys[0], { action: "start" }));
+  const distance = (laps:number,auth=hostToken) => rooms.race(id,auth,{action:"laps",laps});
+  for (const laps of [0,1.5,6]) await assert.rejects(distance(laps),{code:"invalid_laps"});
+  await assert.rejects(distance(3,keys[0]),{code:"invalid_host"});
+  await distance(3);
+  assert.equal((await rooms.playerLobby(id,players[1].id,keys[1])).laps,3);
   const race = (await start()).race!.id;
+  assert.equal((await rooms.roster(id,hostToken)).race?.laps,3);
+  await assert.rejects(distance(2),{code:"race_active"});
   await assert.rejects(rooms.manage(id, hostToken, "Bowling", undefined), { code: "race_active" });
   const offer = {
     action: "offer",

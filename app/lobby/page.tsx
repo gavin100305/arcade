@@ -278,6 +278,13 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
         </div>}
       </div>
       <div className="lobby-pair-actions">
+        {host && room.mode==="Couch" && room.game==="Racing" &&
+          <div className="race-laps" role="group" aria-label="Race distance">
+            <button aria-label="Fewer laps" disabled={busy || (room.laps ?? 1)<=1} onClick={()=>change("manage",{action:"laps",laps:(room.laps ?? 1)-1})}>−</button>
+            <output>{room.laps ?? 1} {(room.laps ?? 1)===1?"lap":"laps"}</output>
+            <button aria-label="More laps" disabled={busy || (room.laps ?? 1)>=5} onClick={()=>change("manage",{action:"laps",laps:(room.laps ?? 1)+1})}>+</button>
+          </div>}
+
         {hybrid && <button className="add-local" aria-label="Add player here" title="Add player here" disabled={busy || room.players.length >= room.capacity} onClick={() => setPanel("add")}>
           <UserPlus size={17} /> Add player here
         </button>}

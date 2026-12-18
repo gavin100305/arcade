@@ -77,7 +77,7 @@ export function Seat({ membership, disconnected }: { membership: Membership; dis
     {!room && <p className="seat-pending" role="status"><Gamepad2 size={22}/>{error || "Connecting to the lobby…"}</p>}
     {room && <>
       <div className="controller-game">
-        <strong>{gameName ?? "Waiting for host"}{me?.team && <> · Team {me.team}</>}</strong>
+        <strong>{gameName ?? "Waiting for host"}{room.mode==="Couch" && room.game==="Racing" && ` · ${room.laps ?? 1} ${(room.laps ?? 1)===1?"lap":"laps"}`}{me?.team && <> · Team {me.team}</>}</strong>
         <span aria-live="polite">{room.players.filter(p=>p.ready).length}/{room.players.length} ready</span>
       </div>
       <Lineup room={room} focusId={membership.playerId}/>

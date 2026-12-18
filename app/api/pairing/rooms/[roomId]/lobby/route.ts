@@ -7,7 +7,7 @@ export function PATCH(request: Request, { params }: Context) {
   return handlePairing(async () => {
     const body = await readJson(request);
     const { game, remove, guest, seatId, teamLayout } = body;
-    if (body.action === "start" || body.action === "finish" || body.action === "answer")
+    if (body.action === "laps" || body.action === "start" || body.action === "finish" || body.action === "answer")
       return json(await rooms().race(requireId((await params).roomId), bearerToken(request), body));
     if (typeof seatId === "string") return json(await rooms().playerLobby(
       requireId((await params).roomId), requireId(seatId), bearerToken(request), body, true,

@@ -19,6 +19,7 @@ type StoredPlayer = Player & { phonePicks?: Identity["favourites"]; manual?: boo
 type ClosedRoom = { id: string; hostHash: string; expiresAt: number; status: "closed" };
 type OpenRoom = Omit<ClosedRoom, "status"> & {
   status: "open";
+  laps?: number;
   race?: {id:string;offers:Record<string,Signal>;answers:Record<string,Signal>};
   capacity: number;
   inviteHash: string;
@@ -188,7 +189,7 @@ function unlocked(room:OpenRoom){
   if(room.race)throw new PairingError(409,"race_active","Return to the lobby before editing players.");
 }
 function roomView(room: OpenRoom, viewer?:string) {
-  const race:Race|undefined=room.race&&{id:room.race.id,
+  const race:Race|undefined=room.race&&{id:room.race.id, laps:room.laps ?? 1,
     ...(viewer==="host"?{offers:room.race.offers}:viewer?{answer:room.race.answers[viewer]}:{})};
   const assignedByLaptop = hybridTeamGame(room) && !room.mixedTeams ? teamsByLaptop(room.players) : undefined;
   return {
@@ -201,6 +202,7 @@ function roomView(room: OpenRoom, viewer?:string) {
     screens: [1, ...(room.screens ?? []).map(s => s.number)],
     mode: room.mode ?? "Hybrid",
     game: room.game ?? null,
+    laps: room.laps ?? 1,
     seatPairing: usesSeatInvites(room),
     mixedTeams: !!room.mixedTeams,
     players: room.players.map(player => ({
@@ -416,7 +418,14 @@ export class PairingRooms {
     return this.update(id,room=>{
       requireHost(room,digest(token));
       const open=requireOpen(room);
-      if(body.action==="start"){
+      if (body.action === "laps") {
+        unlocked(open);
+        const laps = body.laps;
+        if (open.mode !== "Couch" || open.game !== "Racing" || typeof laps !== "number" ||
+            !Number.isInteger(laps) || laps < 1 || laps > 5)
+          throw new PairingError(400,"invalid_laps","Choose between one and five laps for Couch racing.");
+        open.laps = laps;
+      } else if(body.action==="start"){
         unlocked(open);
         if(open.mode!=="Couch"||open.game!=="Racing"||open.players.length<2||open.players.length>4||
            !open.players.every(p=>p.ready&&p.paired&&p.bot)){
