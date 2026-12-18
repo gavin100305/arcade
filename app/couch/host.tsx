@@ -3,7 +3,7 @@ import type { Feed } from "../track/snapshot";
 import { positions } from "../track/race-map";
 import { useState, useRef, useEffect, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { Pause, Play, Volume2, VolumeX, Flag, Wifi, Check } from "lucide-react";
+import { Activity, Pause, Play, Volume2, VolumeX, Flag, Wifi, Check } from "lucide-react";
 import type { Race, Seat } from "@/lib/pairing/lobby";
 import { teams } from "../profile/guest";
 import { idleDisplay, pad, paintwork, type Racer, type Readout } from "./shared";
@@ -110,6 +110,20 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
   const network = useRef<ReturnType<typeof screens> | null>(null);
   const link = useRef<ReturnType<typeof laptopLink> | null>(null);
   const audio = useRef<ReturnType<typeof motorAudio> | null>(null);
+  const [showStats, setShowStats] = useState(false);
+  const [stats, setStats] = useState<string[]>([]);
+  useEffect(() => {
+    if (!showStats) return;
+    let closed = false, timer: ReturnType<typeof setTimeout>;
+    async function read() {
+      const [phones, screens] = await Promise.all([link.current?.metrics(), network.current?.metrics()]);
+      if (closed) return;
+      setStats([(tour.current?.fps || "–")+" FPS", ...phones ?? [], ...screens ?? []]);
+      timer = setTimeout(read, 1000);
+    }
+    void read();
+    return () => { closed = true; clearTimeout(timer); };
+  }, [showStats]);
   const statuses = useRef<Readout[]>([]);
   const online = phones.map((stage, i) => (missing.includes(i) ? "Waiting for screen" : stage));
   const ready = online.every((stage) => stage === "Connected" || stage === "Via server");
@@ -430,7 +444,13 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
           </div>
         </div>
       )}
+      {showStats && <aside className="race-stats">
+        <strong>Performance</strong>
+        {stats.map(line => <span key={line}>{line}</span>)}
+        <small>Round trip to peer or relay server</small>
+      </aside>}
       <nav>
+        <button aria-label="Performance" aria-pressed={showStats} onClick={()=>setShowStats(!showStats)}><Activity /></button>
         {host && running && board && (!split || board.finale) && (
           <button className="skip-show" onClick={() => tour.current?.skip()}>
             {board.finale ? "Show results" : "Skip intro"}

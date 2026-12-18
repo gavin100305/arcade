@@ -1,5 +1,5 @@
 import type { Race, Signal } from "@/lib/pairing/lobby";
-import { createPeer, describe, send } from "./link";
+import { directTiming, createPeer, describe, send } from "./link";
 
 type Peer = {
   rtc: RTCPeerConnection;
@@ -88,6 +88,7 @@ export function screenPeers(
     }
   }
   return {
+    timing: (target:number) => directTiming(peers.get(target)!.rtc),
     sync(race: Race) {
       if (!window.RTCPeerConnection) return;
       if (!remote) {

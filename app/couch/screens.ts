@@ -152,6 +152,8 @@ export function screens(
   window.addEventListener("blur", clear);
   document.addEventListener("visibilitychange", clear);
   return {
+    metrics: () => Promise.all(targets.map(async target =>
+      "Screen " + target + " · " + (peers.direct(target) ? await peers.timing(target) : relay.timing()))),
     sync: peers.sync,
     dispose() {
       peers.dispose();

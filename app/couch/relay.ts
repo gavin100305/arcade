@@ -12,6 +12,7 @@ export function raceRelay(
   let pending: ReturnType<typeof setTimeout> | undefined;
   let last = -Infinity;
   let retryAt = 0;
+  let latency: number | undefined;
   let dirty = false;
   let disposed = false;
   const minInterval = 50;
@@ -44,8 +45,10 @@ export function raceRelay(
       });
       if (!response.ok) throw Error();
       const result = await response.json();
+      latency = performance.now() - start;
       if (!disposed && performance.now() - start < 900 && Array.isArray(result)) receive(result);
     } catch {
+      latency = undefined;
       retryAt = performance.now() + 500;
     } finally {
       clearTimeout(timeout);
@@ -54,6 +57,7 @@ export function raceRelay(
     }
   }
   return {
+    timing: () => performance.now()-last < 1800 && latency !== undefined ? "Server · "+Math.round(latency)+" ms" : "Waiting",
     tick,
     changed,
     dispose() {

@@ -70,7 +70,15 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     raf = 0,
     last = 0,
     orbit = 0;
+  let frames = 0, since = 0, fps = 0;
   function draw(now: number) {
+    if (!since) since = now;
+    if (now - since >= 750) {
+      fps = Math.round(frames * 1000 / (now - since));
+      frames = 0;
+      since = now;
+    }
+    frames++;
     raf = 0;
     const dt = last ? Math.min(split?.done ? 0 : split ? 0.2 : 0.09, (now - last) / 1000) : 0;
     last = now;
@@ -181,6 +189,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   });
   resize.observe(canvas);
   return {
+    get fps() { return fps; },
     skip() {
       split?.skip();
       request();

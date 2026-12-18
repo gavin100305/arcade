@@ -342,3 +342,12 @@
   white-space:nowrap;
   pointer-events:none;
 }
+.couch-race .race-stats {
+  position:absolute; top:calc(2% + 48px); right:1.6%; z-index:5;
+  display:grid; gap:5px; background:#101627f2; border-radius:16px;
+  color:white; padding:14px 18px; font-size:14px; font-variant-numeric:tabular-nums;
+  pointer-events:none;
+  & strong {color:#ffe136}
+  & small {color:#b6c5de}
+}
+.couch-race nav button[aria-pressed=true] { color:#ffe136; }

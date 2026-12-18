@@ -22,6 +22,19 @@ export type LinkStage =
 
 // Exchange complete descriptions once via the authenticated lobby.
 // A missing heartbeat enables the authenticated HTTPS fallback per driver.
+export async function directTiming(peer: RTCPeerConnection) {
+  try {
+    const stats = await peer.getStats();
+    let ms: number | undefined;
+    stats.forEach(item => {
+      if (item.type === "candidate-pair" && item.nominated && item.state === "succeeded" &&
+          Number.isFinite(item.currentRoundTripTime)) ms = Math.round(item.currentRoundTripTime * 1000);
+    });
+    if (ms !== undefined) return "Direct · " + ms + " ms";
+  } catch { /* The peer can close while sampling. */ }
+  return "Direct";
+}
+
 export async function describe(peer: RTCPeerConnection, description: RTCSessionDescriptionInit) {
   await peer.setLocalDescription(description);
   if (peer.iceGatheringState !== "complete")
@@ -437,6 +450,13 @@ export function laptopLink(
     }
   }, 100);
   return {
+    metrics: () => Promise.all(ids.flatMap((id,i) => {
+      if (keyboard[i]) return [];
+      const link = links.get(id);
+      const timing = link && performance.now()-link.last < 900 ? directTiming(link.peer)
+        : Promise.resolve(performance.now()-fallback[i].last < 900 ? relay.timing() : "Waiting");
+      return [timing.then(value => "Phone " + (i+1) + " · " + value)];
+    })),
     sync(offers: Race["offers"]) {
       ids.forEach((id, i) => {
         if (offers?.[id]) void accept(i, offers[id]);
