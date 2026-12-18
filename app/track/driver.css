@@ -1,0 +1,162 @@
+.track-preview .enter-drive,
+.drive-panel button,
+.drive-prompt,
+.speedo,
+.race-order,
+.driver-hints {
+  background: #121b30ec;
+  color: white;
+  border-radius: 26px;
+  box-shadow:
+    inset 0 1px 2px #fff5,
+    0 4px 14px #00112944;
+  font: 750 15px var(--arcade-font-body);
+}
+.track-preview .enter-drive,
+.drive-panel .drive-prompt button,
+.drive-panel .pedals button:last-child {
+  background: linear-gradient(#fff079, #ffce14);
+  color: #13192b;
+}
+.track-preview .enter-drive {
+  position: absolute;
+  left: 4%;
+  top: calc(clamp(16px, 4vh, 44px) + clamp(32px, 4.2vw, 72px) + 79px);
+  padding: 0 22px;
+  min-height: 46px;
+}
+.drive-panel {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  & button {
+    pointer-events: auto;
+    touch-action: none;
+    min-height: 44px;
+  }
+  & .drive-actions,
+  & .race-order,
+  & .speedo,
+  & .driver-hints,
+  & .pedals,
+  & .drive-prompt {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  & .drive-actions {
+    left: 3%;
+    top: 4%;
+  }
+  & .race-order {
+    left: 3%;
+    top: calc(4% + 54px);
+    padding: 7px 14px;
+    color: #ffdf37;
+  }
+  & .race-order span {
+    color: white;
+    border-left: 1px solid #fff6;
+    padding-left: 9px;
+  }
+  & .speedo {
+    left: 3%;
+    bottom: 4%;
+    padding: 9px 20px 17px;
+    min-width: 150px;
+    font-weight: 800;
+    overflow: hidden;
+  }
+  & .speedo strong {
+    font: 900 36px var(--arcade-font-display);
+    transform: skew(-8deg);
+    font-variant-numeric: tabular-nums;
+  }
+  & .speedo div {
+    position: absolute;
+    bottom: 10px;
+    left: 14%;
+    width: 72%;
+    height: 5px;
+    overflow: hidden;
+    border-radius: 9px;
+    background: #ffffff36;
+  }
+  & .speedo i {
+    display: block;
+    height: 100%;
+    background: #ffdb37;
+  }
+  & .driver-hints {
+    bottom: 4%;
+    right: 3%;
+    padding: 12px 18px;
+    font-size: 13px;
+  }
+  & .driver-hints b {
+    color: #ffdf37;
+  }
+  & .drive-prompt {
+    top: 26%;
+    left: 50%;
+    translate: -50% 0;
+    white-space: nowrap;
+    padding: 12px 20px;
+  }
+  & .drive-prompt:has(button) {
+    padding: 0;
+    top: 45%;
+  }
+  & .pedals {
+    display: none;
+  }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .drive-panel {
+    & .driver-hints {
+      display: none;
+    }
+    & .pedals {
+      display: flex;
+      bottom: 5%;
+      left: 3%;
+      right: 3%;
+    }
+    & .pedals button {
+      padding: 0;
+      width: clamp(48px, 12vw, 76px);
+      height: clamp(52px, 10vw, 76px);
+      font-size: 14px;
+    }
+    & .pedals button:nth-child(3) {
+      margin-left: auto;
+    }
+    & .pedals button:active {
+      background: white;
+      color: #101729;
+    }
+    & .speedo {
+      bottom: calc(5% + clamp(52px, 10vw, 76px) + 8px);
+      padding: 6px 14px;
+      min-width: 0;
+      font-size: 12px;
+    }
+    & .speedo strong {
+      font-size: 22px;
+    }
+    & .speedo div {
+      display: none;
+    }
+    & .drive-actions button {
+      padding: 0;
+    }
+  }
+}
+@media (max-height: 465px) {
+  .track-preview .enter-drive {
+    top: 50px;
+    left: 2%;
+  }
+}

@@ -5,6 +5,7 @@ import { frame, length } from "./circuit";
 import { kit, V, basis } from "./kit";
 import { keys } from "./keys";
 import { road } from "./road";
+import { practice, type Controls } from "./drive";
 import { crowd } from "./crowd";
 import { features } from "./features";
 
@@ -54,6 +55,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number) => v
   shadow.scale.set(1.23, 1.7, 1);
   shadow.position.y = 0.035;
   kart.root.add(shadow);
+  let session: ReturnType<typeof practice> | undefined;
   let distance = -34,
     playing = false,
     view: View = "Kart",
@@ -67,49 +69,57 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number) => v
     last = now;
     if (playing) {
       time += dt;
-      if (view === "Circuit") orbit += dt * 0.12;
-      else if (view !== "Stands") {
+      if (!session && view === "Circuit") orbit += dt * 0.12;
+      else if (!session && view !== "Stands") {
         // Brake before the apex and unwind through the exit.
         const turn = frame(distance - 5).forward.angleTo(frame(distance + 27).forward);
         distance += (dt * (view === "Flyover" ? 39 : 41)) / (1 + 1.65 * turn);
       }
     }
-    const f = frame(distance);
-    kart.root.position.copy(f.at(0, 0.055));
-    kart.root.quaternion.copy(basis(f)).multiply(new T.Quaternion().setFromAxisAngle(new V(0, 1, 0), Math.PI));
-    settings.steering = T.MathUtils.clamp(-f.right.dot(frame(distance + 11).forward) * 1.6, -1, 1);
-    pose(kart, settings, time);
-    for (const axle of kart.kart!.axles) axle.spin.rotation.x = distance / (1.23 * axle.radius);
     camera.fov = camera.aspect < 1 ? 76 : 58;
-    if (view === "Stands") {
-      const focus = frame(-33 + Math.sin(time * 0.32) * 11);
-      camera.position.copy(focus.at(10, 4.65)).addScaledVector(focus.forward, -2.7);
-      camera.lookAt(focus.at(17, 4.48));
+    if (session) {
       fog.density = 0.00172;
-    } else if (view === "Circuit") {
-      const radius = 430;
-      camera.position.set(
-        -25 + Math.sin(orbit) * radius,
-        Math.max(545, 690 / camera.aspect),
-        Math.cos(orbit) * radius,
-      );
-      camera.lookAt(-25, 0, 0);
-      fog.density = 0.00052;
+      distance = session.draw(playing ? dt : 0, time, camera);
     } else {
-      fog.density = view === "Kart" ? 0.00172 : 0.00138;
-      if (view === "Kart") {
-        camera.position.copy(frame(distance - 8.8).at(0, 3.95));
-        camera.lookAt(frame(distance + 10).at(0, 1.4));
+      const f = frame(distance);
+      kart.root.position.copy(f.at(0, 0.055));
+      kart.root.quaternion.copy(basis(f)).multiply(new T.Quaternion().setFromAxisAngle(new V(0, 1, 0), Math.PI));
+      settings.steering = T.MathUtils.clamp(-f.right.dot(frame(distance + 11).forward) * 1.6, -1, 1);
+      pose(kart, settings, time);
+      for (const axle of kart.kart!.axles) axle.spin.rotation.x = distance / (1.23 * axle.radius);
+      if (view === "Stands") {
+        const focus = frame(-33 + Math.sin(time * 0.32) * 11);
+        camera.position.copy(focus.at(10, 4.65)).addScaledVector(focus.forward, -2.7);
+        camera.lookAt(focus.at(17, 4.48));
+        fog.density = 0.00172;
+      } else if (view === "Circuit") {
+        const radius = 430;
+        camera.position.set(
+          -25 + Math.sin(orbit) * radius,
+          Math.max(545, 690 / camera.aspect),
+          Math.cos(orbit) * radius,
+        );
+        camera.lookAt(-25, 0, 0);
+        fog.density = 0.00052;
       } else {
-        const back = frame(distance - 59).point,
-          front = frame(distance + 65).point;
-        const direction = front.clone().sub(back).setY(0).normalize();
-        camera.position
-          .copy(f.point)
-          .addScaledVector(direction, -80)
-          .addScaledVector(new V(-direction.z, 0, direction.x), 40 * Math.cos((distance / length) * Math.PI * 6));
-        camera.position.y += 79 + 15 * Math.cos((distance / length) * Math.PI * 4);
-        camera.lookAt(f.point.clone().lerp(front, 0.46));
+        fog.density = view === "Kart" ? 0.00172 : 0.00138;
+        if (view === "Kart") {
+          camera.position.copy(frame(distance - 8.8).at(0, 3.95));
+          camera.lookAt(frame(distance + 10).at(0, 1.4));
+        } else {
+          const back = frame(distance - 59).point,
+            front = frame(distance + 65).point;
+          const direction = front.clone().sub(back).setY(0).normalize();
+          camera.position
+            .copy(f.point)
+            .addScaledVector(direction, -80)
+            .addScaledVector(
+              new V(-direction.z, 0, direction.x),
+              40 * Math.cos((distance / length) * Math.PI * 6),
+            );
+          camera.position.y += 79 + 15 * Math.cos((distance / length) * Math.PI * 4);
+          camera.lookAt(f.point.clone().lerp(front, 0.46));
+        }
       }
     }
     camera.updateProjectionMatrix();
@@ -133,6 +143,19 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number) => v
   });
   resize.observe(canvas);
   return {
+    drive(controls?: Controls) {
+      session?.dispose();
+      session = controls ? practice(scene, controls) : undefined;
+      kart.root.visible = !session;
+      playing = !!session;
+      view = "Kart";
+      last = 0;
+      request();
+    },
+    recover() {
+      session?.recover();
+      request();
+    },
     update(mode: View, play: boolean, d?: number) {
       view = mode;
       playing = play;
@@ -143,6 +166,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number) => v
     dispose() {
       resize.disconnect();
       cancelAnimationFrame(raf);
+      session?.dispose();
       spectators.dispose();
       scene.remove(kart.root);
       kart.root.remove(shadow);

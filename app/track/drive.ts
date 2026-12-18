@@ -1,0 +1,103 @@
+import * as T from "three";
+import { buildRobot } from "../characters/robot";
+import { defaults, pose } from "../characters/pose";
+import { frame, length } from "./circuit";
+import { basis, V } from "./kit";
+import { grid, recover, step, tick, type Vehicle, type Input, type Impact } from "./physics";
+
+export type Telemetry = { kmh: number; lap: number; drift: boolean; position: number; reverse: boolean };
+export type Controls = { input: Input; report: (data: Telemetry) => void; impact: (hit: Impact) => void };
+
+function driver(scene: T.Scene, id: "bolt" | "inferno" | "ghost" | "carbon") {
+  const robot = buildRobot(id),
+    settings = defaults(id);
+  settings.motion = "Idle";
+  settings.face = "Focused";
+  robot.root.scale.setScalar(1.23);
+  const shadow = new T.Mesh(
+    new T.CircleGeometry(1, 24),
+    new T.MeshBasicMaterial({ color: 0x101423, transparent: true, opacity: 0.48 }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.scale.set(1.25, 1.74, 1);
+  shadow.position.y = 0.035;
+  robot.root.add(shadow);
+  scene.add(robot.root);
+  return {
+    draw(car: Vehicle, time: number, visible: boolean) {
+      robot.root.visible = visible;
+      if (!visible) return;
+      const f = frame(car.d);
+      robot.root.position.copy(f.at(car.x, 0.055));
+      robot.root.quaternion.copy(basis(f));
+      robot.root.rotateY(Math.PI - car.heading);
+      settings.steering = -car.steer;
+      pose(robot, settings, time);
+      const kart = robot.kart!;
+      kart.chassis.rotation.z = -car.roll * 0.046;
+      kart.chassis.rotation.x = -car.acceleration * 0.0024;
+      for (const axle of kart.axles) axle.spin.rotation.x = car.spin / (1.23 * axle.radius);
+    },
+    dispose() {
+      scene.remove(robot.root);
+      robot.root.remove(shadow);
+      shadow.geometry.dispose();
+      shadow.material.dispose();
+      robot.dispose();
+    },
+  };
+}
+
+export function practice(scene: T.Scene, controls: Controls) {
+  const cars = grid(),
+    player = cars[0];
+  const drivers = (["bolt", "inferno", "ghost", "carbon"] as const).map((id) => driver(scene, id));
+  let carry = 0,
+    started = false,
+    offset = player.x,
+    cooldown = 0;
+  const look = new V();
+  return {
+    recover() {
+      recover(cars);
+      offset = player.x;
+    },
+    draw(dt: number, time: number, camera: T.PerspectiveCamera) {
+      const input = controls.input;
+      if (input.gas || input.brake) started = true;
+      if (started) carry += dt;
+      while (carry >= step) {
+        const hit = tick(cars, input);
+        if (hit && hit.strength > 2.1 && cooldown <= 0) {
+          controls.impact(hit);
+          cooldown = 0.38;
+        }
+        cooldown -= step;
+        carry -= step;
+      }
+      const speed = Math.abs(player.speed);
+      cars.forEach((car, i) => {
+        const delta = car.d - player.d;
+        const gap = delta - Math.round(delta / length) * length;
+        drivers[i].draw(car, time, i === 0 || (gap > -3.8 && gap < 240));
+      });
+      offset += (player.x - offset) * (1 - Math.exp(-dt * 10));
+      const follow = frame(player.d - 8.5 - speed * 0.025);
+      camera.position.copy(follow.at(offset, 4.1 + speed * 0.012));
+      look.copy(frame(player.d + 8 + speed * 0.09).at(player.x * 0.79 + player.slide * 0.12, 1.32));
+      camera.lookAt(look);
+      camera.fov += speed * 0.23;
+      controls.report({
+        kmh: Math.round(speed * 3.6),
+        lap: 1 + Math.max(0, Math.floor(player.d / length)),
+        position: 1 + cars.slice(1).filter((c) => c.d > player.d).length,
+        drift: player.drift > 0.4 && Math.abs(player.steer) > 0.15,
+        reverse: player.speed < -0.1,
+      });
+      return player.d;
+    },
+    dispose() {
+      drivers.forEach((d) => d.dispose());
+    },
+  };
+}

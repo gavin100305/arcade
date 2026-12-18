@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CarFront, Users, Flag, Map, Pause, Play, Plane, SkipForward } from "lucide-react";
+import { DriverPanel } from "./driver-panel";
 import { length, samples } from "./circuit";
 import type { createTour, View } from "./scene";
 import "./track.css";
@@ -33,6 +34,7 @@ export default function Track() {
   const dot = useRef<SVGCircleElement>(null);
   const scrub = useRef<HTMLInputElement>(null);
   const tour = useRef<ReturnType<typeof createTour> | null>(null);
+  const [drive, setDrive] = useState<ReturnType<typeof createTour> | null>(null);
   const [view, setView] = useState<View>("Kart");
   const [play, setPlay] = useState(false);
   const [sector, setSector] = useState(0);
@@ -70,13 +72,15 @@ export default function Track() {
   return (
     <main className="track-preview">
       <canvas ref={canvas} aria-label="Sunburst Keys 3D race circuit" />
-      <div className="course-title">
-        <small>
-          <Flag size={14} fill="currentColor" /> ARCADE RACING &nbsp; / &nbsp; 01
-        </small>
-        <h1>Sunburst Keys</h1>
-        <p>{(length / 1000).toFixed(2)} km &nbsp; · &nbsp; 20 m wide &nbsp; · &nbsp; 3 flyovers</p>
-      </div>
+      {!drive && (
+        <div className="course-title">
+          <small>
+            <Flag size={14} fill="currentColor" /> ARCADE RACING &nbsp; / &nbsp; 01
+          </small>
+          <h1>Sunburst Keys</h1>
+          <p>{(length / 1000).toFixed(2)} km &nbsp; · &nbsp; 20 m wide &nbsp; · &nbsp; 3 flyovers</p>
+        </div>
+      )}
       {status && <p role="status">{status}</p>}
       <div className="track-map" hidden={view === "Stands"}>
         <svg viewBox="-390 -262 746 518" aria-label="Circuit map">
@@ -86,58 +90,79 @@ export default function Track() {
         </svg>
         <span>{sectors[sector][1]}</span>
       </div>
-      <section aria-label="Track preview controls">
-        <div>
-          {views.map(([mode, Icon]) => (
-            <button
-              key={mode}
-              aria-pressed={view === mode}
-              disabled={!!status}
-              onClick={() =>
-                change(mode, mode === "Stands" ? !matchMedia("(prefers-reduced-motion: reduce)").matches : play)
-              }
-            >
-              <Icon size={17} />
-              {mode}
-            </button>
-          ))}
-        </div>
-        <div>
+      {drive ? (
+        <DriverPanel tour={drive} exit={() => setDrive(null)} />
+      ) : (
+        <>
           <button
-            className="tour"
-            aria-label={play ? "Pause tour" : "Play tour"}
+            className="enter-drive"
             disabled={!!status}
-            onClick={() => change(view, !play)}
+            onClick={() => {
+              setView("Kart");
+              setPlay(false);
+              setDrive(tour.current);
+            }}
           >
-            {play ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+            <CarFront size={21} />
+            Drive now
           </button>
-          <input
-            ref={scrub}
-            type="range"
-            aria-label="Track position"
-            min="0"
-            max={length}
-            step=".1"
-            defaultValue={0}
-            disabled={!!status || view === "Circuit" || view === "Stands"}
-            onChange={(e) => change(view, false, Number(e.target.value) - 34)}
-          />
-          <button
-            aria-label="Next section"
-            title="Next section"
-            disabled={!!status}
-            onClick={() =>
-              change(
-                view === "Circuit" || view === "Stands" ? "Flyover" : view,
-                play,
-                sectors[(sector + 1) % sectors.length][0],
-              )
-            }
-          >
-            <SkipForward size={19} />
-          </button>
-        </div>
-      </section>
+          <section aria-label="Track preview controls">
+            <div>
+              {views.map(([mode, Icon]) => (
+                <button
+                  key={mode}
+                  aria-pressed={view === mode}
+                  disabled={!!status}
+                  onClick={() =>
+                    change(
+                      mode,
+                      mode === "Stands" ? !matchMedia("(prefers-reduced-motion: reduce)").matches : play,
+                    )
+                  }
+                >
+                  <Icon size={17} />
+                  {mode}
+                </button>
+              ))}
+            </div>
+            <div>
+              <button
+                className="tour"
+                aria-label={play ? "Pause tour" : "Play tour"}
+                disabled={!!status}
+                onClick={() => change(view, !play)}
+              >
+                {play ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+              </button>
+              <input
+                ref={scrub}
+                type="range"
+                aria-label="Track position"
+                min="0"
+                max={length}
+                step=".1"
+                defaultValue={0}
+                disabled={!!status || view === "Circuit" || view === "Stands"}
+                onChange={(e) => change(view, false, Number(e.target.value) - 34)}
+              />
+              <button
+                aria-label="Next section"
+                title="Next section"
+                disabled={!!status}
+                onClick={() =>
+                  change(
+                    view === "Circuit" || view === "Stands" ? "Flyover" : view,
+                    play,
+                    sectors[(sector + 1) % sectors.length][0],
+                  )
+                }
+              >
+                <SkipForward size={19} />
+              </button>
+            </div>
+          </section>
+        </>
+      )}
     </main>
   );
 }
