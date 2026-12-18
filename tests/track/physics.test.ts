@@ -1,3 +1,4 @@
+import { spawn, collect, duration, type Pickup } from "../../app/track/pickups";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { length } from "../../app/track/circuit";
@@ -74,4 +75,58 @@ test("rivals can complete the circuit without escaping the barriers", () => {
     assert.ok(cars.every((car) => Math.abs(car.x) <= 9.76));
   }
   assert.ok(cars.slice(1).every((car) => car.d > length));
+});
+
+test("random pickup rows are safe, distinct and available to any kart once", () => {
+  const items = spawn(() => 0.37);
+  assert.ok(items.length >= 30);
+  for (let i = 0; i < items.length; i += 3) {
+    const row = items.slice(i, i + 3);
+    assert.equal(new Set(row.map((p) => p.x)).size, 3);
+    assert.equal(new Set(row.map((p) => p.kind)).size, 3);
+  }
+  const item = items[0],
+    a = vehicle(item.d, item.x),
+    b = vehicle(item.d, item.x);
+  collect(items, [vehicle(0, 0), a, b], step);
+  assert.equal(a.power, item.kind);
+  assert.equal(b.power, null);
+  collect(items, [], 10, () => 0.8);
+  assert.equal(item.cooldown, 0);
+  assert.equal(new Set(items.slice(0, 3).map((p) => p.x)).size, 3);
+});
+test("boost is temporary, shield absorbs one strike, grip resists sliding out", () => {
+  const car = vehicle(0, 0),
+    item: Pickup = { x: 0, d: 0, kind: "Boost", cooldown: 0 };
+  collect([item], [car], step);
+  assert.ok(car.speed > 0);
+  run(car, duration.Boost + 0.1, { gas: true });
+  assert.equal(car.power, null);
+  const rival = vehicle(3.95, 0);
+  car.d = 0;
+  car.speed = 24;
+  car.power = "Shield";
+  car.remaining = 8;
+  tick([car, rival], idle);
+  assert.equal(car.power, null);
+  assert.ok(car.speed > 23 && rival.speed > 20);
+  const normal = vehicle(1000, 0);
+  normal.speed = 22;
+  const extra = { ...normal, power: "Grip" as const, remaining: 3 };
+  run(normal, 0.4, {});
+  run(extra, 0.4, {});
+  assert.ok(Math.abs(extra.x) < Math.abs(normal.x));
+});
+test("rivals finish with random power-ups in play", () => {
+  for (let seed = 1; seed <= 3; seed++) {
+    let state = seed;
+    const rand = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+    const items = spawn(rand),
+      cars = grid();
+    for (let i = 0; i < 150 / step; i++) {
+      tick(cars, idle);
+      collect(items, cars, step, rand);
+    }
+    assert.ok(cars.slice(1).every((c) => c.d > length));
+  }
 });

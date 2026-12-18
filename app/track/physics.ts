@@ -1,3 +1,4 @@
+import type { Power } from "./pickups";
 import { length, samples } from "./circuit";
 import { blocks, barriers } from "./obstacles";
 
@@ -18,6 +19,8 @@ export function vehicle(d: number, x: number) {
     acceleration: 0,
     spin: 0,
     reverseDelay: 0,
+    power: null as Power | null,
+    remaining: 0,
   };
 }
 export type Vehicle = ReturnType<typeof vehicle>;
@@ -53,7 +56,7 @@ function surface(d: number) {
 }
 function rival(car: Vehicle, id: number) {
   let target = [0, -2.2, 2.2, 5.8][id],
-    speed = 31 + id * 2;
+    speed = 31 + id * 2 + (car.power === "Boost" ? 8 : 0);
   for (let ahead = 0; ahead <= 72; ahead += 6) {
     const bend = Math.abs(surface(car.d + ahead).curve);
     speed = Math.min(speed, Math.sqrt(13 / (bend + 0.0001) + 2 * 10 * ahead));
@@ -65,6 +68,10 @@ function rival(car: Vehicle, id: number) {
   return { target, speed };
 }
 function integrate(car: Vehicle, input: Input, id: number) {
+  car.remaining = Math.max(0, car.remaining - step);
+  if (!car.remaining) car.power = null;
+  const boost = car.power === "Boost",
+    grippy = car.power === "Grip";
   const { curve, grade, bank } = surface(car.d);
   const ai = id ? rival(car, id) : null;
   const v = car.speed,
@@ -73,7 +80,7 @@ function integrate(car: Vehicle, input: Input, id: number) {
   car.steer = approach(car.steer, steer, steer ? 8 : 12);
   const handbrake = !ai && input.drift && abs > 7;
   car.drift = approach(car.drift, handbrake ? 1 : 0, handbrake ? 6 : 3.6);
-  const grip = Math.abs(car.x) > 9 ? 0.74 : 1;
+  const grip = (Math.abs(car.x) > 9 ? 0.74 : 1) * (grippy ? 1.35 : 1);
   const drag = 0.0048 * v * abs;
   let thrust = 0;
   if (ai) thrust = Math.max(-14, Math.min(5.5 + id * 0.47, (ai.speed - v) * 2.4));
@@ -84,10 +91,12 @@ function integrate(car: Vehicle, input: Input, id: number) {
     car.reverseDelay = 0;
     if (input.gas) thrust = v < 0 ? 16 : 10.8 - abs * 0.068;
   }
+  if (boost && thrust > 0) thrust += 9;
   const resistance = drag + Math.sign(v) * (0.8 + car.drift * 3.7 + Math.abs(car.steer) * abs * 0.045);
-  let acceleration = thrust * grip - resistance - 9.81 * grade;
+  let acceleration = thrust * Math.min(1, grip) - resistance - 9.81 * grade;
+  if (!boost && v > 45) acceleration -= 6;
   if (!thrust && abs < 0.12) acceleration = 0;
-  car.speed = Math.min(48, Math.max(-7, v + acceleration * step));
+  car.speed = Math.min(56, Math.max(-7, v + acceleration * step));
   if ((!thrust && abs < 0.12) || (input.brake && !ai && v > 0 && car.speed < 0.12)) car.speed = 0;
   car.acceleration = approach(car.acceleration, acceleration, 9);
   // Steering requests a slip angle. A finite lateral force budget must both
@@ -96,7 +105,10 @@ function integrate(car: Vehicle, input: Input, id: number) {
   const centrifugal = (v * v * curve) / radiusScale + 9.81 * bank * Math.min(1, abs);
   const desired = car.steer * Math.min(10, abs * 0.56) * Math.sign(v);
   const available = (19.5 - 5.5 * car.drift) * grip * (acceleration < -10 ? 0.83 : 1);
-  const force = clamp((desired - car.slide) * (7 - 4.5 * car.drift) + centrifugal * (ai ? 1 : 0.64), available);
+  const force = clamp(
+    (desired - car.slide) * (7 - 4.5 * car.drift) + centrifugal * (ai ? 1 : grippy ? 0.9 : 0.64),
+    available,
+  );
   car.slide = clamp(car.slide + (force - centrifugal) * step, Math.min(14, abs * 0.72 + 2));
   car.roll = approach(car.roll, force / available, 8);
   car.heading = approach(
@@ -108,6 +120,12 @@ function integrate(car: Vehicle, input: Input, id: number) {
   car.spin += travel;
   car.d += travel / radiusScale;
   car.x += car.slide * step;
+}
+function absorb(car: Vehicle, strength: number) {
+  if (car.power !== "Shield" || strength < 2.1) return false;
+  car.power = null;
+  car.remaining = 0;
+  return true;
 }
 function contact(a: Vehicle, b: Vehicle) {
   const gap = wrap(b.d - a.d),
@@ -125,11 +143,15 @@ function contact(a: Vehicle, b: Vehicle) {
   b.d += overlap * nz;
   const closing = (a.slide - b.slide) * nx + (a.speed - b.speed) * nz;
   if (closing <= 0) return;
+  const shieldA = absorb(a, closing),
+    shieldB = absorb(b, closing);
   const impulse = closing * 0.68;
-  a.speed -= impulse * nz;
-  b.speed += impulse * nz;
-  a.slide -= impulse * nx;
-  b.slide += impulse * nx;
+  const pushA = shieldA ? 0 : impulse * (shieldB ? 1.6 : 1);
+  const pushB = shieldB ? 0 : impulse * (shieldA ? 1.6 : 1);
+  a.speed -= pushA * nz;
+  b.speed += pushB * nz;
+  a.slide -= pushA * nx;
+  b.slide += pushB * nx;
   return { d: a.d + gap * 0.5, x: (a.x + b.x) * 0.5, strength: closing, side: nx, kind: "kart" as const };
 }
 function boundaries(c: Vehicle) {
@@ -148,8 +170,11 @@ function boundaries(c: Vehicle) {
     c.d += (1.29 - r) * nz;
     const closing = -(c.speed * nz + c.slide * nx);
     if (closing <= 0) continue;
-    c.speed += closing * 1.24 * nz;
+    // A shield redirects a block strike toward the open lane. Solid objects stay solid.
+    const saved = absorb(c, closing);
+    c.speed += closing * (saved ? 1 : 1.24) * nz;
     c.slide += closing * 1.24 * nx;
+    if (saved) c.slide = -block.side * Math.max(8, Math.abs(c.slide));
     if (!hit || closing > hit.strength)
       hit = { kind: "block", d: block.d, x: block.x, strength: closing, side: block.side };
   }
@@ -159,7 +184,7 @@ function boundaries(c: Vehicle) {
     const closing = c.slide * side;
     if (closing > 0) {
       c.slide *= -0.42;
-      c.speed *= 1 - Math.min(0.35, closing * 0.033);
+      if (!absorb(c, closing)) c.speed *= 1 - Math.min(0.35, closing * 0.033);
       hit = { kind: "rail", d: c.d, x: side * 11, strength: closing, side };
     }
   }
