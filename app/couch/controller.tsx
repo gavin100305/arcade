@@ -20,8 +20,17 @@ import { idleDisplay, pad, paintwork, type Racer, type Pad } from "./shared";
 import { Instruments } from "./instruments";
 import "./controller.css";
 
-type Props = { race?: Race; endpoint: string; bearer: string; index: number; racer: Racer; close?: () => void };
-export function Controller({ race, endpoint, bearer, index, racer, close }: Props) {
+type Props = {
+  mirror?: boolean;
+  race?: Race;
+  endpoint: string;
+  bearer: string;
+  index: number;
+  racer: Racer;
+  close?: () => void;
+};
+export function Controller({ mirror, race, endpoint, bearer, index, racer, close }: Props) {
+  const local = useRef<ReturnType<typeof phoneLink> | null>(null);
   const link = useRef<ReturnType<typeof phoneLink> | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const held = useRef(new Map<number, Key>());
@@ -63,6 +72,7 @@ export function Controller({ race, endpoint, bearer, index, racer, close }: Prop
       return;
     current.current = next;
     link.current?.drive(next);
+    local.current?.drive(next);
     const node = root.current;
     node?.style.setProperty("--turn", String(next.steer));
     if (
@@ -167,6 +177,20 @@ export function Controller({ race, endpoint, bearer, index, racer, close }: Prop
       link.current = null;
     };
   }, [endpoint, bearer, raceId, sync, clear]);
+  // Mirror a guest's controls over the LAN. The host connection remains
+  // independent and is the sole source of results and phone feedback.
+  useEffect(() => {
+    if (!mirror || !raceId || !window.RTCPeerConnection) return;
+    const connection = (local.current = phoneLink(endpoint, bearer, raceId, () => {}, true));
+    connection.drive(current.current);
+    return () => {
+      connection.dispose();
+      local.current = null;
+    };
+  }, [mirror, raceId, endpoint, bearer]);
+  useEffect(() => {
+    void local.current?.answer(race?.localAnswer);
+  }, [race?.localAnswer]);
   useEffect(() => {
     void link.current?.answer(race?.answer);
   }, [race?.answer]);

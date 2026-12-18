@@ -71,7 +71,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
   }
 
   const kart=teams.Racing.find(bot=>bot===me?.bot);
-  if(room?.game==="Racing"&&(room.race||testing)&&me&&kart)return <Controller key={room.race?.id??"demo"} close={()=>setTesting(false)} endpoint={endpoint} bearer={membership.bearer} race={room.race} index={room.players.indexOf(me)} racer={{id:me.id,name:me.name,bot:kart}}/>;
+  if(room?.game==="Racing"&&(room.race||testing)&&me&&kart)return <Controller mirror={(me.screen ?? 1)>1} key={room.race?.id??"demo"} close={()=>setTesting(false)} endpoint={endpoint} bearer={membership.bearer} race={room.race} index={room.players.indexOf(me)} racer={{id:me.id,name:me.name,bot:kart}}/>;
   const gameName = room?.game==="Racing" ? "Car Racing" : room?.game==="Penalties" ? "Penalty Shootout" : room?.game;
   return <div className="seat">
     {!room && <p className="seat-pending" role="status"><Gamepad2 size={22}/>{error || "Connecting to the lobby…"}</p>}

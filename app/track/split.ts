@@ -91,9 +91,9 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
       if (feed.remote) {
         const f = feed.frame;
         if (f) {
-          age = f === lastFrame ? age + dt : 0;
+          age = f.time === lastFrame?.time ? age + dt : 0;
           lastFrame = f;
-          race.follow(f, dt, age);
+          race.follow(f, dt, age, pads, feed.localInputs);
           post = f.post;
           drivers.forEach((driver, i) => {
             [driver.until, driver.hit] = f.hits[i];

@@ -60,7 +60,13 @@ export async function send(url: string, bearer: string, method: string, data: ob
   }
 }
 
-export function phoneLink(endpoint: string, bearer: string, race: string, changed: (state: Readout) => void) {
+export function phoneLink(
+  endpoint: string,
+  bearer: string,
+  race: string,
+  changed: (state: Readout) => void,
+  localOnly = false,
+) {
   const abort = new AbortController();
   let input = pad();
   let channel: RTCDataChannel | undefined, peer: RTCPeerConnection | undefined;
@@ -100,7 +106,7 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
     },
   );
   function publish(recover = false) {
-    if (performance.now() - direct >= 900 && performance.now() >= fallbackAt) {
+    if (!localOnly && performance.now() - direct >= 900 && performance.now() >= fallbackAt) {
       recovery ||= recover;
       relay.changed();
     }
@@ -116,7 +122,7 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
     connecting = true;
     deadline = Infinity;
     const liveRelay = performance.now() - relayed < 1000;
-    if (!liveRelay) clear();
+    if (!liveRelay && !localOnly) clear();
     channel = undefined;
     peer?.close();
     peer = undefined;
@@ -129,7 +135,10 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
     if (!liveRelay) changed(idleDisplay(discover ? "Trying another route" : "Connecting"));
     try {
       const local = (peer = createPeer(discover));
-      const pipe = (channel = local.createDataChannel("kart", { ordered: true }));
+      const pipe = (channel = local.createDataChannel("kart", {
+        ordered: true,
+        ...(localOnly && { maxRetransmits: 0 }),
+      }));
       nonce =
         (discover ? "stun_" : "") +
         Array.from(crypto.getRandomValues(new Uint8Array(12)), (v) => v.toString(16).padStart(2, "0")).join("");
@@ -167,7 +176,7 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
         if (pipe === channel) {
           deadline = performance.now() + 1800;
           if (performance.now() - relayed > 900) {
-            clear();
+            if (!localOnly) clear();
             changed(idleDisplay("Reconnecting"));
           }
         }
@@ -176,17 +185,24 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
       if (abort.signal.aborted) return;
       if (!sdp.includes("a=candidate:")) {
         deadline = performance.now() + (discover ? 4000 : 100);
-        if (performance.now()-relayed>1000) changed(idleDisplay(discover ? "No network route" : "Finding a route"));
+        if (performance.now() - relayed > 1000)
+          changed(idleDisplay(discover ? "No network route" : "Finding a route"));
         return;
       }
       if (performance.now() - relayed > 900) changed(idleDisplay("Waiting for laptop"));
-      await send(endpoint, bearer, "POST", { action: "offer", race, nonce, sdp }, abort.signal);
+      await send(
+        endpoint,
+        bearer,
+        "POST",
+        { action: localOnly ? "localOffer" : "offer", race, nonce, sdp },
+        abort.signal,
+      );
       // The laptop can answer while the POST response is still in flight.
       if (deadline === Infinity) deadline = performance.now() + 12000;
     } catch {
       if (!abort.signal.aborted && deadline === Infinity) {
         deadline = performance.now() + 2000;
-        if (performance.now()-relayed>1000) changed(idleDisplay("Retrying setup"));
+        if (performance.now() - relayed > 1000) changed(idleDisplay("Retrying setup"));
       }
     } finally {
       discover = true;
@@ -194,26 +210,34 @@ export function phoneLink(endpoint: string, bearer: string, race: string, change
     }
   }
   void connect();
-  const timer = setInterval(() => {
-    const now = performance.now();
-    if (document.hidden) return;
-    if (now - relayed < 1000 && now - direct >= 900) {
-      // Keep relaying while retrying direct discovery after a stale offer.
-      if (now > deadline) void connect();
-      if (channel?.readyState === "open") publish();
-      void relay.tick(100);
-      return;
-    }
-    if (now >= fallbackAt && now - direct >= 900) {
-      void relay.tick(170);
-      if (relayed !== -Infinity) {
-        relayed = -Infinity;
-        changed(idleDisplay("Reconnecting"));
+  const timer = setInterval(
+    () => {
+      const now = performance.now();
+      if (document.hidden) return;
+      if (localOnly) {
+        if (now > deadline) void connect();
+        else if (channel?.readyState === "open") publish();
+        return;
       }
-    }
-    if (now > deadline) void connect();
-    else if (channel?.readyState === "open") publish();
-  }, 100);
+      if (now - relayed < 1000 && now - direct >= 900) {
+        // Keep relaying while retrying direct discovery after a stale offer.
+        if (now > deadline) void connect();
+        if (channel?.readyState === "open") publish();
+        void relay.tick(100);
+        return;
+      }
+      if (now >= fallbackAt && now - direct >= 900) {
+        void relay.tick(170);
+        if (relayed !== -Infinity) {
+          relayed = -Infinity;
+          changed(idleDisplay("Reconnecting"));
+        }
+      }
+      if (now > deadline) void connect();
+      else if (channel?.readyState === "open") publish();
+    },
+    localOnly ? 40 : 100,
+  );
   window.addEventListener("blur", clear);
   document.addEventListener("visibilitychange", clear);
   return {
@@ -268,6 +292,7 @@ export function laptopLink(
   status: (i: number) => Readout,
   online: (list: LinkStage[]) => void,
   keyboard: boolean[] = [],
+  localInput?: (index: number, live: boolean) => void,
 ) {
   const abort = new AbortController();
   const links = new Map<
@@ -306,6 +331,7 @@ export function laptopLink(
   );
   function reset(i: number) {
     Object.assign(pads[i], pad());
+    localInput?.(i, false);
   }
   async function accept(i: number, offer: Signal) {
     const player = ids[i],
@@ -342,6 +368,7 @@ export function laptopLink(
           entry.last = v[5] ? performance.now() : -Infinity;
           fallback[i].last = -Infinity;
           apply(i, v);
+          if (v[5]) localInput?.(i, true);
         } catch {
           /* Ignore malformed input. */
         }
@@ -362,7 +389,7 @@ export function laptopLink(
         endpoint,
         bearer,
         "PATCH",
-        { action: "answer", race, player, nonce: offer.nonce, sdp },
+        { action: localInput ? "localAnswer" : "answer", race, player, nonce: offer.nonce, sdp },
         abort.signal,
       );
     } catch {
@@ -397,7 +424,12 @@ export function laptopLink(
       if (link.channel || link.peer.iceConnectionState === "failed") return "Retrying";
       return link.stage;
     });
-    if (!document.hidden && performance.now() >= fallbackAt && list.some((stage) => stage !== "Connected"))
+    if (
+      !localInput &&
+      !document.hidden &&
+      performance.now() >= fallbackAt &&
+      list.some((stage) => stage !== "Connected")
+    )
       void relay.tick(list.includes("Via server") ? 90 : 300);
     if (list.join() !== before) {
       before = list.join();

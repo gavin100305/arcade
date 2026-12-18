@@ -16,6 +16,7 @@ export function round(n: number, laps = 1, rand = Math.random) {
   const items = spawn(rand);
   const times: (number | null)[] = cars.map(() => null);
   const completed = cars.map(() => 0);
+  const predictionTime = cars.map(() => 0);
   const cooldown = cars.map(() => 0);
   let elapsed = 0,
     carry = 0,
@@ -31,7 +32,7 @@ export function round(n: number, laps = 1, rand = Math.random) {
     completed,
     // Guest screens follow the host clock. Only the host runs collisions,
     // pickup rolls and finish detection.
-    follow(frame: Snapshot, dt: number, age: number) {
+    follow(frame: Snapshot, dt: number, age: number, pads?: Pad[], local?: Set<number>) {
       elapsed = frame.time;
       deadline = frame.left === null ? Infinity : elapsed + frame.left;
       for (const [i, source] of frame.cars.entries()) {
@@ -45,11 +46,36 @@ export function round(n: number, laps = 1, rand = Math.random) {
           times[i] !== null ||
           frame.left === 0 ||
           Math.abs(car.d - source.d) > 12;
+        // Predict only the local kart, never contacts with other drivers,
+        // pickups or lap crossings. Stop extrapolating on a stalled link.
+        if (!snap && local?.has(i) && pads?.[i] && elapsed >= green && age < 0.25) {
+          predictionTime[i] += Math.min(dt, 0.1);
+          while (predictionTime[i] >= step) {
+            tick([car], [pads[i]]);
+            predictionTime[i] -= step;
+          }
+          // Large errors indicate a collision or a recovery. Correct these
+          // faster than ordinary differences caused by network jitter.
+          const lead = Math.min(age, 0.18);
+          const dx = source.x + source.slide * lead - car.x;
+          const dd = source.d + source.speed * lead - car.d;
+          const hard = Math.abs(dx) > 2 || Math.abs(dd) > 5 || Math.abs(source.speed - car.speed) > 8;
+          const weight = 1 - Math.exp(-(hard ? 28 : 6) * dt);
+          car.d += dd * weight;
+          car.x += dx * weight;
+          car.speed += (source.speed - car.speed) * weight;
+          car.slide += (source.slide - car.slide) * weight;
+          car.spin += (source.spin + source.speed * lead - car.spin) * weight;
+          car.power = source.power;
+          car.remaining = source.remaining;
+          continue;
+        }
+        predictionTime[i] = 0;
         // Carry velocity between updates and damp only the correction. This
         // keeps steering responsive without changing the host's finish order.
         const weight = snap ? 1 : 1 - Math.exp(-32 * dt);
         const lead = snap ? 0 : Math.min(age, 0.14);
-        const travel = snap || age > 0.14 ? 0 : Math.min(dt,0.05);
+        const travel = snap || age > 0.14 ? 0 : Math.min(dt, 0.05);
         const predictedD = car.d + car.speed * travel;
         const predictedX = car.x + car.slide * travel;
         const d = predictedD + (source.d + source.speed * lead - predictedD) * weight;

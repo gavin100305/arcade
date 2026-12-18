@@ -90,7 +90,13 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
   const host = screen === 1;
   const multi = racers.some((r) => r.screen !== 1);
   const [views] = useState(() => racers.flatMap((r, i) => (r.screen === screen ? [i] : [])));
-  const feed = useRef<Feed>({ remote: !host, loaded: false, paused: false, waiting: true });
+  const feed = useRef<Feed>({
+    localInputs: new Set(views.filter((i) => racers[i].keyboard)),
+    remote: !host,
+    loaded: false,
+    paused: false,
+    waiting: true,
+  });
   const [missing, setMissing] = useState(() => racers.flatMap((r, i) => (r.screen !== 1 ? [i] : [])));
   const [pads] = useState(() => players.map(pad));
   const [phones, setOnline] = useState<LinkStage[]>(() => players.map(() => "Waiting for phone"));
@@ -115,7 +121,8 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
   const running = (racingReady || !!board?.finale) && !paused && !board?.done;
   const loaded = !!board;
   useEffect(() => {
-    if (!host) return;
+    if (!host && views.every((i) => racers[i].keyboard)) return;
+    const inputs = feed.current.localInputs;
     const current = (link.current = laptopLink(
       endpoint,
       bearer,
@@ -123,14 +130,20 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
       racers.map((r) => r.id),
       pads,
       (i) => statuses.current[i] ?? idleDisplay("On the grid"),
-      setOnline,
-      racers.map((r) => r.keyboard),
+      host ? setOnline : () => {},
+      racers.map((r) => r.keyboard || (!host && r.screen !== screen)),
+      host
+        ? undefined
+        : (i, live) => {
+            if (live) inputs?.add(i);
+            else inputs?.delete(i);
+          },
     ));
     return () => {
       current.dispose();
       link.current = null;
     };
-  }, [host, endpoint, bearer, race.id, racers, pads]);
+  }, [host, endpoint, bearer, race.id, racers, pads, views, screen]);
   useEffect(() => {
     feed.current.loaded = loaded;
     feed.current.results = board?.done;

@@ -94,3 +94,40 @@ test("a single laptop view fills the screen and follows the host through a DNF",
   assert.deepEqual(guest.items, host.items);
   assert.deepEqual(guest.times, frame.times);
 });
+
+test("guest controls move only the local kart before the host update, then yield to a pause or finish", () => {
+  const host = round(2),
+    guest = round(2);
+  const inputs = [pad(), pad()];
+  inputs[1].gas = true;
+  inputs[1].steer = 1;
+  const frame: import("../../app/track/snapshot").Snapshot = {
+    time: green + 1,
+    post: 0,
+    left: null,
+    paused: false,
+    waiting: false,
+    cars: host.cars,
+    completed: [0, 0],
+    times: [null, null],
+    items: [],
+    hits: [
+      [0, ""],
+      [0, ""],
+    ],
+  };
+  const local = new Set([1]);
+  for (let i = 0; i < 8; i++) guest.follow(frame, 1 / 60, i / 60, inputs, local);
+  assert.ok(guest.cars[1].speed > 0.5);
+  assert.ok(guest.cars[1].steer > 0);
+  assert.equal(guest.cars[0].speed, 0);
+  assert.equal(host.cars[1].speed, 0);
+  assert.equal(guest.times[1], null);
+  guest.follow(frame, 1 / 60, 0.4, inputs, local);
+  assert.equal(guest.cars[1].speed, 0);
+  guest.follow({ ...frame, paused: true }, 1 / 60, 0, inputs, local);
+  assert.deepEqual(guest.cars[1], host.cars[1]);
+  guest.follow({ ...frame, times: [null, 73], completed: [0, 1] }, 1 / 60, 0, inputs, local);
+  assert.equal(guest.times[1], 73);
+  assert.equal(guest.cars[1].speed, 0);
+});

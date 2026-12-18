@@ -15,6 +15,7 @@ export type Snapshot = {
 };
 export type Feed = {
   remote: boolean;
+  localInputs?: Set<number>;
   frame?: Snapshot;
   capture?: () => Snapshot;
   loaded: boolean;
