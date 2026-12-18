@@ -76,6 +76,9 @@ export function practice(scene: T.Scene, controls: Controls) {
   const items = spawn(),
     markers = pickupView(scene, items);
   return {
+    get started() {
+      return started;
+    },
     recover() {
       recover(cars);
       offset = player.x;

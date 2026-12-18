@@ -1,3 +1,4 @@
+import { gantry } from "./gantry";
 import * as T from "three";
 import { buildRobot } from "../characters/robot";
 import { defaults, pose } from "../characters/pose";
@@ -38,6 +39,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number) => v
   scene.add(sun);
   const world = kit(scene);
   road(world);
+  const lights = gantry(world);
   const sky = keys(world);
   const spectators = crowd(scene, features(world));
   world.finish();
@@ -122,6 +124,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number) => v
         }
       }
     }
+    lights(session ? session.started : playing || distance >= 0);
     camera.updateProjectionMatrix();
     spectators.update(time, camera);
     sky(time, camera);

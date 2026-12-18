@@ -186,30 +186,6 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
     for (const s of [-1, 1])
       put("box", white, f.at(x + s * 1.42, 0.024).addScaledVector(f.forward, -0.65), 0.16, 0.04, 1.4, basis(f));
   }
-  const logo = paint(1536, 256, (c) => {
-    c.fillStyle = "#17213a";
-    c.fillRect(0, 0, 1536, 256);
-    for (let i = 0; i < 6; i++)
-      for (let j = 0; j < 4; j++) {
-        c.fillStyle = (i + j) % 2 ? "#ffce22" : "#182138";
-        c.fillRect((i < 3 ? i : i + 18) * 64, j * 64, 64, 64);
-      }
-    c.font = "italic 1000 124px Arial Black, sans-serif";
-    c.textAlign = "center";
-    c.fillStyle = "white";
-    c.fillText("SUNBURST KEYS", 768, 175, 1080);
-  });
-  const q = basis(finish);
-  for (const s of [-1, 1]) {
-    put("soft", yellow, finish.at(s * 11.8, 5), 2, 12, 2, q);
-    put("box", ink, finish.at(s * 11.8, 3), 2.1, 3, 2.1, q);
-  }
-  put("soft", yellow, finish.at(0, 10), 26, 5, 2, q);
-  sign(logo, finish.at(0, 10).addScaledVector(finish.forward, -1.03), 23, 3.84, q);
-  for (let i = -2; i <= 2; i++) {
-    put("soft", ink, finish.at(i * 1.55, 7.1), 1.45, 1.65, 1, q);
-    put("ball", red, finish.at(i * 1.55, 7.1).addScaledVector(finish.forward, -0.52), 0.92, 0.92, 0.32, q);
-  }
   // Cable stays flank the elevated central crossing.
   for (const d of [1570, 1688]) {
     const f = frame(d);
