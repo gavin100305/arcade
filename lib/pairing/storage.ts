@@ -1,6 +1,8 @@
+import { exchangeScript, type Exchange } from "./relay";
 import { storageUnavailable } from "./errors";
 
 export interface RoomStore {
+  exchange(request: Exchange): Promise<(string | null)[] | null>;
   read(id: string): Promise<string | null>;
   write(id: string, previous: string | null, value: string, expiresAt: number): Promise<boolean>;
 }
@@ -17,6 +19,28 @@ export class MemoryRoomStore implements RoomStore {
       return undefined;
     }
     return room;
+  }
+
+  async exchange({ room, race, player, hash, frames, now }: Exchange) {
+    const raw = this.current(room)?.value;
+    if (!raw) return null;
+    const state = JSON.parse(raw);
+    if (state.status !== "open" || state.race?.id !== race || state.expiresAt <= now) return null;
+    const seats: { id: string; tokenHash: string; paired: boolean }[] = state.players;
+    const key = "relay:" + race + ":";
+    const put = (field: string, value: string) => this.rooms.set(key + field, { value, expiresAt: now + 3000 });
+    const get = (field: string) => this.current(key + field)?.value ?? null;
+    if (!player) {
+      if (state.hostHash !== hash || seats.length !== frames.length) return null;
+      return frames.map((frame, i) => {
+        put("h" + i, frame);
+        return get("p" + i);
+      });
+    }
+    const i = seats.findIndex((p) => p.id === player && p.tokenHash === hash && p.paired);
+    if (i < 0) return null;
+    put("p" + i, frames[0]);
+    return [get("h" + i)];
   }
 
   async read(id: string) {
@@ -76,6 +100,21 @@ export class RedisRoomStore implements RoomStore {
     } catch {
       throw storageUnavailable();
     }
+  }
+
+  async exchange({ room, race, player, hash, now, frames }: Exchange) {
+    return this.command<(string | null)[] | null>([
+      "EVAL",
+      exchangeScript,
+      2,
+      "arcade:pairing:v1:" + room,
+      "{arcade:pairing:v1:" + room + "}:relay:" + race,
+      race,
+      player,
+      hash,
+      now,
+      ...frames,
+    ]);
   }
 
   async read(id: string) {
