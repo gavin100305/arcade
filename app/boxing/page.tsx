@@ -12,15 +12,19 @@ import {
 } from "lucide-react";
 import { soundEnabled, setSoundEnabled, subscribeToSound } from "../ui-sound";
 import "./boxing.css";
-import {Bout} from "./bout";
-import type {Boxer} from "./walkout";
+import { Bout } from "./bout";
+import type { Boxer } from "./walkout";
 import { filmLength } from "./timing";
 
-export default function Boxing(){
- const [ids,start]=useState<Boxer[]>();
- return ids?<Bout ids={ids} exit={()=>start(undefined)}/>:<Tour start={start}/>;
+export default function Boxing() {
+  const [ids, start] = useState<Boxer[]>();
+  return ids ? (
+    <Bout ids={ids} exit={() => start(undefined)} />
+  ) : (
+    <Tour start={start} />
+  );
 }
-function Tour({start}:{start:(ids:Boxer[])=>void}) {
+function Tour({ start }: { start: (ids: Boxer[]) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     scrubber = useRef<HTMLInputElement>(null);
   const [paused, pause] = useState(false),
@@ -107,7 +111,18 @@ function Tour({start}:{start:(ids:Boxer[])=>void}) {
         </section>
       ) : (
         <>
-          <button className="box-now" onClick={async()=>start((await import("./walkout")).matchup(new URLSearchParams(location.search).get("fighter")))}>Fight CPU</button>
+          <button
+            className="box-now"
+            onClick={async () =>
+              start(
+                (await import("./walkout")).matchup(
+                  new URLSearchParams(location.search).get("fighter"),
+                ),
+              )
+            }
+          >
+            Fight CPU
+          </button>
           <span className="orbit-hint">
             <Rotate3D />
             Drag to look around

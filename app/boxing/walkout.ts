@@ -285,7 +285,8 @@ export function walkout(
     }
   }
   return {
-    corners, update,
+    corners,
+    update,
     dispose() {
       for (const corner of corners) corner.screen.dispose();
       stadium.board.dispose();
