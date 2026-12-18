@@ -107,3 +107,31 @@
     white-space: nowrap;
   }
 }
+.bout header{position:absolute;inset:0 0 auto;padding:3vh 6vw 6vh;display:flex;justify-content:space-between;background:linear-gradient(#060819ee,transparent);pointer-events:none}
+.bout header div{display:grid;grid-template-columns:1fr auto;align-items:center;width:34%;gap:6px;text-transform:uppercase;font:italic 800 clamp(16px,2.1vw,32px)/1 var(--arcade-font-display)}
+.bout header div:nth-child(2){direction:rtl}
+.bout header b{color:#ffda42}
+.bout meter{grid-column:1/-1;width:100%;height:20px;appearance:none}
+.bout meter::-webkit-meter-bar{background:#181c30;border:none}
+.bout meter::-webkit-meter-optimum-value{background:#ff4756}
+.bout div:nth-child(2) meter::-webkit-meter-optimum-value{background:#498aff}
+.bout time,.bout output{position:absolute;left:50%;transform:translateX(-50%);background:#0a0d20ec;padding:.5em .86em;border-radius:1rem;font:italic 850 clamp(15px,2vw,32px)/1 var(--arcade-font-display);white-space:nowrap}
+.bout output{bottom:5%;font-size:clamp(28px,4vw,58px);color:#ffda42;animation:bell .25s ease-out}
+.bout .quit-bout{position:absolute;bottom:4%;left:5%}
+@keyframes bell{from{opacity:0;scale:.85}}
+.fight-night .box-now{position:absolute;bottom:4%;left:50%;transform:translateX(-50%)}
+.bout progress{width:100%;height:5px;accent-color:#ffda42;grid-column:1/-1}
+.bout .quit-bout{top:13%;bottom:auto;left:6%;height:32px;font-size:13px}
+.boxing-pad{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);display:flex;gap:6px;touch-action:none;user-select:none}
+.boxing-pad button{touch-action:none;white-space:nowrap;font-size:14px;padding:0 12px;background:#11142df2}
+.boxing-pad kbd{color:#ffdc43;text-transform:uppercase}
+.boxing-pad button:active{background:#34448e}
+.fight-night .box-now{font-weight:800;background:#ffdb36;color:#140e24}
+@media(max-width:760px){.boxing-pad{width:98%;justify-content:center;flex-wrap:wrap}.boxing-pad button{font-size:12px;padding:0 8px;height:34px}.fight-night .box-now{bottom:calc(4% + 58px)}}
+.bout header label{grid-column:1/-1;display:flex;align-items:center;gap:6px;font:800 11px var(--arcade-font-body);background:#0e1024dd;padding:0 7px;border-radius:8px}
+.bout header div{gap:2px}
+.bout header progress{appearance:none;height:8px}
+.bout header progress::-webkit-progress-bar{background:#292943}
+.bout header progress::-webkit-progress-value{background:#ffdf54}
+.bout .quit-bout{top:4%;left:1%;font-size:12px;padding:0 6px}
+@media(max-width:760px){.bout .quit-bout{top:auto;bottom:25%}}

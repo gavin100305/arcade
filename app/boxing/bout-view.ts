@@ -3,6 +3,8 @@ import {arena} from "./arena";
 import {walkout,type Boxer} from "./walkout";
 import {official} from "./official";
 import {defaults,pose} from "../characters/pose";
+import {moves} from "./combat";
+import {moveDuration} from "../characters/boxing";
 import type {Match} from "./rules";
 
 export function boutView(canvas:HTMLCanvasElement,ids:Boxer[]){
@@ -25,11 +27,20 @@ export function boutView(canvas:HTMLCanvasElement,ids:Boxer[]){
  show.corners.forEach(({bot,shadows,coach},i)=>{
  const fallen=count&&m.down===i;
  const fall=fallen?T.MathUtils.smoothstep(m.age,0,.55)*(m.players[i].downs===1?1-T.MathUtils.smoothstep(m.age,4.8,5.7):1):0;
- const distance=count?1.57:intro?1.88:1.34;
+ const p=m.players[i],a=p.action;
+ const progress=a?p.elapsed/moves[a][0]:0;
+ const contact=a==="Kick"||a==="Slam"?.5:.38;
+ const reach=a&&moves[a][2]?Math.max(0,1-Math.abs(progress-contact)*3):0;
+ const distance=count?1.57:intro?1.88-.87*T.MathUtils.smoothstep(m.age,2.2,3):m.phase==="break"?2.45:1.01-reach*.46+(a==="Dodge"?.48*Math.sin(progress*Math.PI):p.stun);
+ 
  const opts=settings[i];opts.motion="Idle";opts.face="Focused";
- pose(bot,opts,t);
+ if(a){
+ opts.motion="Action";opts.move=a==="Kick"?"Front kick":a==="Slam"?"Hammer slam":a==="Dodge"?"Pull back":a;
+ }
+ pose(bot,opts,a?moveDuration*(a==="Block"?.4:progress):t);
+ bot.body.rotation.x-=p.stun*2;
  bot.root.position.set(-distance,0,0);
- bot.root.rotation.set(0,Math.PI*.45,0);
+ bot.root.rotation.set(0,Math.PI*(i?.55:.45),0);
  bot.athlete.rotation.x-=fall*1.48;
  bot.athlete.position.y-=fall*.65;
  shadows[0].position.set(-distance,.012,0);

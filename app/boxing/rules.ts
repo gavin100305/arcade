@@ -1,7 +1,8 @@
+import type {Action} from "./combat";
 export type Side = 0|1;
 export type Phase = "intro"|"fight"|"count"|"break"|"winner";
 export function round(){
- return {hp:100,downs:0,energy:100};
+ return {hp:100,downs:0,energy:100,queued:null as Action|null,buffer:0,stun:0,action:null as Action|null,elapsed:0,combo:0,chain:0};
 }
 export function match(){
  return {phase:"intro" as Phase,age:0,round:1,seconds:60,points:[0,0],players:[round(),round()],down:0 as Side,winner:-1};
@@ -12,7 +13,7 @@ export function knockdown(m:Match,side:Side){
  m.down=side;m.players[side].downs++;m.players[side].hp=0;
  m.phase="count";m.age=0;
 }
-function award(m:Match,side:number){
+export function award(m:Match,side:number){
  m.winner=side;
  if(side!==-1)m.points[side]++;
  m.phase=m.points[side]===2?"winner":"break";

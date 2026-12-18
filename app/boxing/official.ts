@@ -17,9 +17,9 @@ export function official(scene:T.Scene){
  const {age,phase}=m,count=phase==="count",start=phase==="intro";
  const retreat=start?T.MathUtils.smoothstep(age,1.4,3):1;
  pose(ref,settings,t);
- ref.root.position.set(count?(m.down?1:-1)*.15:0,0,count?-1.04:-.55-1.55*retreat);
+ ref.root.position.set(count?(m.down?1:-1)*.15:-2.44*retreat,0,count?-1.04:-.55-1.55*retreat);
  shadow.position.copy(ref.root.position).y=.01;
- ref.root.rotation.y=count?(m.down?1:-1)*.48:0;
+ ref.root.rotation.y=count?(m.down?1:-1)*.48:.65*retreat;
  for(const limb of [ref.left,ref.right]){
  const raise=count&&limb.side===(m.down?1:-1)?2.06+.39*Math.cos(age*Math.PI*2):0;
  limb.shoulder.rotation.set(-.17,0,limb.side*(.24+raise+(start?1.59*(1-retreat):phase==="break"?1.25:0)));
