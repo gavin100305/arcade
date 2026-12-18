@@ -2,7 +2,7 @@
 
 import { Preferences } from "./preferences";
 import { games } from "./games/catalogue";
-import { BootArt } from "./boot-art";
+import { Athlete, Crew } from "./crew";
 import { Playfield } from "./playfield";
 import { revealSections } from "./reveals";
 import { followPhone } from "./phone-motion";
@@ -63,25 +63,12 @@ function Footer() {
   );
 }
 
-function Athlete({ id, preload = false }: { id: string; preload?: boolean }) {
-  return <Image unoptimized fill src={`/players/${id}.webp`} alt="" draggable={false} preload={preload} />;
-}
-
 function StoryStage() {
   return (
     <div className="scene" aria-hidden="true">
       <div className="lobby"><span className="bot-mark dock"><i /></span>Room 07</div>
       <b className="versus">VS</b>
-      <div className="crew">
-        {[["boxing", "rumble"], ["wave", "wave"], ["football", "flare"]].map(([role, id]) => (
-          <div className={`actor ${role}`} key={role}>
-            <div>
-              <Athlete id={id} preload />
-              {role === "wave" && <BootArt />}
-            </div>
-          </div>
-        ))}
-      </div>
+      <Crew />
       <div className="race">
         <KartPreview story />
         <span className="bot-mark dock race-dock"><i /></span>

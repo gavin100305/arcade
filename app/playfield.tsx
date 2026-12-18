@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useRef } from "react";
 
 // Crop the original tile so lifted controls keep their exact angles and spacing.

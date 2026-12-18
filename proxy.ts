@@ -6,7 +6,9 @@ export function proxy(request: NextRequest) {
   const phone = request.headers.get("sec-ch-ua-mobile") === "?1" ||
     /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(request.headers.get("user-agent") ?? "");
   if (!phone) return NextResponse.next();
-  const response = NextResponse.redirect(new URL("/join#",request.url));
+  const response = request.nextUrl.pathname === "/"
+    ? NextResponse.rewrite(new URL("/phone",request.url))
+    : NextResponse.redirect(new URL("/join#",request.url));
   response.headers.set("Cache-Control","private, no-store");
   response.headers.set("Vary","User-Agent, Sec-CH-UA-Mobile");
   return response;
