@@ -8,7 +8,7 @@ import { arena } from "./arena";
 import { walkout, type Boxer } from "./walkout";
 import { official } from "./official";
 import { defaults, pose } from "../characters/pose";
-import { moves } from "./combat";
+import { extension, strikePhase, striking } from "./striking";
 import { moveDuration } from "../characters/boxing";
 import type { Match } from "./rules";
 
@@ -189,21 +189,13 @@ export function boutView(
             : 0;
       const p = m.players[i],
         a = p.action;
-      const progress = a ? p.elapsed / moves[a][0] : 0;
-      const contact = a === "Kick" || a === "Slam" ? 0.5 : 0.38;
-      const reach =
-        a && moves[a][2]
-          ? Math.max(0, 1 - Math.abs(progress - contact) * 3)
-          : 0;
-      const distance = count
-        ? 1.57
-        : intro
-          ? 1.88 - 0.87 * T.MathUtils.smoothstep(m.age, 2.2, 3)
-          : m.phase === "break"
-            ? 2.45
-            : 1.01 -
-              reach * 0.46 +
-              (a === "Dodge" ? 0.48 * Math.sin(progress * Math.PI) : p.stun);
+      const progress = a ? strikePhase(a, p.elapsed) : 0;
+      const reach = a ? extension(a, p.elapsed) : 0;
+      const distance = intro
+        ? 1.88 - 0.87 * T.MathUtils.smoothstep(m.age, 2.2, 3)
+        : m.phase === "break"
+          ? 2.45
+          : 1.01;
 
       const opts = settings[i];
       opts.motion = "Idle";
@@ -238,40 +230,24 @@ export function boutView(
             ? moveDuration * (a === "Block" ? 0.4 : progress)
             : t,
       );
-      bot.body.rotation.x -= p.stun * 2;
+
       bot.root.position.set(-distance, 0, 0);
       bot.root.rotation.set(0, Math.PI * (i ? 0.55 : 0.45), 0);
       if (live) {
-        const toward = relative(p, m.players[1 - i]),
-          yaw = Math.atan2(toward.x, toward.z);
+        const toward = relative(p, m.players[1 - i]);
         const side = i ? -1 : 1;
-        const extension =
-          reach * Math.min(0.46, Math.max(0, (toward.d - 1.4) * 0.65));
+        const shift =
+          a === "Kick" || a === "Slam"
+            ? reach * Math.min(0.46, Math.max(0, (toward.d - 1.4) * 0.65))
+            : 0;
         bot.root.position.set(
-          side * (p.x + extension * toward.x),
+          side * (p.x + shift * toward.x),
           0,
-          side * (p.z + extension * toward.z),
+          side * (p.z + shift * toward.z),
         );
-        bot.root.rotation.y = yaw - i * Math.PI - side * 0.12;
-        const speed = Math.min(1, Math.hypot(p.vx, p.vz) / 2.6);
-        if (
-          !count &&
-          (!a || a === "Block" || a === "Jab" || a === "Cross" || a === "Dodge")
-        ) {
-          const phase = p.travel * 5.6;
-          const advance = (p.vx * toward.x + p.vz * toward.z) / 3;
-          const lateral = (p.vx * toward.z - p.vz * toward.x) / 3;
-          bot.athlete.position.y -= 0.048 * speed * Math.abs(Math.sin(phase));
-          bot.body.rotation.z -= lateral * 0.095;
-          for (const limb of [bot.left, bot.right]) {
-            const step = Math.sin(phase) * limb.side;
-            const lift = Math.max(0, Math.cos(phase) * limb.side) * speed;
-            limb.upper.rotation.x -= step * advance * 0.33 + lift * 0.35;
-            limb.upper.rotation.z += step * lateral * 0.29;
-            limb.lower.rotation.x += lift * 0.55;
-            limb.foot.rotation.x += step * advance * 0.33 - lift * 0.2;
-          }
-        }
+        if (!count || (m.age < 0.1 && !fallen))
+          striking(bot, p, m.players[1 - i], m.age, i);
+        else bot.root.rotation.y = Math.atan2(toward.x, toward.z) - i * Math.PI;
       }
       bot.athlete.rotation.x -= fall * 1.48;
       bot.athlete.position.y -= fall * 0.65;

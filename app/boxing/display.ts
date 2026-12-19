@@ -70,7 +70,6 @@ function threaded(
 export async function display(
   root: HTMLDivElement | null,
   ids: Boxer[],
-  multiplayer: boolean,
   signal: AbortSignal,
   onError: () => void,
 ) {
@@ -78,7 +77,6 @@ export async function display(
   let canvas = document.createElement("canvas");
   let view: View | undefined;
   if (
-    multiplayer &&
     typeof Worker !== "undefined" &&
     typeof OffscreenCanvas !== "undefined" &&
     "transferControlToOffscreen" in canvas

@@ -66,7 +66,7 @@ export function climbPose(t: number) {
   ]);
   return { sag, hips, front, back };
 }
-function leg(limb: Robot["left"], height: number, z: number, side: number) {
+export function leg(limb: Robot["left"], height: number, z: number, side: number) {
   const delta = new T.Vector3(side, height, z),
     d = T.MathUtils.clamp(delta.length(), 0.09, 0.93);
   const axis = delta.normalize(),

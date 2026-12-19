@@ -99,7 +99,7 @@ export function Bout({
     const life = new AbortController();
     import("./display")
       .then(({ display }) =>
-        display(canvas.current, ids, !!initial, life.signal, () => fail(true)),
+        display(canvas.current, ids, life.signal, () => fail(true)),
       )
       .then((display) => {
         if (!display || disposed) return;
