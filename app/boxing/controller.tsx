@@ -45,8 +45,8 @@ export function BoxingController({
     buttons.current.move(d);
     ref.current?.drive(buttons.current.sample());
   }, []);
-  const send = useCallback((a: Action | null) => {
-    buttons.current.press(a);
+  const send = useCallback((a: Action | null, resume = false) => {
+    buttons.current.press(a, resume);
     ref.current?.drive(buttons.current.sample(), !!a);
   }, []);
   useEffect(() => {

@@ -12,7 +12,7 @@ export function Pad({
   checked?: string[];
   energy?: number;
   move: (d: Direction) => void;
-  send: (a: Action | null) => void;
+  send: (a: Action | null, resume?: boolean) => void;
 }) {
   const phone = energy !== undefined;
   const [pressed, press] = useState<Action | null>(null);
@@ -58,7 +58,7 @@ export function Pad({
       if (!a && previous !== id) return;
       const active = Array.from(held.current.values()).at(-1) ?? null;
       press(active);
-      send(active);
+      send(active, !a && active === "Block");
     },
     [send],
   );

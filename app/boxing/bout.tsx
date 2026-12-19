@@ -72,9 +72,9 @@ export function Bout({
     heading.current = d;
     link.current?.move(d);
   }, []);
-  const send = useCallback((a: Action | null) => {
-    if (link.current) link.current.press(a);
-    else input.current.press(a);
+  const send = useCallback((a: Action | null, resume = false) => {
+    if (link.current) link.current.press(a, resume);
+    else input.current.press(a, resume);
   }, []);
   const audio = useSyncExternalStore(
     subscribeToSound,

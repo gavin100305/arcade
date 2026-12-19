@@ -129,3 +129,56 @@ test("the corner only confirms contact after a successful punch", () => {
   p.action = null;
   assert.equal(cornerCue(p), "");
 });
+test("a jab tapped over a held guard arrives once, then guard resumes", () => {
+  const phone = encoder(),
+    source = boutInputs([phone.sample]),
+    m = match();
+  m.phase = "fight";
+  const tick = () => combat(m, source.inputs(), 1 / 60, [], source.fresh);
+  phone.press("Block");
+  tick();
+  phone.press("Jab");
+  phone.press("Block", true);
+  tick();
+  assert.equal(m.players[0].action, "Jab");
+  for (let n = 0; n < 30; n++) tick();
+  assert.equal(m.players[0].action, "Block");
+  assert.equal(m.stats[0].thrown, 1);
+  phone.press(null);
+  tick();
+  assert.equal(m.players[0].action, null);
+});
+test("legacy strikes near contact neither skip nor duplicate damage", () => {
+  for (const elapsed of [8 / 60, 10 / 60]) {
+    const m = match();
+    m.phase = "fight";
+    const old = JSON.parse(JSON.stringify(m));
+    Object.assign(old.players[0], { action: "Jab", elapsed });
+    delete old.players[0].aim;
+    const restored = readBout({
+      boxing: old,
+      seq: 1,
+      epoch: 1,
+      waiting: "",
+    })!.boxing;
+    for (let i = 0; i < 12; i++) combat(restored, [], 1 / 60);
+    assert.equal(restored.stats[0].landed, elapsed < 0.1596 ? 1 : 0);
+  }
+});
+test("both gloves and corner cues reflect trades and a guard differs from a whiff", () => {
+  for (const other of ["Jab", "Block"] as const) {
+    const m = match();
+    m.phase = "fight";
+    for (let n = 0; n < 6; n++) combat(m, ["Jab", other], 1 / 60);
+    const [a, b] = m.players;
+    if (other === "Jab") {
+      for (const p of [a, b]) {
+        assert.equal(p.action, "Jab");
+        assert.equal(cornerCue(p), "Landed");
+      }
+      for (let n = 0; n < 5; n++) combat(m, [], 1 / 60);
+      assert.equal(a.action, null);
+      assert.equal(a.hp, 91);
+    } else assert.equal(cornerCue(a), "Blocked");
+  }
+});

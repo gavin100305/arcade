@@ -72,7 +72,7 @@ export function combat(
       p.stun = 0;
       p.combo = 0;
       p.chain = 0;
-      p.connected = p.countering = false;
+      p.blocked = p.connected = p.countering = false;
       p.counterWindow = 0;
     }
     return;
@@ -93,6 +93,15 @@ export function combat(
     p.buffer = Math.max(0, p.buffer - dt);
     if (!p.buffer) p.queued = null;
     p.fatigue = Math.max(0, p.fatigue - dt);
+    // A simultaneous exchange keeps both gloves extended through impact,
+    // then returns both fighters to hit stun without opening a combo link.
+    if (
+      p.action &&
+      p.connected &&
+      p.stun &&
+      p.elapsed >= contactTime(p.action) + 0.06
+    )
+      p.action = null;
     const held = inputs[i] ?? null;
     const input = held ?? p.queued;
     // Repeated heartbeats keep a held attack live but must not queue an
@@ -108,6 +117,7 @@ export function combat(
     if (
       p.action &&
       p.connected &&
+      !p.stun &&
       input &&
       links(p.action, input) &&
       p.elapsed >= linkTime(p.action) &&
@@ -118,7 +128,7 @@ export function combat(
     if (!p.action && !p.stun && input && p.energy >= cost && p.energy > 0) {
       p.queued = null;
       p.action = input;
-      p.connected = false;
+      p.connected = p.blocked = false;
       p.countering = false;
       if (moves[input][2]) {
         const opponent = m.players[1 - i];
@@ -167,6 +177,7 @@ export function combat(
   // Resolve strikes by time of contact. Exact ties trade, and a simultaneous
   // knockout replays the round without awarding a point.
   impacts.sort((a, b) => a.at - b.at);
+  let hits = 0;
   for (const { side: i, at, damage, move, counter } of impacts) {
     const p = m.players[i],
       target = m.players[1 - i];
@@ -185,6 +196,7 @@ export function combat(
     if (target.action === "Block") {
       target.energy = Math.max(0, target.energy - damage);
       if (target.energy > 0) {
+        p.blocked = true;
         m.stats[1 - i].blocks++;
         target.counterWindow = 0.42;
         pushAway(target, p, 0.65);
@@ -201,6 +213,7 @@ export function combat(
       0,
       target.hp - damage - (counter ? 4 : 0) - 2 * Math.min(3, p.combo - 1),
     );
+    hits++;
     target.action = null;
     target.counterWindow = 0;
     target.stun = moves[move][5];
@@ -210,6 +223,8 @@ export function combat(
     const drive = Math.max(-1, Math.min(1, p.vx * toward.x + p.vz * toward.z));
     pushAway(target, p, (damage * 0.09 + 0.18) * (1 + drive * 0.22));
   }
+  if (hits === 2)
+    for (const hit of impacts) m.players[hit.side].action = hit.move;
   if (impacts.length) {
     for (const p of m.players) if (p.stun) p.combo = 0;
     if (m.players.every((p) => !p.hp)) award(m, -1);
@@ -223,9 +238,9 @@ export function latch() {
     tap: Action | null = null,
     fresh = false;
   return {
-    press(a: Action | null) {
+    press(a: Action | null, resume = false) {
       held = a;
-      if (a) tap = a;
+      if (a && !resume) tap = a;
     },
     get fresh() {
       return fresh;

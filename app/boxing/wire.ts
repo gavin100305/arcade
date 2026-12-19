@@ -1,5 +1,5 @@
 import { still, type Direction } from "./footwork";
-import { actions, type Action } from "./combat";
+import { actions, contactTime, moves, type Action } from "./combat";
 import { match, type Match } from "./rules";
 import { pad } from "../couch/shared";
 
@@ -12,9 +12,17 @@ export function encoder() {
   const axis = (v: number) =>
     Math.round(Math.min(1, Math.max(-1, v)) * 127) & 255;
   let code = 0,
-    held = false;
+    held = false,
+    guarding = false;
   return {
-    press(a: Action | null) {
+    press(a: Action | null, resume = false) {
+      // Restoring a held guard is not a new press. Keep the strike sequence
+      // intact until the host samples it, even if the release got there first.
+      guarding = resume && a === "Block";
+      if (guarding) {
+        held = false;
+        return;
+      }
       if (a)
         code = ((Math.floor(code / 8) + 1) % 128) * 8 + actions.indexOf(a) + 1;
       held = !!a;
@@ -26,6 +34,7 @@ export function encoder() {
       ...pad(),
       steer: (heading * 1024 + code) / 67108864,
       gas: held,
+      brake: guarding,
     }),
   };
 }
@@ -37,18 +46,19 @@ export function direction(value: number): Direction {
 }
 export function decoder(mark?: (fresh: boolean) => void) {
   let previous = 0;
-  return (value: number, held: boolean) => {
+  return (value: number, held: boolean, guarding = false) => {
     const code = Math.round(value * 67108864) & 1023,
       fresh = previous !== code;
     previous = code;
     mark?.(fresh);
+    if (guarding && !fresh) return "Block";
     return held || fresh ? (actions[(code % 8) - 1] ?? null) : null;
   };
 }
 // Resolve seat ownership once. A local keyboard has its own encoder, so its
 // baseline must come from that encoder rather than an empty network pad.
 export function boutInputs(
-  sources: (() => Pick<ReturnType<typeof pad>, "steer" | "gas">)[],
+  sources: (() => Pick<ReturnType<typeof pad>, "steer" | "gas" | "brake">)[],
 ) {
   const fresh = sources.map(() => false);
   const decoders = sources.map((_, i) =>
@@ -63,8 +73,8 @@ export function boutInputs(
     directions: () => sources.map((read) => direction(read().steer)),
     inputs: () =>
       sources.map((read, i) => {
-        const { steer, gas } = read();
-        return decoders[i](steer, gas);
+        const { steer, gas, brake } = read();
+        return decoders[i](steer, gas, brake);
       }),
   };
 }
@@ -74,6 +84,25 @@ export type Packet = {
   seq: number;
   epoch: number;
 };
+// Preserve which side of contact a saved strike is on when migrating
+// from the old duration-based schedule to tick-based strikes.
+function upgradeElapsed(move: Action, t: number) {
+  const duration = {
+    Jab: 0.42,
+    Cross: 0.58,
+    Uppercut: 0.72,
+    Kick: 0.78,
+    Slam: 1,
+    Block: 0.4,
+    Dodge: 0.58,
+  }[move];
+  const contact = contactTime(move);
+  if (!contact) return (t * moves[move][0]) / duration;
+  const old = duration * (move === "Kick" || move === "Slam" ? 0.5 : 0.38);
+  return t < old
+    ? Math.min((t / old) * contact, contact - 1 / 60)
+    : contact + ((t - old) / (duration - old)) * (moves[move][0] - contact);
+}
 // Both the relay and host restore must accept snapshots from a rolling
 // deployment. Supply only absent fields. Explicit invalid values still fail.
 export function readBout(data: unknown): Packet | null {
@@ -88,6 +117,7 @@ export function readBout(data: unknown): Packet | null {
       (p) =>
         p &&
         (p.aim === undefined ||
+          p.blocked === undefined ||
           p.held === undefined ||
           p.hand === undefined ||
           p.fatigue === undefined ||
@@ -114,10 +144,17 @@ export function readBout(data: unknown): Packet | null {
               hand: 0,
               fatigue: 0,
               connected: false,
+              blocked: false,
               countering: false,
               counterWindow: 0,
             },
             p,
+            p?.aim === undefined &&
+              p?.action &&
+              actions.includes(p.action) &&
+              Number.isFinite(p.elapsed)
+              ? { elapsed: upgradeElapsed(p.action, p.elapsed) }
+              : {},
           ),
         ),
       },
@@ -167,6 +204,7 @@ function isPacket(data: unknown): data is Packet {
       (p) =>
         p &&
         typeof p.connected === "boolean" &&
+        typeof p.blocked === "boolean" &&
         typeof p.countering === "boolean" &&
         Number.isFinite(p.counterWindow) &&
         (p.action === null || actions.includes(p.action)) &&

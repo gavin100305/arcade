@@ -20,6 +20,7 @@ export function cornerCue(p: Match["players"][number]) {
   if (p.counterWindow > 0) return "Counter now";
   if (!p.action) return "";
   if (p.connected) return "Landed";
+  if (p.blocked) return "Blocked";
   if (moves[p.action][2] && p.elapsed + 1e-8 >= contactTime(p.action))
     return "Recovery";
   return p.action;
@@ -133,7 +134,11 @@ export function connect(
       if (!validFrame(data) || !data[5]) return false;
       const slot = screens.indexOf(target);
       if (slot >= 0 && keyboard[slot])
-        Object.assign(pads[slot], { steer: data[0], gas: data[1] });
+        Object.assign(pads[slot], {
+          steer: data[0],
+          gas: data[1],
+          brake: data[2],
+        });
     }
     seen.set(target, performance.now());
     return true;
@@ -152,7 +157,7 @@ export function connect(
     return [
       input.steer,
       input.gas,
-      false,
+      input.brake,
       false,
       false,
       started && !document.hidden,
@@ -184,8 +189,8 @@ export function connect(
   return {
     remote,
     sync,
-    press(action: Action | null) {
-      local.press(action);
+    press(action: Action | null, resume = false) {
+      local.press(action, resume);
       if (remote) transmit();
     },
     feedback() {

@@ -32,6 +32,7 @@ export function round(x = -1.01) {
     combo: 0,
     chain: 0,
     connected: false,
+    blocked: false,
     counterWindow: 0,
     countering: false,
   };
