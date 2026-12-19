@@ -1,4 +1,10 @@
-import { footwork, relative, pushAway, type Direction } from "./footwork";
+import {
+  evade,
+  footwork,
+  relative,
+  pushAway,
+  type Direction,
+} from "./footwork";
 import { award, advance, knockdown, type Match } from "./rules";
 
 export const actions = [
@@ -67,6 +73,7 @@ export function combat(
       p.action = input;
       p.elapsed = 0;
       p.energy -= moves[input][1];
+      if (input === "Dodge") evade(p, m.players[1 - i], directions[i]);
     }
     if (!p.action) {
       p.energy = Math.min(100, p.energy + dt * 24);

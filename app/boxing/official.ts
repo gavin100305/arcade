@@ -2,6 +2,7 @@ import * as T from "three";
 import { buildRobot } from "../characters/robot";
 import { pose, defaults } from "../characters/pose";
 import { box, ink } from "./ring";
+import { onCanvas } from "./footwork";
 import type { Match } from "./rules";
 
 export function official(scene: T.Scene) {
@@ -23,7 +24,7 @@ export function official(scene: T.Scene) {
   scene.add(ref.root, shadow);
   let last = 0,
     flank = -1;
-  return (m: Match, t: number) => {
+  return (m: Match, t: number, yaw = 0) => {
     const { age, phase } = m,
       count = phase === "count",
       start = phase === "intro";
@@ -34,14 +35,18 @@ export function official(scene: T.Scene) {
       const target = count
         ? m.players[m.down]
         : { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
-      if (target.x < -0.85) flank = 1;
-      if (target.x > 0.85) flank = -1;
-      const outer = flank > 0 ? Math.max(a.x, b.x) : Math.min(a.x, b.x);
-      const goal = new T.Vector3(
-        T.MathUtils.clamp(outer + flank * 1.85, -3.7, 3.7),
-        0,
-        Math.max(-3.74, target.z - (count ? 1.35 : 2.55)),
+      const lateral = onCanvas(target, -yaw).x;
+      if (lateral < -0.85) flank = 1;
+      if (lateral > 0.85) flank = -1;
+      const offset = onCanvas(
+        { x: flank * (count ? 1.85 : 2.85), z: count ? -1.35 : -2.55 },
+        yaw,
       );
+      const goal = new T.Vector3(
+        target.x + offset.x,
+        0,
+        target.z + offset.z,
+      ).clampScalar(-3.74, 3.74);
       for (const p of m.players) {
         const dx = goal.x - p.x,
           dz = goal.z - p.z;

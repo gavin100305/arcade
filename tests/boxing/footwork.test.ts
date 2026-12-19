@@ -10,6 +10,8 @@ import {
   still,
   pursuit,
   relative,
+  onCanvas,
+  ringsideYaw,
 } from "../../app/boxing/footwork";
 test("a retreat beats the jab and a distant punch cannot score", () => {
   const m = match();
@@ -92,4 +94,43 @@ test("two separated contacts deform one strand independently and damp after rele
   for (let i = 0; i < 140; i++) s.step([right], 1 / 60);
   assert.ok(s.read(-2) < 0.12 && s.read(2) > 0.3);
   assert.equal(s.read(3.94), 0);
+});
+
+test("screen-relative input keeps speed while the camera orbits", () => {
+  const d = onCanvas({ x: 0.3, z: 0 }, Math.PI / 2);
+  assert.ok(Math.abs(d.x) < 1e-6);
+  assert.equal(d.z, -0.3);
+});
+test("a directional dodge commits to a side, while neutral dodge steps back", () => {
+  for (const z of [-1, 0, 1]) {
+    const m = match();
+    advance(m, 3);
+    const [p] = m.players;
+    combat(m, ["Dodge", null], 1 / 60, [{ x: 0, z }]);
+    for (let i = 0; i < 15; i++) combat(m, [null, null], 1 / 60);
+    if (z) {
+      assert.ok(p.z * z > 0.34);
+      assert.equal(p.slip, -z);
+    } else {
+      assert.ok(p.x < -1.21);
+      assert.equal(p.slip, 0);
+    }
+  }
+});
+
+test("both guards stay separated as fighters circle, stop or skip a snapshot", () => {
+  let yaw = 0;
+  for (const sign of [1, -1]) {
+    for (let n = 0; n <= 360; n++) {
+      const angle = (sign * n * Math.PI) / 90;
+      const b = { x: 1.65 * Math.cos(angle), z: 1.65 * Math.sin(angle) };
+      yaw = ringsideYaw(still, b, yaw, 1 / 60);
+      assert.ok(onCanvas(b, -yaw).x > 1.45);
+    }
+  }
+  const b = { x: -1, z: 1.32 };
+  for (let n = 0; n < 120; n++) {
+    yaw = ringsideYaw(still, b, yaw, 1 / 60);
+    assert.ok(onCanvas(b, -yaw).x > 1.45);
+  }
 });

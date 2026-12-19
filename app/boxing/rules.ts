@@ -8,6 +8,7 @@ export function round(x = -1.01) {
     vx: 0,
     vz: 0,
     travel: 0,
+    slip: 0,
     hp: 100,
     downs: 0,
     energy: 100,

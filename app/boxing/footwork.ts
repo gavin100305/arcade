@@ -11,6 +11,41 @@ export function relative(a: Direction, b: Direction) {
     d = Math.hypot(dx, dz);
   return { x: d ? dx / d : 1, z: d ? dz / d : 0, d };
 }
+// Track the perpendicular to the line between the two fighters. Use the
+// shortest turn through +/- pi, keeping red on screen left. Limit lag so a
+// skipped frame or late snapshot cannot put one guard behind the other.
+export function ringsideYaw(
+  a: Direction,
+  b: Direction,
+  previous: number,
+  dt: number,
+) {
+  const goal = Math.atan2(a.z - b.z, b.x - a.x);
+  const error = Math.atan2(
+    Math.sin(goal - previous),
+    Math.cos(goal - previous),
+  );
+  const lag = Math.max(-0.48, Math.min(0.48, error * Math.exp(-8 * dt)));
+  return goal - lag;
+}
+
+// Stick input is relative to the broadcast camera, even in a corner.
+export function onCanvas({ x, z }: Direction, yaw: number) {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  return { x: c * x + s * z, z: c * z - s * x };
+}
+
+export function evade(p: Fighter, opponent: Fighter, dir: Direction = still) {
+  const toward = relative(p, opponent);
+  const lateral = dir.x * toward.z - dir.z * toward.x;
+  // Latch the side at takeoff. Letting go mid-step must not flip the pose.
+  p.slip = Math.abs(lateral) > 0.25 ? Math.sign(lateral) : 0;
+  if (p.slip) {
+    p.vx += toward.z * p.slip * 4.8;
+    p.vz -= toward.x * p.slip * 4.8;
+  } else pushAway(p, opponent, 3.2);
+}
 export function pursuit(m: Match) {
   const [rival, cpu] = m.players;
   const { x, z, d } = relative(cpu, rival);

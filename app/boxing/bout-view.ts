@@ -1,4 +1,4 @@
-import { relative } from "./footwork";
+import { relative, ringsideYaw } from "./footwork";
 import { tension } from "./ropes";
 import { filmLength } from "./timing";
 import { confetti, routine } from "./finale";
@@ -53,7 +53,6 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
   resize();
   let orbit = 0,
     previous = 0,
-    viewSide = 1,
     altitude = 0;
   function render(m: Match, t: number) {
     const dt = Math.min(0.1, t - previous);
@@ -65,24 +64,26 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
     const live = m.phase === "fight" || count;
     flex(live ? m.players : [], t);
     if (live) {
-      const [a, b] = m.players,
-        dx = Math.abs(a.x - b.x),
-        dz = Math.abs(a.z - b.z);
+      const [a, b] = m.players;
       const x = (a.x + b.x) * 0.5,
         z = (a.z + b.z) * 0.5;
+      const separation = relative(a, b).d;
       const pull = Math.max(
         0,
-        ((dx - 3) * 0.63) / camera.aspect,
-        (dz - 1.5) * 0.63,
+        ((separation - 3) * 0.8) / Math.min(camera.aspect, 1.55),
       );
-      const high = dz / (dx + dz + 0.01);
-      if (high < 0.44) viewSide = (a.x - b.x) * (a.z - b.z) > 0 ? -1 : 1;
-      const yaw = viewSide * 0.79 * T.MathUtils.smoothstep(high, 0.36, 0.9);
-      orbit = T.MathUtils.damp(orbit, yaw, 6, dt);
-      altitude = T.MathUtils.damp(altitude, high, 6, dt);
+      orbit = ringsideYaw(a, b, orbit, dt);
+      // Look over the near ropes when the exchange moves to the apron.
+      const near = Math.max(Math.abs(x), Math.abs(z));
+      altitude = T.MathUtils.damp(
+        altitude,
+        T.MathUtils.smoothstep(near, 1.6, 4),
+        6,
+        dt,
+      );
       camera.position.set(
         x + Math.sin(orbit) * (7.3 + pull),
-        4.25 + 3.7 * altitude + pull + (count ? 0.6 : 0),
+        4.25 + 3.1 * altitude + pull + (count ? 0.6 : 0),
         z + Math.cos(orbit) * (7.3 + pull),
       );
       camera.lookAt(x, 1.18, z);
@@ -98,7 +99,7 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
       camera.position.set(0, 3.55, 7.65 - move * 0.65);
       camera.lookAt(0, 1.49, 0);
     }
-    ref(m, t);
+    ref(m, t, orbit);
     show.corners.forEach(({ bot, shadows, coach }, i) => {
       const fallen = count && m.down === i;
       const fall = fallen
@@ -136,7 +137,11 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
             : a === "Slam"
               ? "Hammer slam"
               : a === "Dodge"
-                ? "Pull back"
+                ? p.slip > 0
+                  ? "Dodge right"
+                  : p.slip < 0
+                    ? "Dodge left"
+                    : "Pull back"
                 : a;
       }
       const won = final && i === m.winner,
@@ -170,7 +175,10 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
         );
         bot.root.rotation.y = yaw - i * Math.PI - side * 0.12;
         const speed = Math.min(1, Math.hypot(p.vx, p.vz) / 2.6);
-        if (!count && (!a || a === "Block" || a === "Jab" || a === "Cross")) {
+        if (
+          !count &&
+          (!a || a === "Block" || a === "Jab" || a === "Cross" || a === "Dodge")
+        ) {
           const phase = p.travel * 5.6;
           const advance = (p.vx * toward.x + p.vz * toward.z) / 3;
           const lateral = (p.vx * toward.z - p.vz * toward.x) / 3;
@@ -220,6 +228,9 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
   }
   return {
     render,
+    get yaw() {
+      return orbit;
+    },
     dispose() {
       observer.disconnect();
       show.dispose();

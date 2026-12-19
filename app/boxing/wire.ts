@@ -78,6 +78,7 @@ export function validBout(data: unknown): data is Packet {
           p.vx,
           p.vz,
           p.travel,
+          p.slip,
           p.energy,
           p.stun,
           p.hp,

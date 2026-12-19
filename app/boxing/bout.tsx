@@ -6,7 +6,7 @@ import { ringside } from "./ringside";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { connect, type Network } from "./network";
-import { still, pursuit, type Direction } from "./footwork";
+import { onCanvas, still, pursuit, type Direction } from "./footwork";
 import { Pad } from "./pad";
 import {
   combat,
@@ -110,8 +110,8 @@ export function Bout({
                   : [controls.read(), sparringPartner(state)],
                 dt,
                 session
-                  ? session.directions()
-                  : [heading.current, pursuit(state)],
+                  ? session.directions().map((d) => onCanvas(d, view.yaw))
+                  : [onCanvas(heading.current, view.yaw), pursuit(state)],
               ),
             );
           caption(blocked ? "" : sound.update(state, clock));

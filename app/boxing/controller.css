@@ -139,7 +139,7 @@
 }
 .boxing-controller .foot-stick {
   position: absolute;
-  left: 15%;
+  left: 17%;
   top: 47%;
   transform: translate(-50%, -50%);
   width: min(28cqw, 79cqh);
@@ -243,8 +243,8 @@
   pointer-events: none;
 }
 .boxing-controller [data-action="Jab"] {
-  left: 60%;
-  top: 72%;
+  left: 59%;
+  top: 71%;
 }
 .boxing-controller [data-action="Cross"] {
   left: 76%;
@@ -252,7 +252,7 @@
 }
 .boxing-controller [data-action="Uppercut"] {
   left: 92%;
-  top: 57%;
+  top: 62%;
 }
 .boxing-controller .boxing-pad :is([data-action="Kick"], [data-action="Slam"]) {
   --top: color-mix(in srgb, white 30%, var(--corner));
@@ -261,12 +261,12 @@
   width: min(12cqw, 34cqh);
 }
 .boxing-controller [data-action="Kick"] {
-  left: 61%;
-  top: 24%;
+  left: 43%;
+  top: 29%;
 }
 .boxing-controller [data-action="Slam"] {
-  left: 76%;
-  top: 18%;
+  left: 59%;
+  top: 22%;
 }
 .boxing-controller
   .boxing-pad
@@ -275,14 +275,15 @@
   --face: #302e30;
   --edge: #1e1b1d;
   color: #fff;
-  left: 40%;
-  width: min(15cqw, 42cqh);
+  left: 92%;
+  width: min(14.2cqw, 39cqh);
   aspect-ratio: 1.32;
   border-radius: 32%;
-  top: 68%;
+  top: 17%;
 }
 .boxing-controller .boxing-pad [data-action="Dodge"] {
-  top: 25%;
+  top: 19%;
+  left: 76%;
 }
 .boxing-controller .boxing-pad [data-low="true"] {
   filter: saturate(0.14) brightness(0.72);
