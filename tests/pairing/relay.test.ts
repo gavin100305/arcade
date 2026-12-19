@@ -74,4 +74,14 @@ test("each laptop exchanges only its own input with the host snapshot", async ()
   assert.deepEqual(await send("@1", "host", frame), [null, null, null]);
   assert.deepEqual(await send("@2", "guest", keys), [[1, frame]]);
   assert.deepEqual(await send("@1", "host", frame), [null, [1, keys], [1, keys]]);
+  const { match } = await import("../../app/boxing/rules");
+  const old = JSON.parse(JSON.stringify(match()));
+  for (const player of old.players) {
+    delete player.connected;
+    delete player.countering;
+    delete player.counterWindow;
+  }
+  const snapshot = { boxing: old, seq: 5, epoch: 1, waiting: "" };
+  await send("@1", "host", snapshot);
+  assert.deepEqual(await send("@2", "guest", keys), [[1, snapshot]]);
 });

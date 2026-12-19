@@ -1,6 +1,6 @@
 import { still, type Direction } from "./footwork";
 import { actions, type Action } from "./combat";
-import type { Match } from "./rules";
+import { match, type Match } from "./rules";
 import { pad } from "../couch/shared";
 
 // Keep the most recent press in every heartbeat, even after release. The
@@ -50,7 +50,44 @@ export type Packet = {
   seq: number;
   epoch: number;
 };
-export function validBout(data: unknown): data is Packet {
+// Both the relay and host restore must accept snapshots from a rolling
+// deployment. Supply only absent fields. Explicit invalid values still fail.
+export function readBout(data: unknown): Packet | null {
+  if (!data || typeof data !== "object") return null;
+  const { boxing } = data as Packet;
+  if (!Array.isArray(boxing?.players) || boxing.players.length !== 2)
+    return null;
+  let packet: unknown = data;
+  if (
+    boxing.stats === undefined ||
+    boxing.players.some(
+      (p) =>
+        p &&
+        (p.connected === undefined ||
+          p.counterWindow === undefined ||
+          p.countering === undefined),
+    )
+  ) {
+    packet = {
+      ...data,
+      boxing: {
+        ...boxing,
+        stats: boxing.stats === undefined ? match().stats : boxing.stats,
+        players: boxing.players.map((p) =>
+          Object.assign(
+            { connected: false, countering: false, counterWindow: 0 },
+            p,
+          ),
+        ),
+      },
+    };
+  }
+  return isPacket(packet) ? packet : null;
+}
+export function validBout(data: unknown) {
+  return readBout(data) !== null;
+}
+function isPacket(data: unknown): data is Packet {
   if (!data || typeof data !== "object") return false;
   const { boxing: m, seq, waiting, epoch } = data as Packet;
   return (

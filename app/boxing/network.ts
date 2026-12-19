@@ -4,7 +4,7 @@ import { raceRelay } from "../couch/relay";
 import { screenPeers } from "../couch/screen-peer";
 import { pad, idleDisplay } from "../couch/shared";
 import { validFrame } from "../couch/steering";
-import { direction, decoder, encoder, validBout, ordering } from "./wire";
+import { direction, decoder, encoder, readBout, ordering } from "./wire";
 import { advice } from "./highlights";
 import type { Match } from "./rules";
 import type { Action } from "./combat";
@@ -39,7 +39,8 @@ export function connect(
   if (!remote) {
     try {
       const cached = JSON.parse(sessionStorage.getItem(key) ?? "null");
-      if (validBout(cached)) Object.assign(state, cached.boxing);
+      const saved = readBout(cached);
+      if (saved) Object.assign(state, saved.boxing);
     } catch {
       /* Storage is optional. */
     }
@@ -111,10 +112,11 @@ export function connect(
       );
   function receive(target: number, data: unknown) {
     if (remote) {
-      if (!validBout(data) || !accept(data)) return false;
-      seq = data.seq;
-      Object.assign(state, data.boxing);
-      waiting = data.waiting;
+      const packet = readBout(data);
+      if (!packet || !accept(packet)) return false;
+      seq = packet.seq;
+      Object.assign(state, packet.boxing);
+      waiting = packet.waiting;
     } else {
       if (!validFrame(data) || !data[5]) return false;
       const slot = screens.indexOf(target);
@@ -201,7 +203,14 @@ export function connect(
       const reason = missing ? "Waiting for screen " + missing : "";
       if (remote) return reason || waiting;
       const phone = linked.indexOf(false);
-      waiting = reason || (phone < 0 ? "" : "Waiting for phone " + (phone + 1));
+      const paused =
+        reason || (phone < 0 ? "" : "Waiting for phone " + (phone + 1));
+      // The first heartbeat after a host reload can still carry a released
+      // strike from before the pause. Consume its sequence before restarting.
+      if (waiting && !paused) {
+        pads.forEach((p, i) => decode[i](p.steer, false));
+      }
+      waiting = paused;
       return waiting;
     },
     inputs(): (Action | null)[] {

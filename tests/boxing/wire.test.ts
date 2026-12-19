@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ordering, decoder, encoder, validBout } from "../../app/boxing/wire";
+import {
+  ordering,
+  decoder,
+  encoder,
+  readBout,
+  validBout,
+} from "../../app/boxing/wire";
 import { actions } from "../../app/boxing/combat";
 import { match } from "../../app/boxing/rules";
 test("compressed controller presses survive release and heartbeat repeats", () => {
@@ -29,4 +35,23 @@ test("delayed snapshots cannot rewind a reconnected screen", () => {
   assert.equal(accept({ ...packet, seq: 22 }), false);
   assert.ok(accept({ ...packet, epoch: 6, seq: 1 }));
   assert.equal(accept({ ...packet, seq: 24 }), false);
+});
+
+test("restore upgrades old fighter fields without losing the round or saved totals", () => {
+  const current = match();
+  current.round = 2;
+  current.players[0].hp = 48;
+  current.stats[0].landed = 4;
+  const legacy = JSON.parse(JSON.stringify(current));
+  for (const p of legacy.players) {
+    delete p.connected;
+    delete p.counterWindow;
+    delete p.countering;
+  }
+  const packet = { boxing: legacy, seq: 7, epoch: 1, waiting: "" };
+  assert.deepEqual(readBout(packet)?.boxing, current);
+  delete legacy.stats;
+  assert.deepEqual(readBout(packet)?.boxing.stats, match().stats);
+  legacy.players[0].counterWindow = null;
+  assert.equal(readBout(packet), null);
 });
