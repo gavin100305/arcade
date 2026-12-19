@@ -45,6 +45,10 @@ test("restore upgrades old fighter fields without losing the round or saved tota
   current.stats[0].landed = 4;
   const legacy = JSON.parse(JSON.stringify(current));
   for (const p of legacy.players) {
+    delete p.aim;
+    delete p.hand;
+    delete p.fatigue;
+    delete p.held;
     delete p.connected;
     delete p.counterWindow;
     delete p.countering;

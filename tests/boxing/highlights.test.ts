@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { highlights } from "../../app/boxing/highlights";
 import { match, advance, knockdown } from "../../app/boxing/rules";
-import { combat } from "../../app/boxing/combat";
+import { combat, moves } from "../../app/boxing/combat";
 import { filmLength } from "../../app/boxing/timing";
 import { validBout } from "../../app/boxing/wire";
 test("entrances do not run down a round or accept an attack", () => {
@@ -39,7 +39,7 @@ test("replay uses recorded pre-impact poses and cannot alter the decision", () =
 test("post-bout totals distinguish thrown, guarded and landed punches", () => {
   const m = match();
   advance(m, 3);
-  for (let i = 0; i < 52; i++)
+  for (let i = 0; i < 2 * Math.round(moves.Jab[0] * 60); i++)
     combat(m, ["Jab", i < 24 ? "Block" : null], 1 / 60);
   assert.equal(m.stats[0].thrown, 2);
   assert.equal(m.stats[1].blocks, 1);
@@ -60,7 +60,7 @@ test("a screen joining during the count has no replay", () => {
 test("the scorecard counts a full streak while damage stops scaling after four", () => {
   const m = match();
   advance(m, 3);
-  for (let i = 0; i < 120; i++)
+  for (let i = 0; i < 5 * Math.round(moves.Jab[0] * 60); i++)
     combat(m, ["Jab", null], 1 / 60, [{ x: 1, z: 0 }]);
   assert.equal(m.stats[0].landed, 5);
   assert.equal(m.stats[0].best, 5);

@@ -18,16 +18,34 @@ export const actions = [
 ] as const;
 export type Action = (typeof actions)[number];
 export const keys = ["j", "k", "l", "f", "d", "u", "i"];
-// Duration, stamina cost and base damage. Contact matches the rig's strike pose.
+// Recovery included. Contact is scheduled on the same 60 Hz clock as the rig.
+// Duration, stamina, damage, contact tick, reach, hit stun.
 export const moves = {
-  Jab: [0.42, 9, 9],
-  Cross: [0.58, 15, 15],
-  Uppercut: [0.72, 21, 21],
-  Block: [0.4, 0, 0],
-  Dodge: [0.58, 14, 0],
-  Kick: [0.78, 24, 23],
-  Slam: [1, 33, 32],
+  Jab: [0.35, 9, 9, 6, 2.15, 0.17],
+  Cross: [0.47, 15, 15, 9, 2.25, 0.19],
+  Uppercut: [0.59, 21, 21, 12, 2.07, 0.24],
+  Block: [0.4, 0, 0, 0, 0, 0],
+  Dodge: [0.43, 14, 0, 0, 0, 0],
+  Kick: [0.7, 24, 23, 17, 2.46, 0.25],
+  Slam: [0.85, 33, 32, 23, 2.11, 0.32],
 } as const;
+export const contactTime = (a: Action) => moves[a][3] / 60;
+export const linkTime = (a: Action) =>
+  contactTime(a) + (a === "Jab" ? 0.11 : 0.15);
+export function punchHand(a: Action) {
+  return a === "Jab" || a === "Uppercut" ? 1 : a === "Cross" ? -1 : 0;
+}
+// A straight travels along its launch line. A sidestep can take the head
+// outside that corridor while an advancing opponent can walk into it.
+export function inLine(aim: number, dx: number, dz: number, move: Action) {
+  const depth = dx * Math.sin(aim) + dz * Math.cos(aim);
+  const across = dx * Math.cos(aim) - dz * Math.sin(aim);
+  return (
+    depth > 0 &&
+    Math.hypot(dx, dz) <= moves[move][4] &&
+    Math.abs(across) <= (move === "Kick" || move === "Slam" ? 0.75 : 0.48)
+  );
+}
 // Only a clean hit lets a fighter shorten recovery into a complementary strike.
 export function links(from: Action, to: Action) {
   return (
@@ -46,7 +64,8 @@ export function combat(
   if (m.phase !== "fight") {
     for (const p of m.players) {
       p.vx = p.vz = 0;
-      p.action = null;
+      p.action = p.held = null;
+      p.hand = p.fatigue = 0;
       p.queued = null;
       p.buffer = 0;
       p.stun = 0;
@@ -62,7 +81,7 @@ export function combat(
     side: number;
     at: number;
     damage: number;
-    range: number;
+    move: Action;
     counter: boolean;
   }[] = [];
   m.players.forEach((p, i) => {
@@ -72,39 +91,53 @@ export function combat(
     if (!p.chain) p.combo = 0;
     p.buffer = Math.max(0, p.buffer - dt);
     if (!p.buffer) p.queued = null;
-    const input = inputs[i] ?? p.queued;
-    if (inputs[i]) {
-      p.queued = inputs[i] === "Block" ? null : inputs[i];
-      p.buffer = 0.105;
+    p.fatigue = Math.max(0, p.fatigue - dt);
+    const held = inputs[i] ?? null;
+    const input = held ?? p.queued;
+    // Repeated heartbeats keep a held attack live but must not queue an
+    // extra punch after release. A new tap can buffer one follow-up.
+    if (held && held !== p.held) {
+      p.queued = held === "Block" ? null : held;
+      p.buffer = 0.14;
     }
+    p.held = held;
+    const hand = input && punchHand(input);
+    const extra = hand && hand === p.hand && p.fatigue > 0 ? 4 : 0;
+    const cost = input ? moves[input][1] + extra : 0;
     if (
       p.action &&
       p.connected &&
       input &&
       links(p.action, input) &&
-      p.elapsed >= moves[p.action][0] * 0.7 &&
-      p.energy >= moves[input][1]
+      p.elapsed >= linkTime(p.action) &&
+      p.energy >= cost
+    )
+      p.action = null;
+    // Once the glove is back a fighter can cover up before fully resetting.
+    if (
+      p.action &&
+      input === "Block" &&
+      moves[p.action][2] &&
+      p.elapsed >= moves[p.action][0] - 0.08
     )
       p.action = null;
     if (p.action === "Block" && input !== "Block") p.action = null;
-    if (
-      !p.action &&
-      !p.stun &&
-      input &&
-      p.energy >= moves[input][1] &&
-      p.energy > 0
-    ) {
+    if (!p.action && !p.stun && input && p.energy >= cost && p.energy > 0) {
       p.queued = null;
       p.action = input;
       p.connected = false;
       p.countering = false;
       if (moves[input][2]) {
+        const opponent = m.players[1 - i];
+        p.aim = Math.atan2(opponent.x - p.x, opponent.z - p.z);
+        p.hand = hand || 0;
+        p.fatigue = 0.75;
         m.stats[i].thrown++;
         p.countering = p.counterWindow > 0;
         p.counterWindow = 0;
       }
       p.elapsed = 0;
-      p.energy -= moves[input][1];
+      p.energy -= cost;
       if (input === "Dodge") evade(p, m.players[1 - i], directions[i]);
     }
     if (!p.action) {
@@ -122,35 +155,36 @@ export function combat(
       return;
     }
     const [len, , damage] = moves[p.action];
-    const contact =
-      len * (p.action === "Kick" || p.action === "Slam" ? 0.5 : 0.38);
-    if (damage && p.elapsed < contact && p.elapsed + dt >= contact)
+    const contact = contactTime(p.action);
+    if (
+      damage &&
+      p.elapsed < contact - 1e-8 &&
+      p.elapsed + dt >= contact - 1e-8
+    )
       impacts.push({
         side: i,
         counter: p.countering,
         at: contact - p.elapsed,
         damage,
-        range:
-          p.action === "Kick"
-            ? 2.46
-            : p.action === "Uppercut"
-              ? 2.07
-              : p.action === "Slam"
-                ? 2.11
-                : 2.24,
+        move: p.action,
       });
     p.elapsed += dt;
-    if (p.elapsed >= len) p.action = null;
+    if (p.elapsed + 1e-8 >= len) p.action = null;
   });
   // Resolve strikes by time of contact. Exact ties trade, and a simultaneous
   // knockout replays the round without awarding a point.
   impacts.sort((a, b) => a.at - b.at);
-  for (const { side: i, at, damage, range, counter } of impacts) {
+  for (const { side: i, at, damage, move, counter } of impacts) {
     const p = m.players[i],
       target = m.players[1 - i];
-    if (relative(p, target).d > range) continue;
+    if (!inLine(p.aim, target.x - p.x, target.z - p.z, move)) continue;
     if (!p.action && at - impacts[0].at > 1e-8) continue;
-    if (target.action === "Dodge") {
+    const defenceAge = target.elapsed - (dt - at);
+    if (
+      target.action === "Dodge" &&
+      defenceAge >= 0.025 &&
+      defenceAge <= 0.26
+    ) {
       target.counterWindow = 0.75;
       continue;
     }
@@ -175,8 +209,12 @@ export function combat(
     );
     target.action = null;
     target.counterWindow = 0;
-    target.stun = 0.18;
-    pushAway(target, p, damage * 0.115 + 0.34);
+    target.stun = moves[move][5];
+    // A planted cross carries more momentum than a retreating jab. Keep
+    // knockback short enough to follow a jab with a cross at opening range.
+    const toward = relative(p, target);
+    const drive = Math.max(-1, Math.min(1, p.vx * toward.x + p.vz * toward.z));
+    pushAway(target, p, (damage * 0.09 + 0.18) * (1 + drive * 0.22));
   }
   if (impacts.length) {
     for (const p of m.players) if (p.stun) p.combo = 0;

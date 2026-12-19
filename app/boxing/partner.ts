@@ -1,4 +1,4 @@
-import { moves, type Action } from "./combat";
+import { moves, contactTime, linkTime, type Action } from "./combat";
 import { relative, still, type Direction } from "./footwork";
 import type { Match } from "./rules";
 
@@ -74,18 +74,18 @@ export function partner(level: Level, random = Math.random) {
       if (bot.action && bot.action !== "Block") {
         if (
           !bot.connected ||
-          bot.elapsed < moves[bot.action][0] * 0.7 - 0.075 ||
+          bot.elapsed < linkTime(bot.action) - 0.075 ||
           random() > plan.chain
         )
           return null;
-        if (bot.action === "Jab") return d > 2.16 ? "Kick" : "Cross";
+        if (bot.action === "Jab") return d > moves.Cross[4] ? "Kick" : "Cross";
         if (bot.action === "Cross" && d < 2.06 && rival.energy < 12)
           return "Uppercut";
         if (bot.action === "Uppercut" && d < 2.1 && bot.energy >= 33)
           return "Slam";
         return null;
       }
-      if (bot.counterWindow && d <= 2.19) {
+      if (bot.counterWindow && d <= moves.Jab[4]) {
         guardUntil = 0;
         return d < 2.15 && bot.energy >= 24 ? "Cross" : "Jab";
       }
@@ -109,7 +109,7 @@ export function partner(level: Level, random = Math.random) {
         attack &&
         moves[attack][2] &&
         rival.elapsed >= plan.reaction &&
-        rival.elapsed < moves[attack][0] * 0.5 &&
+        rival.elapsed < contactTime(attack) &&
         d < 2.45 &&
         random() < plan.defence
       ) {
@@ -119,7 +119,7 @@ export function partner(level: Level, random = Math.random) {
       }
       if (d > 2.4 || attack === "Dodge" || random() > plan.aggression)
         return null;
-      if (d > 2.2) return bot.energy > 42 ? "Kick" : null;
+      if (d > moves.Jab[4]) return bot.energy > 42 ? "Kick" : null;
       if (attack === "Block" && rival.energy > 32 && random() < 0.8)
         return null;
       if (bot.energy < 28) return "Jab";

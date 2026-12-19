@@ -80,7 +80,11 @@ export function readBout(data: unknown): Packet | null {
     boxing.players.some(
       (p) =>
         p &&
-        (p.connected === undefined ||
+        (p.aim === undefined ||
+          p.held === undefined ||
+          p.hand === undefined ||
+          p.fatigue === undefined ||
+          p.connected === undefined ||
           p.counterWindow === undefined ||
           p.countering === undefined),
     )
@@ -92,7 +96,15 @@ export function readBout(data: unknown): Packet | null {
         stats: boxing.stats === undefined ? match().stats : boxing.stats,
         players: boxing.players.map((p) =>
           Object.assign(
-            { connected: false, countering: false, counterWindow: 0 },
+            {
+              aim: 0,
+              held: null,
+              hand: 0,
+              fatigue: 0,
+              connected: false,
+              countering: false,
+              counterWindow: 0,
+            },
             p,
           ),
         ),
@@ -146,6 +158,10 @@ function isPacket(data: unknown): data is Packet {
         typeof p.countering === "boolean" &&
         Number.isFinite(p.counterWindow) &&
         (p.action === null || actions.includes(p.action)) &&
+        (p.held === null || actions.includes(p.held)) &&
+        [-1, 0, 1].includes(p.hand) &&
+        Number.isFinite(p.aim) &&
+        Number.isFinite(p.fatigue) &&
         [
           p.x,
           p.z,

@@ -99,3 +99,59 @@ test("a dodge must evade an in-range strike to earn a counter", () => {
     assert.equal(m.players[1].counterWindow > 0, x < 1);
   }
 });
+
+test("a jab, cross and uppercut land exactly at 100, 150 and 200 ms", () => {
+  for (const [move, tick] of [
+    ["Jab", 6],
+    ["Cross", 9],
+    ["Uppercut", 12],
+  ] as const) {
+    const m = match();
+    advance(m, 3);
+    for (let n = 1; n <= tick + 4; n++) {
+      combat(m, [n === 1 ? move : null], 1 / 60);
+      assert.equal(m.stats[0].landed, Number(n >= tick));
+    }
+  }
+});
+test("a single held button never adds a phantom attack after release", () => {
+  const m = match();
+  advance(m, 3);
+  for (let i = 0; i < 42; i++) combat(m, [i < 18 ? "Jab" : null], 1 / 60);
+  assert.equal(m.stats[0].thrown, 1);
+});
+test("a quick one-two links at opening distance and repeating the same hand costs more", () => {
+  const m = match();
+  advance(m, 3);
+  for (let i = 0; i < 26; i++)
+    combat(m, [i === 0 ? "Jab" : i === 7 ? "Cross" : null], 1 / 60);
+  assert.equal(m.stats[0].landed, 2);
+  assert.equal(m.players[0].energy, 76);
+  const repeated = match();
+  advance(repeated, 3);
+  for (let i = 0; i < 25; i++) combat(repeated, ["Jab"], 1 / 60);
+  assert.equal(repeated.players[0].energy, 78);
+});
+test("a lateral step beats a committed uppercut but not a fast jab", () => {
+  for (const a of ["Jab", "Uppercut"] as const) {
+    const m = match();
+    advance(m, 3);
+    m.players[1].x = 0.73;
+    m.players[1].vz = 3;
+    for (let i = 0; i < 13; i++)
+      combat(m, [i === 0 ? a : null], 1 / 60, [
+        { x: 0, z: 0 },
+        { x: 0, z: 1 },
+      ]);
+    assert.equal(m.stats[0].landed, a === "Jab" ? 1 : 0);
+  }
+});
+test("the end of a dodge leaves the fighter vulnerable", () => {
+  const m = match();
+  advance(m, 3);
+  for (let i = 0; i < 20; i++)
+    combat(m, [i === 13 ? "Jab" : null, i === 0 ? "Dodge" : null], 1 / 60, [
+      { x: 1, z: 0 },
+    ]);
+  assert.equal(m.stats[0].landed, 1);
+});
