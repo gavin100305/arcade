@@ -56,7 +56,7 @@ export function CircuitPicker(props: Options) {
         className="race-course"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={"Choose circuit, " + trackNames[track]}
+        aria-label={`Choose circuit, ${trackNames[track]}${laps ? `, ${laps} ${laps === 1 ? "lap" : "laps"}` : ""}`}
         disabled={busy || offline}
         onClick={() => setOpen(true)}
       >

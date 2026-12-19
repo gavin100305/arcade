@@ -44,6 +44,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const notify = (message:string) => setToast(t=>({message,id:t.id+1}));
   const dialog = useRef<HTMLDialogElement>(null);
   const version = useRef(0);
+  const pendingCircuit = useRef<{track: unknown; laps: unknown} | null>(null);
   const {invite,screen} = session;
   const host = !screen;
   const url = endpoint(session);
@@ -100,6 +101,12 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
         if(data.room.race&&!connectingUntil)connectingUntil=Date.now()+8000;
         if(!data.room.race)connectingUntil=0;
         setRoom(data.room);
+        const pending = pendingCircuit.current;
+        if (pending) {
+          pendingCircuit.current = null;
+          if (data.room.track !== pending.track || data.room.laps !== pending.laps)
+            setError("Circuit settings weren’t saved. Try again.");
+        }
         setOffline(false);
       } catch { if (!disposed) setOffline(true); }
       finally { clearTimeout(timeout); }
@@ -118,6 +125,7 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
       const path = editingRoom ? "/lobby" : action === "pair" ? `/players/${patch?.seatId}/invite` : action === "renew" && host ? "/invite" : "";
       const roomPath = editingRoom || action === "pair" ? url.replace(/\/display$/, "") : url;
       const res = await fetch(roomPath + path, { method: editingRoom ? "PATCH" : action==="end" ? "DELETE" : "POST",
+        signal: patch?.action === "track" ? AbortSignal.timeout(8000) : undefined,
         headers: { ...auth(session), "Content-Type":"application/json" }, body:action === "pair" ? undefined : JSON.stringify(patch) });
       if (!res.ok) {
         const result = await res.json();
@@ -141,7 +149,14 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
         remember(next); setSession(next);
       }
       return true;
-    } catch { setError("Couldn’t update this room. Try again."); }
+    } catch {
+      if (patch?.action === "track") {
+        // The server may have saved the settings before the response was lost.
+        // The normal room poll resumes as soon as busy clears.
+        pendingCircuit.current = {track:patch.track, laps:patch.laps};
+        setOffline(true);
+      } else setError("Couldn’t update this room. Try again.");
+    }
     finally { setBusy(false); }
   }
 
