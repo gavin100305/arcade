@@ -88,10 +88,10 @@ export function buildRobot(sport: Sport) {
     return group;
   }
   function decal(parent: THREE.Object3D) {
-    const canvas = document.createElement("canvas");
+    const canvas = typeof document === "undefined" ? new OffscreenCanvas(256,144) : document.createElement("canvas");
     canvas.width = 256;
     canvas.height = 144;
-    const brush = canvas.getContext("2d")!;
+    const brush = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
     brush.font = "900 109px sans-serif";
     brush.fillStyle = "#24211e";
     brush.textAlign = "center";

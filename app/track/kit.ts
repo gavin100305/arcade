@@ -15,11 +15,12 @@ export function basis(f: ReturnType<typeof frame>) {
     new T.Matrix4().makeBasis(f.right, f.up, f.forward.clone().negate()),
   );
 }
-export function paint(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
-  const canvas = document.createElement("canvas");
+export type Brush = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+export function paint(w: number, h: number, draw: (ctx: Brush) => void) {
+  const canvas = typeof document === "undefined" ? new OffscreenCanvas(w,h) : document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
-  draw(canvas.getContext("2d")!);
+  draw(canvas.getContext("2d") as Brush);
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 8;

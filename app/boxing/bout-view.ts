@@ -12,9 +12,13 @@ import { moves } from "./combat";
 import { moveDuration } from "../characters/boxing";
 import type { Match } from "./rules";
 
-export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
+export function boutView(
+  canvas: HTMLCanvasElement | OffscreenCanvas,
+  ids: Boxer[],
+  pixelRatio: number,
+) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
-  let density = Math.min(1.5, devicePixelRatio);
+  let density = Math.min(1.5, pixelRatio);
   renderer.setPixelRatio(density);
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(40, 1, 0.1, 80);
@@ -39,8 +43,11 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
   const flex = tension(stadium.ropes);
   const shower = confetti(scene);
   const settings = ids.map((id) => defaults(id));
-  const resize = () => {
-    const { clientWidth: w, clientHeight: h } = canvas;
+  let width = canvas.width,
+    height = canvas.height;
+  const resize = (w = width, h = height) => {
+    width = w;
+    height = h;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.fov = Math.max(
@@ -49,8 +56,6 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
     );
     camera.updateProjectionMatrix();
   };
-  const observer = new ResizeObserver(resize);
-  observer.observe(canvas);
   resize();
   let orbit = 0,
     previous = 0,
@@ -69,7 +74,7 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
       frameTime > 1 / 29
         ? Math.max(0.65, density - 0.2)
         : frameTime < 1 / 54
-          ? Math.min(devicePixelRatio, 1.5, density + 0.1)
+          ? Math.min(pixelRatio, 1.5, density + 0.1)
           : density;
     if (next !== density) {
       density = next;
@@ -84,6 +89,7 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
   function draw() {
     renderer.render(scene, camera);
     pending = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
   }
   function render(m: Match, t: number, replay = false, intensity = 0) {
     if (pending) {
@@ -321,12 +327,13 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
   }
   return {
     render,
+    resize,
     get yaw() {
       return orbit;
     },
     dispose() {
       if (pending) gl.deleteSync(pending);
-      observer.disconnect();
+
       show.dispose();
       stadium.dispose();
       scene.traverse((n) => {

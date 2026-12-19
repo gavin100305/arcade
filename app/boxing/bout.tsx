@@ -63,7 +63,7 @@ export function Bout({
   useEffect(() => {
     if (network) link.current?.sync(network.race);
   }, [network]);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const canvas = useRef<HTMLDivElement>(null);
   const [m, set] = useState(match),
     [serial, replay] = useState(0);
   const input = useRef(latch());
@@ -96,10 +96,14 @@ export function Bout({
     let disposed = false,
       frame = 0,
       dispose: (() => void) | undefined;
-    import("./bout-view")
-      .then(({ boutView }) => {
-        if (disposed) return;
-        const view = boutView(canvas.current!, ids);
+    const life = new AbortController();
+    import("./display")
+      .then(({ display }) =>
+        display(canvas.current, ids, !!initial, life.signal, () => fail(true)),
+      )
+      .then((display) => {
+        if (!display || disposed) return;
+        const view = display;
         dispose = view.dispose;
         const think = partner(level),
           state = match(),
@@ -181,9 +185,12 @@ export function Bout({
         }
         frame = requestAnimationFrame(tick);
       })
-      .catch(() => fail(true));
+      .catch(() => {
+        if (!disposed) fail(true);
+      });
     return () => {
       disposed = true;
+      life.abort();
       window.removeEventListener("pointerdown", music.unlock);
       music.dispose();
       sound.dispose();
@@ -196,7 +203,7 @@ export function Bout({
   }, [ids, serial, initial, practice, level]);
   return createPortal(
     <main className="fight-night bout">
-      <canvas ref={canvas} />
+      <div style={{ position: "absolute", inset: 0 }} ref={canvas} />
       <button
         className="bout-sound"
         aria-label={audio ? "Mute arena" : "Enable arena sound"}

@@ -1,7 +1,7 @@
 import { scale } from "./ropes";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { paint } from "../track/kit";
+import { paint, type Brush } from "../track/kit";
 
 export const red = 0xff3044,
   blue = 0x287aff,
@@ -44,7 +44,7 @@ export function sign(
   return panel;
 }
 export function label(
-  c: CanvasRenderingContext2D,
+  c: Brush,
   text: string,
   x: number,
   y: number,
@@ -57,7 +57,7 @@ export function label(
   c.font = "italic 1000 " + size + "px Arial, sans-serif";
   c.fillText(text, x, y);
 }
-function emblem(c: CanvasRenderingContext2D) {
+function emblem(c: Brush) {
   c.save();
   c.translate(1024, 960);
   c.rotate(-0.1);
