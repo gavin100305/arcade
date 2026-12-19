@@ -65,7 +65,15 @@ export function connect(
         players.map((p) => p.id),
         pads,
         (i) => ({
-          ...idleDisplay(waiting || state.phase),
+          ...idleDisplay(
+            waiting ||
+              (state.phase === "intro"
+                ? "Get ready"
+                : state.phase === "count"
+                  ? "Count " + Math.min(10, Math.floor(state.age) + 1)
+                  : state.phase),
+          ),
+          hit: state.players[i].stun > 0,
           speed: state.players[i].hp,
           remaining: state.players[i].energy,
           rank: state.round,
@@ -79,7 +87,9 @@ export function connect(
               ? state.winner === i
                 ? "Victory"
                 : "Defeat"
-              : "",
+              : !waiting && state.phase === "fight"
+                ? (state.players[i].action ?? "")
+                : "",
         }),
         (list) =>
           list.forEach(

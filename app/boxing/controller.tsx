@@ -8,17 +8,20 @@ import type { Direction } from "./footwork";
 import { Pad } from "./pad";
 import type { Action } from "./combat";
 import "./boxing.css";
+import "./controller.css";
 
 export function BoxingController({
   endpoint,
   bearer,
   race,
+  bot,
   name,
   index,
 }: {
   endpoint: string;
   bearer: string;
   race: Race;
+  bot: string;
   name: string;
   index: number;
 }) {
@@ -43,17 +46,50 @@ export function BoxingController({
     buttons.current.press(a);
     ref.current?.drive(buttons.current.sample());
   }, []);
+  useEffect(() => {
+    if (info.hit) navigator.vibrate?.(35);
+  }, [info.hit]);
+  const linked = info.phase !== "link";
   return createPortal(
-    <div className="fight-night boxing-controller" data-side={index}>
+    <div
+      className="fight-night boxing-controller"
+      data-side={index}
+      data-hit={info.hit}
+    >
       <header>
-        <b>{name}</b>
-        <strong>{info.power || info.label}</strong>
-        <span>Round {info.rank || 1}</span>
+        <div className="pad-corner">
+          <span
+            style={{
+              backgroundImage: "url(/avatars/" + bot + "-focused.webp)",
+            }}
+          />
+          <div>
+            <small>{index ? "Blue" : "Red"} corner</small>
+            <b>{name}</b>
+          </div>
+        </div>
+        <div className="pad-stats">
+          {(
+            [
+              ["HP", info.speed],
+              ["Stamina", info.remaining],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label}>
+              <strong>{label}</strong>
+              <span>
+                <i style={{ transform: "scaleX(" + value / 100 + ")" }} />
+              </span>
+              <b>{linked ? Math.ceil(value) : "–"}</b>
+            </div>
+          ))}
+        </div>
+        <div className="pad-round">
+          <small>Round {info.rank || 1}</small>
+          <b role="status">{info.power || info.label}</b>
+        </div>
       </header>
-      <div className="pad-stats">
-        HP {Math.ceil(info.speed)} · Stamina {Math.ceil(info.remaining)}
-      </div>
-      <Pad move={move} send={send} />
+      <Pad move={move} send={send} energy={linked ? info.remaining : 100} />
     </div>,
     document.body,
   );

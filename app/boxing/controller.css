@@ -1,0 +1,297 @@
+.boxing-controller {
+  --corner: #ff5449;
+  --rim: #a5221c;
+  --left: max(4%, env(safe-area-inset-left));
+  --right: max(4%, env(safe-area-inset-right));
+  --bottom: max(5%, env(safe-area-inset-bottom));
+  z-index: 999;
+  isolation: isolate;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at 0 0,
+      color-mix(in srgb, var(--corner) 17%, transparent),
+      transparent 43%
+    ),
+    repeating-linear-gradient(120deg, #ffffff03 0 1px, transparent 1px 5px),
+    linear-gradient(150deg, #242325, #111012 70%);
+}
+.boxing-controller[data-side="1"] {
+  --corner: #69adff;
+  --rim: #225bb3;
+}
+@media (orientation: portrait) {
+  .boxing-controller {
+    width: 100dvh;
+    height: 100vw;
+    transform-origin: top left;
+    transform: translateX(100vw) rotate(90deg);
+    --left: max(4%, env(safe-area-inset-top));
+    --right: max(4%, env(safe-area-inset-bottom));
+    --bottom: 5%;
+  }
+}
+.boxing-controller header {
+  position: absolute;
+  inset: 0 var(--right) auto var(--left);
+  height: 23%;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 28% 44% 28%;
+  border-bottom: 1px solid #ffffff24;
+  font: 800 clamp(12px, min(5vmin, 2.6vmax), 24px) / 1.12
+    var(--arcade-font-display);
+}
+.pad-corner {
+  display: flex;
+  align-items: center;
+  gap: 2.5vmin;
+}
+.pad-corner span {
+  width: min(14vmin, 8vmax);
+  aspect-ratio: 1;
+  flex: none;
+  background: var(--corner) center / cover;
+  border-radius: 50%;
+  border: 2px solid var(--corner);
+}
+.pad-corner div {
+  min-width: 0;
+}
+.pad-corner b {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pad-round {
+  text-align: right;
+  text-transform: capitalize;
+}
+.boxing-controller header small,
+.boxing-controller .foot-stick small {
+  display: block;
+  font: 900 clamp(10px, min(3.1vmin, 1.65vmax), 15px) / 1.3
+    var(--arcade-font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 0.28em;
+  color: var(--corner);
+}
+.pad-round small {
+  color: #ffde4a;
+}
+.pad-round b {
+  display: block;
+  text-wrap: balance;
+  font-size: 0.92em;
+}
+.pad-stats {
+  display: grid;
+  gap: 1.9vmin;
+  font: 900 clamp(10px, min(3.25vmin, 1.6vmax), 15px) / 1
+    var(--arcade-font-body);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.pad-stats div {
+  display: grid;
+  grid-template-columns: 5.6em 1fr 2em;
+  align-items: center;
+  gap: 0.7em;
+  text-align: right;
+}
+.pad-stats span {
+  background: #484547;
+  transform: skewX(-15deg);
+  height: 2.6vmin;
+  mask: repeating-linear-gradient(
+    90deg,
+    black 0 calc(10% - 2px),
+    transparent calc(10% - 2px) 10%
+  );
+}
+.pad-stats i {
+  display: block;
+  height: 100%;
+  background: #ffdc42;
+  transform-origin: left;
+  transition: transform 0.09s linear;
+}
+.pad-stats div + div i {
+  background: #70ebc0;
+}
+.boxing-controller[data-hit="true"] .pad-stats div:first-child i {
+  background: #ff5449;
+}
+.boxing-controller .boxing-pad {
+  position: absolute;
+  inset: 25% var(--right) var(--bottom) var(--left);
+  width: auto;
+  transform: none;
+  display: block;
+  container-type: size;
+}
+.boxing-controller .foot-stick {
+  position: absolute;
+  left: 15%;
+  top: 47%;
+  transform: translate(-50%, -50%);
+  width: min(28cqw, 79cqh);
+  border: 1px solid #595759;
+  background:
+    repeating-conic-gradient(#ffffff26 0deg 1deg, transparent 1deg 7.5deg),
+    #29272a;
+  box-shadow: inset 0 2px 4px #090709;
+}
+.boxing-controller .foot-stick::before {
+  width: 90%;
+  height: 90%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #19171a 36%, #2a292b 60%, #131214 70%);
+  box-shadow: inset 0 1px 7px #000;
+}
+.boxing-controller .foot-stick::after {
+  display: none;
+}
+.boxing-controller .foot-stick i {
+  position: absolute;
+  width: 9%;
+  height: 100%;
+  background: #f6f1e8;
+  clip-path: polygon(50% 8%, 100% 13%, 0 13%);
+}
+.boxing-controller .foot-stick span {
+  width: 46%;
+  background: linear-gradient(#585658, #302e31 80%);
+  border: 1px solid #747173;
+  box-shadow:
+    0 1vmin #141214,
+    0 1.6vmin 3vmin #000b,
+    inset 0 2px #ffffff24;
+}
+.boxing-controller .foot-stick b {
+  width: 77%;
+  height: 77%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 25%, #252325, #403e40);
+  border: 2px solid var(--corner);
+  display: grid;
+  place-items: center;
+}
+.boxing-controller .foot-stick b::before {
+  content: "";
+  width: 54%;
+  height: 45%;
+  border-radius: 32%;
+  background:
+    linear-gradient(
+        90deg,
+        transparent 22%,
+        white 22% 34%,
+        transparent 34% 66%,
+        white 66% 78%,
+        transparent 78%
+      )
+      center/100% 52% no-repeat,
+    #161414;
+  border: 0.7vmin solid #ffdb42;
+}
+.boxing-controller .foot-stick small {
+  color: #c8c4c2;
+  top: 104%;
+  margin: 0;
+}
+.boxing-controller .boxing-pad button {
+  --top: #ffeb79;
+  --face: #ffd335;
+  --edge: #bb8315;
+  position: absolute;
+  width: min(14.2cqw, 40cqh);
+  height: auto;
+  aspect-ratio: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.65vmin;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  color: #191616;
+  background: linear-gradient(var(--top), var(--face));
+  box-shadow:
+    inset 0 2px 2px #ffffff68,
+    0 1.4vmin var(--edge),
+    0 0.6vmin 0 1.5vmin #0c0a0c,
+    0 1vmin 0 1.55vmin #ffffff24;
+  font: 850 clamp(11px, min(2.1cqw, 6.1cqh), 24px) / 1
+    var(--arcade-font-display);
+  letter-spacing: -0.035em;
+  transition:
+    filter 0.12s,
+    transform 0.06s,
+    box-shadow 0.06s;
+}
+.boxing-controller .boxing-pad svg {
+  width: min(5cqw, 14cqh);
+  height: auto;
+  pointer-events: none;
+}
+.boxing-controller [data-action="Jab"] {
+  left: 60%;
+  top: 72%;
+}
+.boxing-controller [data-action="Cross"] {
+  left: 76%;
+  top: 65%;
+}
+.boxing-controller [data-action="Uppercut"] {
+  left: 92%;
+  top: 57%;
+}
+.boxing-controller .boxing-pad :is([data-action="Kick"], [data-action="Slam"]) {
+  --top: color-mix(in srgb, white 30%, var(--corner));
+  --face: var(--corner);
+  --edge: var(--rim);
+  width: min(12cqw, 34cqh);
+}
+.boxing-controller [data-action="Kick"] {
+  left: 61%;
+  top: 24%;
+}
+.boxing-controller [data-action="Slam"] {
+  left: 76%;
+  top: 18%;
+}
+.boxing-controller
+  .boxing-pad
+  :is([data-action="Block"], [data-action="Dodge"]) {
+  --top: #4a484b;
+  --face: #302e30;
+  --edge: #1e1b1d;
+  color: #fff;
+  left: 40%;
+  width: min(15cqw, 42cqh);
+  aspect-ratio: 1.32;
+  border-radius: 32%;
+  top: 68%;
+}
+.boxing-controller .boxing-pad [data-action="Dodge"] {
+  top: 25%;
+}
+.boxing-controller .boxing-pad [data-low="true"] {
+  filter: saturate(0.14) brightness(0.72);
+}
+.boxing-controller .boxing-pad [data-pressed="true"] {
+  transform: translate(-50%, calc(-50% + 1vmin));
+  box-shadow:
+    inset 0 1px 4px #0004,
+    0 0 0 1vmin #fffc,
+    0 0 5vmin var(--edge);
+  filter: brightness(1.17);
+}

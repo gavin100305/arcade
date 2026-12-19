@@ -273,96 +273,14 @@
     bottom: 25%;
   }
 }
-.boxing-controller {
-  z-index: 999;
-  background: #131424;
-  --corner: #ff5360;
-  padding: 4vh 5vw;
-  touch-action: none;
-  user-select: none;
-}
-.boxing-controller[data-side="1"] {
-  --corner: #589aff;
-}
-.boxing-controller header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font: 800 5vmin var(--arcade-font-display);
-  text-transform: capitalize;
-}
-.boxing-controller header b {
-  color: var(--corner);
-}
-.pad-stats {
-  text-align: center;
-  color: #ffde65;
-  margin-top: 2vh;
-}
-.boxing-controller .boxing-pad {
-  position: absolute;
-  inset: 28% 5% 6%;
-  transform: none;
-  width: auto;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  grid-template-rows: 1fr 1fr;
-  gap: 3vmin;
-}
-.boxing-controller .boxing-pad button {
-  height: auto;
-  justify-content: center;
-  border-radius: 6vmin;
-  font-size: 4.6vmin;
-  background: #282b48;
-}
-.boxing-controller .boxing-pad button:nth-child(4) {
-  grid-area: 1/1/2/3;
-}
-.boxing-controller .boxing-pad button:nth-child(5) {
-  grid-area: 2/1/3/3;
-}
-.boxing-controller .boxing-pad button:nth-child(7) {
-  grid-column: 4/6;
-}
-.boxing-controller .boxing-pad button:nth-child(-n + 3) {
-  background: var(--corner);
-  color: #110c17;
-}
-.boxing-controller .boxing-pad button:active {
-  background: #ffdd41;
-  color: #111;
-}
-.boxing-controller kbd {
-  display: none;
-}
-@media (orientation: portrait) {
-  .boxing-controller {
-    width: 100dvh;
-    height: 100vw;
-    transform-origin: top left;
-    transform: translateX(100vw) rotate(90deg);
-  }
-}
 .bout {
   z-index: 900;
 }
-.bout header strong,
-.boxing-controller header b {
+.bout header strong {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   max-width: 30vw;
-}
-.boxing-controller .boxing-pad button:nth-child(n + 6) {
-  background: var(--corner);
-  color: #110c17;
-}
-.boxing-controller .boxing-pad button:active {
-  background: #ffdd41;
-}
-.boxing-controller header strong {
-  font-size: clamp(14px, 4vmin, 26px);
 }
 .bout .bout-sound {
   position: absolute;
@@ -487,26 +405,6 @@
   background: #0a0d20ec;
   border-radius: 20px;
   padding: 0.1em 0.5em;
-}
-.boxing-controller .boxing-pad {
-  grid-template-columns: 1.85fr repeat(4, 1fr);
-  gap: 2vmin;
-}
-.boxing-controller .foot-stick {
-  grid-area: 1/1/3/2;
-  align-self: center;
-  justify-self: center;
-  width: min(96%, 49vmin);
-}
-.boxing-controller .boxing-pad button:nth-child(4) {
-  grid-area: 1/2/2/3;
-}
-.boxing-controller .boxing-pad button:nth-child(5) {
-  grid-area: 2/2/3/3;
-}
-.boxing-controller .boxing-pad button {
-  padding: 0 2px;
-  font-size: min(4.4vmin, 2.38vmax);
 }
 @media (max-width: 960px) {
   .bout .boxing-pad {
