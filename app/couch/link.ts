@@ -78,8 +78,9 @@ export function phoneLink(
   bearer: string,
   race: string,
   changed: (state: Readout) => void,
-  localOnly = false,
+  mode: "race" | "local" | "boxing" = "race",
 ) {
+  const localOnly = mode === "local";
   const abort = new AbortController();
   let input = pad();
   let channel: RTCDataChannel | undefined, peer: RTCPeerConnection | undefined;
@@ -151,7 +152,9 @@ export function phoneLink(
       const local = (peer = createPeer(discover));
       const pipe = (channel = local.createDataChannel("kart", {
         ordered: true,
-        ...(localOnly && { maxRetransmits: 0 }),
+        // Boxing repeats the latest press sequence after release. A missing
+        // packet need not hold the next block or sidestep behind a retry.
+        ...(mode !== "race" && { maxRetransmits: 0 }),
       }));
       nonce =
         (discover ? "stun_" : "") +
@@ -224,10 +227,20 @@ export function phoneLink(
     }
   }
   void connect();
+  let nextHeartbeat = 0;
   const timer = setInterval(
     () => {
       const now = performance.now();
       if (document.hidden) return;
+      // Repeat the latest controls quickly on the direct channel only.
+      // Do not raise the server polling rate when WebRTC is unavailable.
+      if (mode === "boxing") {
+        if (now < nextHeartbeat) {
+          if (channel?.readyState === "open" && now - direct < 900) publish();
+          return;
+        }
+        nextHeartbeat = now + 90;
+      }
       if (localOnly) {
         if (now > deadline) void connect();
         else if (channel?.readyState === "open") publish();
@@ -250,7 +263,7 @@ export function phoneLink(
       if (now > deadline) void connect();
       else if (channel?.readyState === "open") publish();
     },
-    localOnly ? 40 : 100,
+    localOnly ? 40 : mode === "boxing" ? 34 : 100,
   );
   window.addEventListener("blur", clear);
   document.addEventListener("visibilitychange", clear);
@@ -425,8 +438,14 @@ export function laptopLink(
   }
   // Only poll faster for a live relay while steering or exchanging punches.
   const analog = setInterval(() => {
-    if (!document.hidden && fallback.some((slot, i) => (pads[i].tilt || fastFeedback?.()) && performance.now() - slot.last < 450))
-      void relay.tick(48);
+    if (document.hidden) return;
+    const fighting = fastFeedback?.();
+    if (!fallback.some((slot, i) => (pads[i].tilt || fighting) && performance.now() - slot.last < 450 &&
+        performance.now() - (links.get(ids[i])?.last ?? -Infinity) >= 900)) return;
+    // A slow exchange can straddle the next poll. Keep just one pending
+    // sample so a controller press needn't wait another full polling period.
+    if (fighting) relay.changed();
+    else void relay.tick(48);
   }, 50);
   let before = "";
   const timer = setInterval(() => {

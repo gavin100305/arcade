@@ -181,7 +181,7 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
   // independent and is the sole source of results and phone feedback.
   useEffect(() => {
     if (!mirror || !raceId || !window.RTCPeerConnection) return;
-    const connection = (local.current = phoneLink(endpoint, bearer, raceId, () => {}, true));
+    const connection = (local.current = phoneLink(endpoint, bearer, raceId, () => {}, "local"));
     connection.drive(current.current);
     return () => {
       connection.dispose();

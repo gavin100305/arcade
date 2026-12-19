@@ -32,7 +32,13 @@ export function BoxingController({
   const ref = useRef<ReturnType<typeof phoneLink> | null>(null);
   const buttons = useRef(encoder());
   useEffect(() => {
-    const link = (ref.current = phoneLink(endpoint, bearer, race.id, update));
+    const link = (ref.current = phoneLink(
+      endpoint,
+      bearer,
+      race.id,
+      update,
+      "boxing",
+    ));
     return () => {
       ref.current = null;
       link.dispose();

@@ -180,9 +180,11 @@ export function connect(
     peers.sync(data);
   }
   sync(race);
-  function transmit() {
+  function transmit(urgent = false) {
     if (!targets.length || document.hidden || !started) return;
-    if (!peers.transmit(sample)) void relay.tick(65);
+    if (peers.transmit(sample)) return;
+    if (urgent) relay.changed();
+    else void relay.tick(65);
   }
   const timer = setInterval(transmit, 33);
   const lastStatus = ["", ""];
@@ -191,7 +193,7 @@ export function connect(
     sync,
     press(action: Action | null, resume = false) {
       local.press(action, resume);
-      if (remote) transmit();
+      if (remote) transmit(true);
     },
     feedback() {
       // Share the exact wind-up and contact ticks with the other screen,
@@ -211,7 +213,7 @@ export function connect(
         changed = true;
         if (!keyboard[i]) phones?.feedback(i);
       });
-      if (changed) transmit();
+      if (changed) transmit(true);
     },
     move: local.move,
     directions: controls.directions,

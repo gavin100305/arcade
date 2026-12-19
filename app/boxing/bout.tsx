@@ -116,6 +116,8 @@ export function Bout({
         let last = performance.now(),
           clock = 0,
           impacts = 0,
+          throws = 0,
+          lastDraw = -Infinity,
           nextHud = 0,
           nextFrame = 0;
         // A busy GPU can delay animation frames for much longer than a jab.
@@ -164,23 +166,41 @@ export function Bout({
         }
         const timer =
           session && !session.remote
-            ? window.setInterval(simulate, 1000 / 60)
+            ? window.setInterval(() => {
+                const blocked = simulate();
+                // A punch can start or land on the timer between two paints.
+                // Submit its pose now and skip redundant work at the next paint.
+                if (!blocked && state.phase === "fight") {
+                  const [a, b] = state.stats;
+                  if (
+                    a.thrown + b.thrown !== throws ||
+                    a.landed + b.landed + a.blocks + b.blocks !== impacts
+                  )
+                    present(performance.now(), blocked);
+                }
+              }, 1000 / 60)
             : undefined;
         dispose = () => {
           clearInterval(timer);
           view.dispose();
         };
-        function tick(now: number) {
-          const blocked = simulate();
+        function present(now: number, blocked: string) {
           if (state.phase === "walkout") music.update(state.age, !!blocked);
           caption(blocked ? "" : sound.update(state, clock));
           const [red, blue] = state.stats;
+          const launched = throws !== red.thrown + blue.thrown;
+          throws = red.thrown + blue.thrown;
           const contacts = red.landed + blue.landed + red.blocks + blue.blocks;
-          if (contacts !== impacts) {
+          const contact = contacts !== impacts;
+          if (contact) {
             impacts = contacts;
             nextHud = 0;
           }
-          if (!blocked || now >= nextFrame) {
+          if (
+            (!blocked || now >= nextFrame) &&
+            (launched || contact || clock - lastDraw >= 0.004)
+          ) {
+            lastDraw = clock;
             const slow = state.phase === "replay" ? clip(state) : undefined;
             if (now >= nextHud) setHasClip(!!slow);
             view.render(slow ?? state, clock, !!slow, sound.intensity);
@@ -190,6 +210,10 @@ export function Bout({
             set(structuredClone(state));
             nextHud = now + 1000 / 30;
           }
+        }
+        function tick() {
+          const blocked = simulate();
+          present(performance.now(), blocked);
           frame = requestAnimationFrame(tick);
         }
         frame = requestAnimationFrame(tick);
