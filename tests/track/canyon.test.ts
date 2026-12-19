@@ -79,3 +79,39 @@ test("Ember Canyon rewards steering over wall riding and keeps all rivals moving
     selectCircuit("keys");
   }
 });
+
+test("braking for Ember's bends beats the same steering line at full throttle", () => {
+  selectCircuit("canyon");
+  try {
+    // A driver looks 90 m ahead and limits speed for the tightest upcoming bend.
+    // Both runs use the same steering controller, without pickups or traffic.
+    const limits = Array.from({ length: Math.ceil(length) }, (_, d) => {
+      const bend = Math.abs(frame(d).right.dot(frame(d + 1).forward));
+      return 14 / (bend + 0.0001);
+    });
+    function lap(plan: boolean) {
+      const car = vehicle(-34, 0);
+      let hits = 0,
+        time = 0;
+      while (time < 180 && car.d < length) {
+        let limit = 55;
+        if (plan)
+          for (let i = 0; i < 92; i += 5) {
+            const d = Math.floor((car.d + i + length) % length);
+            limit = Math.min(limit, Math.sqrt(limits[d] + 19 * i));
+          }
+        const steer = Math.max(-1, Math.min(1, -car.x * 0.38 - car.slide * 0.11));
+        if (tick([car], { ...idle, steer, gas: car.speed <= limit, brake: car.speed > limit + 0.7 })) hits++;
+        time += step;
+      }
+      assert.ok(car.d >= length);
+      return { hits, time };
+    }
+    const clean = lap(true),
+      flatOut = lap(false);
+    assert.equal(clean.hits, 0);
+    assert.ok(clean.time < flatOut.time && flatOut.hits > 0);
+  } finally {
+    selectCircuit("keys");
+  }
+});
