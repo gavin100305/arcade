@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  boutInputs,
   ordering,
   decoder,
   encoder,
@@ -54,4 +55,27 @@ test("restore upgrades old fighter fields without losing the round or saved tota
   assert.deepEqual(readBout(packet)?.boxing.stats, match().stats);
   legacy.players[0].counterWindow = null;
   assert.equal(readBout(packet), null);
+});
+
+test("reconnecting a phone never replays a released host key or phone tap", () => {
+  const host = encoder(),
+    phone = encoder();
+  const controls = boutInputs([host.sample, phone.sample]);
+  host.press("Jab");
+  host.press(null);
+  phone.press("Cross");
+  phone.press(null);
+  assert.deepEqual(controls.inputs(), ["Jab", "Cross"]);
+  phone.press("Uppercut");
+  phone.press(null);
+  controls.baseline();
+  assert.deepEqual(controls.inputs(), [null, null]);
+  host.press("Jab");
+  host.press(null);
+  phone.press("Block");
+  controls.baseline();
+  assert.deepEqual(controls.inputs(), [null, "Block"]);
+  host.press("Jab");
+  host.press(null);
+  assert.deepEqual(controls.inputs(), ["Jab", "Block"]);
 });

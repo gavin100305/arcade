@@ -44,6 +44,23 @@ export function decoder() {
     return held || fresh ? (actions[(code % 8) - 1] ?? null) : null;
   };
 }
+// Resolve seat ownership once. A local keyboard has its own encoder, so its
+// baseline must come from that encoder rather than an empty network pad.
+export function boutInputs(
+  sources: (() => Pick<ReturnType<typeof pad>, "steer" | "gas">)[],
+) {
+  const decoders = sources.map(() => decoder());
+  return {
+    baseline: () =>
+      sources.forEach((read, i) => decoders[i](read().steer, false)),
+    directions: () => sources.map((read) => direction(read().steer)),
+    inputs: () =>
+      sources.map((read, i) => {
+        const { steer, gas } = read();
+        return decoders[i](steer, gas);
+      }),
+  };
+}
 export type Packet = {
   boxing: Match;
   waiting: string;

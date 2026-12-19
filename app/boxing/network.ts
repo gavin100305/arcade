@@ -4,7 +4,7 @@ import { raceRelay } from "../couch/relay";
 import { screenPeers } from "../couch/screen-peer";
 import { pad, idleDisplay } from "../couch/shared";
 import { validFrame } from "../couch/steering";
-import { direction, decoder, encoder, readBout, ordering } from "./wire";
+import { boutInputs, encoder, readBout, ordering } from "./wire";
 import { advice } from "./highlights";
 import type { Match } from "./rules";
 import type { Action } from "./combat";
@@ -23,9 +23,13 @@ export function connect(
   const remote = screen !== 1,
     keyboard = players.map((p) => !!p.seat && !p.paired);
   const pads = players.map(pad),
-    decode = players.map(() => decoder()),
     local = encoder();
   const screens = players.map((p) => p.screen ?? 1);
+  const controls = boutInputs(
+    players.map((_, i) =>
+      keyboard[i] && screens[i] === screen ? local.sample : () => pads[i],
+    ),
+  );
   const targets = remote
     ? [1]
     : Array.from(new Set(screens.filter((n) => n !== 1)));
@@ -187,12 +191,7 @@ export function connect(
       });
     },
     move: local.move,
-    directions: () =>
-      pads.map((p, i) =>
-        direction(
-          (keyboard[i] && screens[i] === screen ? local.sample() : p).steer,
-        ),
-      ),
+    directions: controls.directions,
     tick() {
       started = true;
       // Results and votes travel independently of the live pad heartbeats.
@@ -208,17 +207,12 @@ export function connect(
       // The first heartbeat after a host reload can still carry a released
       // strike from before the pause. Consume its sequence before restarting.
       if (waiting && !paused) {
-        pads.forEach((p, i) => decode[i](p.steer, false));
+        controls.baseline();
       }
       waiting = paused;
       return waiting;
     },
-    inputs(): (Action | null)[] {
-      return pads.map((p, i) => {
-        const v = keyboard[i] && screens[i] === screen ? local.sample() : p;
-        return decode[i](v.steer, v.gas);
-      });
-    },
+    inputs: controls.inputs,
     dispose() {
       window.removeEventListener("pagehide", save);
       clearInterval(timer);
