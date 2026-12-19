@@ -547,7 +547,7 @@ test("a guest phone can mirror controls only to its own screen, independently of
   assert.equal(view.race?.answer, undefined);
 });
 
-test("Boxing requires exactly two ready fighters and the host controls the rematch", async () => {
+test("Boxing requires exactly two ready fighters and both votes for a rematch", async () => {
   const { rooms } = fixture();
   const { room: {id}, hostToken, invite } = await rooms.create(4, origin, "Online", undefined, true);
   const start = () => rooms.race(id, hostToken, {action:"start"});
@@ -561,9 +561,42 @@ test("Boxing requires exactly two ready fighters and the host controls the remat
   const race=(await start()).race!.id;
   assert.equal((await rooms.display(id,guest.displayToken)).race?.id,race);
   await assert.rejects(rooms.race(id,guest.displayToken,{action:"rematch",race}));
-  const next=(await rooms.race(id,hostToken,{action:"rematch",race})).race!.id;
+  await assert.rejects(rooms.race(id,hostToken,{action:"rematch",race}),{code:"votes_required"});
+  const [red,blue]=guest.room.players;
+  const vote=(seat:string,key:string,yes=true)=>rooms.playerLobby(id,seat,key,{action:"vote",race,yes},true);
+  await assert.rejects(vote(red.id,hostToken),{code:"vote_closed"});
+  await rooms.race(id,hostToken,{action:"decision",race});
+  await assert.rejects(vote(blue.id,hostToken),{code:"wrong_screen"});
+  await vote(red.id,hostToken);
+  assert.deepEqual((await vote(red.id,hostToken)).race?.votes,[red.id]);
+  assert.deepEqual((await vote(red.id,hostToken,false)).race?.votes,[]);
+  await Promise.all([vote(red.id,hostToken),vote(blue.id,guest.displayToken)]);
+  const next=(await rooms.roster(id,hostToken)).race!.id;
+  await assert.rejects(vote(blue.id,guest.displayToken),{code:"vote_closed"});
   assert.notEqual(next,race);
   await rooms.race(id,hostToken,{action:"finish",race:next});
   await rooms.connectDisplay(invite.laptopCode!, "third", origin);
   await assert.rejects(start(), {code:"not_ready"});
+});
+
+test("a paired boxer owns their vote even when the host controls that screen", async () => {
+  const { rooms } = fixture();
+  const { room: {id}, hostToken, invite } = await rooms.create(4, origin, "Online", undefined, true);
+  const guest = await rooms.connectDisplay(invite.laptopCode!, "friend", origin);
+  const phone = token();
+  const {player} = await rooms.join(id, inviteFrom(invite.joinUrl), phone, "Kai");
+  const { players } = await rooms.manage(id,hostToken,"Boxing",undefined);
+  for(const [i,p] of players.entries()){
+    await rooms.playerLobby(id,p.id,i?guest.displayToken:hostToken,{game:"Boxing",bot:p.bot,ready:true},true);
+  }
+  const race=(await rooms.race(id,hostToken,{action:"start"})).race!.id;
+  await rooms.race(id,hostToken,{action:"decision",race});
+  const vote = {action:"vote",race,yes:true};
+  await assert.rejects(rooms.playerLobby(id,player.id,hostToken,vote,true),{code:"phone_vote"});
+  await rooms.playerLobby(id,player.id,phone,vote);
+  await rooms.race(id,hostToken,{action:"decision",race});
+  assert.deepEqual((await rooms.display(id,guest.displayToken)).race?.votes,[player.id]);
+  const next=await rooms.playerLobby(id,players[1].id,guest.displayToken,vote,true);
+  assert.notEqual(next.race?.id,race);
+  assert.equal(next.race?.votes,undefined);
 });

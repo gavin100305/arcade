@@ -21,7 +21,7 @@ type OpenRoom = Omit<ClosedRoom, "status"> & {
   status: "open";
   track?: Race["track"];
   laps?: number;
-  race?: {id:string;offers:Record<string,Signal>;answers:Record<string,Signal>};
+  race?: {votes?:string[];id:string;offers:Record<string,Signal>;answers:Record<string,Signal>};
   capacity: number;
   inviteHash: string;
   inviteExpiresAt: number;
@@ -193,6 +193,7 @@ function roomView(room: OpenRoom, viewer?:string) {
   const race: Race | undefined = room.race && {id:room.race.id, ...(room.track && {track:room.track}), laps:room.laps ?? 1};
   if (room.race && race && viewer) {
     const {offers, answers} = room.race;
+    if(room.race.votes)race.votes=room.race.votes;
     if (viewer === "host") {
       race.offers = Object.fromEntries(Object.entries(offers).filter(([id]) => !id.startsWith("~")));
     } else {
@@ -484,7 +485,10 @@ export class PairingRooms {
       }else{
         const race=open.race;
         if(!race||race.id!==body.race)throw new PairingError(409,"stale_race","This race has ended.");
-        if(body.action==="rematch"){
+        if (body.action === "decision" && open.game === "Boxing") {
+          race.votes ??= [];
+        } else if(body.action==="rematch"){
+          if (open.game === "Boxing") throw new PairingError(409,"votes_required","Both fighters must request a rematch.");
           open.race={id:createId(),offers:{},answers:{}};
         }else if(body.action==="finish"){
           delete open.race;
@@ -602,6 +606,17 @@ export class PairingRooms {
         player = local;
       } else player = requirePlayer(open, playerId, digest(token));
       if (!patch) return { value: roomView(open,playerId) };
+      if (patch.action === "vote") {
+        const race = open.race;
+        if (open.game !== "Boxing" || !race?.votes || race.id !== patch.race || typeof patch.yes !== "boolean")
+          throw new PairingError(409, "vote_closed", "Voting is closed for this bout.");
+        if (fromLaptop && player.paired)
+          throw new PairingError(403, "phone_vote", "Vote on the paired phone.");
+        race.votes = race.votes.filter(id => id !== playerId);
+        if (patch.yes) race.votes.push(playerId);
+        if (race.votes.length === 2) open.race = {id:createId(),offers:{},answers:{}};
+        return { next:open, value:roomView(open,playerId) };
+      }
       if(!fromLaptop && (patch.action==="offer" || patch.action==="localOffer")){
         if(!open.race||open.race.id!==patch.race)throw new PairingError(409,"stale_race","This race has ended.");
         const local = patch.action === "localOffer";

@@ -30,7 +30,7 @@ export type Mode = typeof modes[number];
 export type Signal = { nonce:string; sdp:string };
 export const trackNames = { keys: "Sunburst Keys", kitsune: "Kitsune Pass" } as const;
 export type TrackId = keyof typeof trackNames;
-export type Race = { track?: TrackId; id:string; laps?: number; offers?:Record<string,Signal>; answer?:Signal; localAnswer?:Signal };
+export type Race = { votes?:string[]; track?: TrackId; id:string; laps?: number; offers?:Record<string,Signal>; answer?:Signal; localAnswer?:Signal };
 export type Lobby = { track?: TrackId; laps?: number; race?: Race; host: Host; screens: number[]; mode: Mode; id: string; game: Game | null; seatPairing?: boolean; mixedTeams?: boolean; capacity: number; players: Seat[] };
 export function validGame(value: unknown): value is Game {
   return typeof value === "string" && Object.hasOwn(teams, value);
