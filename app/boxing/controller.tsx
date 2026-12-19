@@ -47,7 +47,7 @@ export function BoxingController({
   }, []);
   const send = useCallback((a: Action | null) => {
     buttons.current.press(a);
-    ref.current?.drive(buttons.current.sample());
+    ref.current?.drive(buttons.current.sample(), !!a);
   }, []);
   useEffect(() => {
     if (info.hit) navigator.vibrate?.(35);

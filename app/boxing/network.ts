@@ -113,6 +113,8 @@ export function connect(
               (linked[i] = stage === "Connected" || stage === "Via server"),
           ),
         keyboard,
+        undefined,
+        () => state.phase === "fight",
       );
   function receive(target: number, data: unknown) {
     if (remote) {

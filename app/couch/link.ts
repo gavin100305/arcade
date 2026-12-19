@@ -93,6 +93,7 @@ export function phoneLink(
     stamp = 0;
   let fallbackAt = performance.now() + 2200;
   let recovery = false;
+  let feedbackTimer: number | undefined;
   const frame = (recover: boolean) => [
     input.steer,
     input.gas,
@@ -278,14 +279,23 @@ export function phoneLink(
         answering = false;
       }
     },
-    drive(next: Pad) {
+    drive(next: Pad, requestFeedback = false) {
       const recover = next.recover && !input.recover;
       input = next;
       publish(recover);
+      // On the server route, request the host's response to a short press
+      // without increasing the background heartbeat rate.
+      if (requestFeedback && !localOnly && performance.now() - relayed < 1000) {
+        clearTimeout(feedbackTimer);
+        feedbackTimer = window.setTimeout(() => {
+          if (!document.hidden && performance.now() - direct >= 900) void relay.tick(48);
+        }, 86);
+      }
     },
     dispose() {
       abort.abort();
       relay.dispose();
+      clearTimeout(feedbackTimer);
       clearInterval(timer);
       clear();
       channel = undefined;
@@ -306,6 +316,7 @@ export function laptopLink(
   online: (list: LinkStage[]) => void,
   keyboard: boolean[] = [],
   localInput?: (index: number, live: boolean) => void,
+  fastFeedback?: () => boolean,
 ) {
   const abort = new AbortController();
   const links = new Map<
@@ -412,9 +423,9 @@ export function laptopLink(
       if (links.get(player) === entry) links.delete(player);
     }
   }
-  // Poll more frequently only while a relayed driver is steering by tilt.
+  // Only poll faster for a live relay while steering or exchanging punches.
   const analog = setInterval(() => {
-    if (!document.hidden && fallback.some((slot, i) => pads[i].tilt && performance.now() - slot.last < 450))
+    if (!document.hidden && fallback.some((slot, i) => (pads[i].tilt || fastFeedback?.()) && performance.now() - slot.last < 450))
       void relay.tick(48);
   }, 50);
   let before = "";
