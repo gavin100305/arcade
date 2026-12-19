@@ -32,7 +32,7 @@ Car Racing and Boxing have playable multiplayer modes. Penalty Shootout, Bowling
 
 ## Boxing
 
-Open [the arena](https://grabarcade.vercel.app/boxing) on a laptop. **Test controls** starts untimed practice against a moving partner. **Fight CPU** starts a best-of-three bout.
+Open [the arena](https://grabarcade.vercel.app/boxing) on a laptop. **Test controls** starts untimed practice against a moving partner. Choose **Rookie**, **Pro**, or **Champion**, then press **Fight CPU** for a best-of-three bout. Higher levels react faster and anticipate repeated attacks. Damage and stamina costs stay the same.
 
 | Action | Keyboard |
 | --- | --- |
@@ -41,6 +41,8 @@ Open [the arena](https://grabarcade.vercel.app/boxing) on a laptop. **Test contr
 | Hold guard | F |
 | Dodge | D with a direction to slip, or D alone to pull back |
 | Kick, slam | U, I |
+
+Land a jab, then press cross as the glove comes back. Follow a clean cross with an uppercut. A jab can also lead into a kick, and an uppercut into a slam. Block or slip an incoming hit and answer quickly for a counter bonus. A miss uses up that opening.
 
 For multiplayer, choose **Boxing** in a room with two players. On a paired phone, **Controls** lets you check the stick and seven buttons locally. Press **Done** to return. If the host starts a bout, the live controller takes over automatically.
 

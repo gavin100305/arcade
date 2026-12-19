@@ -161,14 +161,29 @@ export function connect(
     peers.sync(data);
   }
   sync(race);
-  const timer = setInterval(() => {
+  function transmit() {
     if (!targets.length || document.hidden || !started) return;
     if (!peers.transmit(sample)) void relay.tick(65);
-  }, 33);
+  }
+  const timer = setInterval(transmit, 33);
+  const lastStatus = ["", ""];
   return {
     remote,
     sync,
-    press: local.press,
+    press(action: Action | null) {
+      local.press(action);
+      if (remote) transmit();
+    },
+    feedback() {
+      state.players.forEach((p, i) => {
+        if (keyboard[i]) return;
+        const status =
+          state.phase + (p.action ?? "") + (p.stun > 0) + (p.counterWindow > 0);
+        if (lastStatus[i] === status) return;
+        lastStatus[i] = status;
+        phones?.feedback(i);
+      });
+    },
     move: local.move,
     directions: () =>
       pads.map((p, i) =>

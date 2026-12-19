@@ -14,7 +14,8 @@ import type { Match } from "./rules";
 
 export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
+  let density = Math.min(1.5, devicePixelRatio);
+  renderer.setPixelRatio(density);
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(40, 1, 0.1, 80);
   const stadium = arena(scene, true),
@@ -54,8 +55,44 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
   let orbit = 0,
     previous = 0,
     altitude = 0;
-  let entering = false;
+  let entering = false,
+    frameTime = 1 / 60,
+    adjustAt = 1;
+  // Protect input and camera timing on integrated graphics. HUD text stays native.
+  function adapt(t: number) {
+    const dt = t - previous;
+    previous = t;
+    if (dt <= 0) return;
+    frameTime += (Math.min(0.25, dt) - frameTime) * 0.12;
+    if (t < adjustAt) return;
+    const next =
+      frameTime > 1 / 29
+        ? Math.max(0.65, density - 0.2)
+        : frameTime < 1 / 54
+          ? Math.min(devicePixelRatio, 1.5, density + 0.1)
+          : density;
+    if (next !== density) {
+      density = next;
+      renderer.setPixelRatio(density);
+    }
+    adjustAt = t + 2;
+  }
+  // Don't queue more scenes behind a saturated GPU. Continue processing
+  // input and networking while the previous frame is still drawing.
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  let pending: WebGLSync | null = null;
+  function draw() {
+    renderer.render(scene, camera);
+    pending = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  }
   function render(m: Match, t: number, replay = false, intensity = 0) {
+    if (pending) {
+      if (gl.clientWaitSync(pending, 0, 0) === gl.TIMEOUT_EXPIRED) return;
+      gl.deleteSync(pending);
+      pending = null;
+    }
+    const dt = Math.min(0.1, t - previous);
+    adapt(t);
     if (m.phase === "walkout") {
       entering = true;
       ref(m, t);
@@ -68,7 +105,7 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
       camera.updateProjectionMatrix();
       show.update(m.age, m.age, camera);
       stadium.update(t, camera);
-      renderer.render(scene, camera);
+      draw();
       return;
     }
     if (entering) {
@@ -76,8 +113,7 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
       show.update(filmLength, t, camera);
       resize();
     }
-    const dt = Math.min(0.1, t - previous);
-    previous = t;
+
     const count = m.phase === "count" || m.phase === "replay",
       intro = m.phase === "intro";
     camera.position.set(0, count ? 4.25 : 3.35, count ? 7.8 : 7.25);
@@ -281,7 +317,7 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
       }
     });
     stadium.update(t, camera, intensity);
-    renderer.render(scene, camera);
+    draw();
   }
   return {
     render,
@@ -289,6 +325,7 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
       return orbit;
     },
     dispose() {
+      if (pending) gl.deleteSync(pending);
       observer.disconnect();
       show.dispose();
       stadium.dispose();

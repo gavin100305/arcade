@@ -450,6 +450,14 @@ export function laptopLink(
     }
   }, 100);
   return {
+    // Send action transitions immediately, between the usual status heartbeats.
+    feedback(i: number) {
+      if (keyboard[i] || document.hidden || abort.signal.aborted) return;
+      const link = links.get(ids[i]);
+      if (link?.channel?.readyState === "open" && performance.now() - link.last < 900) {
+        if (link.channel.bufferedAmount < 1024) link.channel.send(JSON.stringify(status(i)));
+      } else if (performance.now() - fallback[i].last < 1200) relay.changed();
+    },
     metrics: () => Promise.all(ids.flatMap((id,i) => {
       if (keyboard[i]) return [];
       const link = links.get(id);

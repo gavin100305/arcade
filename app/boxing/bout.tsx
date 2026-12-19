@@ -113,20 +113,20 @@ export function Bout({
           clock = 0,
           nextHud = 0,
           nextFrame = 0;
-        function tick(now: number) {
+        // A busy GPU can delay animation frames for much longer than a jab.
+        // Keep one monotonic simulation clock for both timer and render callbacks.
+        function simulate() {
+          const now = performance.now();
           const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
           last = now;
           clock += dt;
           const blocked = session?.tick() ?? "";
           wait(blocked);
-          if (state.phase === "walkout") {
-            music.update(state.age, !!blocked);
-            if (skip.current && !session?.remote) {
-              state.phase = "intro";
-              state.age = 0;
-            }
+          if (state.phase === "walkout" && skip.current && !session?.remote) {
+            state.phase = "intro";
+            state.age = 0;
           }
-          if (!blocked && !session?.remote)
+          if (!document.hidden && !blocked && !session?.remote)
             step(dt, (dt) => {
               if (practice) {
                 state.seconds = 60;
@@ -149,9 +149,23 @@ export function Bout({
                       cpu?.direction ?? pursuit(state),
                     ],
               );
-              if (state.phase !== "replay") clip(state);
+              session?.feedback();
+              if (!practice && state.phase !== "replay") clip(state);
             });
           if (session?.remote && state.phase !== "replay") clip(state);
+          return blocked;
+        }
+        const timer =
+          session && !session.remote
+            ? window.setInterval(simulate, 1000 / 60)
+            : undefined;
+        dispose = () => {
+          clearInterval(timer);
+          view.dispose();
+        };
+        function tick(now: number) {
+          const blocked = simulate();
+          if (state.phase === "walkout") music.update(state.age, !!blocked);
           caption(blocked ? "" : sound.update(state, clock));
           if (!blocked || now >= nextFrame) {
             const slow = state.phase === "replay" ? clip(state) : undefined;
