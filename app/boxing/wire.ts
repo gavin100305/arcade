@@ -35,12 +35,13 @@ export function direction(value: number): Direction {
   const axis = (n: number) => ((n << 24) >> 24) / 127;
   return { x: axis(heading), z: axis(heading >> 8) };
 }
-export function decoder() {
+export function decoder(mark?: (fresh: boolean) => void) {
   let previous = 0;
   return (value: number, held: boolean) => {
     const code = Math.round(value * 67108864) & 1023,
       fresh = previous !== code;
     previous = code;
+    mark?.(fresh);
     return held || fresh ? (actions[(code % 8) - 1] ?? null) : null;
   };
 }
@@ -49,8 +50,14 @@ export function decoder() {
 export function boutInputs(
   sources: (() => Pick<ReturnType<typeof pad>, "steer" | "gas">)[],
 ) {
-  const decoders = sources.map(() => decoder());
+  const fresh = sources.map(() => false);
+  const decoders = sources.map((_, i) =>
+    decoder((next) => {
+      fresh[i] = next;
+    }),
+  );
   return {
+    fresh,
     baseline: () =>
       sources.forEach((read, i) => decoders[i](read().steer, false)),
     directions: () => sources.map((read) => direction(read().steer)),
@@ -94,10 +101,15 @@ export function readBout(data: unknown): Packet | null {
       boxing: {
         ...boxing,
         stats: boxing.stats === undefined ? match().stats : boxing.stats,
-        players: boxing.players.map((p) =>
+        players: boxing.players.map((p, i) =>
           Object.assign(
             {
-              aim: 0,
+              aim: p?.action
+                ? Math.atan2(
+                    boxing.players[1 - i]?.x - p.x,
+                    boxing.players[1 - i]?.z - p.z,
+                  )
+                : 0,
               held: null,
               hand: 0,
               fatigue: 0,

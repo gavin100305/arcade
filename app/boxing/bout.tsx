@@ -140,11 +140,12 @@ export function Bout({
                 }
               }
               const cpu = practice || session ? null : think(state);
+              const inputs = session
+                ? session.inputs()
+                : [controls.read(), cpu?.action ?? null];
               combat(
                 state,
-                session
-                  ? session.inputs()
-                  : [controls.read(), cpu?.action ?? null],
+                inputs,
                 dt,
                 session
                   ? session.directions().map((d) => onCanvas(d, view.yaw))
@@ -152,6 +153,7 @@ export function Bout({
                       onCanvas(heading.current, view.yaw),
                       cpu?.direction ?? pursuit(state),
                     ],
+                session?.fresh ?? [controls.fresh],
               );
               session?.feedback();
               if (!practice && state.phase !== "replay") clip(state);

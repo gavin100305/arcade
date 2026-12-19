@@ -215,6 +215,7 @@ export function connect(
       return waiting;
     },
     inputs: controls.inputs,
+    fresh: controls.fresh,
     dispose() {
       window.removeEventListener("pagehide", save);
       clearInterval(timer);

@@ -59,6 +59,7 @@ export function combat(
   inputs: (Action | null)[],
   dt: number,
   directions: Direction[] = [],
+  fresh: boolean[] = [],
 ) {
   advance(m, dt);
   if (m.phase !== "fight") {
@@ -96,7 +97,7 @@ export function combat(
     const input = held ?? p.queued;
     // Repeated heartbeats keep a held attack live but must not queue an
     // extra punch after release. A new tap can buffer one follow-up.
-    if (held && held !== p.held) {
+    if (held && (fresh[i] || held !== p.held)) {
       p.queued = held === "Block" ? null : held;
       p.buffer = 0.14;
     }
@@ -111,14 +112,6 @@ export function combat(
       links(p.action, input) &&
       p.elapsed >= linkTime(p.action) &&
       p.energy >= cost
-    )
-      p.action = null;
-    // Once the glove is back a fighter can cover up before fully resetting.
-    if (
-      p.action &&
-      input === "Block" &&
-      moves[p.action][2] &&
-      p.elapsed >= moves[p.action][0] - 0.08
     )
       p.action = null;
     if (p.action === "Block" && input !== "Block") p.action = null;
@@ -177,7 +170,7 @@ export function combat(
   for (const { side: i, at, damage, move, counter } of impacts) {
     const p = m.players[i],
       target = m.players[1 - i];
-    if (!inLine(p.aim, target.x - p.x, target.z - p.z, move)) continue;
+    if (relative(p, target).d > moves[move][4]) continue;
     if (!p.action && at - impacts[0].at > 1e-8) continue;
     const defenceAge = target.elapsed - (dt - at);
     if (
@@ -188,6 +181,7 @@ export function combat(
       target.counterWindow = 0.75;
       continue;
     }
+    if (!inLine(p.aim, target.x - p.x, target.z - p.z, move)) continue;
     if (target.action === "Block") {
       target.energy = Math.max(0, target.energy - damage);
       if (target.energy > 0) {
@@ -226,13 +220,18 @@ export function combat(
 // Keep a press even when pointerup arrives before the next simulation tick.
 export function latch() {
   let held: Action | null = null,
-    tap: Action | null = null;
+    tap: Action | null = null,
+    fresh = false;
   return {
     press(a: Action | null) {
       held = a;
       if (a) tap = a;
     },
+    get fresh() {
+      return fresh;
+    },
     read() {
+      fresh = tap !== null;
       const next = tap ?? held;
       tap = null;
       return next;

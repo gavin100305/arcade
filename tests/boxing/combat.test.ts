@@ -155,3 +155,22 @@ test("the end of a dodge leaves the fighter vulnerable", () => {
     ]);
   assert.equal(m.stats[0].landed, 1);
 });
+test("slipping out of the strike line still earns a counter within reach", () => {
+  const m = match();
+  advance(m, 3);
+  m.players[1].x = 0.68;
+  for (let i = 0; i < 12; i++)
+    combat(m, i === 0 ? ["Uppercut", "Dodge"] : [], 1 / 60, [
+      { x: 0, z: 0 },
+      { x: 0, z: 1 },
+    ]);
+  assert.ok(m.players[1].counterWindow > 0);
+  assert.equal(m.players[1].hp, 100);
+});
+test("guard tapping cannot cancel a missed slam into another strike", () => {
+  const m = match();
+  advance(m, 3);
+  m.players[1].x = 3;
+  for (let i = 0; i < 51; i++) combat(m, [i === 47 ? "Block" : "Slam"], 1 / 60);
+  assert.equal(m.stats[0].thrown, 1);
+});

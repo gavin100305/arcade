@@ -83,3 +83,36 @@ test("reconnecting a phone never replays a released host key or phone tap", () =
   host.press(null);
   assert.deepEqual(controls.inputs(), ["Jab", "Block"]);
 });
+
+import { combat } from "../../app/boxing/combat";
+test("releasing and tapping the same phone button between ticks queues one new jab", () => {
+  const phone = encoder(),
+    source = boutInputs([phone.sample]),
+    m = match();
+  m.phase = "fight";
+  phone.press("Jab");
+  for (let n = 0; n < 43; n++) {
+    if (n === 15) {
+      phone.press(null);
+      phone.press("Jab");
+      phone.press(null);
+    }
+    combat(m, source.inputs(), 1 / 60, [], source.fresh);
+  }
+  assert.equal(m.stats[0].thrown, 2);
+});
+test("a legacy strike restored during its windup still faces the opponent", () => {
+  const m = match();
+  m.phase = "fight";
+  combat(m, ["Jab"], 1 / 60);
+  const old = JSON.parse(JSON.stringify(m));
+  delete old.players[0].aim;
+  const restored = readBout({
+    boxing: old,
+    epoch: 1,
+    seq: 1,
+    waiting: "",
+  })!.boxing;
+  for (let t = 0; t < 9; t++) combat(restored, [], 1 / 60);
+  assert.equal(restored.players[1].hp, 91);
+});
