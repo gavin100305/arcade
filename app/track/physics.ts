@@ -1,6 +1,6 @@
 import { slots } from "./start";
 import type { Power } from "./pickups";
-import { length, samples, halfWidthAt } from "./circuit";
+import { circuit, length, samples, halfWidthAt } from "./circuit";
 import { obstacles } from "./obstacles";
 
 export const step = 1 / 120;
@@ -90,7 +90,8 @@ function integrate(car: Vehicle, input: Input, id: number) {
   car.steer = approach(car.steer, steer, steeringRate);
   const handbrake = !ai && input.drift && abs > 7;
   car.drift = approach(car.drift, handbrake ? 1 : 0, handbrake ? 7 : 4.5);
-  const grip = (Math.abs(car.x) > halfWidthAt(car.d) - 1 ? 0.74 : 1) * (grippy ? 1.35 : 1);
+  const margin = halfWidthAt(car.d) - Math.abs(car.x);
+  const grip = (margin < 1 ? 0.74 : 1) * (grippy ? 1.35 : 1);
   const drag = 0.0048 * v * abs;
   let thrust = 0;
   if (ai) thrust = Math.max(-14, Math.min(5.5 + id * 0.47, (ai.speed - v) * 2.4));
@@ -104,6 +105,10 @@ function integrate(car: Vehicle, input: Input, id: number) {
   if (boost && thrust > 0) thrust += 9;
   const resistance = drag + Math.sign(v) * (0.8 + car.drift * 3.7 + Math.abs(car.steer) * abs * 0.045);
   let acceleration = thrust * Math.min(1, grip) - resistance - 9.81 * grade;
+  // The painted shoulders on the pass are rough. Drag scales with speed
+  // and tyre overlap, so a sustained wall ride costs more than a brief touch.
+  if (circuit === "kitsune" && !grippy)
+    acceleration -= v * Math.max(0, 1.65 - margin) * 0.3;
   if (!boost && v > 45) acceleration -= 6;
   if (!thrust && abs < 0.12) acceleration = 0;
   car.speed = Math.min(56, Math.max(-7, v + acceleration * step));
@@ -116,7 +121,7 @@ function integrate(car: Vehicle, input: Input, id: number) {
   const desired = car.steer * Math.min(10, abs * 0.56) * Math.sign(v);
   const available = (19.5 - 5.5 * car.drift) * grip * (1 - 0.17 * Math.min(1, Math.max(0, -acceleration - 6) / 12));
   const force = clamp(
-    (desired - car.slide) * (7 - 4.5 * car.drift) + centrifugal * (ai ? 1 : grippy ? 0.9 : 0.64),
+    (desired - car.slide) * (7 - 4.5 * car.drift) + centrifugal * (ai ? 1 : grippy ? 0.9 : circuit === "kitsune" ? 0.38 : 0.64),
     available,
   );
   car.slide = clamp(car.slide + (force - centrifugal) * step, Math.min(14, abs * 0.72 + 2));
@@ -195,7 +200,14 @@ function boundaries(c: Vehicle) {
     const closing = c.slide * side;
     if (closing > 0) {
       c.slide *= -0.42;
-      if (!absorb(c, closing)) c.speed *= 1 - Math.min(0.35, closing * 0.033);
+      // A hard strike against the pass walls scrubs forward momentum.
+      // Keep glancing touches gentle so a small correction is enough.
+      if (!absorb(c, closing)) {
+        const loss = circuit === "kitsune"
+          ? Math.min(0.84, closing * 0.04 + Math.max(0, closing - 1.5) * 0.09)
+          : Math.min(0.35, closing * 0.033);
+        c.speed *= 1 - loss;
+      }
       hit = { kind: "rail", d: c.d, x: side * (edge + 1), strength: closing, side };
     }
   }

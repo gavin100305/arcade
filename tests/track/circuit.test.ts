@@ -1,5 +1,6 @@
 import { grid, idle, step, tick, vehicle } from "../../app/track/physics";
-import { spawn } from "../../app/track/pickups";
+import { seeded } from "../../app/track/snapshot";
+import { collect, spawn } from "../../app/track/pickups";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { frame, length, samples, halfWidthAt, selectCircuit } from "../../app/track/circuit";
@@ -88,4 +89,20 @@ test("Kitsune opens into a narrower climb with its own lane boundaries", () => {
     selectCircuit("keys");
   }
   assert.equal(obstacles().blocks.length, 40);
+});
+
+test("holding gas without steering loses to the Kitsune field, even with pickups", () => {
+  selectCircuit("kitsune");
+  try {
+    const cars = grid(), rand = seeded("fox"), items = spawn(rand);
+    const throttle = { ...idle, gas: true };
+    for (let i = 0; i < 450 / step && cars[0].d < 3 * length; i++) {
+      tick(cars, throttle);
+      collect(items, cars, step, rand);
+    }
+    assert.ok(cars.slice(1).every(car => car.d > 3 * length));
+    assert.ok(cars[0].d < 3 * length);
+  } finally {
+    selectCircuit("keys");
+  }
 });
