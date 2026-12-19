@@ -45,8 +45,17 @@ export function Pad({
   const held = useRef(new Map<string, Action>());
   const change = useCallback(
     (id: string, a?: Action) => {
-      if (a) held.current.set(id, a);
-      else if (!held.current.delete(id)) return;
+      const previous = Array.from(held.current.keys()).at(-1);
+      if (a) {
+        // Only a held guard can resume when the top button is released.
+        // Rolling from Jab to Cross must not manufacture a second Jab.
+        for (const [key, move] of held.current) {
+          if (move !== "Block") held.current.delete(key);
+        }
+        held.current.set(id, a);
+      } else if (!held.current.delete(id)) return;
+      // Lifting a second finger must not retrigger the active punch.
+      if (!a && previous !== id) return;
       const active = Array.from(held.current.values()).at(-1) ?? null;
       press(active);
       send(active);

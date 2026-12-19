@@ -115,6 +115,7 @@ export function Bout({
           : null);
         let last = performance.now(),
           clock = 0,
+          impacts = 0,
           nextHud = 0,
           nextFrame = 0;
         // A busy GPU can delay animation frames for much longer than a jab.
@@ -173,6 +174,12 @@ export function Bout({
           const blocked = simulate();
           if (state.phase === "walkout") music.update(state.age, !!blocked);
           caption(blocked ? "" : sound.update(state, clock));
+          const [red, blue] = state.stats;
+          const contacts = red.landed + blue.landed + red.blocks + blue.blocks;
+          if (contacts !== impacts) {
+            impacts = contacts;
+            nextHud = 0;
+          }
           if (!blocked || now >= nextFrame) {
             const slow = state.phase === "replay" ? clip(state) : undefined;
             if (now >= nextHud) setHasClip(!!slow);

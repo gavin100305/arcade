@@ -116,3 +116,16 @@ test("a legacy strike restored during its windup still faces the opponent", () =
   for (let t = 0; t < 9; t++) combat(restored, [], 1 / 60);
   assert.equal(restored.players[1].hp, 91);
 });
+
+import { cornerCue } from "../../app/boxing/network";
+test("the corner only confirms contact after a successful punch", () => {
+  const p = match().players[0];
+  p.action = "Jab";
+  assert.equal(cornerCue(p), "Jab");
+  p.elapsed = 0.1;
+  assert.equal(cornerCue(p), "Recovery");
+  p.connected = true;
+  assert.equal(cornerCue(p), "Landed");
+  p.action = null;
+  assert.equal(cornerCue(p), "");
+});

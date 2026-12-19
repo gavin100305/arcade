@@ -6,8 +6,8 @@ import { pad, idleDisplay } from "../couch/shared";
 import { validFrame } from "../couch/steering";
 import { boutInputs, encoder, readBout, ordering } from "./wire";
 import { advice } from "./highlights";
+import { contactTime, moves, type Action } from "./combat";
 import type { Match } from "./rules";
-import type { Action } from "./combat";
 
 export type Network = {
   screen: number;
@@ -16,6 +16,14 @@ export type Network = {
   bearer: string;
   race: Race;
 };
+export function cornerCue(p: Match["players"][number]) {
+  if (p.counterWindow > 0) return "Counter now";
+  if (!p.action) return "";
+  if (p.connected) return "Landed";
+  if (moves[p.action][2] && p.elapsed + 1e-8 >= contactTime(p.action))
+    return "Recovery";
+  return p.action;
+}
 export function connect(
   { screen, players, endpoint, bearer, race }: Network,
   state: Match,
@@ -102,9 +110,7 @@ export function connect(
                 ? "Victory"
                 : "Defeat"
               : !waiting && state.phase === "fight"
-                ? state.players[i].counterWindow > 0
-                  ? "Counter now"
-                  : (state.players[i].action ?? "")
+                ? cornerCue(state.players[i])
                 : "",
         }),
         (list) =>
@@ -183,14 +189,24 @@ export function connect(
       if (remote) transmit();
     },
     feedback() {
+      // Share the exact wind-up and contact ticks with the other screen,
+      // including keyboard attacks. The relay retains its rate limit.
+      let changed = false;
       state.players.forEach((p, i) => {
-        if (keyboard[i]) return;
         const status =
-          state.phase + (p.action ?? "") + (p.stun > 0) + (p.counterWindow > 0);
+          state.phase +
+          cornerCue(p) +
+          (p.stun > 0) +
+          ":" +
+          state.stats[i].landed +
+          ":" +
+          state.stats[i].blocks;
         if (lastStatus[i] === status) return;
         lastStatus[i] = status;
-        phones?.feedback(i);
+        changed = true;
+        if (!keyboard[i]) phones?.feedback(i);
       });
+      if (changed) transmit();
     },
     move: local.move,
     directions: controls.directions,

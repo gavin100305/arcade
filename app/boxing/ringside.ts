@@ -5,6 +5,9 @@ import type { Match } from "./rules";
 export function calls() {
   let last: Match["phase"] | undefined,
     counters = 0,
+    landed = 0,
+    blocks = 0,
+    thrown = 0,
     hp = [100, 100];
   return (m: Match) => {
     const previous = last;
@@ -12,6 +15,16 @@ export function calls() {
     const total = m.stats[0].counters + m.stats[1].counters;
     const counter = total > counters;
     counters = total;
+    const count = (field: "landed" | "blocks" | "thrown") =>
+      m.stats[0][field] + m.stats[1][field];
+    // Practice restores health each tick. The counters still preserve contact
+    // when the GPU skips a frame or a relay coalesces updates.
+    const clean = count("landed") > landed;
+    const guarded = count("blocks") > blocks;
+    const launch = count("thrown") > thrown;
+    landed = count("landed");
+    blocks = count("blocks");
+    thrown = count("thrown");
     const damage = m.players.map((p, i) => hp[i] - p.hp);
     hp = m.players.map((p) => p.hp);
     if (previous !== last) {
@@ -22,7 +35,11 @@ export function calls() {
     }
     if (last !== "fight") return;
     const hit = Math.max(...damage);
-    if (hit <= 0) return;
+    if (hit <= 0 && !clean) {
+      if (guarded) return "guard";
+      if (launch) return "swing";
+      return;
+    }
     if (damage.every((d) => d > 0)) return "trade";
     if (counter) return "counter";
     if (m.players.some((p) => p.combo >= 3)) return "combo";
@@ -82,7 +99,7 @@ export function ringside() {
     if (!window.AudioContext) return;
     try {
       if (!audio) {
-        const ctx = (audio = new AudioContext());
+        const ctx = (audio = new AudioContext({ latencyHint: "interactive" }));
         noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
         const data = noise.getChannelData(0);
         for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -172,6 +189,11 @@ export function ringside() {
             sound(f, f, 0.1, 0.85, 0.9 + i * 0.15),
           );
         }
+      } else if (event === "swing") {
+        sound(480, 1900, 0.085, 0.105, 0, true);
+      } else if (event === "guard") {
+        sound(118, 58, 0.16, 0.09);
+        sound(660, 220, 0.19, 0.095, 0, true);
       } else if (event) {
         if (event !== "recovery") {
           sound(165, 45, 0.26, 0.21);

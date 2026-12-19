@@ -44,3 +44,19 @@ test("counter cues fire once and audience intensity decays between exchanges", (
   m.players[1].hp = 20;
   assert.ok(react(m, 4, undefined) > 0.2);
 });
+
+test("wind-up, guard and clean contact give separate cues even with practice health resets", () => {
+  const m = match(),
+    cue = calls();
+  advance(m, 3);
+  cue(m);
+  m.stats[0].thrown++;
+  assert.equal(cue(m), "swing");
+  m.stats[1].blocks++;
+  assert.equal(cue(m), "guard");
+  assert.equal(cue(m), undefined);
+  m.stats[0].thrown++;
+  m.stats[0].landed++;
+  assert.equal(cue(m), "hit");
+  assert.equal(cue(m), undefined);
+});

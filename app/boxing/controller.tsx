@@ -52,6 +52,10 @@ export function BoxingController({
   useEffect(() => {
     if (info.hit) navigator.vibrate?.(35);
   }, [info.hit]);
+  const landed = info.power === "Landed";
+  useEffect(() => {
+    if (landed) navigator.vibrate?.(18);
+  }, [landed]);
   const linked = info.phase !== "link";
   return createPortal(
     <div
@@ -89,7 +93,7 @@ export function BoxingController({
         </div>
         <div className="pad-round">
           <small>Round {info.rank || 1}</small>
-          <b role="status">
+          <b role="status" data-landed={landed}>
             {info.phase === "finished"
               ? "Final"
               : info.phase === "paused"
