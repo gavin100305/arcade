@@ -257,19 +257,22 @@ export function arena(scene: T.Scene, ringside = false) {
     return { shaft, p, a, lamp };
   });
   let last = -1;
-  function update(t: number, camera: T.Camera) {
+  function update(t: number, camera: T.Camera, intensity = 0) {
     lanes.forEach((lane) => lane.update(t));
     rig.visible = camera.position.y < 8.9;
     if (Math.floor(t * 24) !== last) {
       last = Math.floor(t * 24);
-      audience.update(t, camera);
+      audience.update(t, camera, intensity);
       flashes.forEach((flash, i) => {
         const phase = (t * 2 + i * 0.21) % 1;
         if (phase < 0.1 || flash.position.y === 0)
           flash.position
             .copy(fans[Math.floor(set.rand() * fans.length)].feet)
             .addScaledVector(Y, 1.45);
-        flash.scale.setScalar(2.6 * Math.max(0, 1 - 3 * phase));
+        flash.scale.setScalar(
+          (1.95 + 1.25 * intensity) *
+            Math.max(0, 1 - (4 - intensity * 1.6) * phase),
+        );
       });
     }
     for (const { shaft, p, a } of beams) {

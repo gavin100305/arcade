@@ -97,7 +97,9 @@ export function connect(
                 ? "Victory"
                 : "Defeat"
               : !waiting && state.phase === "fight"
-                ? (state.players[i].action ?? "")
+                ? state.players[i].counterWindow > 0
+                  ? "Counter now"
+                  : (state.players[i].action ?? "")
                 : "",
         }),
         (list) =>

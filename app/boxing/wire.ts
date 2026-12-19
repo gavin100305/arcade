@@ -88,6 +88,9 @@ export function validBout(data: unknown): data is Packet {
     m.players.every(
       (p) =>
         p &&
+        typeof p.connected === "boolean" &&
+        typeof p.countering === "boolean" &&
+        Number.isFinite(p.counterWindow) &&
         (p.action === null || actions.includes(p.action)) &&
         [
           p.x,

@@ -55,7 +55,7 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
     previous = 0,
     altitude = 0;
   let entering = false;
-  function render(m: Match, t: number, replay = false) {
+  function render(m: Match, t: number, replay = false, intensity = 0) {
     if (m.phase === "walkout") {
       entering = true;
       ref(m, t);
@@ -280,7 +280,7 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
         bot.head.rotation.x = 0.16 + 0.09 * Math.sin(t * 5);
       }
     });
-    stadium.update(t, camera);
+    stadium.update(t, camera, intensity);
     renderer.render(scene, camera);
   }
   return {

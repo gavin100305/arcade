@@ -4,10 +4,14 @@ import type { Match } from "./rules";
 // Derive cues from the displayed state so repeated network snapshots stay silent.
 export function calls() {
   let last: Match["phase"] | undefined,
+    counters = 0,
     hp = [100, 100];
   return (m: Match) => {
     const previous = last;
     last = m.phase;
+    const total = m.stats[0].counters + m.stats[1].counters;
+    const counter = total > counters;
+    counters = total;
     const damage = m.players.map((p, i) => hp[i] - p.hp);
     hp = m.players.map((p) => p.hp);
     if (previous !== last) {
@@ -20,23 +24,55 @@ export function calls() {
     const hit = Math.max(...damage);
     if (hit <= 0) return;
     if (damage.every((d) => d > 0)) return "trade";
+    if (counter) return "counter";
     if (m.players.some((p) => p.combo >= 3)) return "combo";
     if (hit >= 21) return "heavy";
     return "hit";
   };
 }
 const captions = {
-  combo: "Three in a row!",
+  combo: "Combination!",
+  counter: "Counter!",
   trade: "Both land!",
   heavy: "Big shot!",
   recovery: "Back on their feet!",
 };
+// One decaying response drives both the audio bed and the physical stands.
+export function crowdResponse() {
+  let peak = 0,
+    last = 0;
+  return (m: Match, t: number, event: ReturnType<ReturnType<typeof calls>>) => {
+    peak *= Math.exp(-Math.max(0, t - last) * 1.5);
+    last = t;
+    if (event === "down" || event === "victory") peak = 1;
+    else if (event === "combo" || event === "counter" || event === "trade")
+      peak = Math.max(peak, 0.86);
+    else if (event === "heavy") peak = Math.max(peak, 0.68);
+    else if (event === "hit") peak = Math.min(1, peak + 0.32);
+    const danger = m.phase === "fight" && m.players.some((p) => p.hp < 25);
+    return Math.max(
+      peak,
+      m.phase === "winner"
+        ? 0.7
+        : m.phase === "count"
+          ? 0.45
+          : danger
+            ? 0.26
+            : 0,
+    );
+  };
+}
 export function ringside() {
+  const react = crowdResponse();
+  let crowdLevel: AudioParam | undefined;
+  let intensity = 0;
+
   let audio: AudioContext | undefined, noise: AudioBuffer | undefined;
   function stop() {
     if (audio) void audio.close().catch(() => {});
     audio = undefined;
     noise = undefined;
+    crowdLevel = undefined;
   }
   function unlock() {
     if (!soundEnabled() || document.hidden) {
@@ -57,7 +93,8 @@ export function ringside() {
         crowd.loop = true;
         filter.type = "bandpass";
         filter.frequency.value = 460;
-        gain.gain.value = 0.045;
+        crowdLevel = gain.gain;
+        gain.gain.value = 0.036;
         crowd.connect(filter).connect(gain).connect(ctx.destination);
         crowd.start();
       }
@@ -111,8 +148,18 @@ export function ringside() {
   let until = 0,
     text = "";
   return {
+    get intensity() {
+      return intensity;
+    },
     update(m: Match, t: number) {
       const event = detect(m);
+      intensity = react(m, t, event);
+      if (audio?.state === "running" && crowdLevel)
+        crowdLevel.setTargetAtTime(
+          0.036 + 0.089 * intensity,
+          audio.currentTime,
+          0.12,
+        );
       if (event === "bell" || event === "victory") {
         for (const offset of event === "victory" ? [0, 0.27, 0.54] : [0]) {
           [805, 1262, 1850, 2910].forEach((f, i) =>
@@ -132,7 +179,10 @@ export function ringside() {
         }
         if (event !== "hit")
           sound(800, 380, 0.28, event === "down" ? 3.6 : 1.7, 0, true);
-        if (event in captions && t > until) {
+        if (
+          event in captions &&
+          (t > until || event === "counter" || event === "combo")
+        ) {
           text = captions[event as keyof typeof captions];
           until = t + 1.05;
         }

@@ -26,3 +26,21 @@ test("ringside reacts once per impact and phase, including a recovery and final 
   assert.equal(cue(m), "victory");
   assert.equal(cue(m), undefined);
 });
+import { crowdResponse } from "../../app/boxing/ringside";
+test("counter cues fire once and audience intensity decays between exchanges", () => {
+  const m = match(),
+    read = calls(),
+    react = crowdResponse();
+  advance(m, 3);
+  read(m);
+  m.stats[0].counters++;
+  m.players[1].hp -= 13;
+  const event = read(m);
+  assert.equal(event, "counter");
+  const peak = react(m, 1, event);
+  assert.ok(peak > 0.8);
+  assert.equal(read(m), undefined);
+  assert.ok(react(m, 3, undefined) < 0.1);
+  m.players[1].hp = 20;
+  assert.ok(react(m, 4, undefined) > 0.2);
+});

@@ -91,21 +91,21 @@ export function crowd(scene: T.Scene, sections: Fan[][]) {
     const meshes = [heads, bodies, arms];
     for (const mesh of meshes) mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     scene.add(...meshes);
-    function cheer(time: number) {
+    function cheer(time: number, intensity = 0) {
       for (const { robot, fan } of heroes) {
         robot.root.position.copy(fan.feet);
         pose(robot, settings, time + fan.phase);
       }
       seats.forEach(({ feet, facing, phase, scale: size, both }, i) => {
         const t = time * (4.7 + phase * 0.24) + phase;
-        const jump = Math.max(0, Math.sin(t)) ** 2 * 0.23;
+        const jump = Math.max(0, Math.sin(t)) ** 2 * (0.23 + 0.42 * intensity);
         world.compose(pos.copy(feet).addScaledVector(Y, jump), facing, scale.setScalar(size));
         heads.setMatrixAt(i, world);
         bodies.setMatrixAt(i, world);
         for (let j = 0; j < 2; j++) {
           const side = j ? 1 : -1;
           const raised = both || j === i % 2;
-          const angle = raised ? 0.53 + 0.17 * Math.sin(t + side * 0.45) : 2.74 + 0.24 * Math.cos(t);
+          const angle = raised ? 0.53 + 0.17 * Math.sin(t + side * 0.45) : 2.74 + 0.24 * Math.cos(t) - 2.25 * intensity;
           local.makeRotationFromQuaternion(spin.setFromAxisAngle(axis, -side * angle));
           local.setPosition(0.53 * side, 1.05, 0.2);
           arms.setMatrixAt(i * 2 + j, local.premultiply(world));
@@ -118,11 +118,11 @@ export function crowd(scene: T.Scene, sections: Fan[][]) {
     return { center, heroes, cheer };
   });
   return {
-    update(time: number, camera: T.Camera) {
+    update(time: number, camera: T.Camera, intensity = 0) {
       for (const stand of stands) {
         const nearby = camera.position.distanceToSquared(stand.center) < 145 ** 2;
         for (const { robot } of stand.heroes) robot.root.visible = nearby;
-        if (nearby) stand.cheer(time);
+        if (nearby) stand.cheer(time, intensity);
       }
     },
     dispose() {

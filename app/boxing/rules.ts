@@ -27,6 +27,9 @@ export function round(x = -1.01) {
     elapsed: 0,
     combo: 0,
     chain: 0,
+    connected: false,
+    counterWindow: 0,
+    countering: false,
   };
 }
 function totals() {

@@ -71,6 +71,9 @@ export function Broadcast({
               Blocks <b>{s.blocks}</b>
             </span>
             <span>
+              Counters <b>{s.counters}</b>
+            </span>
+            <span>
               Knockdowns <b>{s.downs}</b>
             </span>
             <span>

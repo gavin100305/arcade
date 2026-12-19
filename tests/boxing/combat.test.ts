@@ -67,3 +67,35 @@ test("a press and release between ticks registers once on a slow frame", () => {
   ticks(0.1, () => seen.push(pad.read()));
   assert.deepEqual(seen, ["Kick", null, null, null, null, null]);
 });
+
+test("linked punches shorten recovery only on clean contact", () => {
+  for (const guard of [null, "Block"] as const) {
+    const m = match();
+    advance(m, 3);
+    for (let i = 0; i < 19; i++) combat(m, ["Jab", guard], 1 / 60);
+    combat(m, ["Cross", null], 1 / 60);
+    assert.equal(m.players[0].action, guard ? "Jab" : "Cross");
+    assert.equal(m.players[0].energy, guard ? 91 : 76);
+  }
+});
+test("a clean block earns one timed counter, then expires", () => {
+  for (const delay of [0, 30]) {
+    const m = match();
+    advance(m, 3);
+    for (let i = 0; i < 12; i++) combat(m, ["Jab", "Block"], 1 / 60);
+    for (let i = 0; i < delay; i++) combat(m, [], 1 / 60);
+    for (let i = 0; i < 18; i++) combat(m, [null, "Cross"], 1 / 60);
+    assert.equal(m.players[0].hp, delay ? 85 : 81);
+    assert.equal(m.stats[1].counters, delay ? 0 : 1);
+    assert.equal(m.players[1].counterWindow, 0);
+  }
+});
+test("a dodge must evade an in-range strike to earn a counter", () => {
+  for (const x of [0.85, 3]) {
+    const m = match();
+    advance(m, 3);
+    m.players[1].x = x;
+    for (let i = 0; i < 12; i++) combat(m, ["Jab", "Dodge"], 1 / 60);
+    assert.equal(m.players[1].counterWindow > 0, x < 1);
+  }
+});

@@ -154,7 +154,7 @@ export function Bout({
           if (!blocked || now >= nextFrame) {
             const slow = state.phase === "replay" ? clip(state) : undefined;
             if (now >= nextHud) setHasClip(!!slow);
-            view.render(slow ?? state, clock, !!slow);
+            view.render(slow ?? state, clock, !!slow, sound.intensity);
             nextFrame = now + 500;
           }
           if (now >= nextHud) {

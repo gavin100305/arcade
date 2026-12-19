@@ -28,6 +28,14 @@ export const moves = {
   Kick: [0.78, 24, 23],
   Slam: [1, 33, 32],
 } as const;
+// Only a clean hit lets a fighter shorten recovery into a complementary strike.
+export function links(from: Action, to: Action) {
+  return (
+    (from === "Jab" && (to === "Cross" || to === "Kick")) ||
+    (from === "Cross" && to === "Uppercut") ||
+    (from === "Uppercut" && to === "Slam")
+  );
+}
 export function combat(
   m: Match,
   inputs: (Action | null)[],
@@ -44,13 +52,21 @@ export function combat(
       p.stun = 0;
       p.combo = 0;
       p.chain = 0;
+      p.connected = p.countering = false;
+      p.counterWindow = 0;
     }
     return;
   }
   footwork(m, directions, dt);
-  const impacts: { side: number; at: number; damage: number; range: number }[] =
-    [];
+  const impacts: {
+    side: number;
+    at: number;
+    damage: number;
+    range: number;
+    counter: boolean;
+  }[] = [];
   m.players.forEach((p, i) => {
+    p.counterWindow = Math.max(0, p.counterWindow - dt);
     p.stun = Math.max(0, p.stun - dt);
     p.chain = Math.max(0, p.chain - dt);
     if (!p.chain) p.combo = 0;
@@ -61,6 +77,15 @@ export function combat(
       p.queued = inputs[i] === "Block" ? null : inputs[i];
       p.buffer = 0.105;
     }
+    if (
+      p.action &&
+      p.connected &&
+      input &&
+      links(p.action, input) &&
+      p.elapsed >= moves[p.action][0] * 0.7 &&
+      p.energy >= moves[input][1]
+    )
+      p.action = null;
     if (p.action === "Block" && input !== "Block") p.action = null;
     if (
       !p.action &&
@@ -71,7 +96,13 @@ export function combat(
     ) {
       p.queued = null;
       p.action = input;
-      if (moves[input][2]) m.stats[i].thrown++;
+      p.connected = false;
+      p.countering = false;
+      if (moves[input][2]) {
+        m.stats[i].thrown++;
+        p.countering = p.counterWindow > 0;
+        p.counterWindow = 0;
+      }
       p.elapsed = 0;
       p.energy -= moves[input][1];
       if (input === "Dodge") evade(p, m.players[1 - i], directions[i]);
@@ -96,6 +127,7 @@ export function combat(
     if (damage && p.elapsed < contact && p.elapsed + dt >= contact)
       impacts.push({
         side: i,
+        counter: p.countering,
         at: contact - p.elapsed,
         damage,
         range:
@@ -113,26 +145,36 @@ export function combat(
   // Resolve strikes by time of contact. Exact ties trade, and a simultaneous
   // knockout replays the round without awarding a point.
   impacts.sort((a, b) => a.at - b.at);
-  for (const { side: i, at, damage, range } of impacts) {
+  for (const { side: i, at, damage, range, counter } of impacts) {
     const p = m.players[i],
       target = m.players[1 - i];
     if (relative(p, target).d > range) continue;
-    if ((!p.action && at - impacts[0].at > 1e-8) || target.action === "Dodge")
+    if (!p.action && at - impacts[0].at > 1e-8) continue;
+    if (target.action === "Dodge") {
+      target.counterWindow = 0.75;
       continue;
+    }
     if (target.action === "Block") {
       target.energy = Math.max(0, target.energy - damage);
       if (target.energy > 0) {
         m.stats[1 - i].blocks++;
+        target.counterWindow = 0.42;
         pushAway(target, p, 0.65);
         continue;
       }
     }
+    p.connected = true;
     p.combo++;
+    if (counter) m.stats[i].counters++;
     m.stats[i].landed++;
     m.stats[i].best = Math.max(m.stats[i].best, p.combo);
     p.chain = 1.2;
-    target.hp = Math.max(0, target.hp - damage - 2 * Math.min(3, p.combo - 1));
+    target.hp = Math.max(
+      0,
+      target.hp - damage - (counter ? 4 : 0) - 2 * Math.min(3, p.combo - 1),
+    );
     target.action = null;
+    target.counterWindow = 0;
     target.stun = 0.18;
     pushAway(target, p, damage * 0.115 + 0.34);
   }
