@@ -185,18 +185,6 @@ export function combat(
       knockdown(m, m.players[0].hp ? 1 : 0);
   }
 }
-export function sparringPartner(m: Match): Action | null {
-  if (relative(m.players[0], m.players[1]).d > 2.29) return null;
-  const t = m.age % 6;
-  if (t < 0.62) return "Block";
-  if (t < 1) return "Jab";
-  if (t < 1.63) return "Cross";
-  if (t > 2.25 && t < 2.65) return "Dodge";
-  if (t > 3 && t < 3.68) return m.round === 1 ? "Uppercut" : "Kick";
-  if (t > 4.4 && t < 4.8) return m.round === 3 ? "Slam" : "Jab";
-  return null;
-}
-
 // Keep a press even when pointerup arrives before the next simulation tick.
 export function latch() {
   let held: Action | null = null,

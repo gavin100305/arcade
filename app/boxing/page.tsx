@@ -12,17 +12,26 @@ import {
 } from "lucide-react";
 import { soundEnabled, setSoundEnabled, subscribeToSound } from "../ui-sound";
 import "./boxing.css";
+import { levels, type Level } from "./partner";
 import { Bout } from "./bout";
 import type { Boxer } from "./walkout";
 import { filmLength } from "./timing";
 
 export default function Boxing() {
   const [ids, start] = useState<Boxer[]>();
+  const [level, choose] = useState<Level>("Pro");
   const [practice, test] = useState(false);
   return ids ? (
-    <Bout practice={practice} ids={ids} exit={() => start(undefined)} />
+    <Bout
+      level={level}
+      practice={practice}
+      ids={ids}
+      exit={() => start(undefined)}
+    />
   ) : (
     <Tour
+      level={level}
+      choose={choose}
       start={(ids, isTest) => {
         test(isTest);
         start(ids);
@@ -30,7 +39,15 @@ export default function Boxing() {
     />
   );
 }
-function Tour({ start }: { start: (ids: Boxer[], test: boolean) => void }) {
+function Tour({
+  start,
+  level,
+  choose,
+}: {
+  level: Level;
+  choose: (level: Level) => void;
+  start: (ids: Boxer[], test: boolean) => void;
+}) {
   async function enter(test: boolean) {
     start(
       (await import("./walkout")).matchup(
@@ -128,9 +145,22 @@ function Tour({ start }: { start: (ids: Boxer[], test: boolean) => void }) {
         </section>
       ) : (
         <>
-          <button className="box-now" onClick={() => enter(false)}>
-            Fight CPU
-          </button>
+          <div className="sparring">
+            <div role="group" aria-label="CPU difficulty">
+              {levels.map((l) => (
+                <button
+                  key={l}
+                  onClick={() => choose(l)}
+                  aria-pressed={level === l}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+            <button className="box-now" onClick={() => enter(false)}>
+              Fight CPU
+            </button>
+          </div>
           <span className="orbit-hint">
             <Rotate3D />
             Drag to look around

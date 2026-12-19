@@ -163,11 +163,9 @@ export function arena(scene: T.Scene, ringside = false) {
       });
     }
   }
-  // The fixed ringside camera cannot see the roof, the upper tiers or the near stand.
-  // Batch distant spectators and only articulate spectators visible near the ring.
+  // The camera can orbit the whole ring. Animate the front rows on all sides.
   const animated = ringside
     ? fans.filter((f) => {
-        if (f.feet.z > 3) return false;
         if (f.feet.length() < 11) return true;
         const size = f.scale,
           head = f.feet.clone().addScaledVector(Y, 1.7 * size);

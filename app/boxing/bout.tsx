@@ -2,6 +2,7 @@
 import { Volume2, VolumeX } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { soundEnabled, subscribeToSound, setSoundEnabled } from "../ui-sound";
+import { partner, type Level } from "./partner";
 import { Vote } from "./rematch";
 import { score } from "./score";
 import { Broadcast } from "./broadcast";
@@ -12,13 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { connect, type Network } from "./network";
 import { onCanvas, still, pursuit, type Direction } from "./footwork";
 import { Pad } from "./pad";
-import {
-  combat,
-  latch,
-  fixedClock,
-  sparringPartner,
-  type Action,
-} from "./combat";
+import { combat, latch, fixedClock, type Action } from "./combat";
 import { match, type Match } from "./rules";
 import type { Boxer } from "./walkout";
 import "./boxing.css";
@@ -37,11 +32,13 @@ function cue(m: Match) {
 }
 export function Bout({
   practice = false,
+  level = "Pro",
   ids: lineup,
   exit,
   network,
 }: {
   practice?: boolean;
+  level?: Level;
   ids: Boxer[];
   exit: () => void;
   network?: Network;
@@ -104,7 +101,8 @@ export function Bout({
         if (disposed) return;
         const view = boutView(canvas.current!, ids);
         dispose = view.dispose;
-        const state = match(),
+        const think = partner(level),
+          state = match(),
           step = fixedClock();
         if (practice) state.phase = "fight";
         if (initial) state.phase = "walkout";
@@ -137,15 +135,19 @@ export function Bout({
                   p.hp = 100;
                 }
               }
+              const cpu = practice || session ? null : think(state);
               combat(
                 state,
                 session
                   ? session.inputs()
-                  : [controls.read(), practice ? null : sparringPartner(state)],
+                  : [controls.read(), cpu?.action ?? null],
                 dt,
                 session
                   ? session.directions().map((d) => onCanvas(d, view.yaw))
-                  : [onCanvas(heading.current, view.yaw), pursuit(state)],
+                  : [
+                      onCanvas(heading.current, view.yaw),
+                      cpu?.direction ?? pursuit(state),
+                    ],
               );
               if (state.phase !== "replay") clip(state);
             });
@@ -177,7 +179,7 @@ export function Bout({
       cancelAnimationFrame(frame);
       dispose?.();
     };
-  }, [ids, serial, initial, practice]);
+  }, [ids, serial, initial, practice, level]);
   return createPortal(
     <main className="fight-night bout">
       <canvas ref={canvas} />
