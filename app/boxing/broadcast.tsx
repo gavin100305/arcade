@@ -4,11 +4,13 @@ import { advice } from "./highlights";
 import type { Boxer } from "./walkout";
 export function Broadcast({
   m,
+  hasClip,
   names,
   ids,
   skip,
 }: {
   m: Match;
+  hasClip: boolean;
   names: string[];
   ids: Boxer[];
   skip?: () => void;
@@ -35,7 +37,11 @@ export function Broadcast({
     );
   }
   if (m.phase === "replay")
-    return <div className="ko-flag">KO replay · 0.45×</div>;
+    return (
+      <div className="ko-flag">
+        {hasClip ? "KO replay · 0.45×" : "Knockout"}
+      </div>
+    );
   if (m.phase === "break")
     return (
       <div className="corner-talk">

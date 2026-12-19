@@ -73,7 +73,7 @@ export function connect(
                 : state.phase === "walkout"
                   ? "Walkouts"
                   : state.phase === "replay"
-                    ? "KO replay"
+                    ? "Knockout"
                     : state.phase === "intro"
                       ? "Get ready"
                       : state.phase === "count"
@@ -88,7 +88,9 @@ export function connect(
             ? "waiting"
             : state.phase === "winner"
               ? "finished"
-              : "drive",
+              : state.phase === "break"
+                ? "paused"
+                : "drive",
           power:
             state.phase === "winner"
               ? state.winner === i
@@ -174,6 +176,8 @@ export function connect(
       ),
     tick() {
       started = true;
+      // Results and votes travel independently of the live pad heartbeats.
+      if (state.phase === "winner") return (waiting = "");
       const missing = targets.find(
         (target) => performance.now() - (seen.get(target) ?? -Infinity) >= 1200,
       );

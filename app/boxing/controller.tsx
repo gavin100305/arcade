@@ -90,7 +90,11 @@ export function BoxingController({
         <div className="pad-round">
           <small>Round {info.rank || 1}</small>
           <b role="status">
-            {info.phase === "finished" ? "Final" : info.power || info.label}
+            {info.phase === "finished"
+              ? "Final"
+              : info.phase === "paused"
+                ? "Break"
+                : info.power || info.label}
           </b>
         </div>
       </header>
@@ -98,6 +102,11 @@ export function BoxingController({
         <div className="pad-finish">
           <strong>{info.power || "Bout complete"}</strong>
           <Vote seat={seat} access={{ endpoint, bearer, race }} />
+        </div>
+      ) : info.phase === "paused" ? (
+        <div className="pad-finish pad-coach" role="status">
+          <small>From your corner</small>
+          {info.label}
         </div>
       ) : (
         <Pad move={move} send={send} energy={linked ? info.remaining : 100} />

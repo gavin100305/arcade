@@ -136,12 +136,15 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
     ref(m, t, orbit);
     show.corners.forEach(({ bot, shadows, coach }, i) => {
       const fallen = count && m.down === i;
-      const fall = fallen
-        ? T.MathUtils.smoothstep(m.age, 0, 0.55) *
-          (m.players[i].downs === 1
-            ? 1 - T.MathUtils.smoothstep(m.age, 4.8, 5.7)
-            : 1)
-        : 0;
+      const fall =
+        fallen && m.phase === "replay"
+          ? 1
+          : fallen
+            ? T.MathUtils.smoothstep(m.age, 0, 0.55) *
+              (m.players[i].downs === 1
+                ? 1 - T.MathUtils.smoothstep(m.age, 4.8, 5.7)
+                : 1)
+            : 0;
       const p = m.players[i],
         a = p.action;
       const progress = a ? p.elapsed / moves[a][0] : 0;

@@ -46,3 +46,23 @@ test("post-bout totals distinguish thrown, guarded and landed punches", () => {
   assert.equal(m.stats[0].landed, 1);
   assert.ok(validBout({ boxing: m, waiting: "", epoch: 1, seq: 1 }));
 });
+test("a screen joining during the count has no replay", () => {
+  const clip = highlights(),
+    m = match();
+  advance(m, 3);
+  m.players[1].downs = 1;
+  knockdown(m, 1);
+  clip(m);
+  advance(m, 11);
+  assert.equal(m.phase, "replay");
+  assert.equal(clip(m), undefined);
+});
+test("the scorecard counts a full streak while damage stops scaling after four", () => {
+  const m = match();
+  advance(m, 3);
+  for (let i = 0; i < 120; i++)
+    combat(m, ["Jab", null], 1 / 60, [{ x: 1, z: 0 }]);
+  assert.equal(m.stats[0].landed, 5);
+  assert.equal(m.stats[0].best, 5);
+  assert.equal(m.players[1].hp, 100 - 9 - 11 - 13 - 15 - 15);
+});

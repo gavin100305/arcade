@@ -127,11 +127,11 @@ export function combat(
         continue;
       }
     }
-    p.combo = Math.min(4, p.combo + 1);
+    p.combo++;
     m.stats[i].landed++;
     m.stats[i].best = Math.max(m.stats[i].best, p.combo);
     p.chain = 1.2;
-    target.hp = Math.max(0, target.hp - damage - 2 * (p.combo - 1));
+    target.hp = Math.max(0, target.hp - damage - 2 * Math.min(3, p.combo - 1));
     target.action = null;
     target.stun = 0.18;
     pushAway(target, p, damage * 0.115 + 0.34);

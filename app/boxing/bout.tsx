@@ -84,6 +84,7 @@ export function Bout({
     soundEnabled,
     () => false,
   );
+  const [hasClip, setHasClip] = useState(false);
   const [call, caption] = useState("");
   const [error, fail] = useState(false);
   useEffect(() => {
@@ -152,6 +153,7 @@ export function Bout({
           caption(blocked ? "" : sound.update(state, clock));
           if (!blocked || now >= nextFrame) {
             const slow = state.phase === "replay" ? clip(state) : undefined;
+            if (now >= nextHud) setHasClip(!!slow);
             view.render(slow ?? state, clock, !!slow);
             nextFrame = now + 500;
           }
@@ -202,6 +204,7 @@ export function Bout({
       {!waiting && !error && (
         <Broadcast
           m={m}
+          hasClip={hasClip}
           names={names}
           ids={ids}
           skip={
