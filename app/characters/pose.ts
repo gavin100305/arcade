@@ -28,7 +28,7 @@ export function defaults(sport: Sport) {
 export type Settings = ReturnType<typeof defaults>;
 
 // Solve the two arm segments in torso space with the elbow pointing down and out.
-function grip(limb: Robot["left"], target: Vector3, pole = new Vector3(limb.side * 0.3, -1, 0)) {
+export function grip(limb: Robot["left"], target: Vector3, pole = new Vector3(limb.side * 0.3, -1, 0)) {
   const { shoulder, elbow } = limb;
   const delta = target.sub(shoulder.position);
   const distance = delta.length();

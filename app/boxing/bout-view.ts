@@ -1,3 +1,4 @@
+import { filmLength } from "./timing";
 import { confetti, routine } from "./finale";
 import * as T from "three";
 import { box, lit, red, blue } from "./ring";
@@ -17,7 +18,7 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
   const stadium = arena(scene),
     show = walkout(scene, stadium, ids),
     ref = official(scene);
-  show.update(28, 0, camera);
+  show.update(filmLength, 0, camera);
   show.corners.forEach(({ bot }, i) => {
     for (const arm of [bot.left, bot.right])
       box(
