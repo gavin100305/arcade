@@ -32,11 +32,13 @@ function cue(m: Match) {
   return "";
 }
 export function Bout({
+  practice = false,
   ids: lineup,
   exit,
   network,
   rematch,
 }: {
+  practice?: boolean;
   ids: Boxer[];
   exit: () => void;
   network?: Network;
@@ -88,6 +90,7 @@ export function Bout({
         dispose = view.dispose;
         const state = match(),
           step = fixedClock();
+        if (practice) state.phase = "fight";
         const session = (link.current = initial
           ? connect(initial, state)
           : null);
@@ -102,18 +105,25 @@ export function Bout({
           const blocked = session?.tick() ?? "";
           wait(blocked);
           if (!blocked && !session?.remote)
-            step(dt, (dt) =>
+            step(dt, (dt) => {
+              if (practice) {
+                state.seconds = 60;
+                for (const p of state.players) {
+                  p.energy = 100;
+                  p.hp = 100;
+                }
+              }
               combat(
                 state,
                 session
                   ? session.inputs()
-                  : [controls.read(), sparringPartner(state)],
+                  : [controls.read(), practice ? null : sparringPartner(state)],
                 dt,
                 session
                   ? session.directions().map((d) => onCanvas(d, view.yaw))
                   : [onCanvas(heading.current, view.yaw), pursuit(state)],
-              ),
-            );
+              );
+            });
           caption(blocked ? "" : sound.update(state, clock));
           if (!blocked || now >= nextFrame) {
             view.render(state, clock);
@@ -137,7 +147,7 @@ export function Bout({
       cancelAnimationFrame(frame);
       dispose?.();
     };
-  }, [ids, serial, initial]);
+  }, [ids, serial, initial, practice]);
   return createPortal(
     <main className="fight-night bout">
       <canvas ref={canvas} />
@@ -150,7 +160,18 @@ export function Bout({
         {audio ? <Volume2 size={18} /> : <VolumeX size={18} />}
       </button>
       {call && <span className="bout-call">{call}</span>}
-      {m.phase !== "winner" && (
+      {practice && (
+        <div className="practice-status">
+          <small>Free practice</small>
+          <b>
+            {m.players[0].action ??
+              (Math.hypot(m.players[0].vx, m.players[0].vz) > 0.2
+                ? "Footwork"
+                : "Try the controls below")}
+          </b>
+        </div>
+      )}
+      {!practice && m.phase !== "winner" && (
         <header>
           {ids.map((id, i) => (
             <div key={i}>

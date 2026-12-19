@@ -18,13 +18,27 @@ import { filmLength } from "./timing";
 
 export default function Boxing() {
   const [ids, start] = useState<Boxer[]>();
+  const [practice, test] = useState(false);
   return ids ? (
-    <Bout ids={ids} exit={() => start(undefined)} />
+    <Bout practice={practice} ids={ids} exit={() => start(undefined)} />
   ) : (
-    <Tour start={start} />
+    <Tour
+      start={(ids, isTest) => {
+        test(isTest);
+        start(ids);
+      }}
+    />
   );
 }
-function Tour({ start }: { start: (ids: Boxer[]) => void }) {
+function Tour({ start }: { start: (ids: Boxer[], test: boolean) => void }) {
+  async function enter(test: boolean) {
+    start(
+      (await import("./walkout")).matchup(
+        new URLSearchParams(location.search).get("fighter"),
+      ),
+      test,
+    );
+  }
   const canvas = useRef<HTMLCanvasElement>(null),
     scrubber = useRef<HTMLInputElement>(null);
   const [paused, pause] = useState(false),
@@ -70,6 +84,9 @@ function Tour({ start }: { start: (ids: Boxer[]) => void }) {
           <ArrowLeft />
           Library
         </Link>
+        <button className="practice-open" onClick={() => enter(true)}>
+          Test controls
+        </button>
         <button
           aria-label={sound ? "Mute" : "Enable sound"}
           onClick={() => setSoundEnabled(!sound)}
@@ -111,16 +128,7 @@ function Tour({ start }: { start: (ids: Boxer[]) => void }) {
         </section>
       ) : (
         <>
-          <button
-            className="box-now"
-            onClick={async () =>
-              start(
-                (await import("./walkout")).matchup(
-                  new URLSearchParams(location.search).get("fighter"),
-                ),
-              )
-            }
-          >
+          <button className="box-now" onClick={() => enter(false)}>
             Fight CPU
           </button>
           <span className="orbit-hint">

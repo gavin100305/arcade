@@ -418,3 +418,26 @@
     font-size: 12px;
   }
 }
+.fight-night nav .practice-open {
+  width: auto;
+  padding: 0 16px;
+  font-weight: 800;
+}
+.practice-status {
+  position: absolute;
+  top: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  background: #100f1de8;
+  padding: 0.7em 1.45em;
+  border-radius: 18px;
+  font: 800 clamp(16px, 2vw, 24px) / 1.2 var(--arcade-font-display);
+}
+.practice-status small {
+  display: block;
+  font: 900 12px var(--arcade-font-body);
+  color: #ffda42;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}

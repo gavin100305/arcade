@@ -1,3 +1,4 @@
+import {ControlTest} from "../boxing/control-test";
 import {BoxingController} from "../boxing/controller";
 import { trackNames } from "@/lib/pairing/lobby";
 import { watchLobby } from "./lobby-watch";
@@ -13,7 +14,7 @@ import type { Membership } from "./invite";
 
 export function Seat({ membership, disconnected, initial }: { initial?: Lobby; membership: Membership; disconnected: () => void }) {
   useLandscapeController();
-  const [testing,setTesting]=useState(false);
+  const [testing,setTesting]=useState<Lobby["game"]>(null);
   const [room, setRoom] = useState<Lobby | undefined>(initial);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -31,9 +32,9 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
           pending.current = null;
           setBusy(false);
         }
-        setTesting(false);
+        setTesting(null);
         setError("");
-      } else if (data.game !== "Racing") setTesting(false);
+      } else setTesting(prev=>prev===data.game?prev:null);
       setRoom(data);
       setError(prev => prev === "Reconnecting…" ? "" : prev);
     }, disconnected, () => setError("Reconnecting…"));
@@ -73,8 +74,9 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
   }
 
   if(room?.game==="Boxing"&&room.race&&me)return <BoxingController bot={me.bot ?? "boxing"} key={room.race.id} race={room.race} name={me.name} index={room.players.indexOf(me)} endpoint={endpoint} bearer={membership.bearer}/>;
+  if(room?.game==="Boxing"&&testing==="Boxing"&&me)return <ControlTest close={()=>setTesting(null)} index={room.players.indexOf(me)}/>;
   const kart=teams.Racing.find(bot=>bot===me?.bot);
-  if(room?.game==="Racing"&&(room.race||testing)&&me&&kart)return <Controller mirror={(me.screen ?? 1)>1} key={room.race?.id??"demo"} close={()=>setTesting(false)} endpoint={endpoint} bearer={membership.bearer} race={room.race} index={room.players.indexOf(me)} racer={{id:me.id,name:me.name,bot:kart}}/>;
+  if(room?.game==="Racing"&&(room.race||testing==="Racing")&&me&&kart)return <Controller mirror={(me.screen ?? 1)>1} key={room.race?.id??"demo"} close={()=>setTesting(null)} endpoint={endpoint} bearer={membership.bearer} race={room.race} index={room.players.indexOf(me)} racer={{id:me.id,name:me.name,bot:kart}}/>;
   const gameName = room?.game==="Racing" ? "Car Racing" : room?.game==="Penalties" ? "Penalty Shootout" : room?.game;
   return <div className="seat">
     {!room && <p className="seat-pending" role="status"><Gamepad2 size={22}/>{error || "Connecting to the lobby…"}</p>}
@@ -97,7 +99,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
         <button className="join-primary" disabled={busy || !me?.bot} aria-pressed={!!me?.ready}
           onClick={() => me?.bot && choose(me.bot,!me.ready)}>{me?.ready ? <><Check/>Ready · Undo</> : "Ready up"}</button>
         </> : <p>The host is choosing a game.</p>}
-        {room.game==="Racing" ? <button className="join-back" onClick={()=>setTesting(true)}><Gamepad2 size={18}/>Controls</button> : <button className="join-back" aria-label="Wave to everyone" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave<span> to everyone</span></button>}
+        {room.game==="Racing"||room.game==="Boxing" ? <button className="join-back" onClick={()=>setTesting(room.game)}><Gamepad2 size={18}/>Controls</button> : <button className="join-back" aria-label="Wave to everyone" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave<span> to everyone</span></button>}
       </div>
     </>}
     {room && error && <p role="alert">{error}</p>}

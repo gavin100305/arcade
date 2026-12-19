@@ -296,3 +296,34 @@
     0 0 5vmin var(--edge);
   filter: brightness(1.17);
 }
+.pad-test header button {
+  justify-self: end;
+  height: clamp(36px, 12vmin, 50px);
+  background: #ffdb42;
+  color: #151316;
+  font-size: clamp(13px, 4vmin, 20px);
+}
+.pad-test [role="status"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  color: #ffdf51;
+}
+.pad-test .boxing-pad button[data-checked="true"]::after,
+.pad-test .foot-stick[data-checked="true"]::after {
+  content: "✓";
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 1.52em;
+  height: 1.52em;
+  top: -0.2em;
+  right: 0;
+  transform: none;
+  border-radius: 50%;
+  background: #73efb4;
+  color: #14211b;
+  font: 900 clamp(11px, 4vmin, 21px) / 1 var(--arcade-font-body);
+  border: 2px solid #17151a;
+}
