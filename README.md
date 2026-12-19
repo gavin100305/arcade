@@ -30,6 +30,18 @@ Car Racing and Boxing have playable multiplayer modes. Penalty Shootout, Bowling
 - **Phone pairing.** Visit [`/join`](https://grabarcade.vercel.app/join) on a phone to scan a QR or enter a room code, choose a player name, and join the lobby. Camera scanning requires HTTPS or localhost. The phone’s Camera app can also open the invite link.
 - **Room membership.** Join, reconnect, and leave a room. The lobby shows the players who have joined.
 
+## Car Racing
+
+Open **Car Racing → Drive a circuit** in the game library. Use **Change circuit** to compare a kart view with an aerial view, then choose **View circuit**. Try the corners in practice with **Drive now**. The separate **Play solo demo** button opens the short obstacle game.
+
+| Circuit | Lap length | Driving tip |
+| --- | --- | --- |
+| Sunburst Keys | 3.02 km | Watch for roadblocks as you approach the coastal flyovers. |
+| Kitsune Pass | 3.78 km | Brake early for the linked hairpins where the road narrows to 14 m. |
+| Ember Canyon | 3.85 km | Hold the accelerator on the turquoise lanes, then brake for the downhill chicane after the twin bridges. |
+
+For a multiplayer race, the host opens the circuit below the lobby player count. Choose one to five laps and press **Confirm circuit** to update every paired screen. Other players can still choose their own karts.
+
 ## Boxing
 
 Open [the arena](https://grabarcade.vercel.app/boxing) on a laptop. **Test controls** starts untimed practice against a moving partner. Choose **Rookie**, **Pro**, or **Champion**, then press **Fight CPU** for a best-of-three bout. Higher levels react faster and anticipate repeated attacks. Damage and stamina costs stay the same.
