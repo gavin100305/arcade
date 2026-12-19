@@ -1,3 +1,4 @@
+import { upperBowl, runway } from "./venue";
 import * as T from "three";
 import { crowd, jerseys, type Fan } from "../track/crowd";
 import { kit, paint, rotation, V, Y } from "../track/kit";
@@ -18,9 +19,9 @@ export function arena(scene: T.Scene) {
   const set = kit(scene),
     fans: Fan[] = [];
   scene.background = new T.Color(0x08091a);
-  scene.fog = new T.FogExp2(0x090922, 0.05);
+  scene.fog = new T.FogExp2(0x090922, 0.031);
   const ropes = ring(scene);
-  box(scene, 54, 0.2, 54, 0, -1.25, 0, 0x14172b);
+  box(scene, 94, 0.2, 94, 0, -1.25, 0, 0x14172b);
   const polar = (a: number, r: number, y: number) =>
     new V(Math.sin(a) * r, y, Math.cos(a) * r);
   const ribbon = banner("ARCADE", "#fe4853");
@@ -56,9 +57,9 @@ export function arena(scene: T.Scene) {
   // A standing section below the bleachers follows each runway.
   for (const side of [-1, 1])
     for (const end of [-1, 1])
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 20; i++) {
         fans.push({
-          feet: new V(side * 3.1, -1.15, end * (8.3 + i * 1.1)),
+          feet: new V(side * 3.64, -1.15, end * (8.3 + i * 1.1)),
           facing: rotation((-side * Math.PI) / 2),
           phase: set.rand() * 7,
           scale: 0.75,
@@ -73,7 +74,7 @@ export function arena(scene: T.Scene) {
       [14.4, 3.77],
       [21.8, 8.9],
     ]) {
-      if (Math.abs(Math.sin(a)) < 0.01 && r < 20) continue;
+      if (Math.abs(Math.sin(a)) * r < 4 + r * 0.13) continue;
       const p = polar(a, r, y);
       set.put("box", ink, p, r * 0.267, 1.34, 0.45, rotation(a));
       set.sign(
@@ -120,50 +121,38 @@ export function arena(scene: T.Scene) {
     for (const y of [6.5, 9.5])
       box(wall, 5.6, 0.08, 0.32, 0, y, 2.64, lit(i % 2 ? blue : red));
   }
-  for (const s of [-1, 1]) {
-    const wing = new T.Group();
-    wing.rotation.y = s === 1 ? Math.PI : 0;
-    scene.add(wing);
-    const color = lit(s === 1 ? blue : red);
-    for (const x of [-1, 1]) {
-      box(wing, 0.22, 7.6, 12, 3.93 * x, 2.6, -13.25, ink);
-      for (let k = 0; k < 8; k++)
-        box(wing, 0.08, 0.055, 11, 3.8 * x, 0.85 + k * 0.65, -13, color);
-    }
-    box(wing, 5.1, 0.05, 13, 0, -1.15, -12.7, 0x252640);
-    for (const x of [-1, 1]) {
-      box(wing, 0.14, 0.04, 13, 2.27 * x, -1.11, -12.7, color);
-      box(wing, 0.2, 1.18, 11, 2.53 * x, -0.56, -12, ink);
-      box(wing, 0.22, 0.05, 11, 2.53 * x, 0.04, -12, color);
-      for (let k = 0; k < 7; k++)
-        box(
-          wing,
-          0.16,
-          4.8,
-          0.22,
-          x * 2.46,
-          1.24,
-          -17 - k * 0.6,
-          k % 2 ? lit(gold) : color,
+  // Banked side seating continues past the lower bowl up to the entrance portals.
+  for (const side of [-1, 1])
+    for (const end of [-1, 1])
+      for (let row = 0; row < 7; row++) {
+        const x = side * (4.92 + row * 1.04),
+          h = -0.58 + row * 0.69;
+        const start = Math.max(8, Math.sqrt(21 ** 2 - x * x));
+        set.put(
+          "box",
+          0x1c203e,
+          new V(x, (h - 1.15) / 2, (end * (start + 29)) / 2),
+          1.07,
+          h + 1.15,
+          29 - start,
         );
-    }
-    for (let k = 0; k < 7; k++)
-      box(
-        wing,
-        5,
-        0.14,
-        0.22,
-        0,
-        3.6,
-        -17 - k * 0.6,
-        k % 2 ? lit(gold) : color,
-      );
-    box(wing, 5.3, 5, 0.1, 0, 1.25, -21, 0x060719);
-    sign(wing, ribbon, 6.4, 1, 4.23, -17);
-  }
+        for (let z = start + 0.6; z < 29; z += 1.15)
+          fans.push({
+            feet: new V(x, h, end * z),
+            facing: rotation((-side * Math.PI) / 2),
+            phase: set.rand() * 7,
+            scale: 0.72,
+            both: true,
+            color: jerseys[Math.floor(set.rand() * jerseys.length)],
+            mascot: false,
+          });
+      }
+  upperBowl(set);
+  const lanes = [runway(set, -1, board), runway(set, 1, board)];
   // Commentary desks on the two sides clear of the walkways.
   for (const s of [-1, 1]) {
     const desk = new T.Group();
+    desk.position.x = s * 0.57;
     desk.rotation.y = (s * Math.PI) / 2;
     scene.add(desk);
     box(desk, 4.7, 0.8, 0.76, 0, -0.75, 5.66, ink, 0.06);
@@ -175,7 +164,7 @@ export function arena(scene: T.Scene) {
       box(desk, 0.59, 0.31, 0.025, x, -0.08, 5.77, lit(0x638fed)).rotation.x =
         -0.24;
       fans.push({
-        feet: new V(s * 6.52, -1.14, -s * x),
+        feet: new V(s * 7.09, -1.14, -s * x),
         facing: rotation((-s * Math.PI) / 2),
         phase: 0,
         scale: 0.68,
@@ -187,7 +176,7 @@ export function arena(scene: T.Scene) {
   }
   set.finish();
   const audience = crowd(scene, [fans]);
-  const key = new T.SpotLight(0xfff5e2, 530, 24, 0.71, 0.68, 1.65);
+  const key = new T.SpotLight(0xfff5e2, 530, 24, 0.83, 0.7, 1.65);
   key.position.set(0, 10, 0);
   scene.add(key, new T.HemisphereLight(0xc2ceff, 0xa687ff, 0.61));
   const fill = new T.DirectionalLight(0xfff2d8, 0.65);
@@ -242,6 +231,7 @@ export function arena(scene: T.Scene) {
   });
   let last = -1;
   function update(t: number, camera: T.Camera) {
+    lanes.forEach((lane) => lane.update(t));
     rig.visible = camera.position.y < 8.9;
     if (Math.floor(t * 24) !== last) {
       last = Math.floor(t * 24);
@@ -262,5 +252,13 @@ export function arena(scene: T.Scene) {
       shaft.quaternion.setFromUnitVectors(Y, p.clone().sub(end).normalize());
     }
   }
-  return { key, update, ropes, screens, board, dispose: audience.dispose };
+  return {
+    key,
+    lanes,
+    update,
+    ropes,
+    screens,
+    board,
+    dispose: audience.dispose,
+  };
 }

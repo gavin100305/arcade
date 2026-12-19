@@ -23,11 +23,11 @@ export function mount(
   const enable = () => music.unlock();
   window.addEventListener("click", enable);
   const controls = new OrbitControls(camera, canvas);
-  camera.position.set(8.4, 7.65, 9.6);
+  camera.position.set(10.4, 6.85, 12.3);
   controls.target.set(0, 0.7, 0);
   controls.enablePan = false;
   controls.minDistance = 7;
-  controls.maxDistance = 14.5;
+  controls.maxDistance = 23;
   controls.minPolarAngle = 0.44;
   controls.maxPolarAngle = 1.13;
   controls.autoRotateSpeed = 0.48;

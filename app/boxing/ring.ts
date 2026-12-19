@@ -1,3 +1,4 @@
+import { scale } from "./ropes";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { paint } from "../track/kit";
@@ -146,7 +147,10 @@ export function banner(title: string, color = "#ffbf28") {
     label(c, title, 512, 70, Math.min(94, 785 / title.length));
   });
 }
-export function ring(scene: T.Scene) {
+export function ring(parent: T.Scene) {
+  const scene = new T.Group();
+  scene.scale.set(scale, 1, scale);
+  parent.add(scene);
   box(scene, 9, 1.1, 9, 0, -0.59, 0, ink, 0.08);
   const canvas = new T.Mesh(
     new T.PlaneGeometry(9, 9),
@@ -187,7 +191,7 @@ export function ring(scene: T.Scene) {
     ropes[i] = [];
     for (let j = 0; j < 4; j++) {
       const rope = new T.Mesh(
-        new T.CylinderGeometry(0.045, 0.045, 7.88, 12),
+        new T.CylinderGeometry(0.045, 0.045, 7.88, 12, 64),
         new T.MeshStandardMaterial({
           color: [blue, 0xfffaf4, 0xfffaf4, red][j],
         }),
