@@ -1,6 +1,6 @@
 import type {Signal,Race} from "./lobby";
 import { teams, type Game, type Avatar } from "../../app/profile/guest";
-import { hostProfile, teamNames, validGame, type Team, type Identity, type Host, type Mode } from "./lobby";
+import { hostProfile, teamNames, validGame, validTrack, type Team, type Identity, type Host, type Mode } from "./lobby";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { arcadeQR } from "./qr";
 import { PairingError } from "./errors";
@@ -465,7 +465,7 @@ export class PairingRooms {
       const open=requireOpen(room);
       if (body.action === "track") {
         unlocked(open);
-        if (open.game !== "Racing" || (body.track !== "keys" && body.track !== "kitsune"))
+        if (open.game !== "Racing" || !validTrack(body.track))
           throw new PairingError(400,"invalid_track","Choose a race circuit.");
         open.track = body.track;
       } else if (body.action === "laps") {

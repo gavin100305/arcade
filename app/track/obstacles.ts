@@ -1,5 +1,7 @@
+import { circuit } from "./circuit";
+
 // Obstacles are measured along the centreline. Keep the racing line clear through blind bends.
-export const barriers = [
+const barriers = [
   { distance: 188, side: 1 },
   { distance: 276, side: -1 },
   { distance: 866, side: 1 },
@@ -12,7 +14,7 @@ export const barriers = [
   { distance: 2570, side: -1 },
 ];
 
-export const blocks = barriers.flatMap(({ distance, side }) =>
+const blocks = barriers.flatMap(({ distance, side }) =>
   Array.from({ length: 4 }, (_, i) => ({
     d: distance + i * 1.2,
     x: side * (9 - i * 1.33),
@@ -20,3 +22,9 @@ export const blocks = barriers.flatMap(({ distance, side }) =>
     index: i,
   })),
 );
+
+const coast = { barriers, blocks };
+const clear = { barriers: [], blocks: [] };
+export function obstacles() {
+  return circuit === "keys" ? coast : clear;
+}

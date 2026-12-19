@@ -1,5 +1,5 @@
 import * as T from "three";
-import { clearance, frame, length } from "./circuit";
+import { clearance, frame, length, halfWidthAt } from "./circuit";
 import { basis, V, type Kit } from "./kit";
 
 export function kitsune({ scene, put, rand, beam }: Kit) {
@@ -87,24 +87,25 @@ export function kitsune({ scene, put, rand, beam }: Kit) {
   for (let d = 0; d < length - 15; d += 16) {
     const f = frame(d),
       q = basis(f);
-    const gate = d % 320 === 96;
+    const edge = halfWidthAt(d) + 2.3;
+    const gate = d % 320 === 96 || (d >= 144 && d <= 256 && d % 32 === 0);
     for (const s of [-1, 1]) {
       put(
         "pole",
         gate ? vermilion : slate,
-        f.at(s * 12.3, gate ? 5.8 : 1.8),
+        f.at(s * edge, gate ? 5.8 : 1.8),
         gate ? 1 : 0.26,
         gate ? 13 : 5,
         gate ? 1 : 0.26,
         q,
       );
-      put("box", slate, f.at(s * 12.3, 4.4), 1.2, 0.26, 1.2, q);
-      lanterns.push(new T.Matrix4().compose(f.at(s * 12.3, 3.45), q, new V(1, 1.7, 1)));
+      put("box", slate, f.at(s * edge, 4.4), 1.2, 0.26, 1.2, q);
+      lanterns.push(new T.Matrix4().compose(f.at(s * edge, 3.45), q, new V(1, 1.7, 1)));
     }
     if (gate) {
-      put("box", vermilion, f.at(0, 9.4), 28, 0.7, 1, q);
-      put("box", vermilion, f.at(0, 11.6), 31, 1.2, 1.6, q);
-      put("box", slate, f.at(0, 12.5), 32, 0.65, 2.1, q);
+      put("box", vermilion, f.at(0, 9.4), edge * 2 + 3.4, 0.7, 1, q);
+      put("box", vermilion, f.at(0, 11.6), edge * 2 + 6.4, 1.2, 1.6, q);
+      put("box", slate, f.at(0, 12.5), edge * 2 + 7.4, 0.65, 2.1, q);
       put("box", gold, f.at(0, 10.5), 2.1, 2.4, 1.2, q);
     }
   }

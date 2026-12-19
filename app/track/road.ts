@@ -1,11 +1,12 @@
 import { slots } from "./start";
 import * as T from "three";
-import { mountain, frame, length, samples, halfWidth } from "./circuit";
+import { circuit, frame, length, samples, halfWidthAt } from "./circuit";
 import { basis, paint, red, white, ink, yellow, blue, type Kit } from "./kit";
 
 export function road({ scene, rand, put, beam, sign }: Kit) {
+  const pass = circuit === "kitsune";
   const asphalt = paint(1024, 1024, (c) => {
-    c.fillStyle = "#485265";
+    c.fillStyle = pass ? "#343044" : "#485265";
     c.fillRect(0, 0, 1024, 1024);
     for (let i = 0; i < 92000; i++) {
       c.fillStyle = rand() > 0.5 ? "#ffffff12" : "#10152420";
@@ -22,10 +23,15 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
     for (const x of [0, 1024]) {
       c.fillStyle = "#242c42";
       c.fillRect(x - 40, 0, 80, 1024);
-      c.fillStyle = "#ffbf25";
+      c.fillStyle = pass ? "#ff6749" : "#ffbf25";
       c.fillRect(x - 18, 0, 36, 1024);
       c.fillStyle = "#fffde9";
       c.fillRect(x === 0 ? 40 : 974, 0, 10, 1024);
+    }
+    if (pass) {
+      c.fillStyle = "#ffbd5b";
+      for (const x of [502, 518]) c.fillRect(x, 0, 5, 1024);
+      return;
     }
     c.fillStyle = "#fcfbf16a";
     for (let x = 256; x < 1024; x += 256) for (let y = 0; y < 1024; y += 512) c.fillRect(x - 3, y + 164, 6, 150);
@@ -56,6 +62,9 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
     // Matched vertex normals remove lighting seams even across a change of paint.
     for (let i = 0; i < sections.length; i++) {
       const { s, u, stripe } = sections[i];
+      // Shrink the pavement only. Keep kerbs and guardrails full size.
+      const inset = halfWidthAt(u * length) - 10;
+      const left = a + Math.sign(a) * inset, right = b + Math.sign(b) * inset;
       const normal = s.up
         .clone()
         .multiplyScalar(b - a)
@@ -67,7 +76,7 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
         tint.set(alternate && at % 2 ? alternate : color);
         for (let j = 0; j <= spans; j++) {
           const t = j / spans;
-          xyz.push(...s.at(a + (b - a) * t, h + (k - h) * t).toArray());
+          xyz.push(...s.at(left + (right - left) * t, h + (k - h) * t).toArray());
           normals.push(normal.x, normal.y, normal.z);
           uv.push(t, u * Math.round(length / 20));
           colors.push(tint.r, tint.g, tint.b);
@@ -93,12 +102,12 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
     mesh.castShadow = !map;
     scene.add(mesh);
   }
-  strip(-halfWidth, 0, halfWidth, 0, 0xffffff, undefined, asphalt);
+  strip(-10, 0, 10, 0, 0xffffff, undefined, asphalt);
   strip(11.6, -1.45, -11.6, -1.45, 0x344566);
   for (const side of [-1, 1]) {
     strip(10 * side, 0, 11.1 * side, 0.12, red, white);
-    strip(11.1 * side, 0.12, 11.1 * side, 1.16, 0xf4ecdb, 0x236aba);
-    strip(11.1 * side, 1.16, 11.6 * side, 1.16, white);
+    strip(11.1 * side, 0.12, 11.1 * side, 1.16, pass ? 0x44213c : 0xf4ecdb, pass ? 0xc52822 : 0x236aba);
+    strip(11.1 * side, 1.16, 11.6 * side, 1.16, pass ? 0xffb936 : white);
     strip(11.6 * side, 1.16, 11.6 * side, -1.45, 0x33577f);
     strip(11.62 * side, 0.72, 11.62 * side, 1.1, yellow);
   }
@@ -106,9 +115,10 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
     const f = frame(d),
       p = f.point;
     if (samples.some((s) => s.point.y < p.y - 6 && Math.hypot(s.point.x - p.x, s.point.z - p.z) < 24)) continue;
-    put("box", 0x566987, f.at(0, -2), 21, 1.5, 3.8, basis(f));
+    const width = halfWidthAt(d);
+    put("box", 0x566987, f.at(0, -2), 2 * width + 1, 1.5, 3.8, basis(f));
     for (const side of [-1, 1]) {
-      const top = f.at(side * 7, -1.8);
+      const top = f.at(side * (width - 3), -1.8);
       put("pole", 0xb5c4ce, top.clone().setY(top.y / 2 - 1), 3.1, top.y + 2, 3.1);
       put("pole", 0x43567a, top.clone().setY(1), 4, 3, 4);
     }
@@ -128,7 +138,10 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
       c.fill();
     }
   });
-  const brakingZones = [
+  const brakingZones = pass ? [
+    [393, -1], [523, 1], [708, -1], [1897, 1], [2077, -1],
+    [2893, -1], [3239, 1], [3648, 1],
+  ] : [
     [241, -1],
     [1008, 1],
     [1351, 1],
@@ -143,7 +156,7 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
     if (brakingZones.some(([apex]) => [50, 100].some((m) => Math.abs(apex - m - d) < 16))) continue;
     previous = d;
     const side = -Math.sign(turn),
-      p = f.at(side * 11.65, 2.15);
+      p = f.at(side * (halfWidthAt(d) + 1.65), 2.15);
     const q = basis(f).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -side * 1.08));
     put("box", ink, p, 3.8, 1.9, 0.25, q);
     const face = p.clone().add(new T.Vector3(0, 0, 0.14).applyQuaternion(q));
@@ -162,10 +175,11 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
     });
     for (const [apex, side] of brakingZones) {
       const f = frame(apex - metres);
-      const back = f.at(side * 12.9, 2.95);
+      const edge = halfWidthAt(apex - metres);
+      const back = f.at(side * (edge + 2.9), 2.95);
       put("box", ink, back, 3.7, 2.45, 0.27, basis(f));
       sign(plate, back.clone().addScaledVector(f.forward, -0.15), 3.45, 2.2, basis(f));
-      beam(f.at(side * 11.4, 0.8), back, 0.28, ink);
+      beam(f.at(side * (edge + 1.4), 0.8), back, 0.28, ink);
     }
   }
   const finish = frame(0);
@@ -187,7 +201,7 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
       put("box", white, f.at(x + s * 1.42, 0.024).addScaledVector(f.forward, -0.65), 0.16, 0.04, 1.4, basis(f));
   }
   // Cable stays flank the elevated central crossing.
-  for (const d of mountain ? [] : [1570, 1688]) {
+  for (const d of circuit !== "keys" ? [] : [1570, 1688]) {
     const f = frame(d);
     for (const side of [-1, 1]) {
       const p = f.at(side * 13);

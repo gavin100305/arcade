@@ -232,7 +232,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
     void import("../track/scene")
       .then(({ createTour }) => {
         if (closed) return;
-        selectCircuit(race.track==="kitsune");
+        selectCircuit(race.track ?? "keys");
         const t = (tour.current = createTour(canvas.current!, () => {}));
         restart.current = () => {
           stage = 0;
@@ -278,7 +278,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
       document.removeEventListener("visibilitychange", visibility);
       tour.current?.dispose();
       tour.current = null;
-      selectCircuit(false);
+      selectCircuit("keys");
       synth.dispose();
       audio.current = null;
     };

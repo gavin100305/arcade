@@ -6,7 +6,7 @@ import { buildRobot } from "../characters/robot";
 import { defaults, pose } from "../characters/pose";
 import { atmosphere } from "./sky";
 import { kitsune } from "./kitsune";
-import { mountain, frame, length } from "./circuit";
+import { circuit, frame, length } from "./circuit";
 import { kit, V, basis } from "./kit";
 import { keys } from "./keys";
 import { road } from "./road";
@@ -45,8 +45,8 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   const world = kit(scene);
   road(world);
   const lights = gantry(world);
-  const weather = atmosphere(scene,mountain,sun,fill,fog);
-  const landscape = mountain ? kitsune(world) : keys(world);
+  const weather = atmosphere(scene,circuit === "kitsune",sun,fill,fog);
+  const landscape = circuit === "kitsune" ? kitsune(world) : keys(world);
   function sky(time:number,eye:T.Camera) {
     weather(time,eye);
     landscape(time,eye);

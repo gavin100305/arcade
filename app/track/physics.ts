@@ -1,7 +1,7 @@
 import { slots } from "./start";
 import type { Power } from "./pickups";
-import { length, samples } from "./circuit";
-import { blocks, barriers } from "./obstacles";
+import { length, samples, halfWidthAt } from "./circuit";
+import { obstacles } from "./obstacles";
 
 export const step = 1 / 120;
 export type Input = { tilt?: boolean; steer: number; gas: boolean; brake: boolean; drift: boolean };
@@ -61,13 +61,13 @@ function surface(d: number) {
   };
 }
 function rival(car: Vehicle, id: number) {
-  let target = slots[id].x,
+  let target = slots[id].x * halfWidthAt(car.d + 26) / 10,
     speed = 31 + id * 2 + (car.power === "Boost" ? 8 : 0);
   for (let ahead = 0; ahead <= 72; ahead += 6) {
     const bend = Math.abs(surface(car.d + ahead).curve);
     speed = Math.min(speed, Math.sqrt(13 / (bend + 0.0001) + 2 * 10 * ahead));
   }
-  for (const barrier of barriers) {
+  for (const barrier of obstacles().barriers) {
     const ahead = wrap(barrier.distance - car.d);
     if (ahead > -10 && ahead < 50 && target * barrier.side > 0) target *= Math.max(0, (ahead - 14) / 36);
   }
@@ -90,7 +90,7 @@ function integrate(car: Vehicle, input: Input, id: number) {
   car.steer = approach(car.steer, steer, steeringRate);
   const handbrake = !ai && input.drift && abs > 7;
   car.drift = approach(car.drift, handbrake ? 1 : 0, handbrake ? 7 : 4.5);
-  const grip = (Math.abs(car.x) > 9 ? 0.74 : 1) * (grippy ? 1.35 : 1);
+  const grip = (Math.abs(car.x) > halfWidthAt(car.d) - 1 ? 0.74 : 1) * (grippy ? 1.35 : 1);
   const drag = 0.0048 * v * abs;
   let thrust = 0;
   if (ai) thrust = Math.max(-14, Math.min(5.5 + id * 0.47, (ai.speed - v) * 2.4));
@@ -166,7 +166,7 @@ function contact(a: Vehicle, b: Vehicle) {
 }
 function boundaries(c: Vehicle) {
   let hit: Impact | undefined;
-  for (const block of blocks) {
+  for (const block of obstacles().blocks) {
     const dz = wrap(c.d - block.d),
       dx = c.x - block.x;
     if (Math.abs(dz) > 3.2 || Math.abs(dx) > 2.13) continue;
@@ -189,13 +189,14 @@ function boundaries(c: Vehicle) {
       hit = { kind: "block", d: block.d, x: block.x, strength: closing, side: block.side };
   }
   const side = Math.sign(c.x);
-  if (Math.abs(c.x) > 9.76) {
-    c.x = side * 9.76;
+  const edge = halfWidthAt(c.d);
+  if (Math.abs(c.x) > edge - 0.24) {
+    c.x = side * (edge - 0.24);
     const closing = c.slide * side;
     if (closing > 0) {
       c.slide *= -0.42;
       if (!absorb(c, closing)) c.speed *= 1 - Math.min(0.35, closing * 0.033);
-      hit = { kind: "rail", d: c.d, x: side * 11, strength: closing, side };
+      hit = { kind: "rail", d: c.d, x: side * (edge + 1), strength: closing, side };
     }
   }
   return hit;

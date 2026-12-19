@@ -1,3 +1,4 @@
+import type { TrackId } from "../../lib/pairing/lobby";
 import { CatmullRomCurve3, Vector3 } from "three";
 
 // Metres, Y up. The three crossings have independent upper and lower decks.
@@ -46,13 +47,18 @@ const knots = [
 ];
 const pass = [
   [-145, 10, 110],
-  [-45, 10, 110],
-  [65, 11, 110],
-  [155, 18, 95],
-  [204, 31, 25],
-  [265, 37, 18],
-  [347, 40, 88],
-  [335, 49, 187],
+  [-68, 10, 110],
+  [5, 14, 110],
+  [80, 23, 112],
+  [119, 27, 50],
+  [164, 33, -12],
+  [237, 40, -6],
+  [235, 45, 65],
+  [159, 51, 99],
+  [195, 57, 154],
+  [278, 52, 97],
+  [347, 46, 88],
+  [335, 48, 187],
   [230, 54, 239],
   [121, 63, 193],
   [36, 71, 223],
@@ -83,7 +89,9 @@ const pass = [
   [-261, 9, 102],
 ];
 
-function buildPath(knots: number[][]) {
+const routes = { keys: knots, kitsune: pass };
+export function buildPath(id: TrackId) {
+  const knots = routes[id];
   // Round the control polygon before sampling. This keeps the inside kerb from folding at the apex.
   let controls = knots.map((p) => new Vector3(...p));
   for (let i = 0; i < 3; i++)
@@ -114,17 +122,28 @@ function buildPath(knots: number[][]) {
 }
 // One active race per tab. Rendering, pickups and fixed-step physics all read
 // the same bindings, including after a rematch on a different route.
-export let mountain = false;
-export let path = buildPath(knots);
+export let circuit: TrackId = "keys";
+export let path = buildPath(circuit);
 export let length = path.getLength();
-export const halfWidth = 10;
+// The grid always fits four karts. Taper the approaches over 60 m so
+// neither a rail nor an AI target jumps when entering a narrow section.
+export function halfWidthAt(d: number) {
+  if (circuit !== "kitsune") return 10;
+  const m = ((d % length) + length) % length;
+  const t = Math.max(0, Math.min(1, Math.max(
+    Math.min(m - 65, 785 - m),
+    Math.min(m - 1450, 2210 - m),
+    Math.min(m - 2850, length - 80 - m),
+  ) / 60));
+  return 10 - 3 * t * t * (3 - 2 * t);
+}
 export function frame(metres: number) {
   const u = (((metres / length) % 1) + 1) % 1;
   const point = path.getPointAt(u);
   const forward = path.getTangentAt(u);
   const right = new Vector3(-forward.z, 0, forward.x).normalize();
   const turn = path.getTangentAt((u + 0.004) % 1).sub(path.getTangentAt((u + 0.996) % 1));
-  right.applyAxisAngle(forward, 0.14 * Math.tanh(turn.dot(right) * 2.1));
+  right.applyAxisAngle(forward, (circuit === "kitsune" ? 0.065 : 0.14) * Math.tanh(turn.dot(right) * 2.1));
   const up = right.clone().cross(forward);
   const at = (lateral = 0, height = 0) =>
     point.clone().addScaledVector(right, lateral).addScaledVector(up, height);
@@ -134,10 +153,10 @@ function samplePath() {
   return Array.from({ length: Math.ceil(length / 2) }, (_, i) => frame((i * length) / Math.ceil(length / 2)));
 }
 export let samples = samplePath();
-export function selectCircuit(next: boolean) {
-  if (mountain === next) return;
-  mountain = next;
-  path = buildPath(next ? pass : knots);
+export function selectCircuit(next: TrackId) {
+  if (circuit === next) return;
+  circuit = next;
+  path = buildPath(next);
   length = path.getLength();
   samples = samplePath();
 }

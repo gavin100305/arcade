@@ -1,11 +1,13 @@
+import { grid, idle, step, tick, vehicle } from "../../app/track/physics";
+import { spawn } from "../../app/track/pickups";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { frame, length, samples, halfWidth, selectCircuit } from "../../app/track/circuit";
-import { barriers } from "../../app/track/obstacles";
+import { frame, length, samples, halfWidthAt, selectCircuit } from "../../app/track/circuit";
+import { obstacles } from "../../app/track/obstacles";
 
 test("Sunburst Keys loops continuously, with room for both outer rails at the tightest bends", () => {
   assert.ok(length > 3000);
-  assert.equal(halfWidth * 2, 20);
+  assert.equal(halfWidthAt(0) * 2, 20);
   assert.ok(frame(length).point.distanceTo(frame(0).point) < 1e-6);
   assert.ok(frame(-0.01).forward.dot(frame(0.01).forward) > 0.999);
   for (const [i, f] of samples.entries()) {
@@ -31,6 +33,7 @@ test("all three crossings clear the lower road and the camera", () => {
   assert.equal(crossings.length, 3);
 });
 test("successive roadblocks leave a recovery straight", () => {
+  const { barriers } = obstacles();
   for (const [i, block] of barriers.entries()) {
     const next = barriers[(i + 1) % barriers.length];
     assert.ok((next.distance - block.distance + length) % length >= 60);
@@ -49,7 +52,7 @@ test("apex radii and elevation changes stay gradual through the switchbacks", ()
 test("Kitsune Pass has continuous rails, a clear route and a reversible circuit selection", () => {
   const coast = length;
   try {
-    selectCircuit(true);
+    selectCircuit("kitsune");
     assert.ok(length > 3500 && length !== coast);
     assert.ok(frame(-0.01).forward.dot(frame(0.01).forward) > 0.999);
     for (const [i, f] of samples.entries()) {
@@ -61,7 +64,28 @@ test("Kitsune Pass has continuous rails, a clear route and a reversible circuit 
       }
     }
   } finally {
-    selectCircuit(false);
+    selectCircuit("keys");
   }
   assert.equal(length, coast);
+});
+
+test("Kitsune opens into a narrower climb with its own lane boundaries", () => {
+  selectCircuit("kitsune");
+  try {
+    assert.equal(halfWidthAt(-34), 10);
+    assert.equal(halfWidthAt(400), 7);
+    assert.equal(halfWidthAt(400 + length), 7);
+    assert.equal(obstacles().blocks.length, 0);
+    for (const item of spawn(() => 0.5)) assert.ok(Math.abs(item.x) <= halfWidthAt(item.d) - 1.5);
+    const kart = vehicle(400, 7);
+    kart.slide = 5;
+    assert.equal(tick([kart], idle)?.kind, "rail");
+    assert.ok(kart.x < 7);
+    const cars = grid();
+    for (let i = 0; i < 195 / step; i++) tick(cars, idle);
+    assert.ok(cars.slice(1).every(car => car.d > length));
+  } finally {
+    selectCircuit("keys");
+  }
+  assert.equal(obstacles().blocks.length, 40);
 });

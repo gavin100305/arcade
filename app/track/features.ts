@@ -1,16 +1,16 @@
-import { frame } from "./circuit";
+import { circuit, frame } from "./circuit";
 import { jerseys, type Fan } from "./crowd";
 import { rotation, type Kit, basis, white, ink, yellow, red, blue, paint } from "./kit";
 
-import { barriers, blocks } from "./obstacles";
+import { obstacles } from "./obstacles";
 export function features({ put, sign, rand, beam }: Kit) {
-  for (const { d, x, index } of blocks) {
+  for (const { d, x, index } of obstacles().blocks) {
     const f = frame(d),
       q = basis(f);
     put("soft", index % 2 ? yellow : ink, f.at(x, 0.72), 1.55, 1.44, 2.35, q);
     put("box", white, f.at(x, 1.04).addScaledVector(f.forward, -1.18), 1.19, 0.24, 0.04, q);
   }
-  for (const { distance, side } of barriers) {
+  for (const { distance, side } of obstacles().barriers) {
     for (let i = 0; i < 5; i++) {
       const f = frame(distance - 19 + i * 4),
         x = side * (9 - i * 0.85);
@@ -25,7 +25,7 @@ export function features({ put, sign, rand, beam }: Kit) {
     c.fillStyle = "#ffcd23";
     c.font = "italic 900 104px Arial Black, sans-serif";
     c.textAlign = "center";
-    c.fillText("ARCADE   ///   01", 512, 118);
+    c.fillText(circuit === "keys" ? "ARCADE   ///   01" : "KITSUNE   ///   02", 512, 118);
   });
   const sections: Fan[][] = [];
   for (const [start, end, side] of [

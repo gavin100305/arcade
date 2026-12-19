@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { trackNames, validTrack, type TrackId } from "@/lib/pairing/lobby";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { CarFront, Users, Flag, Map, Pause, Play, Plane, SkipForward } from "lucide-react";
 import { DriverPanel } from "./driver-panel";
-import { length, samples } from "./circuit";
+import { length, samples, selectCircuit } from "./circuit";
 import type { createTour, View } from "./scene";
 import { colors, duration } from "./pickups";
 import { positions, racers } from "./race-map";
 import "./track.css";
 
-const sectors = [
+const sections = { keys: [
   [-34, "Start grid"],
   [65, "Sunburst Bridge"],
   [202, "Palm chicane"],
@@ -20,18 +22,33 @@ const sectors = [
   [1960, "Double underpass"],
   [2300, "The switchbacks"],
   [2600, "West viaduct"],
-] as const;
+], kitsune: [
+  [-34, "Start grid"], [85, "Torii climb"], [325, "Lantern hairpins"],
+  [760, "Summit ridge"], [1550, "Shrine switchbacks"], [2200, "Valley descent"],
+  [3050, "The hook"], [3520, "Last hairpin"],
+] } as const;
 const views = [
   ["Kart", CarFront],
   ["Flyover", Plane],
   ["Circuit", Map],
   ["Stands", Users],
 ] as const;
-const route = samples
+const mapRoute = () => samples
   .filter((_, i) => i % 4 === 0)
   .map(({ point }) => point.x + "," + point.z)
   .join(" ");
 export default function Track() {
+  return <Suspense><Preview /></Suspense>;
+}
+function Preview() {
+  const id = useSearchParams().get("track");
+  const track = validTrack(id) ? id : "keys";
+  return <Tour key={track} track={track} />;
+}
+function Tour({ track }: { track: TrackId }) {
+  const sectors = sections[track];
+  const [route, setRoute] = useState("");
+  const name = trackNames[track];
   const canvas = useRef<HTMLCanvasElement>(null);
   const markers = useRef<(SVGGElement | null)[]>([]);
   const dot = useRef<SVGCircleElement>(null);
@@ -41,12 +58,14 @@ export default function Track() {
   const [view, setView] = useState<View>("Kart");
   const [play, setPlay] = useState(false);
   const [sector, setSector] = useState(0);
-  const [status, setStatus] = useState("Building Sunburst Keys…");
+  const [status, setStatus] = useState("Building " + name + "…");
   useEffect(() => {
     let closed = false;
     void import("./scene")
       .then(({ createTour }) => {
         if (closed) return;
+        selectCircuit(track);
+        setRoute(mapRoute());
         tour.current = createTour(canvas.current!, (d, cars) => {
           if (cars)
             positions(cars).forEach(({ x, y, anchorX, anchorY, rank }, i) => {
@@ -87,8 +106,9 @@ export default function Track() {
       closed = true;
       tour.current?.dispose();
       tour.current = null;
+      selectCircuit("keys");
     };
-  }, []);
+  }, [sectors, track]);
   function change(mode: View, playing: boolean, d?: number) {
     setView(mode);
     setPlay(playing);
@@ -96,19 +116,19 @@ export default function Track() {
   }
   return (
     <main className="track-preview">
-      <canvas ref={canvas} aria-label="Sunburst Keys 3D race circuit" />
+      <canvas ref={canvas} aria-label={name + " 3D race circuit"} />
       {!drive && (
         <div className="course-title">
           <small>
-            <Flag size={14} fill="currentColor" /> ARCADE RACING &nbsp; / &nbsp; 01
+            <Flag size={14} fill="currentColor" /> ARCADE RACING &nbsp; / &nbsp; 0{Object.keys(trackNames).indexOf(track) + 1}
           </small>
-          <h1>Sunburst Keys</h1>
-          <p>{(length / 1000).toFixed(2)} km &nbsp; · &nbsp; 20 m wide &nbsp; · &nbsp; 3 flyovers</p>
+          <h1>{name}</h1>
+          {route && <p>{(length / 1000).toFixed(2)} km &nbsp; · &nbsp; {track === "keys" ? "20 m wide · 3 flyovers" : "14–20 m wide · Mountain hairpins"}</p>}
         </div>
       )}
       {status && <p role="status">{status}</p>}
       <div className="track-map" data-racing={!!drive} hidden={view === "Stands"}>
-        <svg viewBox="-390 -262 746 518" aria-label="Circuit map">
+        <svg viewBox="-448 -344 896 688" aria-label="Circuit map">
           <polygon points={route} stroke="#192035" strokeWidth="39" fill="none" strokeLinejoin="round" />
           <polygon points={route} stroke="white" strokeWidth="18" fill="none" strokeLinejoin="round" />
           {drive ? (
