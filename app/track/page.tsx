@@ -1,6 +1,7 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { CircuitPicker } from "./circuit-picker";
+import { useRouter, useSearchParams } from "next/navigation";
 import { trackNames, validTrack, type TrackId } from "@/lib/pairing/lobby";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { CarFront, Users, Flag, Map, Pause, Play, Plane, SkipForward } from "lucide-react";
@@ -11,38 +12,61 @@ import { colors, duration } from "./pickups";
 import { positions, racers } from "./race-map";
 import "./track.css";
 
-const sections = { keys: [
-  [-34, "Start grid"],
-  [65, "Sunburst Bridge"],
-  [202, "Palm chicane"],
-  [520, "Lagoon esses"],
-  [905, "Clifftop hairpin"],
-  [1130, "Skyline run"],
-  [1540, "High crossing"],
-  [1960, "Double underpass"],
-  [2300, "The switchbacks"],
-  [2600, "West viaduct"],
-], kitsune: [
-  [-34, "Start grid"], [85, "Torii climb"], [325, "Lantern hairpins"],
-  [760, "Summit ridge"], [1550, "Shrine switchbacks"], [2200, "Valley descent"],
-  [3050, "The hook"], [3520, "Last hairpin"],
-], canyon: [
-  [-34,"Start grid"],[84,"The underpass"],[260,"Red rock esses"],[715,"Wind farm crest"],
-  [953,"The elbow"],[1150,"Arch descent"],[1630,"Skybridge"],[2050,"The corkscrew"],
-  [2580,"Twin underpasses"],[2850,"West climb"],[3300,"Iron bridges"],[3640,"Final chicane"],
-] } as const;
+const sections = {
+  keys: [
+    [-34, "Start grid"],
+    [65, "Sunburst Bridge"],
+    [202, "Palm chicane"],
+    [520, "Lagoon esses"],
+    [905, "Clifftop hairpin"],
+    [1130, "Skyline run"],
+    [1540, "High crossing"],
+    [1960, "Double underpass"],
+    [2300, "The switchbacks"],
+    [2600, "West viaduct"],
+  ],
+  kitsune: [
+    [-34, "Start grid"],
+    [85, "Torii climb"],
+    [325, "Lantern hairpins"],
+    [760, "Summit ridge"],
+    [1550, "Shrine switchbacks"],
+    [2200, "Valley descent"],
+    [3050, "The hook"],
+    [3520, "Last hairpin"],
+  ],
+  canyon: [
+    [-34, "Start grid"],
+    [84, "The underpass"],
+    [260, "Red rock esses"],
+    [715, "Wind farm crest"],
+    [953, "The elbow"],
+    [1150, "Arch descent"],
+    [1630, "Skybridge"],
+    [2050, "The corkscrew"],
+    [2580, "Twin underpasses"],
+    [2850, "West climb"],
+    [3300, "Iron bridges"],
+    [3640, "Final chicane"],
+  ],
+} as const;
 const views = [
   ["Kart", CarFront],
   ["Flyover", Plane],
   ["Circuit", Map],
   ["Stands", Users],
 ] as const;
-const mapRoute = () => samples
-  .filter((_, i) => i % 4 === 0)
-  .map(({ point }) => point.x + "," + point.z)
-  .join(" ");
+const mapRoute = () =>
+  samples
+    .filter((_, i) => i % 4 === 0)
+    .map(({ point }) => point.x + "," + point.z)
+    .join(" ");
 export default function Track() {
-  return <Suspense><Preview /></Suspense>;
+  return (
+    <Suspense>
+      <Preview />
+    </Suspense>
+  );
 }
 function Preview() {
   const id = useSearchParams().get("track");
@@ -50,6 +74,7 @@ function Preview() {
   return <Tour key={track} track={track} />;
 }
 function Tour({ track }: { track: TrackId }) {
+  const router = useRouter();
   const sectors = sections[track];
   const [route, setRoute] = useState("");
   const name = trackNames[track];
@@ -124,10 +149,41 @@ function Tour({ track }: { track: TrackId }) {
       {!drive && (
         <div className="course-title">
           <small>
-            <Flag size={14} fill="currentColor" /> ARCADE RACING &nbsp; / &nbsp; 0{Object.keys(trackNames).indexOf(track) + 1}
+            <Flag size={14} fill="currentColor" /> ARCADE RACING &nbsp; / &nbsp; 0
+            {Object.keys(trackNames).indexOf(track) + 1}
           </small>
           <h1>{name}</h1>
-          {route && <p>{(length / 1000).toFixed(2)} km &nbsp; · &nbsp; {track === "keys" ? "20 m wide · 3 flyovers" : track === "kitsune" ? "14–20 m wide · Mountain hairpins" : "16–20 m wide · 3 bridges"}</p>}
+          {route && (
+            <p>
+              {(length / 1000).toFixed(2)} km &nbsp; · &nbsp;{" "}
+              {track === "keys"
+                ? "20 m wide · 3 flyovers"
+                : track === "kitsune"
+                  ? "14–20 m wide · Mountain hairpins"
+                  : "16–20 m wide · 3 bridges"}
+            </p>
+          )}
+          <div className="course-buttons">
+            <button
+              className="enter-drive"
+              disabled={!!status}
+              onClick={() => {
+                setView("Kart");
+                setPlay(false);
+                setDrive(tour.current);
+              }}
+            >
+              <CarFront size={21} />
+              Drive now
+            </button>
+            <CircuitPicker
+              track={track}
+              onSelect={async (id) => {
+                router.replace("/track?track=" + id);
+                return true;
+              }}
+            />
+          </div>
         </div>
       )}
       {status && <p role="status">{status}</p>}
@@ -179,18 +235,6 @@ function Tour({ track }: { track: TrackId }) {
         <DriverPanel tour={drive} exit={() => setDrive(null)} />
       ) : (
         <>
-          <button
-            className="enter-drive"
-            disabled={!!status}
-            onClick={() => {
-              setView("Kart");
-              setPlay(false);
-              setDrive(tour.current);
-            }}
-          >
-            <CarFront size={21} />
-            Drive now
-          </button>
           <section aria-label="Track preview controls">
             <div>
               {views.map(([mode, Icon]) => (

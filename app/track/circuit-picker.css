@@ -1,0 +1,82 @@
+.circuit-dialog {
+  width:min(94vw,930px); max-width:none; max-height:94dvh; margin:auto;
+  border:0; border-radius:28px; padding:0; background:var(--card); color:var(--foreground);
+  overscroll-behavior:contain; font-family:var(--arcade-font-body),sans-serif;
+  &::backdrop { background:#100d0bad; backdrop-filter:blur(9px); }
+  & button { display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; font-weight:750; touch-action:manipulation; }
+  & button:disabled { opacity:.45; cursor:default; }
+  & button:focus-visible { outline-offset:2px; }
+  & [role=alert] { font-size:13px; color:var(--signal); }
+}
+.circuit-layout { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(318px,1fr); }
+.circuit-scene { background:#1a1819; color:#fff; display:flex; flex-direction:column; }
+.circuit-photo {
+  position:relative; overflow:hidden; flex:1; min-height:260px;
+  & img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  & div { position:absolute; display:flex; top:16px; left:16px; background:#171513de; border-radius:30px; padding:4px; }
+  & button { padding:7px 12px; color:white; border-radius:20px; font-size:13px; }
+  & button[aria-pressed=true] { background:white; color:#191719; }
+  & button:hover { text-decoration:underline; }
+}
+.circuit-notes {
+  padding:22px 28px 26px;
+  & div { display:flex; align-items:center; gap:9px; font-size:11px; font-weight:900; text-transform:uppercase; letter-spacing:.11em; }
+  & span { opacity:.55; }
+  & h3 { font:740 clamp(32px,4vw,49px)/1 var(--arcade-font-display); letter-spacing:-.052em; margin:9px 0; }
+  & p { font-size:15px; line-height:1.4; min-height:2.8em; color:#e1dcd6; text-wrap:pretty; }
+}
+.circuit-settings { display:flex; flex-direction:column; gap:18px; padding:24px; align-self:center; width:100%; }
+.circuit-heading, .circuit-distance { display:flex; align-items:center; justify-content:space-between; }
+.circuit-heading {
+  & h2 { font:710 26px/1.2 var(--arcade-font-display); letter-spacing:-.045em; }
+  & button { width:36px; height:36px; background:var(--background); border:1px solid var(--border); border-radius:50%; }
+}
+.circuit-list {
+  display:grid; gap:9px;
+  & button { border:1px solid var(--border); background:var(--background); padding:9px 13px 9px 9px; border-radius:18px; text-align:left; gap:12px; transition:background .15s,border-color .15s; }
+  & button:hover { border-color:var(--foreground); }
+  & button[aria-checked=true] { background:var(--brand-lemon); border-color:#efbf2c; color:#171513; }
+  & span { flex:1; font:700 17px/1.2 var(--arcade-font-display); letter-spacing:-.03em; }
+  & small { display:block; font:650 12px/1.3 var(--arcade-font-body); margin-top:5px; letter-spacing:0; opacity:.82; }
+  & button > svg { background:#222025; width:72px; height:54px; padding:5px; border-radius:11px; }
+  & i { display:grid; place-items:center; width:21px; height:21px; border-radius:50%; border:1.5px solid var(--border); }
+  & [aria-checked=true] i { color:white; border-color:#171513; background:#171513; }
+}
+.circuit-distance {
+  font-size:14px; font-weight:750;
+  & span output { display:block; font-size:13px; color:var(--muted-foreground); }
+  & div { display:flex; align-items:center; border:1px solid var(--border); border-radius:24px; }
+  & div output { width:48px; text-align:center; }
+  & button { width:40px; height:40px; border-radius:50%; }
+}
+.circuit-distance button:enabled:hover,.circuit-heading button:hover { background:var(--brand-lemon); color:#171513; }
+.circuit-confirm { border-radius:35px; color:#171513; background:linear-gradient(#ffec80,var(--brand-lemon) 65%,#ffd035); min-height:49px; box-shadow:inset 0 2px 3px #fff8,inset 0 -3px 5px #d68f2336; }
+.circuit-confirm:hover { filter:brightness(1.05); }
+@media(prefers-reduced-motion:no-preference){
+  .circuit-dialog[open] { animation:circuit-in .2s ease-out; }
+  .circuit-photo img { animation:circuit-shot .38s ease-out; }
+  .circuit-list [aria-checked=true] path:last-child { animation:circuit-lap 6s linear infinite; }
+  @keyframes circuit-in { from { opacity:0; transform:scale(.97) translateY(6px); } }
+  @keyframes circuit-shot { from { transform:scale(1.05); opacity:.65; } }
+  @keyframes circuit-lap { to { stroke-dashoffset:-100; } }
+}
+@media(max-width:850px),(max-height:525px){
+  .circuit-settings { padding:16px; gap:12px; }
+  .circuit-list button { padding:6px 10px 6px 6px; }
+  .circuit-notes { padding:16px; }
+  .circuit-notes p { font-size:14px; }
+  .circuit-photo { min-height:190px; }
+}
+@media(max-width:720px){
+  .circuit-dialog { width:min(94vw,480px); border-radius:22px; }
+  .circuit-layout { display:flex; flex-direction:column; }
+  .circuit-photo { flex:none; aspect-ratio:16/8; min-height:0; }
+  .circuit-notes { padding:13px 16px; }
+  .circuit-notes h3 { font-size:27px; margin:6px 0; }
+  .circuit-notes div { font-size:10px; }
+  .circuit-heading h2 { font-size:22px; }
+  .circuit-settings { gap:10px; }
+  .circuit-list { gap:6px; }
+  .circuit-list button > svg { max-height:42px; }
+  .circuit-list small { margin-top:1px; }
+}

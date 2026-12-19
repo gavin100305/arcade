@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ArrowLeft, Share2, Copy, Check, Smartphone, Users, Crown, Monitor, RefreshCw, Shuffle, UserPlus, X } from "lucide-react";
 import { Bout } from "../boxing/bout";
 import { CouchHost } from "../couch/host";
+import { CircuitPicker } from "../track/circuit-picker";
 import { GamePicker } from "./game-picker";
 import { teams, avatarName } from "../profile/guest";
 import { Portrait } from "../profile/profile";
@@ -279,10 +280,9 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
           count > 0 && count === room.players.length ? (!host && room.game==="Racing" ? "Waiting for host to start" : "Everyone is ready") :
           room.players.length ? "Edit your pick or ready up" : "Pair a phone to join this screen")}</small>}
         <div className="course-actions">
-        {room.game==="Racing" && host && <select className="race-course" aria-label="Circuit" value={room.track ?? "keys"} disabled={busy || offline}
-          onChange={e=>change("manage",{action:"track",track:e.target.value})}>
-          {Object.entries(trackNames).map(([id,name])=><option key={id} value={id}>{name}</option>)}
-        </select>}
+        {room.game==="Racing" && host && <CircuitPicker track={room.track ?? "keys"}
+          laps={room.laps ?? 1} busy={busy} offline={offline} error={error}
+          onSelect={(track,laps)=>change("manage",{action:"track",track,laps},trackNames[track]+" · "+laps+(laps===1?" lap":" laps"))}/>}
         {room.game==="Racing" && !host && <small>{trackNames[room.track ?? "keys"]} · {room.laps ?? 1} {(room.laps ?? 1)===1?"lap":"laps"}</small>}
         {room.game==="Boxing" && (room.players.length!==2?<small>Boxing needs exactly two players</small>:host&&count===2?<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start bout</button>:null)}
         {host && room.game==="Racing" && count===room.players.length && count>=2 &&
@@ -299,13 +299,6 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
         </div>}
       </div>
       <div className="lobby-pair-actions">
-        {host && room.game==="Racing" &&
-          <div className="race-laps" role="group" aria-label="Race distance">
-            <button aria-label="Fewer laps" disabled={busy || (room.laps ?? 1)<=1} onClick={()=>change("manage",{action:"laps",laps:(room.laps ?? 1)-1})}>−</button>
-            <output>{room.laps ?? 1} {(room.laps ?? 1)===1?"lap":"laps"}</output>
-            <button aria-label="More laps" disabled={busy || (room.laps ?? 1)>=5} onClick={()=>change("manage",{action:"laps",laps:(room.laps ?? 1)+1})}>+</button>
-          </div>}
-
         {hybrid && <button className="add-local" aria-label="Add player here" title="Add player here" disabled={busy || room.players.length >= room.capacity} onClick={() => setPanel("add")}>
           <UserPlus size={17} /> Add player here
         </button>}

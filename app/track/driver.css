@@ -19,9 +19,6 @@
   color: #13192b;
 }
 .track-preview .enter-drive {
-  position: absolute;
-  left: 4%;
-  top: calc(clamp(16px, 4vh, 44px) + clamp(32px, 4.2vw, 72px) + 79px);
   padding: 0 22px;
   min-height: 46px;
 }
@@ -152,12 +149,6 @@
     & .drive-actions button {
       padding: 0;
     }
-  }
-}
-@media (max-height: 465px) {
-  .track-preview .enter-drive {
-    top: 50px;
-    left: 2%;
   }
 }
 .drive-panel .collision {

@@ -246,3 +246,16 @@
     width: 118px;
   }
 }
+.track-preview .course-buttons {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px;
+  & button { pointer-events:auto; min-height:44px; }
+}
+@media (max-width: 540px) {
+  .track-preview .course-buttons button { padding:0 10px; font-size:13px; }
+  .track-preview .course-buttons .race-course svg:first-child { display:none; }
+}
+.track-preview .course-title .race-course {
+  background:#151d32ed; color:white;
+  border:1px solid #fff4; cursor:pointer;
+  &:hover { color:#171513; background:var(--brand-lemon); }
+}
