@@ -20,7 +20,7 @@
 
 Arcade is a browser-based party game console. The laptop is the shared screen. Players join from their phones with a QR scan or an eight-digit room code. No app installation is needed.
 
-The project is an early prototype. Its game library, solo racing demo, and room pairing flow are available to try. Multiplayer gameplay across the games is still planned.
+Car Racing and Boxing have playable multiplayer modes. Penalty Shootout, Bowling, and Dodgeball are available as library previews.
 
 ## What works
 
@@ -30,13 +30,21 @@ The project is an early prototype. Its game library, solo racing demo, and room 
 - **Phone pairing.** Visit [`/join`](https://grabarcade.vercel.app/join) on a phone to scan a QR or enter a room code, choose a player name, and join the lobby. Camera scanning requires HTTPS or localhost. The phone’s Camera app can also open the invite link.
 - **Room membership.** Join, reconnect, and leave a room. The lobby shows the players who have joined.
 
-The five game concepts are Car Racing, Boxing, Penalty Shootout, Bowling, and Dodgeball. Their previews and controller ideas are present in the library. Those games do not yet have multiplayer gameplay.
+## Boxing
 
-## Planned
+Open [the arena](https://grabarcade.vercel.app/boxing) on a laptop. **Test controls** starts untimed practice against a moving partner. **Fight CPU** starts a best-of-three bout.
 
-- Playable multiplayer rounds for the five games, with phone controls matched to each game.
-- Live room updates and reconnect behavior during a game.
-- Rematches and shared game state across the host screen and player phones.
+| Action | Keyboard |
+| --- | --- |
+| Move | Arrow keys |
+| Jab, cross, uppercut | J, K, L |
+| Hold guard | F |
+| Dodge | D with a direction to slip, or D alone to pull back |
+| Kick, slam | U, I |
+
+For multiplayer, choose **Boxing** in a room with two players. On a paired phone, **Controls** lets you check the stick and seven buttons locally. Press **Done** to return. If the host starts a bout, the live controller takes over automatically.
+
+The host can skip both entrances. A second knockdown in one round ends that round after the count and replay. At the decision, vote on your phone or the laptop you used to play. A rematch starts when both fighters agree.
 
 ## Quick start
 
@@ -64,9 +72,9 @@ The development server stores rooms in memory when no Redis credentials are conf
 2. For Online or Hybrid, choose **Share room link** next to the laptop code. Friends open the invitation and confirm **Connect laptop**, or enter the eight-digit code under **Join room**.
 3. Each laptop automatically adds its player. Use **+** to add a local guest in Couch or Hybrid. Select your name to pick a game bot, wave or ready up.
 4. Optionally choose **Pair phone**. Scan that screen’s QR or enter its phone code at `/join`, then choose the player to control.
+5. For racing or boxing, ready all players and start the game from the host screen.
 
-
-Pairing currently handles room membership and the lobby. It does not yet connect players to a multiplayer game round. See the [pairing API guide](docs/pairing.md) for the route reference and implementation details.
+See the [pairing API guide](docs/pairing.md) for the route reference and implementation details.
 
 ## Built with
 
