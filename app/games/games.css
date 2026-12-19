@@ -109,6 +109,12 @@ body:has(.game-dialog[open]) { overflow: hidden; }
 }
 .close-game, .pause-preview { position: absolute; z-index: 1; width: 42px; height: 42px; right: 14px; top: 14px; }
 .preview-inner > div:first-of-type { position: relative; }
+.game-dialog .race-options {
+  display:flex; flex-wrap:wrap; gap:10px; margin-top:22px;
+  & .play, & button { display:flex; align-items:center; justify-content:center; flex:1 0 160px; gap:8px; margin:0; padding:14px 10px; font-size:16px; font-weight:750; }
+  & button { border:1px solid var(--border); border-radius:30px; }
+  & button:hover { background:var(--background); border-color:var(--foreground); }
+}
 .pause-preview { top: auto; bottom: 14px; }
 .game-details {
   padding: clamp(18px,4vw,28px);

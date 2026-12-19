@@ -1,6 +1,6 @@
 "use client";
 
-import { Monitor } from "lucide-react";
+import { Flag, Monitor } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Heart, Pause, Play, ScanLine, Search, Smartphone, Users, X } from "lucide-react";
@@ -41,7 +41,7 @@ function Preview({ game, close, race }: { game: Game; close: () => void; race: (
       </div>
       <div className="game-details">
         <h2 id="preview-title">{game.title}</h2>
-        <small><Users size={16}/>{game.players} players · {game.id === "boxing" ? "Fight the CPU or host a room" : "Multiplayer in development"}</small>
+        <small><Users size={16}/>{game.players} players · {game.id === "boxing" ? "Fight the CPU or host a room" : game.id === "racing" ? "3 circuits · Solo or multiplayer" : "Multiplayer in development"}</small>
         <p>{game.copy}</p>
         <p className="game-input"><Smartphone size={18}/>{controls[game.id]}</p>
         <h3>Preview a bot <span aria-live="polite">{avatarName(player)}</span></h3>
@@ -50,7 +50,10 @@ function Preview({ game, close, race }: { game: Game; close: () => void; race: (
             title={avatarName(id)} onClick={() => setPick(id)}><Portrait id={id}/></button>)}
         </div>
         {game.id === "boxing" && <Link className="play" href={`/boxing?fighter=${player}`}><Play size={18} fill="currentColor"/>Enter arena</Link>}
-        {game.id === "racing" && <button className="play" onClick={race}><Play size={18} fill="currentColor"/>Play solo demo</button>}
+        {game.id === "racing" && <div className="race-options">
+          <Link className="play" href="/track"><Flag size={18} fill="currentColor"/>Drive a circuit</Link>
+          <button onClick={race}><Play size={16} fill="currentColor"/>Play solo demo</button>
+        </div>}
       </div>
     </div>
   </dialog>;
@@ -127,7 +130,7 @@ export default function Library() {
               <div className="screen"><Scene game={game}/></div>
               <span className="case-base">
                 <span><strong>{game.title}</strong>
-                  <small><Users size={15}/>{game.players} players <i/> {game.id === "racing" ? "Solo demo" : game.id === "boxing" ? "CPU or versus" : "Preview"}</small>
+                  <small><Users size={15}/>{game.players} players <i/> {game.id === "racing" ? "3 circuits" : game.id === "boxing" ? "CPU or versus" : "Preview"}</small>
                 </span>
                 <span className="launch"><ArrowUpRight/></span>
               </span>
