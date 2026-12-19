@@ -60,7 +60,7 @@ function axis(
   speed: number,
   desired: number,
   dt: number,
-  stunned: boolean,
+  response: number,
 ) {
   const edge = Math.sign(position),
     stretch = Math.abs(position) - contactEdge;
@@ -71,26 +71,49 @@ function axis(
         speed * 4.8 +
         Math.min(0, desired * edge) * edge * 6) *
       dt;
-  } else speed += (desired - speed) * (1 - Math.exp(-(stunned ? 3 : 11) * dt));
+  } else speed += (desired - speed) * (1 - Math.exp(-response * dt));
   return speed;
 }
 export function footwork(m: Match, dirs: Direction[], dt: number) {
   const [a, b] = m.players;
+  const origins = m.players.map((p) => ({ x: p.x, z: p.z }));
   for (const [i, p] of m.players.entries()) {
     const dir = dirs[i] ?? still;
-    const speed =
-      (p.stun ? 0 : p.action === "Block" ? 1.37 : p.action ? 1 : 3.05) /
-      Math.max(1, Math.hypot(dir.x, dir.z));
-    p.vx = axis(p.x, p.vx, speed * dir.x, dt, p.stun > 0);
-    p.vz = axis(p.z, p.vz, speed * dir.z, dt, p.stun > 0);
+    const line = relative(origins[i], origins[1 - i]);
+    const magnitude = Math.hypot(dir.x, dir.z);
+    const advance = magnitude
+      ? (dir.x * line.x + dir.z * line.z) / magnitude
+      : 0;
+    // A light lead step can carry a jab forward. Power shots need a planted rear foot.
+    const pace = !p.action
+      ? 2.8 + 0.25 * Math.max(0, advance)
+      : p.action === "Block"
+        ? 1.37
+        : p.action === "Jab"
+          ? 1.28
+          : p.action === "Dodge"
+            ? 1
+            : p.action === "Cross"
+              ? 0.8
+              : 0.46;
+    const speed = p.stun ? 0 : pace / Math.max(1, magnitude);
+    const response = p.stun ? 3 : p.action === "Dodge" ? 11 : 15;
+    p.vx = axis(p.x, p.vx, speed * dir.x, dt, response);
+    p.vz = axis(p.z, p.vz, speed * dir.z, dt, response);
     p.x += dt * p.vx;
     p.z += dt * p.vz;
-    p.travel += Math.hypot(p.vx, p.vz) * dt;
   }
   // Resolve body contact symmetrically. A cornered boxer cannot be pushed through a post.
   for (let pass = 0; pass < 4; pass++) {
     const { x, z, d } = relative(a, b);
     if (d < 1.58) {
+      // Inelastic contact cancels closing speed while leaving tangential
+      // footwork free, so the fighters can pivot around one another.
+      const impulse = Math.max(0, (a.vx - b.vx) * x + (a.vz - b.vz) * z) / 2;
+      a.vx -= impulse * x;
+      a.vz -= impulse * z;
+      b.vx += impulse * x;
+      b.vz += impulse * z;
       const push = (1.58 - d) / 2;
       a.x -= push * x;
       a.z -= push * z;
@@ -109,6 +132,7 @@ export function footwork(m: Match, dirs: Direction[], dt: number) {
       }
     }
   }
+  m.players.forEach((p, i) => (p.travel += relative(origins[i], p).d));
 }
 export function pushAway(target: Fighter, from: Fighter, force: number) {
   const { x, z } = relative(from, target);

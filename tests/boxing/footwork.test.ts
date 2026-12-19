@@ -134,3 +134,25 @@ test("both guards stay separated as fighters circle, stop or skip a snapshot", (
     assert.ok(onCanvas(b, -yaw).x > 1.45);
   }
 });
+test("fighters leaning into one another plant their feet and can still circle", () => {
+  const m = match();
+  const [a, b] = m.players;
+  a.x = -0.79;
+  b.x = 0.79;
+  const forward = { x: 1, z: 0 },
+    back = { x: -1, z: 0 };
+  for (let i = 0; i < 60; i++) footwork(m, [forward, back], 1 / 60);
+  assert.ok(a.travel + b.travel < 1e-6);
+  assert.ok(Math.abs(a.vx - b.vx) < 1e-6);
+  footwork(m, [{ x: 0, z: 1 }, back], 1 / 60);
+  assert.ok(a.vz > 0.5);
+});
+test("a jab carries forward more than a committed power shot", () => {
+  const speed = (action: "Jab" | "Uppercut") => {
+    const m = match();
+    m.players[0].action = action;
+    for (let i = 0; i < 6; i++) footwork(m, [{ x: 1, z: 0 }], 1 / 60);
+    return m.players[0].vx;
+  };
+  assert.ok(speed("Jab") > 2 * speed("Uppercut"));
+});
