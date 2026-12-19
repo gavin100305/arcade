@@ -21,19 +21,66 @@ export function official(scene: T.Scene) {
   shadow.rotation.x = -Math.PI / 2;
   shadow.scale.y = 0.52;
   scene.add(ref.root, shadow);
+  let last = 0,
+    flank = -1;
   return (m: Match, t: number) => {
     const { age, phase } = m,
       count = phase === "count",
       start = phase === "intro";
     const retreat = start ? T.MathUtils.smoothstep(age, 1.4, 3) : 1;
     pose(ref, settings, t);
-    ref.root.position.set(
-      count ? (m.down ? 1 : -1) * 0.15 : -2.44 * retreat,
-      0,
-      count ? -1.04 : -0.55 - 1.55 * retreat,
-    );
+    if (phase === "fight" || count) {
+      const [a, b] = m.players;
+      const target = count
+        ? m.players[m.down]
+        : { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+      if (target.x < -0.85) flank = 1;
+      if (target.x > 0.85) flank = -1;
+      const outer = flank > 0 ? Math.max(a.x, b.x) : Math.min(a.x, b.x);
+      const goal = new T.Vector3(
+        T.MathUtils.clamp(outer + flank * 1.85, -3.7, 3.7),
+        0,
+        Math.max(-3.74, target.z - (count ? 1.35 : 2.55)),
+      );
+      for (const p of m.players) {
+        const dx = goal.x - p.x,
+          dz = goal.z - p.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance < 1.6) {
+          goal.x = T.MathUtils.clamp(
+            goal.x + Math.sign(dx || 1) * (1.6 - distance),
+            -3.74,
+            3.74,
+          );
+          if (Math.abs(goal.x - p.x) < 1.2)
+            goal.z = p.z + (p.z < -2 ? 1 : -1) * 1.6;
+        }
+      }
+      const length = goal.distanceTo(ref.root.position);
+      const step = Math.min(length, Math.min(0.1, t - last) * 3.7);
+      if (length > 0) ref.root.position.lerp(goal, step / length);
+      for (const p of m.players) {
+        const offset = ref.root.position
+          .clone()
+          .sub(new T.Vector3(p.x, 0, p.z));
+        if (offset.length() < 1.55) {
+          ref.root.position.add(offset.setLength(1.55 - offset.length()));
+          ref.root.position.clampScalar(-3.82, 3.82);
+        }
+      }
+      ref.root.rotation.y = Math.atan2(
+        target.x - ref.root.position.x,
+        target.z - ref.root.position.z,
+      );
+      ref.left.upper.rotation.x += Math.min(length, 0.45) * Math.sin(t * 10);
+      ref.right.upper.rotation.x -= Math.min(length, 0.45) * Math.sin(t * 10);
+    } else {
+      flank = -1;
+      ref.root.position.set(-2.44 * retreat, 0, -0.55 - 1.55 * retreat);
+      ref.root.rotation.y = 0.65 * retreat;
+    }
+    last = t;
     shadow.position.copy(ref.root.position).y = 0.01;
-    ref.root.rotation.y = count ? (m.down ? 1 : -1) * 0.48 : 0.65 * retreat;
     for (const limb of [ref.left, ref.right]) {
       const raise =
         count && limb.side === (m.down ? 1 : -1)

@@ -1,3 +1,5 @@
+import { relative } from "./footwork";
+import { tension } from "./ropes";
 import { filmLength } from "./timing";
 import { confetti, routine } from "./finale";
 import * as T from "three";
@@ -15,7 +17,7 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
   renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(40, 1, 0.1, 80);
-  const stadium = arena(scene),
+  const stadium = arena(scene, true),
     show = walkout(scene, stadium, ids),
     ref = official(scene);
   show.update(filmLength, 0, camera);
@@ -33,6 +35,7 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
         0.025,
       );
   });
+  const flex = tension(stadium.ropes);
   const shower = confetti(scene);
   const settings = ids.map((id) => defaults(id));
   const resize = () => {
@@ -48,11 +51,46 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
+  let orbit = 0,
+    previous = 0,
+    viewSide = 1,
+    altitude = 0;
   function render(m: Match, t: number) {
+    const dt = Math.min(0.1, t - previous);
+    previous = t;
     const count = m.phase === "count",
       intro = m.phase === "intro";
     camera.position.set(0, count ? 4.25 : 3.35, count ? 7.8 : 7.25);
     camera.lookAt(0, 1.24, 0);
+    const live = m.phase === "fight" || count;
+    flex(live ? m.players : [], t);
+    if (live) {
+      const [a, b] = m.players,
+        dx = Math.abs(a.x - b.x),
+        dz = Math.abs(a.z - b.z);
+      const x = (a.x + b.x) * 0.5,
+        z = (a.z + b.z) * 0.5;
+      const pull = Math.max(
+        0,
+        ((dx - 3) * 0.63) / camera.aspect,
+        (dz - 1.5) * 0.63,
+      );
+      const high = dz / (dx + dz + 0.01);
+      if (high < 0.44) viewSide = (a.x - b.x) * (a.z - b.z) > 0 ? -1 : 1;
+      const yaw = viewSide * 0.79 * T.MathUtils.smoothstep(high, 0.36, 0.9);
+      orbit = T.MathUtils.damp(orbit, yaw, 6, dt);
+      altitude = T.MathUtils.damp(altitude, high, 6, dt);
+      camera.position.set(
+        x + Math.sin(orbit) * (7.3 + pull),
+        4.25 + 3.7 * altitude + pull + (count ? 0.6 : 0),
+        z + Math.cos(orbit) * (7.3 + pull),
+      );
+      camera.lookAt(x, 1.18, z);
+    }
+    if (!live) {
+      orbit = 0;
+      altitude = 0;
+    }
     const final = m.phase === "winner";
     const move = final ? T.MathUtils.smoothstep(m.age, 1.65, 2.6) : 0;
     shower(final ? m.age : -1, m.winner);
@@ -119,6 +157,35 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
       bot.body.rotation.x -= p.stun * 2;
       bot.root.position.set(-distance, 0, 0);
       bot.root.rotation.set(0, Math.PI * (i ? 0.55 : 0.45), 0);
+      if (live) {
+        const toward = relative(p, m.players[1 - i]),
+          yaw = Math.atan2(toward.x, toward.z);
+        const side = i ? -1 : 1;
+        const extension =
+          reach * Math.min(0.46, Math.max(0, (toward.d - 1.4) * 0.65));
+        bot.root.position.set(
+          side * (p.x + extension * toward.x),
+          0,
+          side * (p.z + extension * toward.z),
+        );
+        bot.root.rotation.y = yaw - i * Math.PI - side * 0.12;
+        const speed = Math.min(1, Math.hypot(p.vx, p.vz) / 2.6);
+        if (!count && (!a || a === "Block" || a === "Jab" || a === "Cross")) {
+          const phase = p.travel * 5.6;
+          const advance = (p.vx * toward.x + p.vz * toward.z) / 3;
+          const lateral = (p.vx * toward.z - p.vz * toward.x) / 3;
+          bot.athlete.position.y -= 0.048 * speed * Math.abs(Math.sin(phase));
+          bot.body.rotation.z -= lateral * 0.095;
+          for (const limb of [bot.left, bot.right]) {
+            const step = Math.sin(phase) * limb.side;
+            const lift = Math.max(0, Math.cos(phase) * limb.side) * speed;
+            limb.upper.rotation.x -= step * advance * 0.33 + lift * 0.35;
+            limb.upper.rotation.z += step * lateral * 0.29;
+            limb.lower.rotation.x += lift * 0.55;
+            limb.foot.rotation.x += step * advance * 0.33 - lift * 0.2;
+          }
+        }
+      }
       bot.athlete.rotation.x -= fall * 1.48;
       bot.athlete.position.y -= fall * 0.65;
       if (final) {

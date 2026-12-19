@@ -1,3 +1,4 @@
+import { footwork, relative, pushAway, type Direction } from "./footwork";
 import { award, advance, knockdown, type Match } from "./rules";
 
 export const actions = [
@@ -21,10 +22,16 @@ export const moves = {
   Kick: [0.78, 24, 23],
   Slam: [1, 33, 32],
 } as const;
-export function combat(m: Match, inputs: (Action | null)[], dt: number) {
+export function combat(
+  m: Match,
+  inputs: (Action | null)[],
+  dt: number,
+  directions: Direction[] = [],
+) {
   advance(m, dt);
   if (m.phase !== "fight") {
     for (const p of m.players) {
+      p.vx = p.vz = 0;
       p.action = null;
       p.queued = null;
       p.buffer = 0;
@@ -34,7 +41,9 @@ export function combat(m: Match, inputs: (Action | null)[], dt: number) {
     }
     return;
   }
-  const impacts: { side: number; at: number; damage: number }[] = [];
+  footwork(m, directions, dt);
+  const impacts: { side: number; at: number; damage: number; range: number }[] =
+    [];
   m.players.forEach((p, i) => {
     p.stun = Math.max(0, p.stun - dt);
     p.chain = Math.max(0, p.chain - dt);
@@ -77,27 +86,44 @@ export function combat(m: Match, inputs: (Action | null)[], dt: number) {
     const contact =
       len * (p.action === "Kick" || p.action === "Slam" ? 0.5 : 0.38);
     if (damage && p.elapsed < contact && p.elapsed + dt >= contact)
-      impacts.push({ side: i, at: contact - p.elapsed, damage });
+      impacts.push({
+        side: i,
+        at: contact - p.elapsed,
+        damage,
+        range:
+          p.action === "Kick"
+            ? 2.46
+            : p.action === "Uppercut"
+              ? 2.07
+              : p.action === "Slam"
+                ? 2.11
+                : 2.24,
+      });
     p.elapsed += dt;
     if (p.elapsed >= len) p.action = null;
   });
   // Resolve strikes by time of contact. Exact ties trade, and a simultaneous
   // knockout replays the round without awarding a point.
   impacts.sort((a, b) => a.at - b.at);
-  for (const { side: i, at, damage } of impacts) {
+  for (const { side: i, at, damage, range } of impacts) {
     const p = m.players[i],
       target = m.players[1 - i];
+    if (relative(p, target).d > range) continue;
     if ((!p.action && at - impacts[0].at > 1e-8) || target.action === "Dodge")
       continue;
     if (target.action === "Block") {
       target.energy = Math.max(0, target.energy - damage);
-      if (target.energy > 0) continue;
+      if (target.energy > 0) {
+        pushAway(target, p, 0.65);
+        continue;
+      }
     }
     p.combo = Math.min(4, p.combo + 1);
     p.chain = 1.2;
     target.hp = Math.max(0, target.hp - damage - 2 * (p.combo - 1));
     target.action = null;
     target.stun = 0.18;
+    pushAway(target, p, damage * 0.115 + 0.34);
   }
   if (impacts.length) {
     for (const p of m.players) if (p.stun) p.combo = 0;
@@ -107,6 +133,7 @@ export function combat(m: Match, inputs: (Action | null)[], dt: number) {
   }
 }
 export function sparringPartner(m: Match): Action | null {
+  if (relative(m.players[0], m.players[1]).d > 2.29) return null;
   const t = m.age % 6;
   if (t < 0.62) return "Block";
   if (t < 1) return "Jab";

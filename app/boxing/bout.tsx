@@ -6,6 +6,7 @@ import { ringside } from "./ringside";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { connect, type Network } from "./network";
+import { still, pursuit, type Direction } from "./footwork";
 import { Pad } from "./pad";
 import {
   combat,
@@ -58,6 +59,11 @@ export function Bout({
   const [m, set] = useState(match),
     [serial, replay] = useState(0);
   const input = useRef(latch());
+  const heading = useRef(still);
+  const move = useCallback((d: Direction) => {
+    heading.current = d;
+    link.current?.move(d);
+  }, []);
   const send = useCallback((a: Action | null) => {
     if (link.current) link.current.press(a);
     else input.current.press(a);
@@ -87,7 +93,8 @@ export function Bout({
           : null);
         let last = performance.now(),
           clock = 0,
-          nextHud = 0;
+          nextHud = 0,
+          nextFrame = 0;
         function tick(now: number) {
           const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
           last = now;
@@ -102,10 +109,16 @@ export function Bout({
                   ? session.inputs()
                   : [controls.read(), sparringPartner(state)],
                 dt,
+                session
+                  ? session.directions()
+                  : [heading.current, pursuit(state)],
               ),
             );
           caption(blocked ? "" : sound.update(state, clock));
-          view.render(state, clock);
+          if (!blocked || now >= nextFrame) {
+            view.render(state, clock);
+            nextFrame = now + 500;
+          }
           if (now >= nextHud) {
             set(structuredClone(state));
             nextHud = now + 1000 / 30;
@@ -188,7 +201,7 @@ export function Bout({
           )}
         </output>
       ) : m.phase === "fight" && canControl ? (
-        <Pad send={send} />
+        <Pad move={move} send={send} />
       ) : null}
       {host && (
         <button className="quit-bout" onClick={exit}>

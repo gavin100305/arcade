@@ -1,3 +1,4 @@
+import { still, type Direction } from "./footwork";
 import { actions, type Action } from "./combat";
 import type { Match } from "./rules";
 import { pad } from "../couch/shared";
@@ -5,6 +6,11 @@ import { pad } from "../couch/shared";
 // Keep the most recent press in every heartbeat, even after release. The
 // sequence changes only on a new press so relay coalescing preserves taps.
 export function encoder() {
+  // Two signed 8-bit axes above the 10-bit strike counter. Fractions of a
+  // power of two survive both direct and JSON relay transports exactly.
+  let heading = 0;
+  const axis = (v: number) =>
+    Math.round(Math.min(1, Math.max(-1, v)) * 127) & 255;
   let code = 0,
     held = false;
   return {
@@ -13,13 +19,26 @@ export function encoder() {
         code = ((Math.floor(code / 8) + 1) % 128) * 8 + actions.indexOf(a) + 1;
       held = !!a;
     },
-    sample: () => ({ ...pad(), steer: code / 1024, gas: held }),
+    move({ x, z }: Direction) {
+      heading = axis(x) + axis(z) * 256;
+    },
+    sample: () => ({
+      ...pad(),
+      steer: (heading * 1024 + code) / 67108864,
+      gas: held,
+    }),
   };
+}
+export function direction(value: number): Direction {
+  const heading = Math.round(value * 67108864) >> 10;
+  if (!heading) return still;
+  const axis = (n: number) => ((n << 24) >> 24) / 127;
+  return { x: axis(heading), z: axis(heading >> 8) };
 }
 export function decoder() {
   let previous = 0;
   return (value: number, held: boolean) => {
-    const code = Math.round(value * 1024),
+    const code = Math.round(value * 67108864) & 1023,
       fresh = previous !== code;
     previous = code;
     return held || fresh ? (actions[(code % 8) - 1] ?? null) : null;
@@ -53,9 +72,20 @@ export function validBout(data: unknown): data is Packet {
       (p) =>
         p &&
         (p.action === null || actions.includes(p.action)) &&
-        [p.energy, p.stun, p.hp, p.downs, p.elapsed, p.chain, p.combo].every(
-          Number.isFinite,
-        ),
+        [
+          p.x,
+          p.z,
+          p.vx,
+          p.vz,
+          p.travel,
+          p.energy,
+          p.stun,
+          p.hp,
+          p.downs,
+          p.elapsed,
+          p.chain,
+          p.combo,
+        ].every(Number.isFinite),
     ) &&
     JSON.stringify(data).length < 2000
   );

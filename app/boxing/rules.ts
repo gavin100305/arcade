@@ -1,8 +1,13 @@
 import type { Action } from "./combat";
 export type Side = 0 | 1;
 export type Phase = "intro" | "fight" | "count" | "break" | "winner";
-export function round() {
+export function round(x = -1.01) {
   return {
+    x,
+    z: 0,
+    vx: 0,
+    vz: 0,
+    travel: 0,
     hp: 100,
     downs: 0,
     energy: 100,
@@ -22,7 +27,7 @@ export function match() {
     round: 1,
     seconds: 60,
     points: [0, 0],
-    players: [round(), round()],
+    players: [round(), round(1.01)],
     down: 0 as Side,
     winner: -1,
   };
@@ -63,7 +68,7 @@ export function advance(m: Match, dt: number) {
     } else if (m.age >= 10.5) award(m, 1 - m.down);
   } else if (m.phase === "break" && m.age >= 4) {
     if (m.winner !== -1) m.round++;
-    m.players = [round(), round()];
+    m.players = [round(), round(1.01)];
     m.seconds = 60;
     m.age = 0;
     m.phase = "intro";

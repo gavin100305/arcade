@@ -425,3 +425,98 @@
     top: 80dvh;
   }
 }
+.foot-stick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  cursor: grab;
+  border-radius: 50%;
+  background: radial-gradient(circle, #13172f 54%, #343855 55%, #181c34 60%);
+  border: 2px solid #ffffff40;
+  aspect-ratio: 1;
+  width: clamp(72px, 10vmin, 118px);
+}
+.foot-stick::before,
+.foot-stick::after {
+  content: "";
+  position: absolute;
+  width: 86%;
+  height: 2px;
+  background: #ffffff42;
+}
+.foot-stick::after {
+  transform: rotate(90deg);
+}
+.foot-stick span {
+  width: 42%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  position: relative;
+  z-index: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 30%, #fff5ac, #ffd03e 75%);
+  color: #211f2c;
+  transform: translate(var(--x, 0%), var(--z, 0%));
+  font-size: clamp(14px, 4vmin, 25px);
+}
+.foot-stick small {
+  position: absolute;
+  top: 103%;
+  font-weight: 800;
+}
+.bout .boxing-pad {
+  align-items: center;
+  width: 94%;
+  justify-content: center;
+  padding-left: 12%;
+  bottom: 3%;
+}
+.bout .foot-stick {
+  position: absolute;
+  left: 0;
+  bottom: 1.2rem;
+}
+.bout .foot-stick small::before {
+  content: "← ↑ ↓ → ";
+  white-space: nowrap;
+}
+.bout .foot-stick small {
+  white-space: nowrap;
+  background: #0a0d20ec;
+  border-radius: 20px;
+  padding: 0.1em 0.5em;
+}
+.boxing-controller .boxing-pad {
+  grid-template-columns: 1.85fr repeat(4, 1fr);
+  gap: 2vmin;
+}
+.boxing-controller .foot-stick {
+  grid-area: 1/1/3/2;
+  align-self: center;
+  justify-self: center;
+  width: min(96%, 49vmin);
+}
+.boxing-controller .boxing-pad button:nth-child(4) {
+  grid-area: 1/2/2/3;
+}
+.boxing-controller .boxing-pad button:nth-child(5) {
+  grid-area: 2/2/3/3;
+}
+.boxing-controller .boxing-pad button {
+  padding: 0 2px;
+  font-size: min(4.4vmin, 2.38vmax);
+}
+@media (max-width: 960px) {
+  .bout .boxing-pad {
+    flex-wrap: wrap;
+    padding-left: 95px;
+    gap: 4px;
+  }
+  .bout .boxing-pad button {
+    height: 34px;
+    padding: 0 7px;
+    font-size: 12px;
+  }
+}

@@ -9,7 +9,7 @@ export const games = [
 export type Game = typeof games[number];
 export const controls = {
   racing: "Tilt to steer · Tap to brake",
-  boxing: "J K L to punch · D to dodge · F to block · U I for power attacks",
+  boxing: "Arrows to move · J K L to punch · D to dodge · F to block · U I for power attacks",
   football: "Swipe to shoot · Tap to dive",
   bowling: "Swipe to roll · Tilt for spin",
   dodgeball: "Drag to move · Tap to throw",

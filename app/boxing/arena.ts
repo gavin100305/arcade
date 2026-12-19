@@ -2,20 +2,9 @@ import { upperBowl, runway } from "./venue";
 import * as T from "three";
 import { crowd, jerseys, type Fan } from "../track/crowd";
 import { kit, paint, rotation, V, Y } from "../track/kit";
-import {
-  banner,
-  blue,
-  box,
-  gold,
-  ink,
-  label,
-  lit,
-  red,
-  ring,
-  sign,
-} from "./ring";
+import { banner, blue, box, ink, label, lit, red, ring, sign } from "./ring";
 
-export function arena(scene: T.Scene) {
+export function arena(scene: T.Scene, ringside = false) {
   const set = kit(scene),
     fans: Fan[] = [];
   scene.background = new T.Color(0x08091a);
@@ -147,7 +136,7 @@ export function arena(scene: T.Scene) {
             mascot: false,
           });
       }
-  upperBowl(set);
+  if (!ringside) upperBowl(set);
   const lanes = [runway(set, -1, board), runway(set, 1, board)];
   // Commentary desks on the two sides clear of the walkways.
   for (const s of [-1, 1]) {
@@ -174,8 +163,46 @@ export function arena(scene: T.Scene) {
       });
     }
   }
+  // The fixed ringside camera cannot see the roof, the upper tiers or the near stand.
+  // Batch distant spectators and only articulate spectators visible near the ring.
+  const animated = ringside
+    ? fans.filter((f) => {
+        if (f.feet.z > 3) return false;
+        if (f.feet.length() < 11) return true;
+        const size = f.scale,
+          head = f.feet.clone().addScaledVector(Y, 1.7 * size);
+        set.put(
+          "box",
+          f.color,
+          head,
+          1.12 * size,
+          0.85 * size,
+          0.88 * size,
+          f.facing,
+        );
+        set.put(
+          "box",
+          ink,
+          head.clone().add(new V(0, 0, 0.41 * size).applyQuaternion(f.facing)),
+          size,
+          0.55 * size,
+          0.21 * size,
+          f.facing,
+        );
+        set.put(
+          "box",
+          0x565872,
+          f.feet.clone().addScaledVector(Y, 0.68 * size),
+          size,
+          1.25 * size,
+          0.52 * size,
+          f.facing,
+        );
+        return false;
+      })
+    : fans;
   set.finish();
-  const audience = crowd(scene, [fans]);
+  const audience = crowd(scene, [animated]);
   const key = new T.SpotLight(0xfff5e2, 530, 24, 0.83, 0.7, 1.65);
   key.position.set(0, 10, 0);
   scene.add(key, new T.HemisphereLight(0xc2ceff, 0xa687ff, 0.61));

@@ -4,6 +4,7 @@ import type { Race } from "@/lib/pairing/lobby";
 import { phoneLink } from "../couch/link";
 import { idleDisplay } from "../couch/shared";
 import { encoder } from "./wire";
+import type { Direction } from "./footwork";
 import { Pad } from "./pad";
 import type { Action } from "./combat";
 import "./boxing.css";
@@ -34,6 +35,10 @@ export function BoxingController({
   useEffect(() => {
     void ref.current?.answer(race.answer);
   }, [race.answer]);
+  const move = useCallback((d: Direction) => {
+    buttons.current.move(d);
+    ref.current?.drive(buttons.current.sample());
+  }, []);
   const send = useCallback((a: Action | null) => {
     buttons.current.press(a);
     ref.current?.drive(buttons.current.sample());
@@ -48,7 +53,7 @@ export function BoxingController({
       <div className="pad-stats">
         HP {Math.ceil(info.speed)} · Stamina {Math.ceil(info.remaining)}
       </div>
-      <Pad send={send} />
+      <Pad move={move} send={send} />
     </div>,
     document.body,
   );

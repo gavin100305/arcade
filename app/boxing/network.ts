@@ -4,7 +4,7 @@ import { raceRelay } from "../couch/relay";
 import { screenPeers } from "../couch/screen-peer";
 import { pad, idleDisplay } from "../couch/shared";
 import { validFrame } from "../couch/steering";
-import { decoder, encoder, validBout, ordering } from "./wire";
+import { direction, decoder, encoder, validBout, ordering } from "./wire";
 import type { Match } from "./rules";
 import type { Action } from "./combat";
 
@@ -148,6 +148,13 @@ export function connect(
     remote,
     sync,
     press: local.press,
+    move: local.move,
+    directions: () =>
+      pads.map((p, i) =>
+        direction(
+          (keyboard[i] && screens[i] === screen ? local.sample() : p).steer,
+        ),
+      ),
     tick() {
       started = true;
       const missing = targets.find(
