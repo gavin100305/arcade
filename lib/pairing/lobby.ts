@@ -28,7 +28,7 @@ export type Seat = { seat?: "host" | "laptop" | "guest"; paired?: boolean; profi
 export const modes = ["Couch", "Online", "Hybrid"] as const;
 export type Mode = typeof modes[number];
 export type Signal = { nonce:string; sdp:string };
-export const trackNames = { keys: "Sunburst Keys", kitsune: "Kitsune Pass" } as const;
+export const trackNames = { keys: "Sunburst Keys", kitsune: "Kitsune Pass", canyon: "Ember Canyon" } as const;
 export type TrackId = keyof typeof trackNames;
 export function validTrack(value: unknown): value is TrackId {
   return typeof value === "string" && Object.hasOwn(trackNames, value);

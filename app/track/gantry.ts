@@ -1,3 +1,4 @@
+import { trackNames } from "../../lib/pairing/lobby";
 import * as T from "three";
 import { circuit, frame } from "./circuit";
 import { basis, paint, white, ink, yellow, type Kit } from "./kit";
@@ -39,9 +40,10 @@ function banner() {
     c.font = "italic 1000 154px Arial Black, sans-serif";
     c.textAlign = "center";
     c.fillStyle = "#fffdf5";
-    c.fillText(circuit === "kitsune" ? "KITSUNE" : "SUNBURST", 803, 167, 806);
+    const [name, suffix] = trackNames[circuit].toUpperCase().split(" ");
+    c.fillText(name, 803, 167, 806);
     c.fillStyle = "#ffdb31";
-    c.fillText(circuit === "kitsune" ? "PASS" : "KEYS", 1440, 167, 380);
+    c.fillText(suffix, 1490, 167, 510);
   });
 }
 export function gantry({ scene, beam, put, sign }: Kit) {

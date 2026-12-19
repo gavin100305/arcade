@@ -1,3 +1,4 @@
+import { onSpeedLane } from "./speed-lanes";
 import { slots } from "./start";
 import type { Power } from "./pickups";
 import { circuit, length, samples, halfWidthAt } from "./circuit";
@@ -63,9 +64,13 @@ function surface(d: number) {
 function rival(car: Vehicle, id: number) {
   let target = slots[id].x * halfWidthAt(car.d + 26) / 10,
     speed = 31 + id * 2 + (car.power === "Boost" ? 8 : 0);
+  if (circuit === "canyon") {
+    speed += 6;
+    if (onSpeedLane(car.d, car.x)) speed += 13;
+  }
   for (let ahead = 0; ahead <= 72; ahead += 6) {
     const bend = Math.abs(surface(car.d + ahead).curve);
-    speed = Math.min(speed, Math.sqrt(13 / (bend + 0.0001) + 2 * 10 * ahead));
+    speed = Math.min(speed, Math.sqrt((circuit === "canyon" ? 16 : 13) / (bend + 0.0001) + 2 * 10 * ahead));
   }
   for (const barrier of obstacles().barriers) {
     const ahead = wrap(barrier.distance - car.d);
@@ -102,6 +107,7 @@ function integrate(car: Vehicle, input: Input, id: number) {
     car.reverseDelay = 0;
     if (input.gas) thrust = v < 0 ? 16 : 10.8 - abs * 0.068;
   }
+  if (thrust > 0 && v > 0 && onSpeedLane(car.d, car.x)) thrust += 19;
   if (boost && thrust > 0) thrust += 9;
   const resistance = drag + Math.sign(v) * (0.8 + car.drift * 3.7 + Math.abs(car.steer) * abs * 0.045);
   let acceleration = thrust * Math.min(1, grip) - resistance - 9.81 * grade;
@@ -109,6 +115,8 @@ function integrate(car: Vehicle, input: Input, id: number) {
   // and tyre overlap, so a sustained wall ride costs more than a brief touch.
   if (circuit === "kitsune" && !grippy)
     acceleration -= v * Math.max(0, 1.65 - margin) * 0.3;
+  if (circuit === "canyon" && !grippy)
+    acceleration -= v * Math.max(0, 1.4 - margin) * 0.24;
   if (!boost && v > 45) acceleration -= 6;
   if (!thrust && abs < 0.12) acceleration = 0;
   car.speed = Math.min(56, Math.max(-7, v + acceleration * step));

@@ -1,3 +1,4 @@
+import { canyon } from "./canyon";
 import { splitRace, type CouchOptions } from "./split";
 import type { Vehicle } from "./physics";
 import { gantry } from "./gantry";
@@ -45,8 +46,8 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   const world = kit(scene);
   road(world);
   const lights = gantry(world);
-  const weather = atmosphere(scene,circuit === "kitsune",sun,fill,fog);
-  const landscape = circuit === "kitsune" ? kitsune(world) : keys(world);
+  const weather = atmosphere(scene,circuit,sun,fill,fog);
+  const landscape = { kitsune, keys, canyon }[circuit](world);
   function sky(time:number,eye:T.Camera) {
     weather(time,eye);
     landscape(time,eye);

@@ -1,3 +1,4 @@
+import { onSpeedLane } from "./speed-lanes";
 import type { teams } from "../profile/guest";
 import { launch } from "./start";
 import { aura } from "./kart-power";
@@ -141,7 +142,7 @@ export function practice(scene: T.Scene, controls: Controls) {
       camera.position.copy(follow.at(offset + pullback * 1.05, 4.1 + speed * 0.012 + pullback * 1.15));
       look.copy(frame(player.d + 8 + speed * 0.09).at(player.x * 0.79 + player.slide * 0.12, 1.32));
       camera.lookAt(look);
-      boostZoom += ((player.power === "Boost" && cinematic ? 5 : 0) - boostZoom) * (1 - Math.exp(-dt * 6));
+      boostZoom += (((player.power === "Boost" || (onSpeedLane(player.d, player.x) && player.acceleration > 0)) && cinematic ? 5 : 0) - boostZoom) * (1 - Math.exp(-dt * 6));
       camera.fov += speed * 0.23 + boostZoom;
       fx.draw(dt, player, camera);
       controls.report({

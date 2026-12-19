@@ -89,7 +89,36 @@ const pass = [
   [-261, 9, 102],
 ];
 
-const routes = { keys: knots, kitsune: pass };
+// A flat-out start, high outside horseshoe, then a low canyon slalom.
+const canyon = [
+  [-130, 8, 192],
+  [-10, 8, 192],
+  [140, 10, 192],
+  [270, 18, 192],
+  [366, 28, 116],
+  [370, 34, 0],
+  [315, 39, -150],
+  [221, 32, -241],
+  [114, 25, -218],
+  [34, 14, -96],
+  [-74, 9, -101],
+  [-166, 7, -233],
+  [-301, 10, -236],
+  [-389, 20, -121],
+  [-351, 27, 1],
+  [-226, 22, 45],
+  [-105, 14, -4],
+  [50, 10, 48],
+  [191, 9, -46],
+  [228, 10, 54],
+  [127, 13, 105],
+  [-10, 16, 110],
+  [-184, 20, 73],
+  [-312, 15, 115],
+  [-300, 10, 194],
+  [-218, 8, 192],
+];
+const routes = { keys: knots, kitsune: pass, canyon };
 export function buildPath(id: TrackId) {
   const knots = routes[id];
   // Round the control polygon before sampling. This keeps the inside kerb from folding at the apex.
@@ -130,11 +159,14 @@ export let length = path.getLength();
 export function halfWidthAt(d: number) {
   if (circuit !== "kitsune") return 10;
   const m = ((d % length) + length) % length;
-  const t = Math.max(0, Math.min(1, Math.max(
-    Math.min(m - 65, 785 - m),
-    Math.min(m - 1450, 2210 - m),
-    Math.min(m - 2850, length - 80 - m),
-  ) / 60));
+  const t = Math.max(
+    0,
+    Math.min(
+      1,
+      Math.max(Math.min(m - 65, 785 - m), Math.min(m - 1450, 2210 - m), Math.min(m - 2850, length - 80 - m)) /
+        60,
+    ),
+  );
   return 10 - 3 * t * t * (3 - 2 * t);
 }
 export function frame(metres: number) {
@@ -143,7 +175,10 @@ export function frame(metres: number) {
   const forward = path.getTangentAt(u);
   const right = new Vector3(-forward.z, 0, forward.x).normalize();
   const turn = path.getTangentAt((u + 0.004) % 1).sub(path.getTangentAt((u + 0.996) % 1));
-  right.applyAxisAngle(forward, (circuit === "kitsune" ? 0.065 : 0.14) * Math.tanh(turn.dot(right) * 2.1));
+  right.applyAxisAngle(
+    forward,
+    (circuit === "kitsune" ? 0.065 : circuit === "canyon" ? 0.32 : 0.14) * Math.tanh(turn.dot(right) * 2.1),
+  );
   const up = right.clone().cross(forward);
   const at = (lateral = 0, height = 0) =>
     point.clone().addScaledVector(right, lateral).addScaledVector(up, height);

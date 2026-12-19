@@ -4,9 +4,10 @@ import { circuit, frame, length, samples, halfWidthAt } from "./circuit";
 import { basis, paint, red, white, ink, yellow, blue, type Kit } from "./kit";
 
 export function road({ scene, rand, put, beam, sign }: Kit) {
+  const ember = circuit === "canyon";
   const pass = circuit === "kitsune";
   const asphalt = paint(1024, 1024, (c) => {
-    c.fillStyle = pass ? "#343044" : "#485265";
+    c.fillStyle = ember ? "#4c3940" : pass ? "#343044" : "#485265";
     c.fillRect(0, 0, 1024, 1024);
     for (let i = 0; i < 92000; i++) {
       c.fillStyle = rand() > 0.5 ? "#ffffff12" : "#10152420";
@@ -106,7 +107,7 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
   strip(11.6, -1.45, -11.6, -1.45, 0x344566);
   for (const side of [-1, 1]) {
     strip(10 * side, 0, 11.1 * side, 0.12, red, white);
-    strip(11.1 * side, 0.12, 11.1 * side, 1.16, pass ? 0x44213c : 0xf4ecdb, pass ? 0xc52822 : 0x236aba);
+    strip(11.1 * side, 0.12, 11.1 * side, 1.16, ember ? ink : pass ? 0x44213c : 0xf4ecdb, ember ? 0xff9434 : pass ? 0xc52822 : 0x236aba);
     strip(11.1 * side, 1.16, 11.6 * side, 1.16, pass ? 0xffb936 : white);
     strip(11.6 * side, 1.16, 11.6 * side, -1.45, 0x33577f);
     strip(11.62 * side, 0.72, 11.62 * side, 1.1, yellow);
@@ -138,7 +139,7 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
       c.fill();
     }
   });
-  const brakingZones = pass ? [
+  const brakingZones = ember ? [[873, 1], [1125, -1], [2288, -1], [2965, 1]] : pass ? [
     [393, -1], [523, 1], [708, -1], [1897, 1], [2077, -1],
     [2893, -1], [3239, 1], [3648, 1],
   ] : [

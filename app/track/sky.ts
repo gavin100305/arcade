@@ -1,9 +1,10 @@
+import type { TrackId } from "../../lib/pairing/lobby";
 import * as T from "three";
 
 // Use race time for weather and light so every view sees the same sky.
 export function atmosphere(
   scene: T.Scene,
-  mountain: boolean,
+  circuit: TrackId,
   sun: T.DirectionalLight,
   fill: T.HemisphereLight,
   fog: T.FogExp2,
@@ -46,7 +47,7 @@ export function atmosphere(
   return (time: number, camera: T.Camera) => {
     sky.position.copy(camera.position);
     clock.value = time;
-    dusk.value = mountain
+    dusk.value = circuit === "canyon" ? 0.32 + 0.16 * T.MathUtils.smoothstep(time, 10, 100) : circuit === "kitsune"
       ? 0.54 + 0.46 * T.MathUtils.smoothstep(time, 10, 110)
       : 0.6 * T.MathUtils.smoothstep(time, 24, 145);
     const d = dusk.value,

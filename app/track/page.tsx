@@ -26,6 +26,10 @@ const sections = { keys: [
   [-34, "Start grid"], [85, "Torii climb"], [325, "Lantern hairpins"],
   [760, "Summit ridge"], [1550, "Shrine switchbacks"], [2200, "Valley descent"],
   [3050, "The hook"], [3520, "Last hairpin"],
+], canyon: [
+  [-34,"Start grid"],[84,"Wind farm"],[260,"Red mesa"],[805,"Eagle ridge"],
+  [1000,"Arch descent"], [1320,"Horseshoe"], [1970,"The narrows"], [2210,"Devil’s elbow"],
+  [2480,"Speedway"],[2830,"Last chance"],
 ] } as const;
 const views = [
   ["Kart", CarFront],
@@ -123,7 +127,7 @@ function Tour({ track }: { track: TrackId }) {
             <Flag size={14} fill="currentColor" /> ARCADE RACING &nbsp; / &nbsp; 0{Object.keys(trackNames).indexOf(track) + 1}
           </small>
           <h1>{name}</h1>
-          {route && <p>{(length / 1000).toFixed(2)} km &nbsp; · &nbsp; {track === "keys" ? "20 m wide · 3 flyovers" : "14–20 m wide · Mountain hairpins"}</p>}
+          {route && <p>{(length / 1000).toFixed(2)} km &nbsp; · &nbsp; {track === "keys" ? "20 m wide · 3 flyovers" : track === "kitsune" ? "14–20 m wide · Mountain hairpins" : "20 m wide · 5 speed lanes"}</p>}
         </div>
       )}
       {status && <p role="status">{status}</p>}

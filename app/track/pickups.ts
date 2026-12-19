@@ -1,4 +1,5 @@
-import { length, halfWidthAt } from "./circuit";
+import { lanes as speedLanes, laneLength } from "./speed-lanes";
+import { circuit, length, halfWidthAt } from "./circuit";
 import { obstacles } from "./obstacles";
 import type { Vehicle } from "./physics";
 
@@ -23,6 +24,10 @@ export function spawn(rand = Math.random) {
     // Move past nearby roadblocks without skipping an entire stretch.
     for (const { distance } of obstacles().barriers) {
       if (Math.abs(d - distance) < 39) d = distance + 39;
+    }
+    if (circuit === "canyon") {
+      for (const lane of speedLanes)
+        if (d >= lane.d - 15 && d <= lane.d + laneLength + 15) d = lane.d + laneLength + 16;
     }
     if (d > length + first - minGap) break;
     const available = lanes(d).slice(0, pickups.length ? 4 : 3),

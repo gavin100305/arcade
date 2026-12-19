@@ -84,7 +84,7 @@ test("Kitsune opens into a narrower climb with its own lane boundaries", () => {
     assert.ok(kart.x < 7);
     const cars = grid();
     for (let i = 0; i < 195 / step; i++) tick(cars, idle);
-    assert.ok(cars.slice(1).every(car => car.d > length));
+    assert.ok(cars.slice(1).every((car) => car.d > length));
   } finally {
     selectCircuit("keys");
   }
@@ -94,15 +94,16 @@ test("Kitsune opens into a narrower climb with its own lane boundaries", () => {
 test("holding gas without steering loses to the Kitsune field, even with pickups", () => {
   selectCircuit("kitsune");
   try {
-    const cars = grid(), rand = seeded("fox"), items = spawn(rand);
+    const cars = grid(),
+      rand = seeded("fox"),
+      items = spawn(rand);
     const throttle = { ...idle, gas: true };
-    for (let i = 0; i < 450 / step && cars.some(car => car.d < 3 * length); i++) {
+    for (let i = 0; i < 450 / step && cars.some((car) => car.d < 3 * length); i++) {
       tick(cars, throttle);
       collect(items, cars, step, rand);
       if (cars[0].d >= 3 * length) break;
     }
-    assert.ok(cars.slice(1).every(car => car.d > 3 * length));
-
+    assert.ok(cars.slice(1).every((car) => car.d > 3 * length));
   } finally {
     selectCircuit("keys");
   }

@@ -25,7 +25,7 @@ export function features({ put, sign, rand, beam }: Kit) {
     c.fillStyle = "#ffcd23";
     c.font = "italic 900 104px Arial Black, sans-serif";
     c.textAlign = "center";
-    c.fillText(circuit === "keys" ? "ARCADE   ///   01" : "KITSUNE   ///   02", 512, 118);
+    c.fillText({ keys: "ARCADE   ///   01", kitsune: "KITSUNE   ///   02", canyon: "EMBER   ///   03" }[circuit], 512, 118);
   });
   const sections: Fan[][] = [];
   for (const [start, end, side] of [

@@ -485,8 +485,11 @@ test("Online laptops ready without phones and share host laps, race and rematch"
   const circuit = (track:string, token=hostToken) => rooms.race(id,token,{action:"track",track});
   await assert.rejects(circuit("unknown"), {code:"invalid_track"});
   await assert.rejects(circuit("kitsune",guest.displayToken));
+  await assert.rejects(circuit("toString"), {code:"invalid_track"});
   await circuit("kitsune");
   assert.equal((await rooms.display(id,guest.displayToken)).track,"kitsune");
+  await circuit("canyon");
+  assert.equal((await rooms.display(id,guest.displayToken)).track,"canyon");
   await rooms.race(id, hostToken, { action: "laps", laps: 3 });
   for (const [i, p] of players.entries()) {
     await assert.rejects(start(), { code: "not_ready" });
@@ -496,7 +499,7 @@ test("Online laptops ready without phones and share host laps, race and rematch"
   await assert.rejects(rooms.race(id, guest.displayToken, { action: "start" }));
   const race = (await start()).race!.id;
   const display = () => rooms.display(id, guest.displayToken);
-  assert.deepEqual((await display()).race, { id: race, laps: 3, track:"kitsune" });
+  assert.deepEqual((await display()).race, { id: race, laps: 3, track:"canyon" });
   await assert.rejects(circuit("keys"));
   const offer = { race, nonce: "screen_1234567890", sdp: "m=application screen" };
   await assert.rejects(rooms.screenOffer(id, hostToken, offer));
@@ -512,6 +515,7 @@ test("Online laptops ready without phones and share host laps, race and rematch"
   await assert.rejects(rooms.join(id, inviteFrom(invite.joinUrl), token(), "late"), { code: "race_active" });
   const next = await rooms.race(id, hostToken, { action: "rematch", race });
   assert.notEqual(next.race!.id, race);
+  assert.equal(next.race!.track, "canyon");
   await assert.rejects(rooms.screenOffer(id,guest.displayToken,offer), { code:"stale_race" });
   assert.equal((await display()).race?.answer,undefined);
   assert.equal((await display()).race!.id, next.race!.id);
