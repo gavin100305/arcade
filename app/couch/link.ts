@@ -288,7 +288,7 @@ export function phoneLink(
       if (requestFeedback && !localOnly && performance.now() - relayed < 1000) {
         clearTimeout(feedbackTimer);
         feedbackTimer = window.setTimeout(() => {
-          if (!document.hidden && performance.now() - direct >= 900) void relay.tick(48);
+          if (!document.hidden && performance.now() - direct >= 900) relay.changed();
         }, 86);
       }
     },
