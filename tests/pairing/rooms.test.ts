@@ -488,9 +488,11 @@ test("Online laptops ready without phones and share host laps, race and rematch"
   await assert.rejects(circuit("toString"), {code:"invalid_track"});
   await circuit("kitsune");
   assert.equal((await rooms.display(id,guest.displayToken)).track,"kitsune");
-  await circuit("canyon");
+  await assert.rejects(rooms.race(id,hostToken,{action:"track",track:"canyon",laps:6}),{code:"invalid_laps"});
+  assert.equal((await rooms.display(id,guest.displayToken)).track,"kitsune");
+  await rooms.race(id,hostToken,{action:"track",track:"canyon",laps:3});
   assert.equal((await rooms.display(id,guest.displayToken)).track,"canyon");
-  await rooms.race(id, hostToken, { action: "laps", laps: 3 });
+  assert.equal((await rooms.display(id,guest.displayToken)).laps,3);
   for (const [i, p] of players.entries()) {
     await assert.rejects(start(), { code: "not_ready" });
     await rooms.playerLobby(id, p.id, i ? guest.displayToken : hostToken,

@@ -463,18 +463,20 @@ export class PairingRooms {
     return this.update(id,room=>{
       requireHost(room,digest(token));
       const open=requireOpen(room);
-      if (body.action === "track") {
+      if (body.action === "track" || body.action === "laps") {
         unlocked(open);
-        if (open.game !== "Racing" || !validTrack(body.track))
+        // A single host update keeps all screens on the same course and distance.
+        // Older clients may still update just one of the two.
+        if (body.action === "track" && (open.game !== "Racing" || !validTrack(body.track)))
           throw new PairingError(400,"invalid_track","Choose a race circuit.");
-        open.track = body.track;
-      } else if (body.action === "laps") {
-        unlocked(open);
-        const laps = body.laps;
-        if (open.game !== "Racing" || typeof laps !== "number" ||
-            !Number.isInteger(laps) || laps < 1 || laps > 5)
-          throw new PairingError(400,"invalid_laps","Choose between one and five laps for racing.");
-        open.laps = laps;
+        if (body.action === "laps" || body.laps !== undefined) {
+          const laps = body.laps;
+          if (open.game !== "Racing" || typeof laps !== "number" ||
+              !Number.isInteger(laps) || laps < 1 || laps > 5)
+            throw new PairingError(400,"invalid_laps","Choose between one and five laps for racing.");
+          open.laps = laps;
+        }
+        if (body.action === "track" && validTrack(body.track)) open.track = body.track;
       } else if(body.action==="start"){
         unlocked(open);
         if((open.game==="Boxing"?open.players.length!==2:open.game!=="Racing"||open.players.length<2||open.players.length>4)||
