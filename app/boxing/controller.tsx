@@ -1,3 +1,4 @@
+import { Vote } from "./rematch";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Race } from "@/lib/pairing/lobby";
@@ -17,6 +18,7 @@ export function BoxingController({
   bot,
   name,
   index,
+  seat,
 }: {
   endpoint: string;
   bearer: string;
@@ -24,6 +26,7 @@ export function BoxingController({
   bot: string;
   name: string;
   index: number;
+  seat: string;
 }) {
   const [info, update] = useState(() => idleDisplay("Connecting"));
   const ref = useRef<ReturnType<typeof phoneLink> | null>(null);
@@ -86,10 +89,19 @@ export function BoxingController({
         </div>
         <div className="pad-round">
           <small>Round {info.rank || 1}</small>
-          <b role="status">{info.power || info.label}</b>
+          <b role="status">
+            {info.phase === "finished" ? "Final" : info.power || info.label}
+          </b>
         </div>
       </header>
-      <Pad move={move} send={send} energy={linked ? info.remaining : 100} />
+      {info.phase === "finished" || race.votes ? (
+        <div className="pad-finish">
+          <strong>{info.power || "Bout complete"}</strong>
+          <Vote seat={seat} access={{ endpoint, bearer, race }} />
+        </div>
+      ) : (
+        <Pad move={move} send={send} energy={linked ? info.remaining : 100} />
+      )}
     </div>,
     document.body,
   );

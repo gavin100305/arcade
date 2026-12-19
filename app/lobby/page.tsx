@@ -178,7 +178,6 @@ function Room({ initial, exit }: {initial: Session; exit: (message?:string) => v
   const decision = removing ? "Remove player" : host ? "End room" : "Leave screen";
   if(room.race&&room.game==="Boxing")return <Bout key={room.race.id} ids={room.players.map(p=>teams.Boxing.find(id=>id===p.bot)??"boxing")}
     network={{screen:here,players:room.players,race:room.race,endpoint:url.replace(/\/display$/, "")+"/lobby",bearer:"hostToken" in session?session.hostToken:session.displayToken}}
-    rematch={()=>void change("manage",{action:"rematch",race:room.race?.id})}
     exit={()=>void change("manage",{action:"finish",race:room.race?.id})}/>;
   if(room.race)return <CouchHost screen={here} key={room.race.id} race={room.race} players={room.players}
     endpoint={url.replace(/\/display$/, "")+"/lobby"} bearer={"hostToken" in session ? session.hostToken : session.displayToken}

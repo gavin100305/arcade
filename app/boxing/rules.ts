@@ -1,6 +1,14 @@
+import { filmLength } from "./timing";
 import type { Action } from "./combat";
 export type Side = 0 | 1;
-export type Phase = "intro" | "fight" | "count" | "break" | "winner";
+export type Phase =
+  | "walkout"
+  | "replay"
+  | "intro"
+  | "fight"
+  | "count"
+  | "break"
+  | "winner";
 export function round(x = -1.01) {
   return {
     x,
@@ -21,6 +29,9 @@ export function round(x = -1.01) {
     chain: 0,
   };
 }
+function totals() {
+  return { thrown: 0, landed: 0, blocks: 0, downs: 0, counters: 0, best: 0 };
+}
 export function match() {
   return {
     phase: "intro" as Phase,
@@ -28,6 +39,7 @@ export function match() {
     round: 1,
     seconds: 60,
     points: [0, 0],
+    stats: [totals(), totals()],
     players: [round(), round(1.01)],
     down: 0 as Side,
     winner: -1,
@@ -38,6 +50,7 @@ export function knockdown(m: Match, side: Side) {
   if (m.phase !== "fight") return;
   m.down = side;
   m.players[side].downs++;
+  m.stats[1 - side].downs++;
   m.players[side].hp = 0;
   m.phase = "count";
   m.age = 0;
@@ -50,7 +63,12 @@ export function award(m: Match, side: number) {
 }
 export function advance(m: Match, dt: number) {
   m.age += dt;
-  if (m.phase === "intro" && m.age >= 3) {
+  if (m.phase === "walkout" && m.age >= filmLength) {
+    m.phase = "intro";
+    m.age = 0;
+  } else if (m.phase === "replay" && m.age >= 3.25) {
+    award(m, 1 - m.down);
+  } else if (m.phase === "intro" && m.age >= 3) {
     m.phase = "fight";
     m.age = 0;
   } else if (m.phase === "fight") {
@@ -66,7 +84,10 @@ export function advance(m: Match, dt: number) {
       p.energy = 70;
       m.phase = "fight";
       m.age = 0;
-    } else if (m.age >= 10.5) award(m, 1 - m.down);
+    } else if (m.age >= 10.5) {
+      m.phase = "replay";
+      m.age = 0;
+    }
   } else if (m.phase === "break" && m.age >= 4) {
     if (m.winner !== -1) m.round++;
     m.players = [round(), round(1.01)];

@@ -441,3 +441,143 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
+.fighter-credit,
+.ko-flag,
+.fight-card,
+.corner-talk {
+  position: absolute;
+  font: 800 clamp(14px, 1.7vw, 22px) / 1.2 var(--arcade-font-display);
+}
+.fighter-credit {
+  left: 5%;
+  bottom: 8%;
+  transform: skewX(-8deg);
+  padding: 0.7em 2em 0.7em 1em;
+  background: linear-gradient(105deg, #101024 85%, #10102400);
+  border-left: 0.48em solid #ff4553;
+  animation: bell 0.32s ease-out;
+}
+.fighter-credit[data-side="1"] {
+  border-color: #549aff;
+}
+.fighter-credit strong {
+  display: block;
+  font-size: clamp(23px, 4vw, 66px);
+  max-width: 61vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fighter-credit small,
+.ko-flag {
+  color: #ffdd45;
+  font: 900 clamp(11px, 1.25vw, 20px) var(--arcade-font-body);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.bout .skip-show,
+.ko-flag {
+  position: absolute;
+  right: 5%;
+  bottom: 7%;
+  background: #111122ed;
+  border-radius: 32px;
+  padding: 0 1.25em;
+}
+.ko-flag {
+  top: 6%;
+  bottom: auto;
+  padding: 0.6em 1.2em;
+}
+.fight-card,
+.corner-talk {
+  inset: 33% 4% auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.fight-card > div,
+.corner-talk > div {
+  display: grid;
+  gap: 0.5em;
+  background: #0b0b1cec;
+  border-radius: 1em;
+  padding: 1em 1.25em;
+  width: clamp(144px, 19vw, 310px);
+  font: 700 clamp(12px, 1.22vw, 20px) / 1.25 var(--arcade-font-body);
+}
+.fight-card strong,
+.corner-talk strong {
+  color: #ff747b;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 800 1.25em var(--arcade-font-display);
+}
+.fight-card > div + div strong,
+.corner-talk > div + div strong {
+  color: #74b4ff;
+}
+.corner-talk {
+  inset: auto 5% 18%;
+}
+.corner-talk > div {
+  width: 33%;
+  max-width: 380px;
+}
+.bout-vote {
+  display: flex;
+  gap: 1em;
+  align-items: center;
+  justify-content: center;
+  font: 800 clamp(14px, 1.5vw, 20px) var(--arcade-font-body);
+  padding: 0.4em 1em;
+  border-radius: 40px;
+  background: #101122ef;
+  color: white;
+}
+.bout .bout-result .bout-vote {
+  position: absolute;
+  top: 80dvh;
+}
+.bout .bout-result .bout-vote button {
+  position: static;
+}
+.pad-finish {
+  position: absolute;
+  inset: 25% 0 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3vmin;
+  font: 850 10vmin var(--arcade-font-display);
+}
+.pad-finish .bout-vote button {
+  color: #191515;
+  background: #ffdb46;
+  font-weight: 850;
+}
+.bout-vote button:disabled {
+  opacity: 0.6;
+}
+@media (max-width: 620px) and (orientation: portrait) {
+  .fight-card {
+    inset: auto 3% 17%;
+  }
+  .fight-card > div {
+    width: 46%;
+    padding: 0.6em;
+  }
+  .fighter-credit {
+    bottom: 18%;
+  }
+}
+.fight-card span {
+  display: flex;
+  gap: 0.5em;
+  justify-content: space-between;
+  color: #d6d6df;
+}
+.fight-card span b {
+  color: #fff;
+}

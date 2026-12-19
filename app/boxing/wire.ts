@@ -59,10 +59,27 @@ export function validBout(data: unknown): data is Packet {
     waiting.length <= 80 &&
     Number.isSafeInteger(epoch) &&
     Number.isSafeInteger(seq) &&
-    ["intro", "fight", "count", "break", "winner"].includes(m.phase) &&
+    [
+      "walkout",
+      "replay",
+      "intro",
+      "fight",
+      "count",
+      "break",
+      "winner",
+    ].includes(m.phase) &&
     [m.age, m.seconds, m.round].every(Number.isFinite) &&
     [0, 1].includes(m.down) &&
     [-1, 0, 1].includes(m.winner) &&
+    Array.isArray(m.stats) &&
+    m.stats.length === 2 &&
+    m.stats.every(
+      (s) =>
+        s &&
+        [s.thrown, s.landed, s.blocks, s.downs, s.counters, s.best].every(
+          Number.isSafeInteger,
+        ),
+    ) &&
     Array.isArray(m.points) &&
     m.points.length === 2 &&
     m.points.every(Number.isFinite) &&

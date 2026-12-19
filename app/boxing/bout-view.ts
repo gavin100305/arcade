@@ -1,6 +1,6 @@
 import { relative, ringsideYaw } from "./footwork";
 import { tension } from "./ropes";
-import { filmLength } from "./timing";
+import { duration, filmLength } from "./timing";
 import { confetti, routine } from "./finale";
 import * as T from "three";
 import { box, lit, red, blue } from "./ring";
@@ -54,13 +54,38 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
   let orbit = 0,
     previous = 0,
     altitude = 0;
-  function render(m: Match, t: number) {
+  let entering = false;
+  function render(m: Match, t: number, replay = false) {
+    if (m.phase === "walkout") {
+      entering = true;
+      ref(m, t);
+      camera.fov =
+        Math.max(46, (Math.atan(0.55 / camera.aspect) * 360) / Math.PI) +
+        (m.age >= duration * 2
+          ? 17 *
+            (1 - T.MathUtils.smoothstep(m.age, duration * 2 + 0.9, filmLength))
+          : 0);
+      camera.updateProjectionMatrix();
+      show.update(m.age, m.age, camera);
+      stadium.update(t, camera);
+      renderer.render(scene, camera);
+      return;
+    }
+    if (entering) {
+      entering = false;
+      show.update(filmLength, t, camera);
+      resize();
+    }
     const dt = Math.min(0.1, t - previous);
     previous = t;
-    const count = m.phase === "count",
+    const count = m.phase === "count" || m.phase === "replay",
       intro = m.phase === "intro";
     camera.position.set(0, count ? 4.25 : 3.35, count ? 7.8 : 7.25);
     camera.lookAt(0, 1.24, 0);
+    if (m.phase === "break") {
+      camera.position.set(0, 3.62, 8.6);
+      camera.lookAt(0, 1.1, 0);
+    }
     const live = m.phase === "fight" || count;
     flex(live ? m.players : [], t);
     if (live) {
@@ -87,6 +112,15 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
         z + Math.cos(orbit) * (7.3 + pull),
       );
       camera.lookAt(x, 1.18, z);
+      if (replay) {
+        const yaw = orbit - 0.28;
+        camera.position.set(
+          x + Math.sin(yaw) * 5.7,
+          3.4 + 2 * altitude,
+          z + Math.cos(yaw) * 5.7,
+        );
+        camera.lookAt(x, 1.15, z);
+      }
     }
     if (!live) {
       orbit = 0;
@@ -221,7 +255,27 @@ export function boutView(canvas: HTMLCanvasElement, ids: Boxer[]) {
         }
       }
       shadows[0].position.copy(bot.root.position).y = 0.012;
-      coach.left.shoulder.rotation.z = 2.1 + 0.24 * Math.sin(t * 5);
+      const coaching = m.phase === "break";
+      coach.root.position.set(
+        coaching ? -3.73 : 1.44,
+        coaching ? 0 : -1.115,
+        coaching ? 0.12 : -6.37,
+      );
+      coach.root.rotation.y = coaching ? 1.57 : -0.9;
+      shadows[1].position.copy(coach.root.position).y += 0.012;
+      coach.head.rotation.y = coaching ? 0.15 * Math.sin(t * 3) : -0.3;
+      coach.left.shoulder.rotation.set(
+        coaching ? -1.13 : 0,
+        0,
+        coaching ? 0.36 : 2.1 + 0.24 * Math.sin(t * 7),
+      );
+      coach.left.elbow.rotation.x = coaching
+        ? -0.85 + 0.49 * Math.sin(t * 7)
+        : -0.54;
+      if (coaching) {
+        bot.root.rotation.y = -1.35;
+        bot.head.rotation.x = 0.16 + 0.09 * Math.sin(t * 5);
+      }
     });
     stadium.update(t, camera);
     renderer.render(scene, camera);

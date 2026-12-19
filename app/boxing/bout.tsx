@@ -2,6 +2,10 @@
 import { Volume2, VolumeX } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { soundEnabled, subscribeToSound, setSoundEnabled } from "../ui-sound";
+import { Vote } from "./rematch";
+import { score } from "./score";
+import { Broadcast } from "./broadcast";
+import { highlights } from "./highlights";
 import { ringside } from "./ringside";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -36,13 +40,11 @@ export function Bout({
   ids: lineup,
   exit,
   network,
-  rematch,
 }: {
   practice?: boolean;
   ids: Boxer[];
   exit: () => void;
   network?: Network;
-  rematch?: () => void;
 }) {
   const [ids] = useState(lineup),
     [initial] = useState(network),
@@ -53,6 +55,13 @@ export function Bout({
     initial.players.some(
       (p) => p.seat && !p.paired && (p.screen ?? 1) === initial.screen,
     );
+  const skip = useRef(false);
+  const names = ids.map(
+    (id, i) => initial?.players[i].name ?? (id === "boxing" ? "Boxer" : id),
+  );
+  const keyboard = initial?.players.find(
+    (p) => p.seat && !p.paired && (p.screen ?? 1) === initial.screen,
+  );
   const host = !initial || initial.screen === 1;
   useEffect(() => {
     if (network) link.current?.sync(network.race);
@@ -78,6 +87,12 @@ export function Bout({
   const [call, caption] = useState("");
   const [error, fail] = useState(false);
   useEffect(() => {
+    const clip = highlights();
+    const music = score();
+    if (initial) {
+      music.unlock();
+      window.addEventListener("pointerdown", music.unlock);
+    }
     const sound = ringside(),
       controls = input.current;
     let disposed = false,
@@ -91,6 +106,7 @@ export function Bout({
         const state = match(),
           step = fixedClock();
         if (practice) state.phase = "fight";
+        if (initial) state.phase = "walkout";
         const session = (link.current = initial
           ? connect(initial, state)
           : null);
@@ -104,6 +120,13 @@ export function Bout({
           clock += dt;
           const blocked = session?.tick() ?? "";
           wait(blocked);
+          if (state.phase === "walkout") {
+            music.update(state.age, !!blocked);
+            if (skip.current && !session?.remote) {
+              state.phase = "intro";
+              state.age = 0;
+            }
+          }
           if (!blocked && !session?.remote)
             step(dt, (dt) => {
               if (practice) {
@@ -123,10 +146,13 @@ export function Bout({
                   ? session.directions().map((d) => onCanvas(d, view.yaw))
                   : [onCanvas(heading.current, view.yaw), pursuit(state)],
               );
+              if (state.phase !== "replay") clip(state);
             });
+          if (session?.remote && state.phase !== "replay") clip(state);
           caption(blocked ? "" : sound.update(state, clock));
           if (!blocked || now >= nextFrame) {
-            view.render(state, clock);
+            const slow = state.phase === "replay" ? clip(state) : undefined;
+            view.render(slow ?? state, clock, !!slow);
             nextFrame = now + 500;
           }
           if (now >= nextHud) {
@@ -140,6 +166,8 @@ export function Bout({
       .catch(() => fail(true));
     return () => {
       disposed = true;
+      window.removeEventListener("pointerdown", music.unlock);
+      music.dispose();
       sound.dispose();
       controls.clear();
       link.current?.dispose();
@@ -171,7 +199,21 @@ export function Bout({
           </b>
         </div>
       )}
-      {!practice && m.phase !== "winner" && (
+      {!waiting && !error && (
+        <Broadcast
+          m={m}
+          names={names}
+          ids={ids}
+          skip={
+            host
+              ? () => {
+                  skip.current = true;
+                }
+              : undefined
+          }
+        />
+      )}
+      {!practice && !["walkout", "replay", "winner"].includes(m.phase) && (
         <header>
           {ids.map((id, i) => (
             <div key={i}>
@@ -215,10 +257,10 @@ export function Bout({
               (ids[m.winner] === "boxing" ? "Boxer" : ids[m.winner])}{" "}
             wins
           </strong>{" "}
-          {host && (
-            <button onClick={rematch ?? (() => replay((n) => n + 1))}>
-              Rematch
-            </button>
+          {network ? (
+            <Vote access={network} host={host} seat={keyboard?.id} />
+          ) : (
+            <button onClick={() => replay((n) => n + 1)}>Rematch</button>
           )}
         </output>
       ) : m.phase === "fight" && canControl ? (

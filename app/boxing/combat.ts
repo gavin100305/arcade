@@ -71,6 +71,7 @@ export function combat(
     ) {
       p.queued = null;
       p.action = input;
+      if (moves[input][2]) m.stats[i].thrown++;
       p.elapsed = 0;
       p.energy -= moves[input][1];
       if (input === "Dodge") evade(p, m.players[1 - i], directions[i]);
@@ -121,11 +122,14 @@ export function combat(
     if (target.action === "Block") {
       target.energy = Math.max(0, target.energy - damage);
       if (target.energy > 0) {
+        m.stats[1 - i].blocks++;
         pushAway(target, p, 0.65);
         continue;
       }
     }
     p.combo = Math.min(4, p.combo + 1);
+    m.stats[i].landed++;
+    m.stats[i].best = Math.max(m.stats[i].best, p.combo);
     p.chain = 1.2;
     target.hp = Math.max(0, target.hp - damage - 2 * (p.combo - 1));
     target.action = null;

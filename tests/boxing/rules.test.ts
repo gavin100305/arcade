@@ -13,6 +13,8 @@ test("clock stops during recovery and the second fall loses the round", () => {
     assert.equal(m.players[1].hp, 42);
     knockdown(m, 1);
     advance(m, 10.6);
+    assert.equal(m.phase, "replay");
+    advance(m, 3.3);
     assert.equal(m.points[0], i + 1);
     advance(m, 4);
   }

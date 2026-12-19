@@ -25,6 +25,8 @@ export function official(scene: T.Scene) {
   let last = 0,
     flank = -1;
   return (m: Match, t: number, yaw = 0) => {
+    ref.root.visible = shadow.visible = m.phase !== "walkout";
+    if (!ref.root.visible) return;
     const { age, phase } = m,
       count = phase === "count",
       start = phase === "intro";
@@ -84,6 +86,7 @@ export function official(scene: T.Scene) {
       ref.root.position.set(-2.44 * retreat, 0, -0.55 - 1.55 * retreat);
       ref.root.rotation.y = 0.65 * retreat;
     }
+    if (phase === "break") ref.root.position.set(0, 0, -3.4);
     last = t;
     shadow.position.copy(ref.root.position).y = 0.01;
     for (const limb of [ref.left, ref.right]) {

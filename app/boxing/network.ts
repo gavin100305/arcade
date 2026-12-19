@@ -5,6 +5,7 @@ import { screenPeers } from "../couch/screen-peer";
 import { pad, idleDisplay } from "../couch/shared";
 import { validFrame } from "../couch/steering";
 import { direction, decoder, encoder, validBout, ordering } from "./wire";
+import { advice } from "./highlights";
 import type { Match } from "./rules";
 import type { Action } from "./combat";
 
@@ -67,11 +68,17 @@ export function connect(
         (i) => ({
           ...idleDisplay(
             waiting ||
-              (state.phase === "intro"
-                ? "Get ready"
-                : state.phase === "count"
-                  ? "Count " + Math.min(10, Math.floor(state.age) + 1)
-                  : state.phase),
+              (state.phase === "break"
+                ? advice(state, i)
+                : state.phase === "walkout"
+                  ? "Walkouts"
+                  : state.phase === "replay"
+                    ? "KO replay"
+                    : state.phase === "intro"
+                      ? "Get ready"
+                      : state.phase === "count"
+                        ? "Count " + Math.min(10, Math.floor(state.age) + 1)
+                        : state.phase),
           ),
           hit: state.players[i].stun > 0,
           speed: state.players[i].hp,
