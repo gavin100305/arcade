@@ -103,17 +103,24 @@ export function combat(
     )
       p.action = null;
     const held = inputs[i] ?? null;
-    const input = held ?? p.queued;
+    // Returning to an already held guard must not cancel a punch buffered
+    // during recovery. An explicit new Block press can still cancel it.
+    const restoringGuard = held === "Block" && fresh[i] === false;
+    let input = restoringGuard ? (p.queued ?? held) : (held ?? p.queued);
     // Repeated heartbeats keep a held attack live but must not queue an
     // extra punch after release. A new tap can buffer one follow-up.
-    if (held && (fresh[i] || held !== p.held)) {
+    if (held && !restoringGuard && (fresh[i] || held !== p.held)) {
       p.queued = held === "Block" ? null : held;
       p.buffer = 0.14;
     }
     p.held = held;
     const hand = input && punchHand(input);
     const extra = hand && hand === p.hand && p.fatigue > 0 ? 4 : 0;
-    const cost = input ? moves[input][1] + extra : 0;
+    let cost = input ? moves[input][1] + extra : 0;
+    if (restoringGuard && p.energy < cost) {
+      input = "Block";
+      cost = 0;
+    }
     if (
       p.action &&
       p.connected &&

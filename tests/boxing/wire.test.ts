@@ -182,3 +182,22 @@ test("both gloves and corner cues reflect trades and a guard differs from a whif
     } else assert.equal(cornerCue(a), "Blocked");
   }
 });
+test("returning to guard preserves a buffered follow-up but a fresh block cancels it", () => {
+  for (const cancel of [false, true]) {
+    const phone = encoder(),
+      source = boutInputs([phone.sample]),
+      m = match();
+    m.phase = "fight";
+    phone.press("Block");
+    for (let i = 0; i < 46; i++) {
+      if (i === 1 || i === 17) {
+        phone.press("Jab");
+        phone.press("Block", true);
+      }
+      if (cancel && i === 19) phone.press("Block");
+      combat(m, source.inputs(), 1 / 60, [], source.fresh);
+    }
+    assert.equal(m.stats[0].thrown, cancel ? 1 : 2);
+    assert.equal(m.players[0].action, "Block");
+  }
+});
