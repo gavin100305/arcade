@@ -89,34 +89,48 @@ const pass = [
   [-261, 9, 102],
 ];
 
-// A flat-out start, high outside horseshoe, then a low canyon slalom.
+// The first valley passes below the ridge straight. The final chicane
+// doubles back across the west bowl on two separate decks.
 const canyon = [
-  [-130, 8, 192],
-  [-10, 8, 192],
-  [140, 10, 192],
-  [270, 18, 192],
-  [366, 28, 116],
-  [370, 34, 0],
-  [315, 39, -150],
-  [221, 32, -241],
-  [114, 25, -218],
-  [34, 14, -96],
-  [-74, 9, -101],
-  [-166, 7, -233],
-  [-301, 10, -236],
-  [-389, 20, -121],
-  [-351, 27, 1],
-  [-226, 22, 45],
-  [-105, 14, -4],
-  [50, 10, 48],
-  [191, 9, -46],
-  [228, 10, 54],
-  [127, 13, 105],
-  [-10, 16, 110],
-  [-184, 20, 73],
-  [-312, 15, 115],
-  [-300, 10, 194],
-  [-218, 8, 192],
+  [-185, 11, 62],
+  [-110, 11, 62],
+  [-15, 11, 62],
+  [82, 5, 62],
+  [156, 4, 67],
+  [215, 16, 142],
+  [187, 28, 223],
+  [278, 41, 257],
+  [367, 58, 179],
+  [372, 72, 69],
+  [281, 78, 1],
+  [158, 70, 14],
+  [114, 62, -78],
+  [246, 46, -98],
+  [368, 31, -169],
+  [307, 16, -260],
+  [180, 7, -256],
+  [75, 10, -206],
+  [42, 27, -101],
+  [7, 45, 0],
+  [-24, 59, 110],
+  [-66, 68, 232],
+  [-175, 62, 252],
+  [-162, 50, 140],
+  [-246, 39, 144],
+  [-319, 23, 232],
+  [-388, 15, 156],
+  [-337, 7, 49],
+  [-350, 8, -95],
+  [-320, 26, -210],
+  [-205, 44, -260],
+  [-84, 53, -223],
+  [-135, 62, -114],
+  [-282, 65, -92],
+  [-399, 55, -94],
+  [-413, 46, 17],
+  [-334, 35, 18],
+  [-261, 23, -33],
+  [-226, 14, 61],
 ];
 const routes = { keys: knots, kitsune: pass, canyon };
 export function buildPath(id: TrackId) {
@@ -134,9 +148,9 @@ export function buildPath(id: TrackId) {
   guide.arcLengthDivisions = 8192;
   const count = Math.ceil(guide.getLength() / 2);
   const stations = guide.getSpacedPoints(count).slice(0, -1);
-  const radius = knots === pass ? 20 : 7;
+  const radius = id === "keys" ? 7 : 20;
   const weights = Array.from({ length: 2 * radius + 1 }, (_, i) =>
-    Math.exp(-0.5 * ((i - radius) / (knots === pass ? 7 : 2.2)) ** 2),
+    Math.exp(-0.5 * ((i - radius) / (id === "keys" ? 2.2 : 7)) ** 2),
   );
   const total = weights.reduce((sum, w) => sum + w, 0);
   const smooth = stations.map((_, i) =>
@@ -157,8 +171,23 @@ export let length = path.getLength();
 // The grid always fits four karts. Taper the approaches over 60 m so
 // neither a rail nor an AI target jumps when entering a narrow section.
 export function halfWidthAt(d: number) {
-  if (circuit !== "kitsune") return 10;
+  if (circuit === "keys") return 10;
   const m = ((d % length) + length) % length;
+  if (circuit === "canyon") {
+    // Flare out for overtaking on the straights and pinch into the esses.
+    const t = Math.max(
+      0,
+      Math.min(
+        1,
+        Math.max(
+          Math.min(m - 930, 1410 - m),
+          Math.min(m - 2030, 2580 - m),
+          Math.min(m - 3020, length - 70 - m),
+        ) / 55,
+      ),
+    );
+    return 10 - 2 * t * t * (3 - 2 * t);
+  }
   const t = Math.max(
     0,
     Math.min(
@@ -177,7 +206,7 @@ export function frame(metres: number) {
   const turn = path.getTangentAt((u + 0.004) % 1).sub(path.getTangentAt((u + 0.996) % 1));
   right.applyAxisAngle(
     forward,
-    (circuit === "kitsune" ? 0.065 : circuit === "canyon" ? 0.32 : 0.14) * Math.tanh(turn.dot(right) * 2.1),
+    (circuit === "kitsune" ? 0.065 : circuit === "canyon" ? 0.245 : 0.14) * Math.tanh(turn.dot(right) * 2.1),
   );
   const up = right.clone().cross(forward);
   const at = (lateral = 0, height = 0) =>

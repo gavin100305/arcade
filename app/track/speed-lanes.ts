@@ -3,11 +3,11 @@ import { circuit, length } from "./circuit";
 // Metres from the line and lateral centre. The paint and the fixed-step
 // simulation use the same boundaries, including after the lap seam.
 export const lanes = [
-  { d: 145, x: 4.5 },
-  { d: 565, x: -4.5 },
-  { d: 1220, x: 4.5 },
-  { d: 1770, x: -4.5 },
-  { d: 2500, x: 4.5 },
+  { d: 105, x: 4.5 },
+  { d: 540, x: -4.5 },
+  { d: 1520, x: 4.5 },
+  { d: 1815, x: -4.5 },
+  { d: 2660, x: 4.5 },
 ];
 export const laneLength = 36;
 export const laneWidth = 5;

@@ -29,13 +29,20 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
       c.fillStyle = "#fffde9";
       c.fillRect(x === 0 ? 40 : 974, 0, 10, 1024);
     }
+    if (ember) {
+      c.fillStyle = "#159576";
+      c.fillRect(0, 0, 36, 1024);
+      c.fillRect(988, 0, 36, 1024);
+      return;
+    }
     if (pass) {
       c.fillStyle = "#ffbd5b";
       for (const x of [502, 518]) c.fillRect(x, 0, 5, 1024);
       return;
     }
     c.fillStyle = "#fcfbf16a";
-    for (let x = 256; x < 1024; x += 256) for (let y = 0; y < 1024; y += 512) c.fillRect(x - 3, y + 164, 6, 150);
+    for (let x = 256; x < 1024; x += 256)
+      for (let y = 0; y < 1024; y += 512) c.fillRect(x - 3, y + 164, 6, 150);
   });
   asphalt.wrapT = T.RepeatWrapping;
   // Subdivide tight corners to retain a rounded silhouette on the outside rail.
@@ -51,7 +58,15 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
     });
   });
   sections.push({ s: rings[0], u: 1, stripe: stripeCount - 1 });
-  function strip(a: number, h: number, b: number, k: number, color: number, alternate?: number, map?: T.Texture) {
+  function strip(
+    a: number,
+    h: number,
+    b: number,
+    k: number,
+    color: number,
+    alternate?: number,
+    map?: T.Texture,
+  ) {
     const xyz = [],
       uv = [],
       idx = [],
@@ -65,7 +80,8 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
       const { s, u, stripe } = sections[i];
       // Shrink the pavement only. Keep kerbs and guardrails full size.
       const inset = halfWidthAt(u * length) - 10;
-      const left = a + Math.sign(a) * inset, right = b + Math.sign(b) * inset;
+      const left = a + Math.sign(a) * inset,
+        right = b + Math.sign(b) * inset;
       const normal = s.up
         .clone()
         .multiplyScalar(b - a)
@@ -107,7 +123,14 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
   strip(11.6, -1.45, -11.6, -1.45, 0x344566);
   for (const side of [-1, 1]) {
     strip(10 * side, 0, 11.1 * side, 0.12, red, white);
-    strip(11.1 * side, 0.12, 11.1 * side, 1.16, ember ? ink : pass ? 0x44213c : 0xf4ecdb, ember ? 0xff9434 : pass ? 0xc52822 : 0x236aba);
+    strip(
+      11.1 * side,
+      0.12,
+      11.1 * side,
+      1.16,
+      ember ? ink : pass ? 0x44213c : 0xf4ecdb,
+      ember ? 0xff9434 : pass ? 0xc52822 : 0x236aba,
+    );
     strip(11.1 * side, 1.16, 11.6 * side, 1.16, pass ? 0xffb936 : white);
     strip(11.6 * side, 1.16, 11.6 * side, -1.45, 0x33577f);
     strip(11.62 * side, 0.72, 11.62 * side, 1.1, yellow);
@@ -115,7 +138,8 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
   for (let d = 0; d < length; d += 30) {
     const f = frame(d),
       p = f.point;
-    if (samples.some((s) => s.point.y < p.y - 6 && Math.hypot(s.point.x - p.x, s.point.z - p.z) < 24)) continue;
+    if (samples.some((s) => s.point.y < p.y - 6 && Math.hypot(s.point.x - p.x, s.point.z - p.z) < 24))
+      continue;
     const width = halfWidthAt(d);
     put("box", 0x566987, f.at(0, -2), 2 * width + 1, 1.5, 3.8, basis(f));
     for (const side of [-1, 1]) {
@@ -139,22 +163,46 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
       c.fill();
     }
   });
-  const brakingZones = ember ? [[873, 1], [1125, -1], [2288, -1], [2965, 1]] : pass ? [
-    [393, -1], [523, 1], [708, -1], [1897, 1], [2077, -1],
-    [2893, -1], [3239, 1], [3648, 1],
-  ] : [
-    [241, -1],
-    [1008, 1],
-    [1351, 1],
-    [2405, -1],
-    [2754, 1],
-  ];
+  const brakingZones = ember
+    ? [
+        [466, 1],
+        [1058, -1],
+        [1314, 1],
+        [2176, -1],
+        [2433, -1],
+        [3113, -1],
+        [3461, 1],
+        [3692, -1],
+      ]
+    : pass
+      ? [
+          [393, -1],
+          [523, 1],
+          [708, -1],
+          [1897, 1],
+          [2077, -1],
+          [2893, -1],
+          [3239, 1],
+          [3648, 1],
+        ]
+      : [
+          [241, -1],
+          [1008, 1],
+          [1351, 1],
+          [2405, -1],
+          [2754, 1],
+        ];
   let previous = -Infinity;
   for (let d = 0; d < length; d += 3) {
     const f = frame(d),
       turn = f.right.dot(frame(d + 18).forward);
     if (Math.abs(turn) < 0.32 || d - previous < 21) continue;
-    if (brakingZones.some(([apex]) => [50, 100].some((m) => Math.abs(apex - m - d) < 16))) continue;
+    if (
+      brakingZones.some(([apex]) =>
+        (ember ? [50, 100, 150] : [50, 100]).some((m) => Math.abs(apex - m - d) < 16),
+      )
+    )
+      continue;
     previous = d;
     const side = -Math.sign(turn),
       p = f.at(side * (halfWidthAt(d) + 1.65), 2.15);
@@ -165,7 +213,7 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
     sign(chevron, face, 3.8, 1.9, q);
   }
   // Distance boards count down to the braking zone on the outside of each approach.
-  for (const metres of [100, 50]) {
+  for (const metres of ember ? [150, 100, 50] : [100, 50]) {
     const plate = paint(256, 160, (c) => {
       c.fillStyle = "#fcf6de";
       c.fillRect(0, 0, 256, 160);
@@ -199,7 +247,15 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
     const f = frame(d + 2.45);
     put("box", white, f.at(x, 0.025), 3, 0.04, 0.19, basis(f));
     for (const s of [-1, 1])
-      put("box", white, f.at(x + s * 1.42, 0.024).addScaledVector(f.forward, -0.65), 0.16, 0.04, 1.4, basis(f));
+      put(
+        "box",
+        white,
+        f.at(x + s * 1.42, 0.024).addScaledVector(f.forward, -0.65),
+        0.16,
+        0.04,
+        1.4,
+        basis(f),
+      );
   }
   // Cable stays flank the elevated central crossing.
   for (const d of circuit !== "keys" ? [] : [1570, 1688]) {
@@ -215,7 +271,7 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
     }
     beam(f.at(-13, 30), f.at(13, 30), 2.7, red);
   }
-  for (const d of [400, 960, 1340, 1860, 2270, 2740]) {
+  for (const d of ember ? [330, 702, 1430, 1630, 2550, 2980] : [400, 960, 1340, 1860, 2270, 2740]) {
     const f = frame(d);
     for (const side of [-1, 1]) {
       const p = f.at(side * 12);

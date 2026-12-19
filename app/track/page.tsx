@@ -27,9 +27,9 @@ const sections = { keys: [
   [760, "Summit ridge"], [1550, "Shrine switchbacks"], [2200, "Valley descent"],
   [3050, "The hook"], [3520, "Last hairpin"],
 ], canyon: [
-  [-34,"Start grid"],[84,"Wind farm"],[260,"Red mesa"],[805,"Eagle ridge"],
-  [1000,"Arch descent"], [1320,"Horseshoe"], [1970,"The narrows"], [2210,"Devil’s elbow"],
-  [2480,"Speedway"],[2830,"Last chance"],
+  [-34,"Start grid"],[84,"The underpass"],[260,"Red rock esses"],[715,"Wind farm crest"],
+  [953,"The elbow"],[1150,"Arch descent"],[1630,"Skybridge"],[2050,"The corkscrew"],
+  [2580,"Twin underpasses"],[2850,"West climb"],[3300,"Iron bridges"],[3640,"Final chicane"],
 ] } as const;
 const views = [
   ["Kart", CarFront],
@@ -127,7 +127,7 @@ function Tour({ track }: { track: TrackId }) {
             <Flag size={14} fill="currentColor" /> ARCADE RACING &nbsp; / &nbsp; 0{Object.keys(trackNames).indexOf(track) + 1}
           </small>
           <h1>{name}</h1>
-          {route && <p>{(length / 1000).toFixed(2)} km &nbsp; · &nbsp; {track === "keys" ? "20 m wide · 3 flyovers" : track === "kitsune" ? "14–20 m wide · Mountain hairpins" : "20 m wide · 5 speed lanes"}</p>}
+          {route && <p>{(length / 1000).toFixed(2)} km &nbsp; · &nbsp; {track === "keys" ? "20 m wide · 3 flyovers" : track === "kitsune" ? "14–20 m wide · Mountain hairpins" : "16–20 m wide · 3 bridges"}</p>}
         </div>
       )}
       {status && <p role="status">{status}</p>}

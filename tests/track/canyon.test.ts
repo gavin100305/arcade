@@ -1,23 +1,37 @@
+import { spans } from "../../app/track/canyon";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { selectCircuit, frame, samples, length } from "../../app/track/circuit";
 import { lanes, laneLength, onSpeedLane } from "../../app/track/speed-lanes";
-import { idle, tick, vehicle } from "../../app/track/physics";
-import { spawn } from "../../app/track/pickups";
+import { idle, tick, vehicle, grid, step } from "../../app/track/physics";
+import { spawn, collect } from "../../app/track/pickups";
 import { seeded } from "../../app/track/snapshot";
 
-test("Ember Canyon is a banked continuous loop without road overlaps", () => {
+test("Ember Canyon is a banked loop with three separated crossings and steep elevation changes", () => {
   selectCircuit("canyon");
   try {
-    assert.ok(length > 3100 && length < 3200);
+    assert.ok(length > 3800 && length < 3900);
+    const heights = samples.map((s) => s.point.y);
+    assert.ok(Math.max(...heights) - Math.min(...heights) > 70);
+    assert.ok(samples.every((s) => Math.abs(s.forward.y) < 0.2));
+    const crossings = new Set<number>();
     assert.ok(frame(-0.01).forward.dot(frame(0.01).forward) > 0.999);
-    assert.ok(samples.some((s) => Math.abs(s.right.y) > 0.22));
+    assert.ok(samples.some((s) => Math.abs(s.right.y) > 0.19));
     for (const [i, f] of samples.entries()) {
       const next = samples[(i + 1) % samples.length];
       for (const edge of [-11.6, 11.6]) assert.ok(next.at(edge).sub(f.at(edge)).dot(f.forward) > 0);
-      for (let j = i + 24; j < Math.min(samples.length, i + samples.length - 24); j++)
-        assert.ok(f.point.distanceToSquared(samples[j].point) > 24 ** 2);
+      for (let j = i + 24; j < Math.min(samples.length, i + samples.length - 24); j++) {
+        const a = f.point,
+          b = samples[j].point;
+        if (Math.hypot(a.x - b.x, a.z - b.z) > 24) continue;
+        assert.ok(Math.abs(a.y - b.y) > 20);
+        const upper = ((a.y > b.y ? i : j) * length) / samples.length;
+        const span = spans.find((s) => Math.abs(upper - s.center) < s.half);
+        assert.ok(span, "Missing bridge at " + upper);
+        crossings.add(span.center);
+      }
     }
+    assert.equal(crossings.size, 3);
   } finally {
     selectCircuit("keys");
   }
@@ -44,5 +58,24 @@ test("speed lanes accelerate only under throttle, repeat each lap and keep picku
   } finally {
     selectCircuit("keys");
   }
-  assert.ok(!onSpeedLane(145, 4.5));
+  assert.ok(!onSpeedLane(lanes[0].d, 4.5));
+});
+
+test("Ember Canyon rewards steering over wall riding and keeps all rivals moving", () => {
+  selectCircuit("canyon");
+  try {
+    const cars = grid(),
+      rand = seeded("gate"),
+      items = spawn(rand);
+    const gas = { ...idle, gas: true };
+    for (let i = 0; i < 170 / step && cars[0].d < length; i++) {
+      tick(cars, gas);
+      collect(items, cars, step, rand);
+      if (cars.slice(1).every((c) => c.d >= length)) break;
+    }
+    assert.ok(cars.slice(1).every((c) => c.d >= length));
+    assert.ok(cars[0].d < length);
+  } finally {
+    selectCircuit("keys");
+  }
 });

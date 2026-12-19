@@ -6,7 +6,13 @@ import { obstacles } from "./obstacles";
 
 export const step = 1 / 120;
 export type Input = { tilt?: boolean; steer: number; gas: boolean; brake: boolean; drift: boolean };
-export type Impact = { kind: "kart" | "rail" | "block"; d: number; x: number; strength: number; side: number };
+export type Impact = {
+  kind: "kart" | "rail" | "block";
+  d: number;
+  x: number;
+  strength: number;
+  side: number;
+};
 export const idle: Input = { steer: 0, gas: false, brake: false, drift: false };
 export function vehicle(d: number, x: number) {
   return {
@@ -35,16 +41,18 @@ const wrap = (d: number) => d - Math.round(d / length) * length;
 
 // Frenet coordinates keep the two decks of a crossing physically separate.
 // Cache signed curvature, incline and bank at each station for fixed-step updates.
-const profile = () => samples.map((s, i) => {
-  const ahead = samples[(i + 1) % samples.length],
-    behind = samples[(i + samples.length - 1) % samples.length];
-  return {
-    curve: (s.right.dot(ahead.forward.clone().sub(behind.forward)) * samples.length) / (2 * length),
-    grade: s.forward.y,
-    bank: s.right.y,
-  };
-});
-let stations = samples, road = profile();
+const profile = () =>
+  samples.map((s, i) => {
+    const ahead = samples[(i + 1) % samples.length],
+      behind = samples[(i + samples.length - 1) % samples.length];
+    return {
+      curve: (s.right.dot(ahead.forward.clone().sub(behind.forward)) * samples.length) / (2 * length),
+      grade: s.forward.y,
+      bank: s.right.y,
+    };
+  });
+let stations = samples,
+  road = profile();
 function surface(d: number) {
   if (stations !== samples) {
     stations = samples;
@@ -62,7 +70,7 @@ function surface(d: number) {
   };
 }
 function rival(car: Vehicle, id: number) {
-  let target = slots[id].x * halfWidthAt(car.d + 26) / 10,
+  let target = (slots[id].x * halfWidthAt(car.d + 26)) / 10,
     speed = 31 + id * 2 + (car.power === "Boost" ? 8 : 0);
   if (circuit === "canyon") {
     speed += 6;
@@ -90,8 +98,16 @@ function integrate(car: Vehicle, input: Input, id: number) {
   const steer = ai ? clamp((ai.target - car.x) * 0.32 - car.slide * 0.12, 1) : input.steer;
   // Tilt is already progressive and filtered on the phone. Keep the longer
   // ramp for digital arrows without applying it twice to analog corrections.
-  const steeringRate = !ai && input.tilt ? (steer ? 20 : 26) : !steer ? 15
-    : steer * car.steer < 0 ? 16 : 10 - Math.min(3, abs * 0.1);
+  const steeringRate =
+    !ai && input.tilt
+      ? steer
+        ? 20
+        : 26
+      : !steer
+        ? 15
+        : steer * car.steer < 0
+          ? 16
+          : 10 - Math.min(3, abs * 0.1);
   car.steer = approach(car.steer, steer, steeringRate);
   const handbrake = !ai && input.drift && abs > 7;
   car.drift = approach(car.drift, handbrake ? 1 : 0, handbrake ? 7 : 4.5);
@@ -113,10 +129,8 @@ function integrate(car: Vehicle, input: Input, id: number) {
   let acceleration = thrust * Math.min(1, grip) - resistance - 9.81 * grade;
   // The painted shoulders on the pass are rough. Drag scales with speed
   // and tyre overlap, so a sustained wall ride costs more than a brief touch.
-  if (circuit === "kitsune" && !grippy)
-    acceleration -= v * Math.max(0, 1.65 - margin) * 0.3;
-  if (circuit === "canyon" && !grippy)
-    acceleration -= v * Math.max(0, 1.4 - margin) * 0.24;
+  if (circuit === "kitsune" && !grippy) acceleration -= v * Math.max(0, 1.65 - margin) * 0.3;
+  if (circuit === "canyon" && !grippy) acceleration -= v * Math.max(0, 1.4 - margin) * 0.24;
   if (!boost && v > 45) acceleration -= 6;
   if (!thrust && abs < 0.12) acceleration = 0;
   car.speed = Math.min(56, Math.max(-7, v + acceleration * step));
@@ -127,9 +141,11 @@ function integrate(car: Vehicle, input: Input, id: number) {
   const radiusScale = Math.max(0.43, 1 - curve * car.x);
   const centrifugal = (v * v * curve) / radiusScale + 9.81 * bank * Math.min(1, abs);
   const desired = car.steer * Math.min(10, abs * 0.56) * Math.sign(v);
-  const available = (19.5 - 5.5 * car.drift) * grip * (1 - 0.17 * Math.min(1, Math.max(0, -acceleration - 6) / 12));
+  const available =
+    (19.5 - 5.5 * car.drift) * grip * (1 - 0.17 * Math.min(1, Math.max(0, -acceleration - 6) / 12));
   const force = clamp(
-    (desired - car.slide) * (7 - 4.5 * car.drift) + centrifugal * (ai ? 1 : grippy ? 0.9 : circuit === "kitsune" ? 0.38 : 0.64),
+    (desired - car.slide) * (7 - 4.5 * car.drift) +
+      centrifugal * (ai ? 1 : grippy ? 0.9 : circuit === "keys" ? 0.64 : 0.38),
     available,
   );
   car.slide = clamp(car.slide + (force - centrifugal) * step, Math.min(14, abs * 0.72 + 2));
@@ -211,9 +227,10 @@ function boundaries(c: Vehicle) {
       // A hard strike against the pass walls scrubs forward momentum.
       // Keep glancing touches gentle so a small correction is enough.
       if (!absorb(c, closing)) {
-        const loss = circuit === "kitsune"
-          ? Math.min(0.84, closing * 0.04 + Math.max(0, closing - 1.5) * 0.09)
-          : Math.min(0.35, closing * 0.033);
+        const loss =
+          circuit !== "keys"
+            ? Math.min(0.84, closing * 0.04 + Math.max(0, closing - 1.5) * 0.09)
+            : Math.min(0.35, closing * 0.033);
         c.speed *= 1 - loss;
       }
       hit = { kind: "rail", d: c.d, x: side * (edge + 1), strength: closing, side };

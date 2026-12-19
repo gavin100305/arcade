@@ -1,5 +1,5 @@
 import * as T from "three";
-import { clearance, frame, length } from "./circuit";
+import { clearance, frame, length, halfWidthAt } from "./circuit";
 import { basis, rotation, V, type Kit } from "./kit";
 import { lanes, laneLength, laneWidth } from "./speed-lanes";
 
@@ -35,7 +35,52 @@ function speedPaint(scene: T.Scene) {
   scene.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })));
 }
 
-export function canyon({ scene, put, rand, beam }: Kit) {
+// A through-arch on the climb, then two shorter truss bridges across the
+// same ravine. All piers stay outside the lower racing line.
+export const spans = [
+  { center: 1914, half: 90, rise: 35 },
+  { center: 3416, half: 44, rise: 14 },
+  { center: 3612, half: 40, rise: 14 },
+];
+function bridges({ beam, put }: Kit) {
+  for (const { center, half, rise } of spans) {
+    const arch = rise > 20;
+    const count = arch ? 24 : 12;
+    const paint = arch ? 0x127b84 : 0xcc3926;
+    for (let i = 0; i <= count; i++) {
+      const u = i / count,
+        d = center + half * (2 * u - 1);
+      const f = frame(d),
+        last = frame(d - (2 * half) / count);
+      const height = (v: number) => (arch ? 2 + rise * 4 * v * (1 - v) : rise);
+      for (const side of [-1, 1]) {
+        const x = side * (halfWidthAt(d) + 2);
+        const deck = f.at(x, -0.7),
+          top = f.at(x, height(u));
+        beam(deck, top, arch ? 0.45 : 0.85, arch ? 0xfff4d1 : paint);
+        if (i) {
+          const prev = last.at(x, height(u - 1 / count));
+          beam(prev, top, arch ? 2.1 : 1.4, paint);
+          put("ball", paint, top, arch ? 2.1 : 1.4, arch ? 2.1 : 1.4, arch ? 2.1 : 1.4);
+          if (!arch) beam(i % 2 ? prev : last.at(x, 0), i % 2 ? deck : top, 0.74, paint);
+          beam(last.at(x, -0.7), deck, 1.9, paint);
+        }
+        if (i === 0 || i === count) {
+          beam(deck, deck.clone().setY(-2), 3.5, 0x493941);
+          put("box", 0xfbb845, f.at(x, 1), 1.6, 3, 2.8, basis(f));
+        }
+      }
+      if (i % 2 === 0 && height(u) > 11) {
+        const x = halfWidthAt(d) + 2;
+        beam(f.at(-x, height(u)), f.at(x, height(u)), 1.05, paint);
+      }
+    }
+  }
+}
+
+export function canyon(world: Kit) {
+  const { scene, put, rand, beam } = world;
+  bridges(world);
   speedPaint(scene);
   put("box", 0xe7985b, new V(0, -6, 0), 3800, 10, 3800);
   // Eroded sandstone strata, with a darker base and a pale cap.
@@ -67,11 +112,13 @@ export function canyon({ scene, put, rand, beam }: Kit) {
     if (radius > 11) mesa(x, z, radius, 12 + rand() * radius * 1.6);
   }
   // Three natural spans. Keep a clear channel for the elevated chase camera.
-  for (const d of [238, 1065, 2090]) {
+  for (const d of [224, 1470, 2940]) {
     const f = frame(d);
     for (const side of [-1, 1]) {
       const p = f.at(side * 31);
-      mesa(p.x, p.z, Math.min(18, clearance(p.x, p.z) - 12), p.y + 37);
+      const radius = Math.min(18, clearance(p.x, p.z) - 12);
+      if (radius < 8) continue;
+      mesa(p.x, p.z, radius, p.y + 37);
       for (let i = 0; i < 5; i++) {
         const a = (i * Math.PI) / 8;
         put(
@@ -87,12 +134,17 @@ export function canyon({ scene, put, rand, beam }: Kit) {
     }
   }
   for (let d = 0; d < length; d += 11) {
+    if (spans.some((s) => Math.abs(d - s.center) < s.half + 20)) continue;
     const f = frame(d);
     for (const side of [-1, 1]) {
       const p = f.at(side * (19 + rand() * 11));
       if (clearance(p.x, p.z) < 18) continue;
       const h = p.y + rand() * 5 - 4;
-      put("rock", rand() > 0.45 ? 0xe2763a : 0xb64b32, new V(p.x, -2, p.z), 13, 2 * h + 4, 13);
+      if (h > 17) {
+        mesa(p.x, p.z, Math.min(clearance(p.x, p.z) - 13, 11 + rand() * 7), h + 3);
+      } else {
+        put("rock", rand() > 0.45 ? 0xe2763a : 0xb64b32, new V(p.x, -2, p.z), 13, 2 * h + 4, 13);
+      }
       if (rand() > 0.26) continue;
       const base = p.clone().setY(h - 1),
         green = 0x167766;
@@ -112,7 +164,7 @@ export function canyon({ scene, put, rand, beam }: Kit) {
   }
   // One draw call for the moving blades across the wind farm.
   const hubs: T.Vector3[] = [];
-  for (const d of [44, 118, 182, 650, 760, 1500, 1580, 1660, 2570, 2640, 2710]) {
+  for (const d of [36, 220, 535, 650, 760, 1510, 1580, 1660, 2840, 2920, 3000]) {
     const f = frame(d),
       p = f.at(d < 200 ? -49 : 51);
     if (clearance(p.x, p.z) < 38) continue;
