@@ -351,3 +351,19 @@
   & small {color:#b6c5de}
 }
 .couch-race nav button[aria-pressed=true] { color:#ffe136; }
+
+.couch-race .solo-order {
+  position:absolute;
+  left:2.5%;
+  top:calc(5% + clamp(39px,3.5vw,60px));
+  width:13em;
+  padding:0 .85em;
+  font-size:clamp(12px,1.1vw,17px);
+  font-variant-numeric:tabular-nums;
+  border-radius:10px;
+  background:#101627db;
+  & li { padding:.48em 0; }
+  & li:last-child { border:0; }
+  & li[aria-current=true] { color:#ffe245; }
+  & li[aria-current=false] b { color:#c9d2e4; font-size:.73em; }
+}

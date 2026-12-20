@@ -29,7 +29,6 @@ export function screens(
 ) {
   const local = racers.findIndex((r) => r.keyboard && r.screen === screen);
   const input = pads[local] ?? pad();
-  const held = new Set<Key>();
   const seen = racers.map(() => -Infinity);
   const stamps = racers.map(() => -Infinity);
   let previous = "";
@@ -105,25 +104,6 @@ export function screens(
   function changed() {
     if (remote && !peers.transmit(directSample)) relay.changed();
   }
-  function key(event: KeyboardEvent) {
-    const k = keys[event.code];
-    if (!k || local < 0 || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.code === "Space" && event.target instanceof HTMLButtonElement && (feed.paused || feed.waiting))
-      return;
-    event.preventDefault();
-    if (event.repeat) return;
-    if (event.type === "keydown") held.add(k);
-    else held.delete(k);
-    const next = controls(held, null, false);
-    next.recover = input.recover || (k === "recover" && event.type === "keydown");
-    Object.assign(input, next);
-    changed();
-  }
-  function clear() {
-    held.clear();
-    Object.assign(input, pad());
-    changed();
-  }
   function tick() {
     if (!feed.capture) return;
     const now = performance.now();
@@ -147,10 +127,7 @@ export function screens(
       void relay.tick(feed.results ? 500 : feed.paused || feed.waiting ? 250 : 75);
   }
   const timer = setInterval(tick, 25);
-  window.addEventListener("keydown", key);
-  window.addEventListener("keyup", key);
-  window.addEventListener("blur", clear);
-  document.addEventListener("visibilitychange", clear);
+  const detach = local >= 0 ? bindKeyboard(input, feed, changed) : undefined;
   return {
     metrics: () => Promise.all(targets.map(async target =>
       "Screen " + target + " · " + (peers.direct(target) ? await peers.timing(target) : relay.timing()))),
@@ -159,10 +136,40 @@ export function screens(
       peers.dispose();
       clearInterval(timer);
       relay.dispose();
-      window.removeEventListener("keydown", key);
-      window.removeEventListener("keyup", key);
-      window.removeEventListener("blur", clear);
-      document.removeEventListener("visibilitychange", clear);
+      detach?.();
     },
+  };
+}
+
+export function bindKeyboard(input: Pad, feed: Feed, changed = () => {}) {
+  const held = new Set<Key>();
+  function key(event: KeyboardEvent) {
+    const k = keys[event.code];
+    if (!k || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.type === "keydown" && (feed.results || (event.code === "Space" && event.target instanceof HTMLButtonElement && (feed.paused || feed.waiting))))
+      return;
+    event.preventDefault();
+    if (event.repeat) return;
+    if (event.type === "keydown") held.add(k);
+    else held.delete(k);
+    const next = controls(held, null, false);
+    next.recover = input.recover || (k === "recover" && event.type === "keydown");
+    Object.assign(input, next);
+    changed();
+  }
+  function clear() {
+    held.clear();
+    Object.assign(input, pad());
+    changed();
+  }
+  window.addEventListener("keydown", key);
+  window.addEventListener("keyup", key);
+  window.addEventListener("blur", clear);
+  document.addEventListener("visibilitychange", clear);
+  return () => {
+    window.removeEventListener("keydown", key);
+    window.removeEventListener("keyup", key);
+    window.removeEventListener("blur", clear);
+    document.removeEventListener("visibilitychange", clear);
   };
 }

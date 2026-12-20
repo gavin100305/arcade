@@ -1,5 +1,6 @@
 import { trackNames } from "@/lib/pairing/lobby";
-import { screens } from "./screens";
+import type { Difficulty } from "../track/opponents";
+import { bindKeyboard, screens } from "./screens";
 import type { Feed } from "../track/snapshot";
 import { positions } from "../track/race-map";
 import { useState, useRef, useEffect, type CSSProperties } from "react";
@@ -9,7 +10,7 @@ import type { Race, Seat } from "@/lib/pairing/lobby";
 import { teams } from "../profile/guest";
 import { idleDisplay, pad, paintwork, type Racer, type Readout } from "./shared";
 import { intro, green } from "../track/round";
-import { samples, selectCircuit } from "../track/circuit";
+import { length, samples, selectCircuit } from "../track/circuit";
 import type { Board } from "../track/split";
 import type { createTour } from "../track/scene";
 import { laptopLink, type LinkStage } from "./link";
@@ -46,7 +47,7 @@ function CircuitMap({ board, racers }: { board: Board; racers: Racer[] }) {
     </svg>
   );
 }
-function Standings({ racers, board }: { racers: Racer[]; board: Board }) {
+function Standings({ racers, board, solo }: { racers: Racer[]; board: Board; solo?: Difficulty }) {
   return (
     <ol>
       {board.order.map((i) => (
@@ -60,7 +61,7 @@ function Standings({ racers, board }: { racers: Racer[]; board: Board }) {
             {board.rows[i].finish !== null
               ? clock(board.rows[i].finish!)
               : board.done
-                ? "DNF"
+                ? solo ? Math.ceil(board.laps * length - board.rows[i].d) + " m left" : "DNF"
                 : board.rows[i].speed + " km/h"}
           </b>
         </li>
@@ -79,20 +80,32 @@ type Props = {
   error: string;
   busy: boolean;
 };
-export function CouchHost({ screen, rematch, race, players, endpoint, bearer, exit, error, busy }: Props) {
+type SoloProps = {
+  solo: Difficulty;
+  grid: Racer[];
+  race: Race;
+  exit: () => void;
+};
+export function CouchHost(props: Props | SoloProps) {
+  const { race, exit } = props;
+  const solo = "solo" in props ? props.solo : undefined;
+  const room = "solo" in props ? undefined : props;
+  const { screen = 1, endpoint, bearer, error, busy, rematch } = room ?? {};
   const course = trackNames[race.track ?? "keys"];
   const [racers] = useState(() =>
-    players.map((p) => ({
-      screen: p.screen ?? 1,
-      keyboard: !!p.seat && !p.paired,
-      id: p.id,
-      name: p.name,
-      bot: teams.Racing.find((b) => b === p.bot)!,
-    })),
+    "solo" in props
+      ? props.grid.map((r, i) => ({ ...r, screen: 1, keyboard: i === 0 }))
+      : props.players.map((p) => ({
+          screen: p.screen ?? 1,
+          keyboard: !!p.seat && !p.paired,
+          id: p.id,
+          name: p.name,
+          bot: teams.Racing.find((b) => b === p.bot)!,
+        })),
   );
   const host = screen === 1;
   const multi = racers.some((r) => r.screen !== 1);
-  const [views] = useState(() => racers.flatMap((r, i) => (r.screen === screen ? [i] : [])));
+  const [views] = useState(() => solo ? [0] : racers.flatMap((r, i) => (r.screen === screen ? [i] : [])));
   const feed = useRef<Feed>({
     localInputs: new Set(views.filter((i) => racers[i].keyboard)),
     remote: !host,
@@ -101,8 +114,8 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
     waiting: true,
   });
   const [missing, setMissing] = useState(() => racers.flatMap((r, i) => (r.screen !== 1 ? [i] : [])));
-  const [pads] = useState(() => players.map(pad));
-  const [phones, setOnline] = useState<LinkStage[]>(() => players.map(() => "Waiting for phone"));
+  const [pads] = useState(() => racers.map(pad));
+  const [phones, setOnline] = useState<LinkStage[]>(() => racers.map(() => solo ? "Connected" : "Waiting for phone"));
   const [board, setBoard] = useState<Board>();
   const [paused, setPaused] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -138,6 +151,16 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
   const running = (racingReady || !!board?.finale) && !paused && !board?.done;
   const loaded = !!board;
   useEffect(() => {
+    if (!solo || board?.done) return;
+    function pause(event: KeyboardEvent) {
+      if (event.code === "Escape" && !event.repeat) setPaused(value => !value);
+    }
+    window.addEventListener("keydown", pause);
+    return () => window.removeEventListener("keydown", pause);
+  }, [solo, board?.done]);
+  useEffect(() => {
+    if (solo) return bindKeyboard(pads[0], feed.current);
+    if (endpoint === undefined || bearer === undefined) return;
     if (!host && views.every((i) => racers[i].keyboard)) return;
     const inputs = feed.current.localInputs;
     const current = (link.current = laptopLink(
@@ -160,7 +183,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
       current.dispose();
       link.current = null;
     };
-  }, [host, endpoint, bearer, race.id, racers, pads, views, screen]);
+  }, [solo, host, endpoint, bearer, race.id, racers, pads, views, screen]);
   useEffect(() => {
     feed.current.loaded = loaded;
     feed.current.results = board?.done;
@@ -168,7 +191,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
     feed.current.waiting = !racingReady && !board?.finale;
   }, [feed, loaded, paused, racingReady, board?.finale, board?.done]);
   useEffect(() => {
-    if (!multi) return;
+    if (!multi || endpoint === undefined || bearer === undefined) return;
     const connection = (network.current = screens(
       endpoint,
       bearer,
@@ -192,6 +215,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
     network.current?.sync(race);
   }, [race]);
   useEffect(() => {
+    if (solo) return;
     statuses.current = racers.map((_, i) => {
       const row = board?.rows[i];
       if (!board || !row || !racingReady) return { ...idleDisplay("Waiting for drivers"), phase: "waiting" };
@@ -223,7 +247,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
         hit: !!row.hit,
       };
     });
-  }, [board, racers, paused, racingReady]);
+  }, [solo, board, racers, paused, racingReady]);
   useEffect(() => {
     let closed = false;
     const synth = (audio.current = motorAudio());
@@ -238,6 +262,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
           stage = 0;
           for (const p of pads) Object.assign(p, pad());
           t.couch({
+            solo,
             feed: feed.current,
             views,
             id: multi ? race.id : undefined,
@@ -282,7 +307,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
       synth.dispose();
       audio.current = null;
     };
-  }, [racers, pads, race.track, race.laps, race.id, views, feed, host, multi]);
+  }, [solo, racers, pads, race.track, race.laps, race.id, views, feed, host, multi]);
   useEffect(() => {
     if (loaded) tour.current?.update("Kart", running);
     audio.current?.enable(running && sound);
@@ -306,6 +331,16 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
                     Lap {row.lap}/{board.laps}
                   </small>
                 </div>
+                {solo && (
+                  <ol className="solo-order" aria-label="Race order">
+                    {board.order.map((id) => (
+                      <li key={id} style={paint(racers[id])} aria-current={id === 0}>
+                        <i />{racers[id].name}
+                        <b>{board.rows[id].finish !== null ? <Flag size={13} /> : id === 0 ? clock(Math.max(0, board.time - green)) : "CPU"}</b>
+                      </li>
+                    ))}
+                  </ol>
+                )}
                 <div className="kart-speed">
                   <b>{row.speed}</b> km/h
                 </div>
@@ -341,7 +376,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
       {!split && running && board && (
         <div className="race-intro">
           <b>
-            <Flag size={16} /> ARCADE RACING
+            <Flag size={16} /> {solo ? "Solo race · " + solo : "ARCADE RACING"}
           </b>
           <h1>{course}</h1>
           {board.laps} {board.laps === 1 ? "lap" : "laps"} &nbsp; · &nbsp; {racers.length} drivers
@@ -372,7 +407,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
               {failed
                 ? "WebGL unavailable"
                 : board?.done
-                  ? racers[board.order[0]].name + " wins!"
+                  ? solo && board.order[0] === 0 ? "You win!" : racers[board.order[0]].name + " wins!"
                   : paused
                     ? "Race paused"
                     : !board
@@ -388,16 +423,16 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
             {board?.done ? (
               <>
                 <p>
-                  {board.laps} {board.laps === 1 ? "lap" : "laps"} · Final standings
+                  {board.laps} {board.laps === 1 ? "lap" : "laps"} · {solo ? solo + " · Standings at your finish" : "Final standings"}
                 </p>
-                <Standings board={board} racers={racers} />
+                <Standings board={board} racers={racers} solo={solo} />
                 {host && (
                   <>
                     {!ready && <p>Reconnect all drivers to race again.</p>}
                     <button
                       disabled={!ready || busy}
                       onClick={() => {
-                        if (multi) return rematch();
+                        if (multi) return rematch?.();
                         setBoard(undefined);
                         setPaused(false);
                         restart.current();
@@ -441,7 +476,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
             {error && <p role="alert">{error}</p>}
             {host ? (
               <button className="race-back" disabled={busy} onClick={exit}>
-                Back to lobby
+                {solo ? "Race setup" : "Back to lobby"}
               </button>
             ) : (
               <p>Keep this screen open. The host controls the race.</p>
@@ -455,7 +490,7 @@ export function CouchHost({ screen, rematch, race, players, endpoint, bearer, ex
         <small>Round trip to peer or relay server</small>
       </aside>}
       <nav>
-        <button aria-label="Performance" aria-pressed={showStats} onClick={()=>setShowStats(!showStats)}><Activity /></button>
+        {!solo && <button aria-label="Performance" aria-pressed={showStats} onClick={()=>setShowStats(!showStats)}><Activity /></button>}
         {host && running && board && (!split || board.finale) && (
           <button className="skip-show" onClick={() => tour.current?.skip()}>
             {board.finale ? "Show results" : "Skip intro"}

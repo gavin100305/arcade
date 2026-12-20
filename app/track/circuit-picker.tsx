@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, CarFront, Check, ChevronDown, Flag, Minus, Plane, Plus, X } from "lucide-react";
 import { trackNames, type TrackId } from "@/lib/pairing/lobby";
@@ -82,20 +82,14 @@ export function CircuitPicker(props: Options) {
   );
 }
 
-function Picker({ track, laps, busy, offline, error, onSelect, close }: Options & { close: () => void }) {
+function Picker({ close, ...props }: Options & { close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [routes] = useState(() => tracks.map(describe));
-  const [active, setActive] = useState(tracks.indexOf(track));
-  const [distance, setDistance] = useState(laps ?? 1);
-  const [aerial, setAerial] = useState(false);
-  const route = routes[active];
   useEffect(() => {
     const panel = ref.current!;
     panel.showModal();
     panel.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus({ preventScroll: true });
     return () => panel.close();
   }, []);
-  const same = track === route.id && (laps ?? 1) === distance;
   return (
     <dialog
       className="circuit-dialog"
@@ -103,9 +97,30 @@ function Picker({ track, laps, busy, offline, error, onSelect, close }: Options 
       aria-labelledby="circuit-title"
       onCancel={(e) => {
         e.preventDefault();
-        if (!busy) close();
+        if (!props.busy) close();
       }}
     >
+      <CircuitOptions {...props} close={close} onConfirm={async (id, distance) => {
+        const same = props.track === id && (props.laps ?? 1) === distance;
+        if (same || (await props.onSelect(id, distance))) close();
+      }} />
+    </dialog>
+  );
+}
+
+type Settings = Omit<Options, "onSelect"> & {
+  close: () => void;
+  onConfirm: (id: TrackId, laps: number) => void;
+  solo?: { garage: ReactNode; difficulty: ReactNode };
+};
+
+export function CircuitOptions({ track, laps, busy, offline, error, close, onConfirm, solo }: Settings) {
+  const [routes] = useState(() => tracks.map(describe));
+  const [active, setActive] = useState(tracks.indexOf(track));
+  const [distance, setDistance] = useState(laps ?? 1);
+  const [aerial, setAerial] = useState(!!solo);
+  const route = routes[active];
+  return (
       <div className="circuit-layout">
         <div className="circuit-scene">
           <div className="circuit-photo">
@@ -137,10 +152,11 @@ function Picker({ track, laps, busy, offline, error, onSelect, close }: Options 
             <h3>{route.name}</h3>
             <p>{route.tip}</p>
           </div>
+          {solo?.garage}
         </div>
         <div className="circuit-settings">
           <div className="circuit-heading">
-            <h2 id="circuit-title">Choose circuit</h2>
+            <h2 id="circuit-title">{solo ? "Solo race" : "Choose circuit"}</h2>
             <button disabled={busy} aria-label="Close" onClick={close}>
               <X size={19} />
             </button>
@@ -220,19 +236,17 @@ function Picker({ track, laps, busy, offline, error, onSelect, close }: Options 
               </div>
             </div>
           )}
+          {solo?.difficulty}
           {(offline || error) && <p role="alert">{offline ? "Reconnecting…" : error}</p>}
           <button
             className="circuit-confirm"
             disabled={busy || offline}
-            onClick={async () => {
-              if (same || (await onSelect(route.id, distance))) close();
-            }}
+            onClick={() => onConfirm(route.id, distance)}
           >
-            {busy ? "Saving…" : laps ? "Confirm circuit" : "View circuit"}
+            {busy ? "Saving…" : solo ? "Start race" : laps ? "Confirm circuit" : "View circuit"}
             <ArrowRight size={19} />
           </button>
         </div>
       </div>
-    </dialog>
   );
 }
