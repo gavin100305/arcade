@@ -249,6 +249,7 @@
 .track-preview .course-buttons {
   display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px;
   & button { pointer-events:auto; min-height:44px; }
+  & a { pointer-events:auto; display:flex; align-items:center; gap:7px; text-shadow:none; }
 }
 @media (max-width: 540px) {
   .track-preview .course-buttons button { padding:0 10px; font-size:13px; }

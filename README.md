@@ -25,14 +25,16 @@ Car Racing and Boxing have playable multiplayer modes. Penalty Shootout, Bowling
 ## What works
 
 - **Game library.** Browse five games in a searchable menu with animated preview scenes. Save favourites for quick access.
-- **Solo racing demo.** Try a short driving demo with keyboard controls on the host screen.
+- **Solo play.** Choose the **Solo** filter in the game library to race three computer drivers or box a CPU opponent. Both games work on a laptop without creating a room.
 - **Host room screen.** Open a room on the laptop and share its QR or short-lived room code.
 - **Phone pairing.** Visit [`/join`](https://grabarcade.vercel.app/join) on a phone to scan a QR or enter a room code, choose a player name, and join the lobby. Camera scanning requires HTTPS or localhost. The phone’s Camera app can also open the invite link.
 - **Room membership.** Join, reconnect, and leave a room. The lobby shows the players who have joined.
 
 ## Car Racing
 
-Open **Car Racing → Drive a circuit** in the game library. Use **Change circuit** to compare a kart view with an aerial view, then choose **View circuit**. Try the corners in practice with **Drive now**. The separate **Play solo demo** button opens the short obstacle game.
+Open **Car Racing → Solo race** in the game library. Choose a kart, circuit, one to five laps and a difficulty. Drive with WASD or the arrow keys, drift with Space and recover with R. Rookie drivers brake early, Pro drivers compete for boosts and Champion drivers carry more speed through corners. All four karts use the same physics. The race ends when you cross the finish line. Drivers still racing are ranked by distance.
+
+Choose **Practice** to explore the circuits or **Lane Dodge** for the short obstacle game.
 
 | Circuit | Lap length | Driving tip |
 | --- | --- | --- |

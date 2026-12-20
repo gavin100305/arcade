@@ -1,6 +1,6 @@
 "use client";
 
-import { Flag, Monitor } from "lucide-react";
+import { Flag, Monitor, Keyboard, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Heart, Pause, Play, ScanLine, Search, Smartphone, Users, X } from "lucide-react";
@@ -16,6 +16,7 @@ import "../landing.css";
 import "./games.css";
 
 const squads = { racing: "Racing", boxing: "Boxing", football: "Penalties", bowling: "Bowling", dodgeball: "Dodgeball" } as const;
+const supportsSolo = (game: Game) => game.id === "boxing" || game.id === "racing";
 const savedKey = "arcade.saved-games.v1";
 
 function Preview({ game, close, race }: { game: Game; close: () => void; race: () => void }) {
@@ -43,16 +44,17 @@ function Preview({ game, close, race }: { game: Game; close: () => void; race: (
         <h2 id="preview-title">{game.title}</h2>
         <small><Users size={16}/>{game.players} players · {game.id === "boxing" ? "Fight the CPU or host a room" : game.id === "racing" ? "3 circuits · Solo or multiplayer" : "Multiplayer in development"}</small>
         <p>{game.copy}</p>
-        <p className="game-input"><Smartphone size={18}/>{controls[game.id]}</p>
-        <h3>Preview a bot <span aria-live="polite">{avatarName(player)}</span></h3>
+        <p className="game-input">{supportsSolo(game) ? <Keyboard size={18}/> : <Smartphone size={18}/>}{controls[game.id]}</p>
+        <h3>{supportsSolo(game) ? "Choose your bot" : "Preview a bot"} <span aria-live="polite">{avatarName(player)}</span></h3>
         <div className="preview-team">
           {teams[squad].map(id => <button key={id} aria-pressed={id === player} aria-label={avatarName(id)}
             title={avatarName(id)} onClick={() => setPick(id)}><Portrait id={id}/></button>)}
         </div>
-        {game.id === "boxing" && <Link className="play" href={`/boxing?fighter=${player}`}><Play size={18} fill="currentColor"/>Enter arena</Link>}
+        {game.id === "boxing" && <Link className="play" href={`/boxing?fighter=${player}`}><Play size={18} fill="currentColor"/>Solo fight</Link>}
         {game.id === "racing" && <div className="race-options">
-          <Link className="play" href="/track"><Flag size={18} fill="currentColor"/>Drive a circuit</Link>
-          <button onClick={race}><Play size={16} fill="currentColor"/>Play solo demo</button>
+          <Link className="play" href={`/track/solo?kart=${player}`}><Flag size={18} fill="currentColor"/>Solo race</Link>
+          <Link href="/track">Practice</Link>
+          <button onClick={race}>Lane Dodge</button>
         </div>}
       </div>
     </div>
@@ -64,6 +66,7 @@ export default function Library() {
   const [demo, setDemo] = useState(false);
   const [query, setQuery] = useState("");
   const [saved, setSaved] = useState<string[]>([]);
+  const [solo, setSolo] = useState(false);
   const [onlySaved, setOnlySaved] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -91,7 +94,7 @@ export default function Library() {
     setSaved(next);
     try { localStorage.setItem(savedKey, JSON.stringify(next)); } catch { /* Keep session picks. */ }
   }
-  const results = games.filter(game => (!onlySaved || saved.includes(game.id)) &&
+  const results = games.filter(game => (!solo || supportsSolo(game)) && (!onlySaved || saved.includes(game.id)) &&
     [game.title, game.id, squads[game.id], ...teams[squads[game.id]].map(avatarName)]
       .some(text => text.toLowerCase().includes(query.trim().toLowerCase())));
   return <div className="landing library">
@@ -116,6 +119,9 @@ export default function Library() {
             placeholder="Search games or bots" value={query} onChange={event => setQuery(event.target.value)}/>
             {!query && <kbd>/</kbd>}
           </label>
+          <button aria-pressed={solo} onClick={() => setSolo(!solo)}>
+            <UserRound size={18}/>Solo
+          </button>
           <button aria-pressed={onlySaved} onClick={() => setOnlySaved(!onlySaved)}>
             <Heart size={18} fill={onlySaved ? "currentColor" : "none"}/>Saved
           </button>
@@ -130,7 +136,7 @@ export default function Library() {
               <div className="screen"><Scene game={game}/></div>
               <span className="case-base">
                 <span><strong>{game.title}</strong>
-                  <small><Users size={15}/>{game.players} players <i/> {game.id === "racing" ? "3 circuits" : game.id === "boxing" ? "CPU or versus" : "Preview"}</small>
+                  <small><Users size={15}/>{game.players} players <i/> {game.id === "racing" ? "Solo or versus" : game.id === "boxing" ? "CPU or versus" : "Preview"}</small>
                 </span>
                 <span className="launch"><ArrowUpRight/></span>
               </span>
@@ -145,7 +151,7 @@ export default function Library() {
         <span className="bot-mark"><i/></span>
         <h2>{onlySaved && !saved.length ? "No saved games yet" : "No matches"}</h2>
         <p>{onlySaved && !saved.length ? "Tap the heart on a game to keep it here." : "Try another game or bot name."}</p>
-        <button className="play" onClick={() => {setQuery(""); setOnlySaved(false);}}>Show all games</button>
+        <button className="play" onClick={() => {setQuery(""); setOnlySaved(false); setSolo(false);}}>Show all games</button>
       </div>}
     </main>
     {selected && <Preview game={selected} close={() => setSelected(undefined)} race={() => {setSelected(undefined); setDemo(true);}}/>}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { CircuitPicker } from "./circuit-picker";
 import { useRouter, useSearchParams } from "next/navigation";
 import { trackNames, validTrack, type TrackId } from "@/lib/pairing/lobby";
@@ -164,8 +165,9 @@ function Tour({ track }: { track: TrackId }) {
             </p>
           )}
           <div className="course-buttons">
+            <Link className="enter-drive" href={"/track/solo?track=" + track}><Flag size={17}/>Solo race</Link>
             <button
-              className="enter-drive"
+              className="race-course"
               disabled={!!status}
               onClick={() => {
                 setView("Kart");
@@ -174,7 +176,7 @@ function Tour({ track }: { track: TrackId }) {
               }}
             >
               <CarFront size={21} />
-              Drive now
+              Practice
             </button>
             <CircuitPicker
               track={track}
