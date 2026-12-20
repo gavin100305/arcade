@@ -53,7 +53,7 @@ const profile = () =>
   });
 let stations = samples,
   road = profile();
-function surface(d: number) {
+export function surface(d: number) {
   if (stations !== samples) {
     stations = samples;
     road = profile();

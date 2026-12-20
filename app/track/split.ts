@@ -7,6 +7,7 @@ import { effects } from "./effects";
 import { pickupView } from "./pickup-view";
 import type { Pad, Racer } from "../couch/shared";
 import { intro, round, viewport } from "./round";
+import type { Difficulty } from "./opponents";
 import type { Impact } from "./physics";
 
 export type Board = {
@@ -30,6 +31,7 @@ export type Board = {
 };
 export type CouchOptions = {
   id?: string;
+  solo?: Difficulty;
   views: number[];
   feed: Feed;
   laps: number;
@@ -41,7 +43,7 @@ export type CouchOptions = {
 export function splitRace(scene: T.Scene, options: CouchOptions) {
   const { racers, pads, views, feed } = options,
     n = racers.length;
-  const race = round(n, options.laps, options.id ? seeded(options.id) : Math.random);
+  const race = round(n, options.laps, options.id ? seeded(options.id) : Math.random, options.solo);
   const { cars } = race;
   const pickups = pickupView(scene, race.items);
   const drivers = racers.map((r, i) => ({
@@ -113,7 +115,7 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
               d.until = race.time + 0.5;
               d.hit = hit.kind === "kart" ? "BAM!" : "WHAM!";
               d.fx.hit(hit, cars[i].speed);
-              options.impact(hit);
+              if (!options.solo || i === 0) options.impact(hit);
             }
           },
           () => {
@@ -190,7 +192,7 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
           fly.lookAt(finish.at(hero.x, 1.25));
         } else {
           const podium = order
-            .filter((i) => race.times[i] !== null)
+            .filter((i) => options.solo || race.times[i] !== null)
             .slice(0, 3)
             .map((i) => drivers[i].kart);
           awards.dance(fly, post, podium);

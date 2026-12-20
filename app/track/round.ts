@@ -1,6 +1,7 @@
 import type { Snapshot } from "./snapshot";
 import { length } from "./circuit";
-import { vehicle, tick, recover, step, type Impact } from "./physics";
+import { opponent, type Difficulty } from "./opponents";
+import { grid, vehicle, tick, recover, step, type Impact } from "./physics";
 import { spawn, collect } from "./pickups";
 import type { Pad } from "../couch/shared";
 export const intro = 10;
@@ -10,9 +11,11 @@ export function viewport(n: number, i: number) {
   const w = n === 2 ? 1 : 0.5;
   return { x: n === 2 ? 0 : (i % 2) * w, y: (n === 2 ? i : Math.floor(i / 2)) * 0.5, w, h: 0.5 };
 }
-export function round(n: number, laps = 1, rand = Math.random) {
+export function round(n: number, laps = 1, rand = Math.random, solo?: Difficulty) {
   if (!Number.isInteger(laps) || laps < 1 || laps > 5) throw new RangeError("Choose one to five laps");
-  const cars = Array.from({ length: n }, (_, i) => vehicle(-34, (i - (n - 1) / 2) * 4.4));
+  if (solo && n !== 4) throw new RangeError("Solo races need four karts");
+  const cars = solo ? grid() : Array.from({ length: n }, (_, i) => vehicle(-34, (i - (n - 1) / 2) * 4.4));
+  const rivals = solo ? [1, 2, 3].map((i) => opponent(solo, i, rand)) : [];
   const items = spawn(rand);
   const times: (number | null)[] = cars.map(() => null);
   const completed = cars.map(() => 0);
@@ -99,6 +102,7 @@ export function round(n: number, laps = 1, rand = Math.random) {
       return elapsed;
     },
     get done() {
+      if (solo) return times[0] !== null;
       return times.every((t) => t !== null) || elapsed >= deadline;
     },
     get left() {
@@ -117,6 +121,9 @@ export function round(n: number, laps = 1, rand = Math.random) {
           for (const input of pads) input.recover = false;
           continue;
         }
+        rivals.forEach((drive, i) => {
+          if (times[i + 1] === null) drive(cars, times, items, pads[i + 1]);
+        });
         const indices = cars.map((_, i) => i).filter((i) => times[i] === null);
         const live = indices.map((i) => cars[i]);
         for (const i of indices) {
@@ -131,13 +138,13 @@ export function round(n: number, laps = 1, rand = Math.random) {
           indices.map((i) => pads[i]),
           (i, h) => hit(indices[i], h),
         );
-        collect(items, live, step);
+        collect(items, live, step, solo ? rand : Math.random);
         sample();
         for (const i of indices)
           if (cars[i].d >= (completed[i] + 1) * length) {
             if (++completed[i] < laps) continue;
             times[i] = elapsed - green;
-            deadline = Math.min(deadline, elapsed + 30);
+            if (!solo) deadline = Math.min(deadline, elapsed + 30);
           }
       }
     },
