@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { InstallProvider } from "./install";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { ButtonSounds } from "./button-sounds";
@@ -18,8 +19,11 @@ const bodyFont = localFont({
   variable: "--arcade-font-body",
 });
 
+export const viewport: Viewport = { themeColor: "#191715" };
+
 export const metadata: Metadata = {
   title: "Arcade",
+  appleWebApp: { capable: true, title: "Arcade" },
   description: "A browser-based arcade where phones become controllers.",
 };
 
@@ -29,6 +33,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         {/* Apply the saved preference before first paint. CSS handles the system default. */}
         <script dangerouslySetInnerHTML={{ __html: `
+          // Capture the one-shot install event even before hydration.
+          addEventListener("beforeinstallprompt", event => {
+            event.preventDefault();
+            window.arcadePrompt = event;
+          });
           if (location.pathname === "/" && !location.search && !location.hash &&
               matchMedia("(prefers-reduced-motion: no-preference)").matches &&
               performance.getEntriesByType("navigation")[0]?.type !== "back_forward") {
@@ -50,7 +59,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           } catch {}
         ` }} />
       </head>
-      <body><ButtonSounds />{children}</body>
+      <body><ButtonSounds /><InstallProvider>{children}</InstallProvider></body>
     </html>
   );
 }

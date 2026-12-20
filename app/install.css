@@ -1,0 +1,41 @@
+.install-arcade { min-height: 44px; cursor: pointer; }
+.navigation .install-arcade span, .library-utilities .install-arcade span { display: none; }
+@media (min-width: 1080px) {
+  .navigation .tools button.install-arcade {
+    display: flex; width: auto; gap: 8px; align-items: center;
+    padding-inline: 18px; border-radius: 30px; font-size: 15px; font-weight: 700;
+  }
+  .navigation .install-arcade span { display: inline; }
+}
+@media (min-width: 761px) and (max-width: 850px) {
+  .navigation .tools { gap: 6px; }
+}
+@media (max-width: 400px) {
+  .navigation .wordmark, .library .library-bar .wordmark { font-size: 21px; }
+  .navigation .tools, .library .library-utilities { gap: 4px; }
+}
+.join-bar button.install-arcade {
+  background: var(--card); border-radius: 28px; border: 1px solid var(--border);
+  font-size: 14px; font-weight: 700; padding: 0 13px; gap: 6px;
+}
+.install-guide {
+  margin: auto; width: min(92vw, 380px); max-height: 90dvh;
+  background: var(--card); color: var(--foreground); text-align: center;
+  border: 1px solid var(--border); border-radius: 28px; padding: 30px 26px 24px;
+}
+.install-guide::backdrop { background: #100d0bb0; backdrop-filter: blur(5px); }
+.install-guide img { margin: auto; border-radius: 17px; }
+.install-guide h2 { margin: 20px 0 10px; font-size: 30px; font-weight: 750; line-height: 1.15; letter-spacing: -.045em; }
+.install-guide p { color: var(--muted-foreground); line-height: 1.5; }
+.install-guide button { min-height: 44px; cursor: pointer; border-radius: 28px; }
+.install-guide button:first-child { position: absolute; right: 10px; top: 10px; width: 44px; display: grid; place-items: center; }
+.install-guide button:last-child { background: linear-gradient(#ffec80, #ffd035); color: #171513; width: 100%; margin-top: 22px; font-weight: 750; }
+@media (display-mode: standalone) {
+  button.install-arcade { display: none !important; }
+}
+@media (max-width: 365px) {
+  .library .library-bar, .landing .navigation { width: 96%; }
+  .library .library-bar { column-gap: 6px; }
+  .library .library-bar .wordmark, .landing .navigation:has(.guest-trigger) .wordmark { font-size: 18px; }
+  .landing .navigation .tools { gap: 4px; }
+}

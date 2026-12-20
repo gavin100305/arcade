@@ -1,5 +1,6 @@
 "use client";
 
+import { InstallButton } from "../install";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -177,7 +178,7 @@ export function Join() {
   const identified = !!(invite || reconnect || player);
   const avatar = guest?.avatar ?? "wave";
   return <main className="join-shell" data-paired={player ? "" : undefined}>
-    <header className="join-bar"><Link href="/" prefetch={false} aria-label="Arcade home"><span className="join-logo" aria-hidden="true"><i/></span> Arcade</Link><span><Radio size={16}/> Controller</span></header>
+    <header className="join-bar"><Link href="/" prefetch={false} aria-label="Arcade home"><span className="join-logo" aria-hidden="true"><i/></span> Arcade</Link>{identified ? <span><Radio size={16}/> Controller</span> : <InstallButton />}</header>
     <section className="join-layout" aria-labelledby="join-title">
       <div className="join-intro">
         <h1 id="join-title">{player ? <>You’re <em>in.</em></> : <>Join the <em>room.</em></>}</h1>

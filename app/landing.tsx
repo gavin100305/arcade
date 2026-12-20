@@ -1,5 +1,6 @@
 "use client";
 
+import { InstallButton } from "./install";
 import { Preferences } from "./preferences";
 import { games } from "./games/catalogue";
 import { Athlete, Crew } from "./crew";
@@ -48,6 +49,7 @@ function Footer({ phone }: { phone: boolean }) {
           <nav className="footer-links" aria-label="Footer">
             {phone ? <Link href="/join">Join room</Link> : <Link href="/games">Games</Link>}
             <a href="#how">How to play</a>
+            <InstallButton />
             <a href="https://github.com/gavin100305" target="_blank" rel="noopener noreferrer">
               GitHub <ArrowUpRight aria-hidden />
             </a>
@@ -205,6 +207,7 @@ export function Landing({ phone = false }: { phone?: boolean }) {
               <Wordmark />
               <nav aria-label="Main">{phone ? <Link href="/join">Join room</Link> : <Link href="/games">Games</Link>}<a href="#how">How to play</a></nav>
               <div className="tools">
+                <InstallButton />
                 <Preferences />
                 {!phone && <Profile />}
               </div>
@@ -220,7 +223,7 @@ export function Landing({ phone = false }: { phone?: boolean }) {
               <div className="intro">
                 <p className="first-line">{phone ? "This phone is your controller. Scan the QR or type the code shown on the laptop." : "Your laptop is the console. Your phones are the controllers."}</p>
                 <p className="room-line">{phone ? "Use the QR or phone code beside your name." : "Start Arcade on one laptop and gather around."}</p>
-                <p className="join-line">{phone ? "Pick your character and tap Ready up." : "Scan the room code to join. No app to install."}</p>
+                <p className="join-line">{phone ? "Pick your character and tap Ready up." : "Scan the room code to join. Installation is optional."}</p>
                 <p className="play-line">Steer from your phone. Watch the race on the laptop.</p>
               </div>
               <div className="hero-actions">
