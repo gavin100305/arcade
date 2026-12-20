@@ -2,6 +2,8 @@ import type { boutView } from "./bout-view";
 import type { DisplayMessage } from "./display.worker";
 import type { Boxer } from "./walkout";
 type View = ReturnType<typeof boutView>;
+type Frame = Parameters<View["render"]>;
+type Display = Omit<View, "render"> & { render: (...args: [...Frame, contact?: boolean]) => void };
 
 // Render away from controller and relay events. Only one scene can be in
 // flight, so a slow GPU never builds a queue of obsolete fighter positions.
@@ -10,11 +12,16 @@ function threaded(
   ids: Boxer[],
   signal: AbortSignal,
   recover: () => void,
-): Promise<View> {
+): Promise<Display> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL("./display.worker.ts", import.meta.url));
     let yaw = 0,
       busy = false;
+    let impact: Frame | undefined;
+    function draw(frame: Frame) {
+      busy = true;
+      worker.postMessage({ frame } satisfies DisplayMessage);
+    }
     const timeout = window.setTimeout(stop, 12000);
     function stop() {
       clearTimeout(timeout);
@@ -35,15 +42,22 @@ function threaded(
       worker.onmessage = ({ data }: MessageEvent<number>) => {
         yaw = data;
         busy = false;
+        if (impact) {
+          const frame = impact;
+          impact = undefined;
+          draw(frame);
+        }
       };
       resolve({
         get yaw() {
           return yaw;
         },
-        render(...frame) {
-          if (busy) return;
-          busy = true;
-          worker.postMessage({ frame } satisfies DisplayMessage);
+        render(state, time, replay, crowd, contact = false) {
+          const frame: Frame = [state, time, replay, crowd];
+          if (!busy) draw(frame);
+          // Keep one contact pose across a busy draw. The simulation mutates
+          // its match in place, so snapshot the pose at the actual hit.
+          else if (contact) impact = structuredClone(frame);
         },
         resize(width = canvas.clientWidth, height = canvas.clientHeight) {
           worker.postMessage({ width, height } satisfies DisplayMessage);
@@ -75,7 +89,7 @@ export async function display(
 ) {
   if (!root || signal.aborted) return;
   let canvas = document.createElement("canvas");
-  let view: View | undefined;
+  let view: Display | undefined;
   if (
     typeof Worker !== "undefined" &&
     typeof OffscreenCanvas !== "undefined" &&
@@ -122,7 +136,7 @@ export async function display(
     get yaw() {
       return active.yaw;
     },
-    render: (...args: Parameters<View["render"]>) => active.render(...args),
+    render: (...args: Parameters<Display["render"]>) => active.render(...args),
     dispose() {
       observer.disconnect();
       active.dispose();
