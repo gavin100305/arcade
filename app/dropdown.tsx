@@ -17,6 +17,8 @@ type DropdownProps<T extends string> = {
 
 export function Dropdown<T extends string>({ label, value, caption, placeholder, options, onChange }: DropdownProps<T>) {
   const id = useId();
+  const selected = options.find(option => option.value === value);
+  const SelectedIcon = selected?.icon;
   return (
     <Select.Root onOpenChange={open => { if (open) playUiSound(); }} value={value ?? ""} onValueChange={next => {
       const option = options.find(item => item.value === next);
@@ -26,8 +28,11 @@ export function Dropdown<T extends string>({ label, value, caption, placeholder,
       }
     }}>
       <Select.Trigger className="arcade-select" data-captioned={caption ? "" : undefined} data-sound="manual" aria-label={label} disabled={!options.length}>
-        {caption && <span className="arcade-select-caption" aria-hidden="true">{caption}</span>}
-        <Select.Value placeholder={placeholder} />
+        {caption && SelectedIcon && <span className="arcade-level-icon" aria-hidden="true"><SelectedIcon size={18} /></span>}
+        {caption ? <span className="arcade-select-label">
+          <span className="arcade-select-caption" aria-hidden="true">{caption}</span>
+          <Select.Value placeholder={placeholder}>{selected?.label}</Select.Value>
+        </span> : <Select.Value placeholder={placeholder} />}
         <Select.Icon asChild><ChevronDown size={17} /></Select.Icon>
       </Select.Trigger>
       <Select.Portal>
@@ -37,8 +42,9 @@ export function Dropdown<T extends string>({ label, value, caption, placeholder,
             {options.map(({ value, label, icon: Icon, description }, index) => (
               <Select.Item key={value} value={value} textValue={label} className="arcade-option"
                 aria-describedby={description ? `${id}-${index}` : undefined}>
+                {caption && Icon && <span className="arcade-level-icon" aria-hidden="true"><Icon size={18} /></span>}
                 <Select.ItemText>
-                  <span className="arcade-choice">{Icon && <Icon size={17} aria-hidden="true" />}{label}</span>
+                  <span className="arcade-choice">{!caption && Icon && <Icon size={17} aria-hidden="true" />}{label}</span>
                 </Select.ItemText>
                 {description && <span className="arcade-option-description" id={`${id}-${index}`}>{description}</span>}
                 <Select.ItemIndicator className="arcade-option-indicator"><Check size={16} strokeWidth={3} /></Select.ItemIndicator>

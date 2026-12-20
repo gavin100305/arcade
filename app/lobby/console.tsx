@@ -4,7 +4,7 @@ import { trackNames, type SoloGame } from "@/lib/pairing/lobby";
 import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, Share2, Copy, Check, Smartphone, Users, Crown, Monitor, RefreshCw, Shuffle, SignalLow, SignalMedium, SignalHigh, UserPlus, X } from "lucide-react";
+import { ArrowLeft, Share2, Copy, Check, Smartphone, Users, Crown, Monitor, RefreshCw, Shuffle, Gamepad2, Zap, Trophy, UserPlus, X, type LucideIcon } from "lucide-react";
 import { Dropdown } from "../dropdown";
 import { Bout } from "../boxing/bout";
 import { CouchHost } from "../couch/host";
@@ -30,10 +30,10 @@ import { levels, type Difficulty } from "../track/opponents";
 const compactQuery = "(max-width: 760px), (pointer: coarse) and (max-height: 500px)";
 
 const difficultyDetails = {
-  Rookie: { icon: SignalLow, racing: "Slower pace and gentler corners", boxing: "Slower reactions and fewer combos" },
-  Pro: { icon: SignalMedium, racing: "Quicker laps and tighter corners", boxing: "Faster reactions and more combos" },
-  Champion: { icon: SignalHigh, racing: "Fastest pace and latest braking", boxing: "Tight defense and relentless combos" },
-} satisfies Record<Difficulty, { icon: typeof SignalLow; racing: string; boxing: string }>;
+  Rookie: { icon: Gamepad2, racing: "Slower pace and gentler corners", boxing: "Slower reactions and fewer combos" },
+  Pro: { icon: Zap, racing: "Quicker laps and tighter corners", boxing: "Faster reactions and more combos" },
+  Champion: { icon: Trophy, racing: "Fastest pace and latest braking", boxing: "Tight defense and relentless combos" },
+} satisfies Record<Difficulty, { icon: LucideIcon; racing: string; boxing: string }>;
 
 function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; initialDifficulty?: Difficulty; exit: (message?:string) => void}) {
   const [session,setSession] = useState(initial);
