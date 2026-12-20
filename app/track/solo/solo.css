@@ -40,3 +40,82 @@
   .solo-paddock .solo-setup { max-width:480px; }
   .solo-garage { padding-bottom:15px; }
 }
+
+.solo-touch, .solo-touch-hint { display:none; }
+@media (pointer:coarse) {
+  .solo-touch-hint { display:flex; }
+  .solo-keyboard-hint, .couch-race[data-solo] .race-keys { display:none; }
+  .couch-race[data-solo] {
+    --pedal:clamp(54px,8.8vw,82px);
+    --inset:max(14px,env(safe-area-inset-bottom));
+    touch-action:none; user-select:none; -webkit-user-select:none;
+    & .solo-touch {
+      position:absolute; inset:auto max(14px,3vw) var(--inset);
+      display:flex; align-items:end; justify-content:space-between;
+      pointer-events:none;
+    }
+    & .solo-touch div { display:flex; align-items:end; gap:8px; position:relative; }
+    & .solo-touch button {
+      pointer-events:auto; touch-action:none; -webkit-touch-callout:none;
+      width:var(--pedal); height:var(--pedal); background:#101627e8; color:white;
+      padding:0; border:1px solid #fff6; border-radius:36%; display:grid; place-items:center;
+      font-size:clamp(13px,2.1vw,17px);
+    }
+    & .solo-touch svg { pointer-events:none; }
+    & .solo-touch div:first-child svg { width:55%; height:55%; stroke-width:3; }
+    & .solo-touch > button { width:44px; height:44px; border-radius:50%; }
+    & .solo-touch [data-action=gas] { background:#ffe146; color:#151322; height:calc(var(--pedal) * 1.35); }
+    & .solo-touch [data-action=brake] { background:#bd3336ed; }
+    & .solo-touch [data-action=drift] { position:absolute; bottom:calc(var(--pedal) + 7px); height:44px; border-radius:24px; }
+    & .solo-touch button[aria-pressed=true] { transform:scale(.92); background:white; color:#101627; }
+    & .kart-speed { bottom:calc(var(--pedal) + var(--inset) + 8px); }
+    & .kart-power { bottom:auto; top:2%; left:50%; transform:translateX(-50%); right:auto; }
+    & .solo-order { font-size:11px; width:12em; }
+    & .race-views > .race-circuit { width:clamp(78px,12vw,128px); top:max(55px,12%); }
+  }
+}
+@media (pointer:coarse) and (orientation:portrait) {
+  .couch-race[data-solo] .kart-power { top:24%; }
+  .couch-race[data-solo] .race-intro { max-width:90vw; }
+}
+@media (pointer:coarse) and (max-height:450px) {
+  .couch-race[data-solo] .solo-order li { padding:.24em 0; }
+  .couch-race[data-solo] .race-cover > div { padding:14px; }
+  .couch-race[data-solo] .race-cover ol { margin:6px 0; font-size:14px; }
+  .couch-race[data-solo] .race-cover li { padding:.36em 0; }
+}
+
+@media (pointer:coarse) and (max-height:500px) and (min-width:640px) {
+  .solo-paddock {
+    padding:6px 0;
+    & .solo-touch-hint, & .circuit-notes p, & .solo-difficulty p { display:none; }
+    & .solo-setup { width:96vw; max-width:1024px; }
+    & .circuit-layout { display:grid; grid-template-columns:1fr minmax(292px,42%); }
+    & .circuit-photo { flex:1; min-height:128px; aspect-ratio:auto; }
+    & .circuit-notes { padding:8px 14px; }
+    & .circuit-notes div { font-size:9px; }
+    & .circuit-notes h3 { font-size:24px; margin:4px 0 0; }
+    & .solo-garage { padding:0 14px 12px; }
+    & .circuit-settings { padding:10px 14px; gap:6px; }
+    & .circuit-heading h2 { font-size:24px; }
+    & .circuit-list { gap:4px; }
+    & .circuit-list button { padding:3px 8px; border-radius:12px; gap:8px; }
+    & .circuit-list button > svg { width:48px; height:36px; }
+    & .circuit-list small { margin:0; font-size:11px; }
+    & .circuit-list span { font-size:15px; }
+    & .solo-difficulty > div:first-child { margin-bottom:3px; font-size:12px; }
+    & .circuit-confirm { min-height:42px; }
+  }
+}
+@media (pointer:coarse) and (max-width:480px) {
+  .solo-paddock {
+    padding:10px 0;
+    & .circuit-photo { aspect-ratio:2.9; }
+    & .circuit-notes p { display:none; }
+    & .circuit-notes { padding:10px 16px 4px; }
+    & .circuit-heading h2 { font-size:26px; }
+    & .circuit-settings { padding:12px 16px; gap:10px; }
+    & .solo-difficulty p { min-height:0; }
+    & .solo-keys { font-size:12px; }
+  }
+}

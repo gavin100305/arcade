@@ -1,5 +1,6 @@
 import { trackNames } from "@/lib/pairing/lobby";
 import type { Difficulty } from "../track/opponents";
+import { SoloControls } from "../track/solo/controls";
 import { bindKeyboard, screens } from "./screens";
 import type { Feed } from "../track/snapshot";
 import { positions } from "../track/race-map";
@@ -314,7 +315,7 @@ export function CouchHost(props: Props | SoloProps) {
   }, [running, loaded, sound]);
   const split = board && board.time >= intro - 0.65;
   return createPortal(
-    <div className="couch-race" data-count={views.length}>
+    <div className="couch-race" data-solo={solo} data-count={views.length}>
       <canvas ref={canvas} aria-label={course+" race"} />
       {board && split && !board.finale && (
         <div className="race-views">
@@ -370,6 +371,7 @@ export function CouchHost(props: Props | SoloProps) {
           )}
         </div>
       )}
+      {solo && running && split && !board.finale && <SoloControls input={pads[0]} />}
       {running && !board?.finale && views.some((i) => racers[i].keyboard) && (
         <div className="race-keys">↑ Gas · ↓ Brake · ← → Steer · Space Drift · R Recover</div>
       )}

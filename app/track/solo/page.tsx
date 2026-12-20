@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { Keyboard, Gauge } from "lucide-react";
+import { Keyboard, Gauge, Smartphone } from "lucide-react";
 import { validTrack, type TrackId } from "@/lib/pairing/lobby";
 import { CouchHost } from "../../couch/host";
 import type { Racer } from "../../couch/shared";
@@ -63,7 +63,7 @@ function Setup() {
         <CircuitOptions
           track={track}
           laps={laps}
-          close={() => router.push("/games")}
+          close={() => router.push(matchMedia("(pointer: coarse)").matches ? "/" : "/games")}
           onConfirm={(id, count) => {
             setTrack(id);
             setLaps(count);
@@ -118,7 +118,10 @@ function Setup() {
           }}
         />
       </div>
-      <p className="solo-keys">
+      <p className="solo-keys solo-touch-hint">
+        <Smartphone size={18} /> Turn sideways for the best view. Steer on the left and use the pedals on the right.
+      </p>
+      <p className="solo-keys solo-keyboard-hint">
         <Keyboard size={19} /> WASD or arrow keys to drive · Space to drift · R
         to recover
       </p>
