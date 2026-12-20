@@ -677,3 +677,16 @@
     font-size: 12px;
   }
 }
+
+@media (pointer: coarse) {
+  .bout .boxing-pad kbd,
+  .bout .foot-stick small::before {
+    display: none;
+  }
+  .bout .boxing-pad button,
+  .bout .quit-bout,
+  .bout .bout-sound {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

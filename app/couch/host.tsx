@@ -18,6 +18,7 @@ import { laptopLink, type LinkStage } from "./link";
 import { motorAudio } from "../track/motor";
 import { soundEnabled, setSoundEnabled } from "../ui-sound";
 import "./host.css";
+import "../track/solo/solo.css";
 
 const mapRoute = () => samples
   .filter((_, i) => i % 4 === 0)
@@ -71,6 +72,7 @@ function Standings({ racers, board, solo }: { racers: Racer[]; board: Board; sol
   );
 }
 type Props = {
+  difficulty: Difficulty;
   screen: number;
   rematch: () => void;
   race: Race;
@@ -81,28 +83,19 @@ type Props = {
   error: string;
   busy: boolean;
 };
-type SoloProps = {
-  solo: Difficulty;
-  grid: Racer[];
-  race: Race;
-  exit: () => void;
-};
-export function CouchHost(props: Props | SoloProps) {
-  const { race, exit } = props;
-  const solo = "solo" in props ? props.solo : undefined;
-  const room = "solo" in props ? undefined : props;
-  const { screen = 1, endpoint, bearer, error, busy, rematch } = room ?? {};
+export function CouchHost(props: Props) {
+  const { race, exit, screen, endpoint, bearer, error, busy, rematch } = props;
+  const solo = race.solo ? props.difficulty : undefined;
   const course = trackNames[race.track ?? "keys"];
   const [racers] = useState(() =>
-    "solo" in props
-      ? props.grid.map((r, i) => ({ ...r, screen: 1, keyboard: i === 0 }))
-      : props.players.map((p) => ({
-          screen: p.screen ?? 1,
-          keyboard: !!p.seat && !p.paired,
-          id: p.id,
-          name: p.name,
-          bot: teams.Racing.find((b) => b === p.bot)!,
-        })),
+    props.players.map((p) => ({
+      screen: p.screen ?? 1,
+      keyboard: !!p.seat && !p.paired,
+      cpu: !!p.cpu,
+      id: p.id,
+      name: p.name,
+      bot: teams.Racing.find((b) => b === p.bot)!,
+    })),
   );
   const host = screen === 1;
   const multi = racers.some((r) => r.screen !== 1);
@@ -116,7 +109,7 @@ export function CouchHost(props: Props | SoloProps) {
   });
   const [missing, setMissing] = useState(() => racers.flatMap((r, i) => (r.screen !== 1 ? [i] : [])));
   const [pads] = useState(() => racers.map(pad));
-  const [phones, setOnline] = useState<LinkStage[]>(() => racers.map(() => solo ? "Connected" : "Waiting for phone"));
+  const [phones, setOnline] = useState<LinkStage[]>(() => racers.map(r => r.cpu || r.keyboard ? "Connected" : "Waiting for phone"));
   const [board, setBoard] = useState<Board>();
   const [paused, setPaused] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -160,7 +153,7 @@ export function CouchHost(props: Props | SoloProps) {
     return () => window.removeEventListener("keydown", pause);
   }, [solo, board?.done]);
   useEffect(() => {
-    if (solo) return bindKeyboard(pads[0], feed.current);
+    if (solo && racers[0].keyboard) return bindKeyboard(pads[0], feed.current);
     if (endpoint === undefined || bearer === undefined) return;
     if (!host && views.every((i) => racers[i].keyboard)) return;
     const inputs = feed.current.localInputs;
@@ -172,7 +165,7 @@ export function CouchHost(props: Props | SoloProps) {
       pads,
       (i) => statuses.current[i] ?? idleDisplay("On the grid"),
       host ? setOnline : () => {},
-      racers.map((r) => r.keyboard || (!host && r.screen !== screen)),
+      racers.map((r) => r.cpu || r.keyboard || (!host && r.screen !== screen)),
       host
         ? undefined
         : (i, live) => {
@@ -216,7 +209,6 @@ export function CouchHost(props: Props | SoloProps) {
     network.current?.sync(race);
   }, [race]);
   useEffect(() => {
-    if (solo) return;
     statuses.current = racers.map((_, i) => {
       const row = board?.rows[i];
       if (!board || !row || !racingReady) return { ...idleDisplay("Waiting for drivers"), phase: "waiting" };
@@ -371,7 +363,7 @@ export function CouchHost(props: Props | SoloProps) {
           )}
         </div>
       )}
-      {solo && running && split && !board.finale && <SoloControls input={pads[0]} />}
+      {solo && racers[0].keyboard && running && split && !board.finale && <SoloControls input={pads[0]} />}
       {running && !board?.finale && views.some((i) => racers[i].keyboard) && (
         <div className="race-keys">↑ Gas · ↓ Brake · ← → Steer · Space Drift · R Recover</div>
       )}
@@ -434,7 +426,7 @@ export function CouchHost(props: Props | SoloProps) {
                     <button
                       disabled={!ready || busy}
                       onClick={() => {
-                        if (multi) return rematch?.();
+                        if (multi || solo) return rematch();
                         setBoard(undefined);
                         setPaused(false);
                         restart.current();
@@ -478,7 +470,7 @@ export function CouchHost(props: Props | SoloProps) {
             {error && <p role="alert">{error}</p>}
             {host ? (
               <button className="race-back" disabled={busy} onClick={exit}>
-                {solo ? "Race setup" : "Back to lobby"}
+                Back to lobby
               </button>
             ) : (
               <p>Keep this screen open. The host controls the race.</p>

@@ -50,7 +50,7 @@ function Preview({ game, close, race }: { game: Game; close: () => void; race: (
           {teams[squad].map(id => <button key={id} aria-pressed={id === player} aria-label={avatarName(id)}
             title={avatarName(id)} onClick={() => setPick(id)}><Portrait id={id}/></button>)}
         </div>
-        {game.id === "boxing" && <Link className="play" href={`/boxing?fighter=${player}`}><Play size={18} fill="currentColor"/>Solo fight</Link>}
+        {game.id === "boxing" && <Link className="play" href={`/boxing/solo?fighter=${player}`}><Play size={18} fill="currentColor"/>Solo fight</Link>}
         {game.id === "racing" && <div className="race-options">
           <Link className="play" href={`/track/solo?kart=${player}`}><Flag size={18} fill="currentColor"/>Solo race</Link>
           <Link href="/track">Practice</Link>

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { SoloRoom } from "../lobby/console";
 import {
   ArrowLeft,
   Pause,
@@ -18,9 +19,11 @@ import type { Boxer } from "./walkout";
 import { filmLength } from "./timing";
 
 export default function Boxing() {
+  const [solo, setSolo] = useState(false);
   const [ids, start] = useState<Boxer[]>();
   const [level, choose] = useState<Level>("Pro");
   const [practice, test] = useState(false);
+  if (solo) return <SoloRoom game="Boxing" difficulty={level} />;
   return ids ? (
     <Bout
       level={level}
@@ -33,6 +36,7 @@ export default function Boxing() {
       level={level}
       choose={choose}
       start={(ids, isTest) => {
+        if (!isTest) return setSolo(true);
         test(isTest);
         start(ids);
       }}

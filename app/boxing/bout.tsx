@@ -142,22 +142,19 @@ export function Bout({
                   p.hp = 100;
                 }
               }
-              const cpu = practice || session ? null : think(state);
+              const cpu = practice || (session && !initial?.race.solo) ? null : think(state);
               const inputs = session
                 ? session.inputs()
                 : [controls.read(), cpu?.action ?? null];
-              combat(
-                state,
-                inputs,
-                dt,
-                session
-                  ? session.directions().map((d) => onCanvas(d, view.yaw))
-                  : [
-                      onCanvas(heading.current, view.yaw),
-                      cpu?.direction ?? pursuit(state),
-                    ],
-                session?.fresh ?? [controls.fresh],
-              );
+              const directions = session
+                ? session.directions().map((d) => onCanvas(d, view.yaw))
+                : [onCanvas(heading.current, view.yaw), pursuit(state)];
+              if (cpu) {
+                inputs[1] = cpu.action;
+                directions[1] = cpu.direction;
+              }
+              const fresh = cpu ? [session?.fresh[0] ?? controls.fresh] : session?.fresh ?? [controls.fresh];
+              combat(state, inputs, dt, directions, fresh);
               session?.feedback();
               if (!practice && state.phase !== "replay") clip(state);
             });

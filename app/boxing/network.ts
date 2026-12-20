@@ -30,13 +30,13 @@ export function connect(
   state: Match,
 ) {
   const remote = screen !== 1,
-    keyboard = players.map((p) => !!p.seat && !p.paired);
+    keyboard = players.map((p) => !!p.cpu || (!!p.seat && !p.paired));
   const pads = players.map(pad),
     local = encoder();
   const screens = players.map((p) => p.screen ?? 1);
   const controls = boutInputs(
     players.map((_, i) =>
-      keyboard[i] && screens[i] === screen ? local.sample : () => pads[i],
+      !players[i].cpu && keyboard[i] && screens[i] === screen ? local.sample : () => pads[i],
     ),
   );
   const targets = remote

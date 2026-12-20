@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, CarFront, Check, ChevronDown, Flag, Minus, Plane, Plus, X } from "lucide-react";
 import { trackNames, type TrackId } from "@/lib/pairing/lobby";
@@ -111,14 +111,13 @@ function Picker({ close, ...props }: Options & { close: () => void }) {
 type Settings = Omit<Options, "onSelect"> & {
   close: () => void;
   onConfirm: (id: TrackId, laps: number) => void;
-  solo?: { garage: ReactNode; difficulty: ReactNode };
 };
 
-export function CircuitOptions({ track, laps, busy, offline, error, close, onConfirm, solo }: Settings) {
+export function CircuitOptions({ track, laps, busy, offline, error, close, onConfirm }: Settings) {
   const [routes] = useState(() => tracks.map(describe));
   const [active, setActive] = useState(tracks.indexOf(track));
   const [distance, setDistance] = useState(laps ?? 1);
-  const [aerial, setAerial] = useState(!!solo);
+  const [aerial, setAerial] = useState(false);
   const route = routes[active];
   return (
       <div className="circuit-layout">
@@ -152,11 +151,10 @@ export function CircuitOptions({ track, laps, busy, offline, error, close, onCon
             <h3>{route.name}</h3>
             <p>{route.tip}</p>
           </div>
-          {solo?.garage}
         </div>
         <div className="circuit-settings">
           <div className="circuit-heading">
-            <h2 id="circuit-title">{solo ? "Solo race" : "Choose circuit"}</h2>
+            <h2 id="circuit-title">Choose circuit</h2>
             <button disabled={busy} aria-label="Close" onClick={close}>
               <X size={19} />
             </button>
@@ -236,14 +234,13 @@ export function CircuitOptions({ track, laps, busy, offline, error, close, onCon
               </div>
             </div>
           )}
-          {solo?.difficulty}
           {(offline || error) && <p role="alert">{offline ? "Reconnecting…" : error}</p>}
           <button
             className="circuit-confirm"
             disabled={busy || offline}
             onClick={() => onConfirm(route.id, distance)}
           >
-            {busy ? "Saving…" : solo ? "Start race" : laps ? "Confirm circuit" : "View circuit"}
+            {busy ? "Saving…" : laps ? "Confirm circuit" : "View circuit"}
             <ArrowRight size={19} />
           </button>
         </div>

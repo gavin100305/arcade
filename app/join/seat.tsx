@@ -92,7 +92,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
           <h3>{me?.bot ? (room.game==="Racing" ? "Your kart · " : "Your pick · ")+avatarName(me.bot) : "Pick a bot"}</h3>
           <div className="seat-bots">
             {teams[room.game].map(bot => <button key={bot} aria-label={avatarName(bot)}
-              aria-pressed={me?.bot === bot} disabled={busy || room.players.some(p => p.id !== me?.id && p.bot === bot)}
+              aria-pressed={me?.bot === bot} disabled={busy || room.players.some(p => !p.cpu && p.id !== me?.id && p.bot === bot)}
               onClick={() => me?.bot !== bot && choose(bot, false)}><Portrait id={bot}/></button>)}
         </div>
         </div>
