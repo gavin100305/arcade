@@ -24,7 +24,7 @@ export function hostProfile(data: unknown): Host {
 }
 export const teamNames = ["Gold", "Crimson"] as const;
 export type Team = (typeof teamNames)[number];
-export type Seat = { seat?: "host" | "laptop" | "guest"; paired?: boolean; profile?: Identity; wave?: number; screen?: number; id: string; name: string; color: string; team?: Team; ready?: boolean; bot?: Avatar };
+export type Seat = { cpu?: boolean; seat?: "host" | "laptop" | "guest"; paired?: boolean; profile?: Identity; wave?: number; screen?: number; id: string; name: string; color: string; team?: Team; ready?: boolean; bot?: Avatar };
 export const modes = ["Couch", "Online", "Hybrid"] as const;
 export type Mode = typeof modes[number];
 export type Signal = { nonce:string; sdp:string };
@@ -33,8 +33,9 @@ export type TrackId = keyof typeof trackNames;
 export function validTrack(value: unknown): value is TrackId {
   return typeof value === "string" && Object.hasOwn(trackNames, value);
 }
-export type Race = { votes?:string[]; track?: TrackId; id:string; laps?: number; offers?:Record<string,Signal>; answer?:Signal; localAnswer?:Signal };
-export type Lobby = { track?: TrackId; laps?: number; race?: Race; host: Host; screens: number[]; mode: Mode; id: string; game: Game | null; seatPairing?: boolean; mixedTeams?: boolean; capacity: number; players: Seat[] };
+export type SoloGame = "Racing" | "Boxing";
+export type Race = { solo?: boolean; votes?:string[]; track?: TrackId; id:string; laps?: number; offers?:Record<string,Signal>; answer?:Signal; localAnswer?:Signal };
+export type Lobby = { solo?: boolean; track?: TrackId; laps?: number; race?: Race; host: Host; screens: number[]; mode: Mode; id: string; game: Game | null; seatPairing?: boolean; mixedTeams?: boolean; capacity: number; players: Seat[] };
 export function validGame(value: unknown): value is Game {
   return typeof value === "string" && Object.hasOwn(teams, value);
 }

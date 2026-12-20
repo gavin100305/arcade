@@ -606,3 +606,37 @@ test("a paired boxer owns their vote even when the host controls that screen", a
   assert.notEqual(next.race?.id,race);
   assert.equal(next.race?.votes,undefined);
 });
+
+test("solo uses online ready checks, phone pairing and automatic CPU rematches", async () => {
+  const { rooms } = fixture();
+  for (const game of ["Boxing", "Racing"] as const) {
+    const size = game === "Boxing" ? 2 : 4;
+    const { room, hostToken, invite } = await rooms.create(size, origin, "Online", undefined, true, game);
+    const [host, rival] = room.players;
+    assert.equal(room.players.length, size);
+    assert.ok(room.players.slice(1).every(p => p.cpu && p.ready));
+    assert.equal(invite.laptopCode, undefined);
+    const start = () => rooms.race(room.id, hostToken, { action: "start" });
+    await assert.rejects(start(), { code: "not_ready" });
+    const phone = token();
+    const resolved = await rooms.resolveCode(invite.code, "phone");
+    assert.equal((await rooms.pairingSeats(room.id, resolved.invite))?.length, 1);
+    await rooms.join(room.id, resolved.invite, phone, "Driver");
+    await assert.rejects(rooms.join(room.id, resolved.invite, token(), "Other"), { code: "screen_full" });
+    await rooms.playerLobby(room.id, host.id, phone, { game, bot: rival.bot, ready: true });
+    const started = await start();
+    assert.equal(started.players[0].bot, rival.bot);
+    assert.equal(started.players[1].bot, host.bot);
+    assert.ok(started.race?.solo);
+    const race = started.race.id;
+    if (game === "Boxing") {
+      await rooms.race(room.id, hostToken, { action: "decision", race });
+      const next = await rooms.playerLobby(room.id, host.id, phone, { action: "vote", race, yes: true });
+      assert.notEqual(next.race?.id, race);
+    } else {
+      const lobby = await rooms.race(room.id, hostToken, { action: "finish", race });
+      assert.ok(lobby.players.slice(1).every(p => p.ready));
+      assert.equal(lobby.players[0].ready, false);
+    }
+  }
+});
