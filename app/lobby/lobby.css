@@ -385,6 +385,18 @@
 }
 
 .cpu-level {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    right: 15px;
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+    pointer-events: none;
+  }
   display: flex;
   align-items: center;
   gap: 12px;
@@ -393,7 +405,9 @@
     color: var(--foreground);
     border: 1px solid var(--border);
     border-radius: 20px;
-    padding: 8px 12px;
+    min-height: 44px;
+    appearance: none;
+    padding: 8px 34px 8px 14px;
     font: inherit;
   }
 }
