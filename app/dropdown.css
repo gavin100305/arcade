@@ -56,6 +56,67 @@ button.arcade-select {
     & svg { color: inherit; }
   }
 }
+button.arcade-select[data-captioned] {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  align-content: center;
+  justify-items: start;
+  column-gap: 16px;
+  row-gap: 2px;
+  width: 160px;
+  height: auto;
+  min-height: 48px;
+  padding: 5px 12px;
+  border-radius: 15px;
+  box-shadow: none;
+
+  & .arcade-select-caption {
+    color: var(--muted-foreground);
+    font-size: 11px;
+    line-height: 1.15;
+  }
+  & .arcade-choice {
+    gap: 6px;
+    font: 700 15px/1.15 var(--display);
+  }
+  & > svg {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    color: var(--muted-foreground);
+  }
+}
+.arcade-menu[data-captioned] {
+  width: min(280px, var(--radix-select-content-available-width, 94vw));
+  border-radius: 18px;
+  padding: 6px;
+
+  & .arcade-option {
+    display: grid;
+    grid-template-columns: 1fr 20px;
+    gap: 3px 10px;
+    padding: 9px 11px;
+    min-height: 52px;
+    font-weight: 700;
+  }
+  & .arcade-option + .arcade-option { margin-top: 3px; }
+  & .arcade-option-description {
+    grid-column: 1;
+    padding-left: 26px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  & .arcade-option-indicator {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    color: var(--primary);
+  }
+  & [data-highlighted] .arcade-option-description,
+  & [data-highlighted] .arcade-option-indicator {
+    color: inherit;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .arcade-menu { animation: menu-in .16s ease-out; }
   @keyframes menu-in { from { opacity: 0; transform: scale(.96); } }

@@ -2,18 +2,21 @@
 
 import * as Select from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp, type LucideIcon } from "lucide-react";
+import { useId } from "react";
 import { playUiSound } from "./ui-sound";
 import "./dropdown.css";
 
 type DropdownProps<T extends string> = {
   label: string;
   value?: T;
+  caption?: string;
   placeholder?: string;
-  options: readonly { value: T; label: string; icon?: LucideIcon }[];
+  options: readonly { value: T; label: string; icon?: LucideIcon; description?: string }[];
   onChange: (value: T) => void;
 };
 
-export function Dropdown<T extends string>({ label, value, placeholder, options, onChange }: DropdownProps<T>) {
+export function Dropdown<T extends string>({ label, value, caption, placeholder, options, onChange }: DropdownProps<T>) {
+  const id = useId();
   return (
     <Select.Root onOpenChange={open => { if (open) playUiSound(); }} value={value ?? ""} onValueChange={next => {
       const option = options.find(item => item.value === next);
@@ -22,20 +25,23 @@ export function Dropdown<T extends string>({ label, value, placeholder, options,
         onChange(option.value);
       }
     }}>
-      <Select.Trigger className="arcade-select" data-sound="manual" aria-label={label} disabled={!options.length}>
+      <Select.Trigger className="arcade-select" data-captioned={caption ? "" : undefined} data-sound="manual" aria-label={label} disabled={!options.length}>
+        {caption && <span className="arcade-select-caption" aria-hidden="true">{caption}</span>}
         <Select.Value placeholder={placeholder} />
         <Select.Icon asChild><ChevronDown size={17} /></Select.Icon>
       </Select.Trigger>
       <Select.Portal>
-        <Select.Content className="arcade-menu" position="popper" sideOffset={6} collisionPadding={10} align="start">
+        <Select.Content className="arcade-menu" data-captioned={caption ? "" : undefined} position="popper" sideOffset={8} collisionPadding={10} align={caption ? "center" : "start"}>
           <Select.ScrollUpButton><ChevronUp size={16} /></Select.ScrollUpButton>
           <Select.Viewport>
-            {options.map(({ value, label, icon: Icon }) => (
-              <Select.Item key={value} value={value} textValue={label} className="arcade-option">
+            {options.map(({ value, label, icon: Icon, description }, index) => (
+              <Select.Item key={value} value={value} textValue={label} className="arcade-option"
+                aria-describedby={description ? `${id}-${index}` : undefined}>
                 <Select.ItemText>
-                  <span className="arcade-choice">{Icon && <Icon size={17} />}{label}</span>
+                  <span className="arcade-choice">{Icon && <Icon size={17} aria-hidden="true" />}{label}</span>
                 </Select.ItemText>
-                <Select.ItemIndicator><Check size={16} strokeWidth={3} /></Select.ItemIndicator>
+                {description && <span className="arcade-option-description" id={`${id}-${index}`}>{description}</span>}
+                <Select.ItemIndicator className="arcade-option-indicator"><Check size={16} strokeWidth={3} /></Select.ItemIndicator>
               </Select.Item>
             ))}
           </Select.Viewport>

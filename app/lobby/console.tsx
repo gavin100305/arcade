@@ -4,7 +4,8 @@ import { trackNames, type SoloGame } from "@/lib/pairing/lobby";
 import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, Share2, Copy, Check, Smartphone, Users, Crown, Monitor, RefreshCw, Shuffle, UserPlus, X } from "lucide-react";
+import { ArrowLeft, Share2, Copy, Check, Smartphone, Users, Crown, Monitor, RefreshCw, Shuffle, SignalLow, SignalMedium, SignalHigh, UserPlus, X } from "lucide-react";
+import { Dropdown } from "../dropdown";
 import { Bout } from "../boxing/bout";
 import { CouchHost } from "../couch/host";
 import { CircuitPicker } from "../track/circuit-picker";
@@ -27,6 +28,12 @@ import "./lobby.css";
 import { levels, type Difficulty } from "../track/opponents";
 
 const compactQuery = "(max-width: 760px), (pointer: coarse) and (max-height: 500px)";
+
+const difficultyDetails = {
+  Rookie: { icon: SignalLow, racing: "Slower pace and gentler corners", boxing: "Slower reactions and fewer combos" },
+  Pro: { icon: SignalMedium, racing: "Quicker laps and tighter corners", boxing: "Faster reactions and more combos" },
+  Champion: { icon: SignalHigh, racing: "Fastest pace and latest braking", boxing: "Tight defense and relentless combos" },
+} satisfies Record<Difficulty, { icon: typeof SignalLow; racing: string; boxing: string }>;
 
 function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; initialDifficulty?: Difficulty; exit: (message?:string) => void}) {
   const [session,setSession] = useState(initial);
@@ -272,14 +279,15 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
         <div><small><Crown size={16}/>Host</small><strong>{room.host.name}</strong></div>
       </div>
       <div className="room-info">
-        {room.solo ? <label className="cpu-level">Solo
-          <select aria-label="CPU difficulty" value={difficulty} onChange={event => {
-            const choice = levels.find(level => level === event.target.value);
-            if (choice) setDifficulty(choice);
-          }}>
-            {levels.map(level => <option key={level}>{level}</option>)}
-          </select>
-        </label> : <div className="screen-id"><Monitor size={15}/>{room.mode} · Screen {here}<span> · {room.screens.length} linked</span></div>}
+        {room.solo ? <Dropdown label="CPU difficulty" caption="Solo difficulty" value={difficulty}
+          options={levels.map(level => ({
+            value: level,
+            label: level,
+            icon: difficultyDetails[level].icon,
+            description: difficultyDetails[level][room.game === "Boxing" ? "boxing" : "racing"],
+          }))}
+          onChange={setDifficulty}
+        /> : <div className="screen-id"><Monitor size={15}/>{room.mode} · Screen {here}<span> · {room.screens.length} linked</span></div>}
         {laptopCode && (seconds > 0 ?
           <button className="laptop-code" onClick={copyCode} aria-label={"Copy " + roomCodeLabel.toLowerCase() + " " + digits}>
             <span>{copied ? "Copied!" : roomCodeLabel}<strong>{digits}</strong></span>

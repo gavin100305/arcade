@@ -136,7 +136,7 @@
   & small { color:var(--primary); font-size:12px; }
   & .room-info { gap:18px; }
   & .screen-id { font-size:13px; font-weight:600; color:var(--muted-foreground); }
-  & .room-info button { min-height:40px; border-radius:24px; padding:0 15px; background:var(--shell); color:white; box-shadow:var(--control-highlight); }
+  & .room-info button:not(.arcade-select) { min-height:40px; border-radius:24px; padding:0 15px; background:var(--shell); color:white; box-shadow:var(--control-highlight); }
   & .laptop-code span { display:flex; align-items:center; gap:10px; font-size:12px; color:var(--lemon); }
   & .laptop-code strong { font:700 16px var(--display); color:white; letter-spacing:.04em; }
   & .laptop-code svg { width:15px; }
@@ -382,32 +382,4 @@
 @media (min-width:761px) and (max-width:1100px) {
  .arena-bottom .party-count:has(.race-course) { max-width:none; }
  .arena-bottom:has(.race-course) .invite-open { font-size:0; gap:0; width:46px; padding:0; }
-}
-
-.cpu-level {
-  position: relative;
-  &::after {
-    content: "";
-    position: absolute;
-    right: 15px;
-    width: 7px;
-    height: 7px;
-    border: solid currentColor;
-    border-width: 0 2px 2px 0;
-    transform: translateY(-2px) rotate(45deg);
-    pointer-events: none;
-  }
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  & select {
-    background: var(--card);
-    color: var(--foreground);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    min-height: 44px;
-    appearance: none;
-    padding: 8px 34px 8px 14px;
-    font: inherit;
-  }
 }
