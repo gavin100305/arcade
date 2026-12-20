@@ -201,3 +201,24 @@ test("returning to guard preserves a buffered follow-up but a fresh block cancel
     assert.equal(m.players[0].action, "Block");
   }
 });
+
+test("an opening jab and cross in one phone update land once each", () => {
+  const phone = encoder();
+  const controls = boutInputs([phone.sample]);
+  const state = match();
+  state.phase = "fight";
+  controls.baseline();
+  phone.press("Jab");
+  phone.press(null);
+  phone.press("Cross");
+  phone.press(null);
+  for (let tick = 0; tick < 45; tick++) {
+    const inputs = controls.inputs();
+    assert.equal(inputs[0], ["Jab", "Cross"][tick] ?? null);
+    combat(state, inputs, 1 / 60, [], controls.fresh);
+  }
+  assert.equal(state.stats[0].thrown, 2);
+  assert.equal(state.stats[0].landed, 2);
+  controls.baseline();
+  assert.equal(controls.inputs()[0], null);
+});

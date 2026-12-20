@@ -3,6 +3,9 @@ import { actions, contactTime, moves, type Action } from "./combat";
 import { match, type Match } from "./rules";
 import { pad } from "../couch/shared";
 
+const frameScale = 67108864;
+const pressMask = 1023;
+
 // Keep the most recent press in every heartbeat, even after release. The
 // sequence changes only on a new press so relay coalescing preserves taps.
 export function encoder() {
@@ -12,6 +15,7 @@ export function encoder() {
   const axis = (v: number) =>
     Math.round(Math.min(1, Math.max(-1, v)) * 127) & 255;
   let code = 0,
+    prior = 0,
     held = false,
     guarding = false;
   return {
@@ -23,8 +27,10 @@ export function encoder() {
         held = false;
         return;
       }
-      if (a)
+      if (a) {
+        prior = code % 8;
         code = ((Math.floor(code / 8) + 1) % 128) * 8 + actions.indexOf(a) + 1;
+      }
       held = !!a;
     },
     move({ x, z }: Direction) {
@@ -32,23 +38,36 @@ export function encoder() {
     },
     sample: () => ({
       ...pad(),
-      steer: (heading * 1024 + code) / 67108864,
+      // Keep one prior press below the rounding boundary of the old frame.
+      // Old receivers still decode the same heading and latest press.
+      steer: (heading * 1024 + code + prior / 16) / frameScale,
       gas: held,
       brake: guarding,
     }),
   };
 }
 export function direction(value: number): Direction {
-  const heading = Math.round(value * 67108864) >> 10;
+  const heading = Math.round(value * frameScale) >> 10;
   if (!heading) return still;
   const axis = (n: number) => ((n << 24) >> 24) / 127;
   return { x: axis(heading), z: axis(heading >> 8) };
 }
 export function decoder(mark?: (fresh: boolean) => void) {
   let previous = 0;
-  return (value: number, held: boolean, guarding = false) => {
-    const code = Math.round(value * 67108864) & 1023,
-      fresh = previous !== code;
+  return (value: number, held: boolean, guarding = false, baseline = false) => {
+    const raw = value * frameScale;
+    const rounded = Math.round(raw);
+    const code = rounded & pressMask;
+    const prior = Math.round((raw - rounded) * 16);
+    const gap = ((code >> 3) - (previous >> 3) + 128) % 128;
+    // If exactly one press was coalesced, deliver it on this tick. Leave
+    // the newest one unread so it gets its own simulation tick.
+    if (!baseline && code && gap === 2 && prior > 0 && prior <= 7) {
+      previous = (((code >> 3) + 127) % 128) * 8 + prior;
+      mark?.(true);
+      return actions[prior - 1];
+    }
+    const fresh = previous !== code;
     previous = code;
     mark?.(fresh);
     if (guarding && !fresh) return "Block";
@@ -69,7 +88,7 @@ export function boutInputs(
   return {
     fresh,
     baseline: () =>
-      sources.forEach((read, i) => decoders[i](read().steer, false)),
+      sources.forEach((read, i) => decoders[i](read().steer, false, false, true)),
     directions: () => sources.map((read) => direction(read().steer)),
     inputs: () =>
       sources.map((read, i) => {

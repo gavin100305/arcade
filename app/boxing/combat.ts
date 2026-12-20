@@ -111,7 +111,9 @@ export function combat(
     // extra punch after release. A new tap can buffer one follow-up.
     if (held && !restoringGuard && (fresh[i] || held !== p.held)) {
       p.queued = held === "Block" ? null : held;
-      p.buffer = 0.14;
+      p.buffer = p.action && links(p.action, held)
+        ? Math.max(0.14, linkTime(p.action) - p.elapsed + 0.045)
+        : 0.14;
     }
     p.held = held;
     const hand = input && punchHand(input);
