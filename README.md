@@ -25,7 +25,7 @@ Car Racing and Boxing have playable multiplayer modes. Penalty Shootout, Bowling
 ## What works
 
 - **Game library.** Browse five games in a searchable menu with animated preview scenes. Save favourites for quick access.
-- **Solo play.** Choose the **Solo** filter in the game library to race three computer drivers or box a CPU opponent. Both games work on a laptop without creating a room.
+- **Solo play.** Choose the **Solo** filter in the game library to race three computer drivers or box a CPU opponent. Both games run on a laptop or tablet without creating a room. Phones join rooms as controllers, including when someone opens a direct game link.
 - **Host room screen.** Open a room on the laptop and share its QR or short-lived room code.
 - **Phone pairing.** Visit [`/join`](https://grabarcade.vercel.app/join) on a phone to scan a QR or enter a room code, choose a player name, and join the lobby. Camera scanning requires HTTPS or localhost. The phone’s Camera app can also open the invite link.
 - **Room membership.** Join, reconnect, and leave a room. The lobby shows the players who have joined.

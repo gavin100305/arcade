@@ -5,8 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
 export function proxy(request: NextRequest) {
   const phone = request.headers.get("sec-ch-ua-mobile") === "?1" ||
     /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(request.headers.get("user-agent") ?? "");
-  // Direct solo races have on-screen controls and need no paired laptop.
-  if (!phone || request.nextUrl.pathname === "/track/solo") return NextResponse.next();
+  if (!phone) return NextResponse.next();
   const response = request.nextUrl.pathname === "/"
     ? NextResponse.rewrite(new URL("/phone",request.url))
     : NextResponse.redirect(new URL("/join#",request.url));
@@ -15,4 +14,4 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/", "/games/:path*", "/profile/:path*", "/lobby/:path*", "/track/:path*"] };
+export const config = { matcher: ["/", "/games/:path*", "/profile/:path*", "/lobby/:path*", "/track/:path*", "/boxing/:path*"] };
