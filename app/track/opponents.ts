@@ -8,8 +8,8 @@ import type { Pad } from "../couch/shared";
 export const levels = ["Rookie", "Pro", "Champion"] as const;
 export type Difficulty = (typeof levels)[number];
 const limits = {
-  Rookie: { pace: 26, corner: 10, braking: 7, apex: 0.8 },
-  Pro: { pace: 35.5, corner: 13, braking: 9, apex: 1.8 },
+  Rookie: { pace: 28, corner: 10.5, braking: 7.5, apex: 0.8 },
+  Pro: { pace: 35.5, corner: 12.9, braking: 8.8, apex: 1.8 },
   Champion: { pace: 40, corner: 15, braking: 10, apex: 2.8 },
 };
 const gap = (d: number) => d - Math.round(d / length) * length;
@@ -18,9 +18,17 @@ const clamp = (n: number, limit: number) =>
 
 // The rivals only write driver inputs. Their top speed, brakes, grip and
 // collisions use the same integrator as the player, regardless of race order.
-export function opponent(level: Difficulty, index: number, rand: () => number) {
+// Deal different lines and braking limits each race, independent of grid slot.
+export function opponents(level: Difficulty, rand: () => number) {
+  const styles = [-0.65, 0, 0.65];
+  return [1, 2, 3].map((index) => {
+    const [style] = styles.splice(Math.floor(rand() * styles.length), 1);
+    return opponent(level, index, style + (rand() - 0.5) * 0.5);
+  });
+}
+
+function opponent(level: Difficulty, index: number, style: number) {
   const tune = limits[level];
-  const style = (index - 2) * 0.65 + (rand() - 0.5) * 0.5;
   let cooldown = 0,
     stalled = 0,
     passing = 0,

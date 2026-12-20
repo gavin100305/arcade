@@ -1,6 +1,6 @@
 import type { Snapshot } from "./snapshot";
 import { length } from "./circuit";
-import { opponent, type Difficulty } from "./opponents";
+import { opponents, type Difficulty } from "./opponents";
 import { grid, vehicle, tick, recover, step, type Impact } from "./physics";
 import { spawn, collect } from "./pickups";
 import type { Pad } from "../couch/shared";
@@ -15,7 +15,7 @@ export function round(n: number, laps = 1, rand = Math.random, solo?: Difficulty
   if (!Number.isInteger(laps) || laps < 1 || laps > 5) throw new RangeError("Choose one to five laps");
   if (solo && n !== 4) throw new RangeError("Solo races need four karts");
   const cars = solo ? grid() : Array.from({ length: n }, (_, i) => vehicle(-34, (i - (n - 1) / 2) * 4.4));
-  const rivals = solo ? [1, 2, 3].map((i) => opponent(solo, i, rand)) : [];
+  const rivals = solo ? opponents(solo, rand) : [];
   const items = spawn(rand);
   const times: (number | null)[] = cars.map(() => null);
   const completed = cars.map(() => 0);
