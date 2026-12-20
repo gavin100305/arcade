@@ -3,8 +3,11 @@ import { NextResponse, type NextRequest } from "next/server";
 // Send phones to pairing before the console, game library and 3D previews load.
 // Tablets and laptops can still host. QR links already point directly at /join.
 export function proxy(request: NextRequest) {
-  const phone = request.headers.get("sec-ch-ua-mobile") === "?1" ||
-    /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(request.headers.get("user-agent") ?? "");
+  const agent = request.headers.get("user-agent") ?? "";
+  // Some tablet browsers send the mobile client hint even on large displays.
+  const tablet = /iPad/i.test(agent) || (/Android/i.test(agent) && !/Mobile/i.test(agent));
+  const phone = !tablet && (request.headers.get("sec-ch-ua-mobile") === "?1" ||
+    /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(agent));
   if (!phone) return NextResponse.next();
   const response = request.nextUrl.pathname === "/"
     ? NextResponse.rewrite(new URL("/phone",request.url))

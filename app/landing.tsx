@@ -229,8 +229,7 @@ export function Landing({ phone = false }: { phone?: boolean }) {
                   <a href="#how">How to play <ArrowDown aria-hidden /></a>
                 </> : <>
                   <button className="play" onClick={startPlaying}><Gamepad2 aria-hidden />Let’s play</button>
-                  <a className="desktop-copy" href="#games">See the games <ArrowDown aria-hidden /></a>
-                  <Link className="phone-copy" href="/join">Join room <ArrowRight aria-hidden /></Link>
+                  <a href="#games">See the games <ArrowDown aria-hidden /></a>
                 </>}
               </div>
             </div>

@@ -31,9 +31,14 @@ test("phones get the phone landing and direct game links lead to joining", () =>
 });
 
 test("tablets and computers retain the library and direct games at any window size", () => {
-  for (const agent of ["iPad Mobile Safari", "Android 14; Pixel Tablet Chrome Safari", "Macintosh Safari"]) {
+  for (const [agent, hint] of [
+    ["iPad Mobile Safari", "?1"],
+    ["Android 14; Pixel Tablet Chrome Safari", "?0"],
+    ["Mozilla/5.0 (Linux; Android 14; SM-X710) Chrome/161 Safari/537.36", "?1"],
+    ["Macintosh Safari", "?0"],
+  ]) {
     for (const page of ["/", ...pages]) {
-      assert.equal(visit(page, agent, "?0").headers.get("x-middleware-next"), "1");
+      assert.equal(visit(page, agent, hint).headers.get("x-middleware-next"), "1");
     }
   }
 });

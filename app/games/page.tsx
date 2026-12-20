@@ -3,7 +3,7 @@
 import { Flag, Monitor, Keyboard, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Heart, Pause, Play, ScanLine, Search, Smartphone, Users, X } from "lucide-react";
+import { ArrowUpRight, Heart, Pause, Play, Search, Smartphone, Users, X } from "lucide-react";
 import { Preferences } from "../preferences";
 import { Playfield } from "../playfield";
 import { Portrait, Profile, useGuest } from "../profile/profile";
@@ -102,8 +102,7 @@ export default function Library() {
     <header className="library-bar">
       <Link className="wordmark" href="/" aria-label="Arcade home"><span className="bot-mark"><i/></span>Arcade</Link>
       <div className="tools">
-        <Link className="join-link laptop-join" href="/lobby?join=1"><Monitor size={20}/>Join room</Link>
-        <Link className="join-link phone-join" href="/join"><ScanLine size={20}/>Join room</Link>
+        <Link className="join-link" href="/lobby?join=1"><Monitor size={20}/>Join room</Link>
         <Link href="/lobby" className="host-button"><QrCode size={19}/>Host room</Link>
         <div className="library-utilities">
           <Preferences />
