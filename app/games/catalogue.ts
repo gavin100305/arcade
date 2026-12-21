@@ -3,7 +3,7 @@ export const games = [
   { id: "boxing", athlete: "king", title: "Boxing", players: "1–2", copy: "Read the windup, slip past a punch and land your counter. Beat the computer or a friend in a best-of-three bout." },
   { id: "football", athlete: "volley", title: "Penalty Shootout", players: "2", copy: "Pick a corner on your phone while the keeper chooses where to dive. Both choices stay secret until the kick." },
   { id: "bowling", athlete: "pinny", title: "Bowling", players: "2–4", copy: "Swipe to roll, curve your shot and watch the pins scatter. Everyone gets a lane on the same screen." },
-  { id: "dodgeball", athlete: "ember", title: "Dodgeball", players: "4", copy: "Pair up for two against two. Duck a throw or catch the ball to bring your teammate back onto the court." },
+  { id: "dodgeball", athlete: "ember", title: "Dodgeball", players: "1 or 4", copy: "Race for the ball, duck a throw or catch it to bring your teammate back. Win two rounds with a CPU partner or play 2 vs 2 with friends." },
 ] as const;
 
 export type Game = typeof games[number];
@@ -12,5 +12,5 @@ export const controls = {
   boxing: "Arrows to move · J K L to punch · D to dodge · F to block · U I for power attacks",
   football: "Swipe to shoot · Tap to dive",
   bowling: "Swipe to roll · Tilt for spin",
-  dodgeball: "Drag to move · Tap to throw",
+  dodgeball: "WASD to move · Space to throw · F to catch or block · G to dodge · Q to pass",
 };

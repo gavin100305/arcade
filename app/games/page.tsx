@@ -17,7 +17,7 @@ import "../landing.css";
 import "./games.css";
 
 const squads = { racing: "Racing", boxing: "Boxing", football: "Penalties", bowling: "Bowling", dodgeball: "Dodgeball" } as const;
-const supportsSolo = (game: Game) => game.id === "boxing" || game.id === "racing";
+const supportsSolo = (game: Game) => game.id === "boxing" || game.id === "racing" || game.id === "dodgeball";
 const savedKey = "arcade.saved-games.v1";
 
 function Preview({ game, close, race }: { game: Game; close: () => void; race: () => void }) {
@@ -43,7 +43,7 @@ function Preview({ game, close, race }: { game: Game; close: () => void; race: (
       </div>
       <div className="game-details">
         <h2 id="preview-title">{game.title}</h2>
-        <small><Users size={16}/>{game.players} players · {game.id === "boxing" ? "Fight the CPU or host a room" : game.id === "racing" ? "3 circuits · Solo or multiplayer" : "Multiplayer in development"}</small>
+        <small><Users size={16}/>{game.players} players · {game.id === "boxing" ? "Fight the CPU or host a room" : game.id === "racing" ? "3 circuits · Solo or multiplayer" : game.id==="dodgeball" ? "2 vs 2 · Solo or multiplayer" : "Multiplayer in development"}</small>
         <p>{game.copy}</p>
         <p className="game-input">{supportsSolo(game) ? <Keyboard size={18}/> : <Smartphone size={18}/>}{controls[game.id]}</p>
         <h3>{supportsSolo(game) ? "Choose your bot" : "Preview a bot"} <span aria-live="polite">{avatarName(player)}</span></h3>
@@ -51,6 +51,10 @@ function Preview({ game, close, race }: { game: Game; close: () => void; race: (
           {teams[squad].map(id => <button key={id} aria-pressed={id === player} aria-label={avatarName(id)}
             title={avatarName(id)} onClick={() => setPick(id)}><Portrait id={id}/></button>)}
         </div>
+        {game.id === "dodgeball" && <div className="race-options">
+          <Link className="play" href={`/dodgeball/solo?bot=${player}`}><Play size={18} fill="currentColor"/>Solo match</Link>
+          <Link href="/dodgeball/practice">Practice</Link>
+        </div>}
         {game.id === "boxing" && <Link className="play" href={`/boxing/solo?fighter=${player}`}><Play size={18} fill="currentColor"/>Solo fight</Link>}
         {game.id === "racing" && <div className="race-options">
           <Link className="play" href={`/track/solo?kart=${player}`}><Flag size={18} fill="currentColor"/>Solo race</Link>
@@ -137,7 +141,7 @@ export default function Library() {
               <div className="screen"><Scene game={game}/></div>
               <span className="case-base">
                 <span><strong>{game.title}</strong>
-                  <small><Users size={15}/>{game.players} players <i/> {game.id === "racing" ? "Solo or versus" : game.id === "boxing" ? "CPU or versus" : "Preview"}</small>
+                  <small><Users size={15}/>{game.players} players <i/> {game.id === "racing" ? "Solo or versus" : supportsSolo(game) ? "CPU or versus" : "Preview"}</small>
                 </span>
                 <span className="launch"><ArrowUpRight/></span>
               </span>

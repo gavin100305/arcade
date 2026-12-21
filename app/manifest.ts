@@ -17,6 +17,6 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/arcade-512.png", sizes: "512x512", type: "image/png" },
       { src: "/arcade-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
-    shortcuts: [{ name: "Join a room", url: "/join" }],
+    shortcuts: [{ name: "Join a room", url: "/join" }, { name: "Solo Dodgeball", url: "/dodgeball/solo" }],
   };
 }

@@ -349,7 +349,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
           laps={room.laps ?? 1} busy={busy} offline={offline} error={error}
           onSelect={(track,laps)=>change("manage",{action:"track",track,laps},trackNames[track]+" · "+laps+(laps===1?" lap":" laps"))}/>}
         {room.game==="Racing" && !host && <small>{trackNames[room.track ?? "keys"]} · {room.laps ?? 1} {(room.laps ?? 1)===1?"lap":"laps"}</small>}
-        {process.env.NODE_ENV!=="production"&&room.game==="Dodgeball"&&host&&!uneven&&count===4&&<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start match</button>}
+        {room.game==="Dodgeball"&&host&&!uneven&&count===4&&<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start match</button>}
         {room.game==="Boxing" && (room.players.length!==2?<small>Boxing needs exactly two players</small>:host&&count===2?<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start bout</button>:null)}
         {host && room.game==="Racing" && count===room.players.length && count>=2 &&
           <button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start race</button>}

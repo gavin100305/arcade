@@ -20,12 +20,12 @@
 
 Arcade is a browser-based party game console. The laptop is the shared screen. Players join from their phones with a QR scan or an eight-digit room code. No app installation is needed.
 
-Car Racing and Boxing have playable multiplayer modes. Penalty Shootout, Bowling, and Dodgeball are available as library previews.
+Car Racing, Boxing and Dodgeball support Solo and multiplayer. Penalty Shootout and Bowling are available as library previews.
 
 ## What works
 
 - **Game library.** Browse five games in a searchable menu with animated preview scenes. Save favourites for quick access.
-- **Solo play.** Choose the **Solo** filter in the game library to race three computer drivers or box a CPU opponent. Both games run on a laptop or tablet without creating a room. Phones join rooms as controllers, including when someone opens a direct game link.
+- **Solo play.** Choose the **Solo** filter in the game library to race three computer drivers, box a CPU opponent or play team Dodgeball. Solo opens a private lobby on your laptop or tablet. Phones join rooms as controllers, including when someone opens a direct game link.
 - **Host room screen.** Open a room on the laptop and share its QR or short-lived room code.
 - **Phone pairing.** Visit [`/join`](https://grabarcade.vercel.app/join) on a phone to scan a QR or enter a room code, choose a player name, and join the lobby. Camera scanning requires HTTPS or localhost. The phone’s Camera app can also open the invite link.
 - **Room membership.** Join, reconnect, and leave a room. The lobby shows the players who have joined.
@@ -43,6 +43,26 @@ Choose **Practice** to explore the circuits or **Lane Dodge** for the short obst
 | Ember Canyon | 3.85 km | Hold the accelerator on the turquoise lanes, then brake for the downhill chicane after the twin bridges. |
 
 For a multiplayer race, the host opens the circuit below the lobby player count. Choose one to five laps and press **Confirm circuit** to update every paired screen. Other players can still choose their own karts.
+
+## Dodgeball
+
+Choose **Solo match** to play with a CPU teammate against two opponents. For multiplayer, ready four people in Couch, Online or Hybrid. Up to two players can share each keyboard. Pair a phone for each additional seat. Hybrid keeps groups together when possible. For a group of three, use **Shuffle teams** to form two pairs.
+
+Win two rounds. Rush the center stripe to pick up a ball. Release a throw within five seconds or concede possession. Catch a live throw to eliminate the thrower and return a teammate. Blocking drops both balls. A tied round goes to sudden death with no returns.
+
+| Action | First keyboard player | Second keyboard player |
+| --- | --- | --- |
+| Move | WASD | Arrows |
+| Charge and release | Space | / |
+| Lead aim | Z and X | [ and ] |
+| Catch or block | F | Period |
+| Duck or dodge while moving | G | Comma |
+| Cancel charge | R | M |
+| Pass | Q | Semicolon |
+| Change target | E | Apostrophe |
+| Change throw | T | L |
+
+**Practice** runs a score-free rally. On a phone, tap **Controls** before the match to practise timing a catch. During play, use the left stick to move and drag the throw pad up or down to lead the target. Drag left beyond the pad to cancel.
 
 ## Boxing
 

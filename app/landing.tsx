@@ -239,7 +239,7 @@ export function Landing({ phone = false }: { phone?: boolean }) {
 
           </div>
         </section>
-        <section className="games" id="games" aria-label="Upcoming games">
+        <section className="games" id="games" aria-label="Games">
           <div className="showcase">
             <div className="phone-games wrap">
               <h2><span className="bot-mark dock" aria-hidden="true"><i /></span>Games</h2>
@@ -277,7 +277,7 @@ export function Landing({ phone = false }: { phone?: boolean }) {
                 <h2 aria-live="polite">{game.title}</h2>
                 <button aria-label="Next game" onClick={() => pick(index + 1)}><ArrowRight /></button>
               </div>
-              <div className="availability"><span className="bot-mark dock game-dock" aria-hidden="true"><i /></span> {game.players} players <span>In development</span></div>
+              <div className="availability"><span className="bot-mark dock game-dock" aria-hidden="true"><i /></span> {game.players} players <span>{["racing","boxing","dodgeball"].includes(game.id) ? "Solo or multiplayer" : "In development"}</span></div>
               <p key={game.id}>{game.copy}</p>
               <Link className="browse-library" href={phone ? "/join" : "/games"}>{phone ? "Join a room" : "Open game library"} <ArrowRight size={19}/></Link>
             </div>

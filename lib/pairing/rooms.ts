@@ -521,7 +521,7 @@ export class PairingRooms {
         if (body.action === "track" && validTrack(body.track)) open.track = body.track;
       } else if(body.action==="start"){
         unlocked(open);
-        if(open.game==="Dodgeball"&&process.env.NODE_ENV!=="production"){
+        if(open.game==="Dodgeball"){
           const {players} = roomView(open);
           if (players.length===4 && players.filter(p=>p.team==="Gold").length!==2)
             throw new PairingError(409,"invalid_teams","Shuffle teams to split this group into two pairs.");
