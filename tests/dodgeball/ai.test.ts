@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cpu } from "../../app/dodgeball/ai";
 import { match } from "../../app/dodgeball/match";
-import { rally } from "../../app/dodgeball/rally";
+import { rally, input } from "../../app/dodgeball/rally";
 import { validCourt } from "../../app/dodgeball/wire";
 
 test("seeded opponents play complete matches via normal inputs and scale against a fixed Pro team", () => {
@@ -35,4 +35,14 @@ test("seeded opponents play complete matches via normal inputs and scale against
     victories.push(won);
   }
   assert.ok(victories[0] < victories[1] && victories[1] < victories[2], victories.join("/"));
+});
+test("a stationary human does not reserve a loose ball outside pickup range", () => {
+  const s = rally();
+  s.balls[0].x = -4;
+  for (let n = 0; n < 140 && !s.players[1].out; n++) {
+    const u = cpu(s, 1, "Pro", 2, true);
+    match(s, [input(), u]);
+    if (s.balls[0].owner === 1) return;
+  }
+  assert.fail("CPU did not collect the abandoned ball");
 });

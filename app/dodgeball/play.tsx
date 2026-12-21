@@ -62,7 +62,9 @@ export default function Play({
         if (data?.inputs) {
           match(
             s,
-            data.inputs.map((u, i) => (order[i].p.cpu ? cpu(s, i, i === 1 ? "Pro" : level, seed) : u)),
+            data.inputs.map((u, i) =>
+              order[i].p.cpu ? cpu(s, i, i === 1 && level === "Champion" ? "Pro" : level, seed, !order[i ^ 1].p.cpu) : u,
+            ),
           );
           return;
         }

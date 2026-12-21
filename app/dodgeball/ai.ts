@@ -13,7 +13,7 @@ function roll(seed: number) {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 }
 
-export function cpu(s: Rally, i: number, level: Difficulty, seed: number) {
+export function cpu(s: Rally, i: number, level: Difficulty, seed: number, humanMate = false) {
   const u = input(),
     p = s.players[i],
     mate = s.players[i ^ 1];
@@ -84,6 +84,7 @@ export function cpu(s: Rally, i: number, level: Difficulty, seed: number) {
     const yieldToMate =
       !mate.out &&
       !carrying(s, mate.i) &&
+      (!humanMate || (b.x - mate.x) * mate.vx + (b.z - mate.z) * mate.vz > 0) &&
       distance(mate, b) < distance(p, b) &&
       (loose.length === 1 || distance(mate, b) <= distance(mate, loose.find((other) => other !== b)!));
     if (!yieldToMate) return run(b.x, b.z);
