@@ -12,7 +12,7 @@ export function connect(n: Network, s: Rally, tablet: (key: Input) => Input) {
     remote = screen !== 1;
   const order = lineup(players),
     pads = players.map(pad),
-    encode = players.map(encoder),
+    encode = players.map(() => encoder()),
     decode = players.map(decoder);
   const screens = players.map((p) => p.screen ?? 1);
   const local = players.map((p) => !!p.cpu || (!!p.seat && !p.paired));
@@ -26,12 +26,15 @@ export function connect(n: Network, s: Rally, tablet: (key: Input) => Input) {
   let seq = 0,
     waiting = "Connecting",
     started = false;
-  const epoch = Date.now(),
-    cache = "arcade.court." + race.id;
+  let epoch = Date.now();
+  const cache = "arcade.court." + race.id;
   if (!remote)
     try {
       const f = JSON.parse(sessionStorage.getItem(cache) ?? "null");
-      if (validCourt(f)) Object.assign(s, f.state);
+      if (validCourt(f)) {
+        Object.assign(s, f.state);
+        epoch = Math.max(epoch, f.epoch + 1);
+      }
     } catch {}
   function packet() {
     return { court: 1, state: s, waiting, epoch, seq: ++seq };
@@ -43,13 +46,26 @@ export function connect(n: Network, s: Rally, tablet: (key: Input) => Input) {
       } catch {}
   }
   window.addEventListener("pagehide", save);
+  function background() {
+    if (document.hidden) save();
+  }
+  document.addEventListener("visibilitychange", background);
   function status(i: number) {
     const j = order.findIndex((a) => a.i === i),
       p = s.players[j],
       held = carrying(s, j);
     return {
-      ...idleDisplay(waiting || (p.out ? "On bench" : s.tick - s.at < 34 ? s.event : "Ready")),
-      phase: waiting ? ("waiting" as const) : ("drive" as const),
+      ...idleDisplay(
+        s.phase === "finished"
+          ? s.winner < 0
+            ? "Draw"
+            : s.winner === Math.floor(j / 2)
+              ? "You win!"
+              : "Match over"
+          : waiting || (p.out ? "On bench" : s.tick - s.at < 34 ? s.event : "Ready"),
+      ),
+      phase:
+        s.phase === "finished" ? ("finished" as const) : waiting ? ("waiting" as const) : ("drive" as const),
       rank: j + 1,
       speed: p.target + 1,
       hit: p.out,
@@ -139,11 +155,11 @@ export function connect(n: Network, s: Rally, tablet: (key: Input) => Input) {
       const now = performance.now(),
         missing = targets.find((x) => now - (seen.get(x) ?? -Infinity) > DISCONNECT_MS);
       const reason = missing ? "Waiting for screen " + missing : "";
-      if (remote) return { waiting: reason || waiting };
+      if (remote) return { waiting: s.phase === "finished" ? "" : reason || waiting };
       const first = linked.indexOf(false),
         paused = reason || (first < 0 ? "" : "Waiting for phone " + (first + 1));
       const reset = !!waiting || !!paused;
-      waiting = paused;
+      waiting = s.phase === "finished" ? "" : paused;
       const inputs = order.map(({ i }) =>
         local[i] && screens[i] !== screen && now - (seen.get(screens[i]) ?? -Infinity) > INPUT_MS
           ? input()
@@ -160,6 +176,7 @@ export function connect(n: Network, s: Rally, tablet: (key: Input) => Input) {
     },
     dispose() {
       window.removeEventListener("pagehide", save);
+      document.removeEventListener("visibilitychange", background);
       clearInterval(timer);
       keys.forEach((a) => a.k.dispose());
       phones?.dispose();

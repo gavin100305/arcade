@@ -185,7 +185,25 @@ export function PhoneCourt({
   useScreenAwake();
   const [info, update] = useState(() => idleDisplay(race ? "Connecting" : "Try the controls"));
   const ref = useRef<ReturnType<typeof phoneLink> | null>(null);
-  const [encode] = useState(() => encoder());
+  const [encode] = useState(() => {
+    let previous = 0;
+    try {
+      const cursor = JSON.parse(sessionStorage.getItem("arcade.db.cursor") ?? "null");
+      if (cursor?.id === race?.id && cursor?.word >= 0.5 && cursor.word < 1) previous = cursor.word;
+    } catch {}
+    return encoder(previous);
+  });
+  const word = useRef(0);
+  useEffect(() => {
+    function remember() {
+      if (race?.id)
+        try {
+          sessionStorage.setItem("arcade.db.cursor", JSON.stringify({ id: race.id, word: word.current }));
+        } catch {}
+    }
+    window.addEventListener("pagehide", remember);
+    return () => window.removeEventListener("pagehide", remember);
+  }, [race?.id]);
   const order = lineup(players),
     index = order.findIndex((a) => a.p.id === id),
     remote = (order[index]?.p.screen ?? 1) > 1;
@@ -193,7 +211,9 @@ export function PhoneCourt({
   useEffect(() => {
     if (!rid) return;
     const link = (ref.current = phoneLink(endpoint, bearer, rid, update, "boxing", remote));
-    link.drive(encode(input()));
+    const neutral = encode(input());
+    word.current = neutral.steer;
+    link.drive(neutral);
     return () => {
       link.dispose();
       ref.current = null;
@@ -223,8 +243,11 @@ export function PhoneCourt({
     };
   }, [rid]);
   const [send] = useState(() => (u: Input) => {
-    if (ref.current) ref.current.drive(encode(u), u.fire || u.catch || u.defend || u.pass);
-    else {
+    if (ref.current) {
+      const next = encode(u);
+      word.current = next.steer;
+      ref.current.drive(next, u.fire || u.catch || u.defend || u.pass);
+    } else {
       const lead = next.current - performance.now();
       if (u.catch && lead >= 0 && lead <= 217) next.current = -1;
       update({

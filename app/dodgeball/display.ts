@@ -14,7 +14,10 @@ export function display(root: HTMLDivElement, overlay: HTMLCanvasElement, ids?: 
     root.replaceChildren(c);
     return c;
   };
+  let last = "",
+    delay = 0;
   function fallback() {
+    last = "";
     worker?.terminate();
     worker = undefined;
     clearTimeout(timeout);
@@ -34,8 +37,7 @@ export function display(root: HTMLDivElement, overlay: HTMLCanvasElement, ids?: 
   } catch {
     fallback();
   }
-  let last = "",
-    delay = 0;
+
   return {
     draw(state: Rally, dt: number) {
       if (busy) return;

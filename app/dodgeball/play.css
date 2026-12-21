@@ -51,3 +51,16 @@
   font-size: 0.76em;
   color: white;
 }
+.db-play .db-rematch {
+  left: auto;
+  right: 2%;
+  background: #ffe147;
+  color: #201919;
+}
+.db-play small {
+  white-space: normal;
+  text-align: center;
+  width: max-content;
+  max-width: 94%;
+  font-size: clamp(10px, 1.25vw, 14px);
+}

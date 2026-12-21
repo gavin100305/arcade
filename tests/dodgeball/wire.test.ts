@@ -70,3 +70,17 @@ test("a cached keyboard throw style never blocks the next touch", () => {
   assert.equal(touch.sample(key).fire, true);
   assert.equal(touch.sample(key).fire, false);
 });
+test("phone reload at a high sequence maintains control without replaying old presses", () => {
+  const encode = encoder(),
+    read = decoder();
+  let last = 0;
+  for (let i = 0; i < 420; i++) {
+    last = encode({ ...input(), catch: i < 37 }).steer;
+    read(last);
+  }
+  read(0, true);
+  const resume = encoder(last);
+  assert.ok(!read(resume(input()).steer).catch);
+  assert.ok(read(resume({ ...input(), fire: true }).steer).fire);
+  assert.ok(!read(last).catch);
+});

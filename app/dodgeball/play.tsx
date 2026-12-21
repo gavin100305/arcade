@@ -18,8 +18,14 @@ export default function Play({
   exit,
   network,
   level = "Pro",
+  rematch,
+  busy,
+  error,
 }: {
   level?: Difficulty;
+  rematch?: () => void;
+  busy?: boolean;
+  error?: string;
   exit: () => void;
   network?: Network;
 }) {
@@ -28,6 +34,7 @@ export default function Play({
     hud = useRef<HTMLDivElement>(null);
   const initial = useRef(network),
     link = useRef<ReturnType<typeof connect> | null>(null);
+  const [finished, finish] = useState(false);
   const [touch] = useState(touchInput);
   const [tablet, show] = useState(-1),
     [info, update] = useState(() => idleDisplay("Ready"));
@@ -63,7 +70,9 @@ export default function Play({
           match(
             s,
             data.inputs.map((u, i) =>
-              order[i].p.cpu ? cpu(s, i, i === 1 && level === "Champion" ? "Pro" : level, seed, !order[i ^ 1].p.cpu) : u,
+              order[i].p.cpu
+                ? cpu(s, i, i === 1 && level === "Champion" ? "Pro" : level, seed, !order[i ^ 1].p.cpu)
+                : u,
             ),
           );
           return;
@@ -78,6 +87,10 @@ export default function Play({
         );
         if ([0, 2].some((i) => s.players[i].out && s.players[i + 1].out)) done = 120;
       });
+      if (s.phase === "finished" && !done) {
+        done = 1;
+        finish(true);
+      }
       view.draw(s, dt);
       const p = s.players[index];
       const caption =
@@ -139,7 +152,14 @@ export default function Play({
       <canvas ref={overlay} />
       {!network?.screen || network.screen === 1 ? <button onClick={exit}>Exit</button> : null}
       <div className="db-score" ref={hud} />
-      {tablet >= 0 ? (
+      {error && <small role="alert">{error}</small>}
+      {finished ? (
+        network?.screen === 1 && (
+          <button className="db-rematch" disabled={busy} onClick={rematch}>
+            Rematch
+          </button>
+        )
+      ) : tablet >= 0 ? (
         <Controls
           compact
           players={lineup(network?.players ?? []).map((o) => o.p)}
@@ -149,7 +169,21 @@ export default function Play({
         />
       ) : (
         <small>
-          WASD Move · Space Throw · Z/X Aim · F Catch · G Dodge · R Cancel · Q Pass · E Target · T Style
+          {network && network.players.every((p) => p.cpu || p.paired || (p.screen ?? 1) !== network.screen) ? (
+            "Controls on your phone"
+          ) : (
+            <>
+              WASD Move · Space Throw · Z/X Aim · F Catch · G Dodge · R Cancel · Q Pass · E Target · T Style
+              {network &&
+                network.players.filter((p) => !p.cpu && !p.paired && (p.screen ?? 1) === network.screen)
+                  .length > 1 && (
+                  <>
+                    <br />
+                    Arrows Move · / Throw · [ ] Aim · . Catch · , Dodge · M Cancel · ; Pass · ’ Target · L Style
+                  </>
+                )}
+            </>
+          )}
         </small>
       )}
     </main>,

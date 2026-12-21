@@ -7,11 +7,12 @@ import { pad } from "../couch/shared";
 const scale = 2 ** 52;
 const actions = ["fire", "catch", "defend", "cancel", "pass"] as const;
 const axis = (x: number) => Math.round((1 + Math.max(-1, Math.min(1, x))) * 15);
-export function encoder() {
-  let sequence = 0,
+export function encoder(previous = 0) {
+  const bits = Math.round(previous * scale);
+  let sequence = Math.floor(bits / 2 ** 35) % 64,
     history = 0,
     release = 15,
-    stamp = 0;
+    stamp = Math.floor(bits / 2 ** 41) % 1024;
   return (u: Input) => {
     if (u.fire) release = axis(u.aim);
     for (let i = 0; i < 6; i++)
@@ -57,8 +58,11 @@ export function decoder() {
       cancel: false,
     };
     if (reset) {
-      seen = seq;
-      last = stamp;
+      // A heartbeat timeout emits a zero pad, not a new controller sequence.
+      if (bits >= 2 ** 51) {
+        seen = seq;
+        last = stamp;
+      }
       pending.length = 0;
       return idle;
     }
