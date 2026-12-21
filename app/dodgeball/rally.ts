@@ -379,11 +379,11 @@ export function step(s: Rally, inputs: Input[]) {
 }
 export function clock() {
   let debt = 0;
-  return (dt: number, tick: () => void) => {
+  return (dt: number, tick: (behind: number) => void) => {
     debt += Math.min(0.25, dt) * hz;
     while (debt >= 1 - 1e-8) {
-      tick();
       debt--;
+      tick((debt * 1000) / hz);
     }
   };
 }

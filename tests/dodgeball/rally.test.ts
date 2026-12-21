@@ -97,7 +97,7 @@ test("opening rush to 1v2 to catch-and-return without editing match state", asyn
   while (s.tick < 480 && !s.players[0].saves) {
     const u = s.players.map((p, i) => drill(s, i));
     u[0] = input();
-    u[1].aim = -1;
+
     if (s.players[1].out && s.balls.some((b) => b.from >= 2 && Math.abs(s.players[0].x - b.x) < 3.4))
       u[0].catch = true;
     step(s, u);
@@ -105,4 +105,52 @@ test("opening rush to 1v2 to catch-and-return without editing match state", asyn
   }
   assert.ok(outnumbered);
   assert.equal(s.players.map((p) => +!p.out).join(""), "1101");
+});
+
+import { keyboard, drill } from "../../app/dodgeball/drill";
+function fakeKeys() {
+  const source = new EventTarget();
+  function emit(code: string, time: number, up = false, ctrlKey = false) {
+    const event = Object.assign(new Event(up ? "keyup" : "keydown"), { code, ctrlKey });
+    Object.defineProperty(event, "timeStamp", { value: time });
+    source.dispatchEvent(event);
+  }
+  return { keys: keyboard(false, source as Window), emit };
+}
+test("the stock keyboard drill samples F at the same simulation boundary on every display", () => {
+  for (const fps of [30, 60, 120]) {
+    const { keys, emit } = fakeKeys(),
+      advance = clock(),
+      s = rally();
+    emit("KeyF", 4551);
+    emit("KeyF", 4552, true);
+    for (let n = 1; n <= 5 * fps; n++)
+      advance(1 / fps, (behind) => {
+        const u = keys.sample((n * 1000) / fps - behind);
+        if (u.catch) assert.equal(s.tick + 1, 274);
+        step(s, [u, drill(s, 1), drill(s, 2), drill(s, 3)]);
+      });
+    assert.equal(s.players[0].saves, 1);
+    keys.dispose();
+  }
+});
+test("modified key releases clear movement and charge", () => {
+  const { keys, emit } = fakeKeys();
+  for (const key of ["KeyD", "Space"]) emit(key, 1);
+  for (const key of ["KeyD", "Space"]) emit(key, 3, true, true);
+  assert.ok(keys.sample(2).charge);
+  const u = keys.sample();
+  assert.equal(u.x, 0);
+  assert.ok(!u.charge);
+  keys.dispose();
+});
+test("catch expires before a late impact", () => {
+  const s = lane();
+  s.balls[0].vx = 0;
+  s.balls[0].x = 0;
+  step(s, [grab]);
+  for (let i = 0; i < 14; i++) step(s, []);
+  Object.assign(s.balls[0], point(-2.5, 1.36, 0), { vx: -110, from: 2 });
+  step(s, []);
+  assert.ok(s.players[0].out);
 });

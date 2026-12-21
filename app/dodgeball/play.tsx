@@ -19,12 +19,12 @@ export default function Play({ exit }: { exit: () => void }) {
     function draw(now: number) {
       const dt = last ? (now - last) / 1000 : 0;
       last = now;
-      advance(dt, () => {
+      advance(dt, (behind) => {
         if (done) {
           if (!--done) s = rally();
           return;
         }
-        step(s, [keys.sample(), drill(s, 1), drill(s, 2), drill(s, 3)]);
+        step(s, [keys.sample(now - behind), drill(s, 1), drill(s, 2), drill(s, 3)]);
         if ([0, 2].some((i) => s.players[i].out && s.players[i + 1].out)) done = 120;
       });
       view.draw(0, 0, "Broadcast", true, dt, s);
