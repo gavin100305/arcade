@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { test, type TestContext } from "node:test";
+import { raceRelay } from "../../app/couch/relay";
+
+function setup(t: TestContext, enabled = true) {
+  let now = 0, tickets = 0, recover = false;
+  const http: unknown[] = [], seen: unknown[] = [];
+  const sockets: Pipe[] = [];
+  class Pipe {
+    readyState = 1;
+    bufferedAmount = 0;
+    sent: string[] = [];
+    static OPEN = 1;
+    constructor() { sockets.push(this); }
+    send(message: string) { this.sent.push(message); }
+    close() { this.readyState = 3; }
+    onmessage?: (event: { data: string }) => void;
+    emit(data: unknown) { this.onmessage?.({ data: JSON.stringify(data) }); }
+  }
+  const old = Object.getOwnPropertyDescriptors(globalThis);
+  for (const [key, value] of Object.entries({ window: { WebSocket: Pipe }, WebSocket: Pipe, document: { hidden: false } })) {
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+    t.after(() => {
+      if (old[key]) Object.defineProperty(globalThis, key, old[key]);
+      else Reflect.deleteProperty(globalThis, key);
+    });
+  }
+  t.mock.method(performance, "now", () => now);
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body));
+    if (body.action === "socket") {
+      tickets++;
+      return enabled ? Response.json({ url: "wss://example.test", ticket: "key", ttl: 120000 })
+        : new Response(null, { status: 204 });
+    }
+    http.push(body.data);
+    return Response.json([[now, "slow"], [now, "other"]]);
+  });
+  const relay = raceRelay("/lobby", "secret", "race", () => {
+    const frame = [0, true, false, false, recover, true];
+    recover = false;
+    return frame;
+  }, frames => seen.push(frames), () => [0, 1]);
+  t.after(() => relay.dispose());
+  return {
+    relay, sockets, http, seen, tickets: () => tickets,
+    async tick(time: number, recovery = false) {
+      now = time;
+      recover = recovery;
+      await relay.tick(0);
+      await new Promise<void>(resolve => setImmediate(resolve));
+    },
+  };
+}
+
+test("mixed seats keep HTTPS for missing peers and preserve the recovery press on both paths", async t => {
+  const { tick, sockets, http, seen } = setup(t);
+  await tick(0);
+  const pipe = sockets[0];
+  pipe.emit([[0, "fast"], null]);
+  await tick(100, true);
+  assert.deepEqual(seen.at(-1), [null, [100, "other"]]);
+  assert.equal(JSON.parse(pipe.sent[0])[4], true);
+  assert.deepEqual(http[1], JSON.parse(pipe.sent[0]));
+  pipe.emit([null, [100, "fast2"]]);
+  await tick(200);
+  assert.equal(http.length, 2);
+  assert.equal(JSON.parse(pipe.sent[1])[4], false);
+  await tick(600);
+  assert.equal(http.length, 3);
+  const count = seen.length;
+  pipe.emit([[100, "stalled"], null]);
+  assert.equal(seen.length, count);
+  pipe.bufferedAmount = 20000;
+  await tick(700);
+  assert.equal(pipe.readyState, 3);
+  assert.equal(http.length, 4);
+  await tick(1600);
+  assert.equal(sockets.length, 2);
+});
+
+test("renewal retains the same connection across the original expiry", async t => {
+  const { tick, sockets, tickets } = setup(t);
+  await tick(0);
+  await tick(106000);
+  const pipe = sockets[0];
+  assert.ok(pipe.sent.includes("renew:key"));
+  pipe.onmessage?.({ data: "renewed" });
+  await tick(125000);
+  assert.equal(tickets(), 2);
+  assert.equal(sockets.length, 1);
+  assert.equal(pipe.readyState, 1);
+});
+
+test("an unconfigured relay is probed once and never blocks HTTPS", async t => {
+  const { tick, tickets, http, sockets } = setup(t, false);
+  for (const time of [0, 150, 2000, 45000]) await tick(time);
+  assert.equal(tickets(), 1);
+  assert.equal(http.length, 4);
+  assert.equal(sockets.length, 0);
+});

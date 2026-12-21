@@ -177,6 +177,7 @@ export function connect(
         stamps.set(target, packet[0]);
         if (!peers.direct(target)) receive(target, packet[1]);
       }),
+    () => remote ? [0] : screens.flatMap((n, i) => n !== 1 && !peers.direct(n) ? [i] : []),
   );
   function sync(data: Race) {
     phones?.sync(data.offers);

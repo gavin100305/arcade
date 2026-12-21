@@ -17,7 +17,7 @@ async function verify(header, secret) {
   if (grant.expires > Date.now()) return grant;
 }
 
-export default {
+const worker = {
   async fetch(request, env) {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket")
       return new Response("WebSocket required", { status: 426 });
@@ -30,6 +30,8 @@ export default {
     });
   },
 };
+
+export default worker;
 
 export class ArcadeMatch extends DurableObject {
   fetch(request) {

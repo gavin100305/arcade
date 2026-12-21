@@ -50,7 +50,9 @@ test("local relay routes live inputs and separates matches, roles and dashboards
   async function connect(sender: string, token: string, alternate = false, tamper = false) {
     const f = alternate ? await fixture() : { rooms, id };
     const { url, ticket } = await socketTicket(f.rooms, f.id, f.id, sender, token);
+    t.signal.throwIfAborted();
     const ws = new WebSocket(url, ["arcade.v1", tamper ? "x" + ticket.slice(1) : ticket]);
+    t.signal.addEventListener("abort", () => ws.close(), { once: true });
     t.after(() => ws.close());
     await new Promise<void>((resolve, reject) => {
       ws.onopen = () => resolve();

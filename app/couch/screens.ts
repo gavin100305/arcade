@@ -101,6 +101,7 @@ export function screens(
         if (!peers.direct(target)) receive(target, packet[1]);
       });
     },
+    () => remote ? [0] : racers.flatMap((r, i) => r.screen !== 1 && !peers.direct(r.screen) ? [i] : []),
   );
   function changed() {
     if (remote && !peers.transmit(directSample)) relay.changed();

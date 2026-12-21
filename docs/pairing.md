@@ -24,7 +24,7 @@ Keep each phone awake with Arcade open. The laptop marks a driver **Connected** 
 
 Phones on the host laptop and local kart mirrors try local WebRTC discovery first. Remote laptop links and their phones use network discovery from the first attempt. Network discovery also runs on retries and contacts Google's public STUN server at `stun.l.google.com:19302`. This exposes the network’s public IP address to that service. Tap **Retry** on a waiting phone to restart its connection.
 
-The HTTPS backup starts after about a second during connection setup. During play, either side can start switching after 240 ms without a fresh direct message. Stale input is released after about 450 ms, independently of the 1.6-second disconnect threshold. Switching routes does not require rejoining. **Via server** indicates this fallback. Drivers with working direct connections can keep using them in the same race. The server checks each seat against the active race. Redis holds the latest readings in a separate key that expires three seconds after the last exchange. Long round trips can overlap by one request per relay stream. The server rejects older writes from that sender. This path can add steering delay and uses additional Vercel requests and Upstash commands. A direct link is preferable for long sessions.
+The backup connection starts after about a second during connection setup. During play, either side can start switching after 240 ms without a fresh direct message. Stale input is released after about 450 ms, independently of the 1.6-second disconnect threshold. Switching routes does not require rejoining. **Via server** indicates a fallback. The connection test shows **Live relay** for WebSockets or **Server** with a round-trip time for HTTPS. Drivers with working direct connections can keep using them in the same race. The server checks each seat against the active race. For HTTPS, Redis holds the latest readings in a separate key that expires three seconds after the last exchange. Long round trips can overlap by one request per relay stream. The server rejects older writes from that sender. This path can add steering delay and uses additional Vercel requests and Upstash commands. A direct link is preferable for long sessions.
 
 The laptop sends and receives connection descriptions through the authenticated lobby endpoints. Each phone can offer only for its own seat, and only the host can answer. The laptop simulates the race and pauses when a controller stops reporting. Reopen the same tab to reconnect. Refreshing the host restarts the race because the simulation lives in that tab.
 
@@ -102,3 +102,18 @@ Run `pnpm test:pairing` for expiry, authorization, storage, concurrency and QR d
 ```sh
 ARCADE_PAIRING_TEST_ORIGIN=http://localhost:3000 pnpm test:pairing
 ```
+
+## Optional live relay for Racing and Boxing
+
+A direct WebRTC link has priority. When a direct link needs help, the app starts HTTPS exchanges and asks the same authenticated relay endpoint for a socket ticket. A Cloudflare Worker verifies the ticket and routes the WebSocket to one SQLite-backed Durable Object per match. The object forwards inputs and dashboards without writing game frames to a database. Phones receive only their own dashboard. Guest screens receive the host simulation. The host remains authoritative.
+
+Tickets last at most two minutes. Clients renew them on the open socket after the pairing service rechecks the match and seat. Existing tickets can remain usable until expiry, including after the match closes. A rematch has a new ID. The app stops HTTPS exchanges for a stream only when every required peer on that stream is sending recent frames. Blocked sockets, idle connections and mixed-version matches can continue over HTTPS.
+
+### Configuration
+
+Use a confirmed Workers Free account. [Cloudflare documents daily Durable Objects limits and how WebSocket messages count](https://developers.cloudflare.com/durable-objects/platform/pricing/). The allowance is shared across the account. The HTTPS fallback still uses the existing hosting and Redis quotas.
+
+1. Deploy `relay/wrangler.jsonc` with Wrangler 4. The Worker rejects socket upgrades until its secret is installed.
+2. Set `ARCADE_RELAY_SECRET` as a Worker secret and a sensitive server-side environment variable in the app. Use the same randomly generated value of at least 32 bytes in both places. Keep it out of source control, public variables and logs.
+3. Set `ARCADE_RELAY_URL` on the app server to the Worker's `wss://` URL and redeploy the app. Leaving that variable unset keeps the existing direct and HTTPS routes. Remove it and redeploy to disable new tickets.
+4. For local tests, use a separate disposable secret in a private Wrangler dev vars file and the app environment. Run `wrangler dev --local --port 8788 --config relay/wrangler.jsonc --env-file /path/to/dev.vars` and set `ARCADE_RELAY_URL=ws://127.0.0.1:8788` for the app and tests. Run `pnpm exec tsx --test tests/pairing/socket.test.ts tests/track/socket-relay.test.ts`. The live socket test runs only against loopback.

@@ -367,6 +367,9 @@ export function laptopLink(
         apply(i, packet[1]);
       });
     },
+    () => ids.flatMap((id, i) => !keyboard[i] &&
+      (performance.now() - (links.get(id)?.last ?? -Infinity) >= DIRECT_MS ||
+        performance.now() < fallback[i].feedbackUntil) ? [i] : []),
   );
   function reset(i: number) {
     release(pads[i]);
