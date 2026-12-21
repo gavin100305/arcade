@@ -33,10 +33,10 @@ import { levels, type Difficulty } from "../track/opponents";
 const compactQuery = "(max-width: 760px), (pointer: coarse) and (max-height: 500px)";
 
 const difficultyDetails = {
-  Rookie: { icon: Gamepad2, racing: "Slower pace and gentler corners", boxing: "Slower reactions and fewer combos" },
-  Pro: { icon: Zap, racing: "Quicker laps and tighter corners", boxing: "Faster reactions and more combos" },
-  Champion: { icon: Trophy, racing: "Fastest pace and latest braking", boxing: "Tight defense and relentless combos" },
-} satisfies Record<Difficulty, { icon: LucideIcon; racing: string; boxing: string }>;
+  Rookie: { icon: Gamepad2, dodgeball: "Slower reads and wider throws", racing: "Slower pace and gentler corners", boxing: "Slower reactions and fewer combos" },
+  Pro: { icon: Zap, dodgeball: "Active lanes and quicker catches", racing: "Quicker laps and tighter corners", boxing: "Faster reactions and more combos" },
+  Champion: { icon: Trophy, dodgeball: "Lead throws and sharp defense", racing: "Fastest pace and latest braking", boxing: "Tight defense and relentless combos" },
+} satisfies Record<Difficulty, { icon: LucideIcon; racing: string; boxing: string; dodgeball: string }>;
 
 function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; initialDifficulty?: Difficulty; exit: (message?:string) => void}) {
   const [session,setSession] = useState(initial);
@@ -224,7 +224,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
     <button disabled={busy} className="play" onClick={()=>change("renew")}>Refresh invitation</button>;
   const removing = typeof panel === "object" ? panel : undefined;
   const decision = removing ? "Remove player" : host ? "End room" : "Leave screen";
-  if(room.race&&room.game==="Dodgeball")return <Court key={room.race.id}
+  if(room.race&&room.game==="Dodgeball")return <Court level={difficulty} key={room.race.id}
     network={{screen:here,players:room.players,race:room.race,endpoint:url.replace(/\/display$/, "")+"/lobby",bearer:"hostToken" in session?session.hostToken:session.displayToken}}
     exit={()=>void change("manage",{action:"finish",race:room.race?.id})}/>;
   if(room.race&&room.game==="Boxing")return <Bout level={difficulty} key={room.race.id} ids={room.players.map(p=>teams.Boxing.find(id=>id===p.bot)??"boxing")}
@@ -310,7 +310,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
             value: level,
             label: level,
             icon: difficultyDetails[level].icon,
-            description: difficultyDetails[level][room.game === "Boxing" ? "boxing" : "racing"],
+            description: difficultyDetails[level][room.game === "Dodgeball" ? "dodgeball" : room.game === "Boxing" ? "boxing" : "racing"],
           }))}
           onChange={setDifficulty}
         /> : <div className="screen-id"><Monitor size={15}/>{room.mode} · Screen {here}<span> · {room.screens.length} linked</span></div>}
@@ -393,7 +393,7 @@ export function SoloRoom({game, difficulty}: {game: SoloGame; difficulty?: Diffi
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const guest = loadGuest();
-    const pick = teams[game].find(id => id === params.get(game === "Racing" ? "kart" : "fighter"));
+    const pick = teams[game].find(id => id === params.get(game === "Racing" ? "kart" : game === "Dodgeball" ? "bot" : "fighter"));
     const host = {
       username: guest?.username, avatar: guest?.avatar ?? "wave", expression: guest?.expression,
       favourites: pick ? { [game]: pick } : guest?.favourites,
