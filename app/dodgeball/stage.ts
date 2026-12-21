@@ -6,12 +6,13 @@ import { renderScale } from "../render-scale";
 import { ballRadius, craneCamera, gameCamera, introCamera, marks, type Length, type Formation } from "./court";
 import { teams } from "./floor";
 import { drawLabels, labels } from "./tags";
-import { carrying, crouch, hand, side, wind, type Rally } from "./rally";
+import { rise, carrying, crouch, hand, side, wind, type Rally } from "./rally";
 import { buildVenue } from "./venue";
 
 export const shots = ["Broadcast", "Floor", "Gold gate", "Crimson gate", "Crane"] as const;
 export type Shot = (typeof shots)[number];
-export type Setup = { length: Length; formation: Formation; classic: boolean };
+export type Athlete = (typeof import("../profile/guest").teams.Dodgeball)[number];
+export type Setup = { ids?: Athlete[]; length: Length; formation: Formation; classic: boolean };
 
 function contact() {
   return paint(128, 128, (c) => {
@@ -24,7 +25,7 @@ function contact() {
   });
 }
 
-function stagePlayers(scene: T.Group, { length, classic, formation }: Setup) {
+function stagePlayers(scene: T.Group, { length, classic, formation, ids }: Setup) {
   const shade = new T.MeshBasicMaterial({ map: contact(), transparent: true, depthWrite: false });
   const shadow = (x: number, z: number, w: number, d: number) => {
     const mesh = new T.Mesh(new T.PlaneGeometry(w, d), shade);
@@ -34,7 +35,7 @@ function stagePlayers(scene: T.Group, { length, classic, formation }: Setup) {
     return mesh;
   };
   const positions = marks(length, formation);
-  const bots = ([classic ? "dodgeball" : "dash", "orbit", "ember", "tank"] as const).map((id, i) => {
+  const bots = (ids ?? ([classic ? "dodgeball" : "dash", "orbit", "ember", "tank"] as const)).map((id, i) => {
     const bot = buildRobot(id);
     const { x, z } = positions[i];
     const team = i < 2 ? 0 : 1;
@@ -67,7 +68,7 @@ function stagePlayers(scene: T.Group, { length, classic, formation }: Setup) {
       base.push(marker);
     }
     scene.add(bot.root);
-    return { bot, config, base };
+    return { bot, config, base, id };
   });
   const balls = [-1, 1].map((side) => {
     const ball = new T.Group();
@@ -136,7 +137,7 @@ function stagePlayers(scene: T.Group, { length, classic, formation }: Setup) {
     });
   }
   function play(s: Rally) {
-    bots.forEach(({ bot, base, config }, i) => {
+    bots.forEach(({ bot, base, config, id }, i) => {
       const p = s.players[i],
         w = wind(p),
         duck = crouch(p),
@@ -154,9 +155,14 @@ function stagePlayers(scene: T.Group, { length, classic, formation }: Setup) {
       pose(bot, config, s.tick / 60 + i);
       const stride = Math.sin(p.stride * 3.7) * Math.min(1, Math.hypot(p.vx, p.vz) / 5);
       const bend = p.out ? 0.92 : 0.48 + 0.83 * duck + 0.13 * w;
-      bot.athlete.position.y = p.out ? 1.06 : 0.183 + 0.931 * Math.cos(bend);
+      bot.athlete.position.y = p.out ? 1.06 : 0.183 + 0.931 * Math.cos(bend) + rise(p) / 0.82;
       bot.body.rotation.set(p.out ? 0.08 : 0.24 + 0.78 * duck, k * 0.7 * w, -0.07 * stride);
       bot.head.rotation.set(-0.18, -k * 0.6 * w, 0);
+      if (id === "dash") bot.body.rotation.x += w * 0.18;
+      if (id === "orbit") bot.head.rotation.z = w * k * 0.36;
+      if (id === "ember") bot.body.rotation.z += w * k * 0.25;
+      if (id === "tank") bot.body.rotation.x -= w * 0.21;
+      if (id === "dodgeball") bot.head.rotation.x += w * 0.29;
       const hold = carrying(s, i);
       for (const limb of [bot.left, bot.right]) {
         const sign = limb.side;
@@ -179,6 +185,7 @@ function stagePlayers(scene: T.Group, { length, classic, formation }: Setup) {
       outline.scale.setScalar(1.13);
       ball.position.set(b.x, b.y, b.z);
       ball.rotation.set(b.z * 3, 0, -b.x * 3);
+      ball.visible = !b.dead;
       shade.visible = true;
       shade.position.set(b.x, 0.009, b.z);
       shade.scale.setScalar(1 + b.y * 0.32);

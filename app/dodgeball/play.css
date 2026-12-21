@@ -41,3 +41,13 @@
 .db-play small {
   bottom: 2%;
 }
+.db-score {
+  white-space: pre;
+  text-align: center;
+}
+.db-score[data-note]:not([data-note=""])::after {
+  display: block;
+  content: attr(data-note);
+  font-size: 0.76em;
+  color: white;
+}

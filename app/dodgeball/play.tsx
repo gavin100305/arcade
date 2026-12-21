@@ -2,6 +2,8 @@
 import { createPortal } from "react-dom";
 import { useRef, useEffect, useState } from "react";
 import type { Network } from "../boxing/network";
+import { match } from "./match";
+import { teams } from "../profile/guest";
 import { display } from "./display";
 import { clock, rally, step, input, carrying } from "./rally";
 import { drill, keyboard, touchInput } from "./drill";
@@ -21,9 +23,14 @@ export default function Play({ exit, network }: { exit: () => void; network?: Ne
     [info, update] = useState(() => idleDisplay("Ready"));
   useEffect(() => {
     const n = initial.current;
-    const view = display(canvas.current!, overlay.current!);
+    const view = display(
+      canvas.current!,
+      overlay.current!,
+      n && lineup(n.players).map(({ p }) => teams.Dodgeball.find((id) => id === p.bot) ?? "dash"),
+    );
     const s = rally(),
       advance = clock();
+    if (n) s.phase = "ready";
     const net = (link.current = n ? connect(n, s, touch.sample) : null);
     const keys = net ? null : keyboard();
     let frame = 0,
@@ -40,6 +47,10 @@ export default function Play({ exit, network }: { exit: () => void; network?: Ne
         const data = net?.inputs(now - behind);
         waiting = data?.waiting ?? "";
         if (net?.remote || waiting) return;
+        if (data?.inputs) {
+          match(s, data.inputs);
+          return;
+        }
         if (done) {
           if (!--done) Object.assign(s, rally());
           return;
@@ -61,7 +72,28 @@ export default function Play({ exit, network }: { exit: () => void; network?: Ne
             : p
               ? "P" + (index + 1) + " → P" + (p.target + 1)
               : "Dodgeball");
-      hud.current!.textContent = caption;
+      const time = Math.ceil(s.remaining / 60);
+      const count = s.balls
+        .filter((b) => b.owner >= 0)
+        .map((b) => "P" + (b.owner + 1) + " · " + Math.ceil((b.deadline - s.tick) / 60) + "s")
+        .join("  ");
+      const live =
+        s.phase === "finished"
+          ? s.winner < 0
+            ? "Draw"
+            : s.winner
+              ? "Crimson win"
+              : "Gold win"
+          : s.phase === "ready"
+            ? (s.sudden ? "Sudden death" : "Round " + s.round) + " · " + Math.ceil((180 - s.age) / 60)
+            : s.phase === "break"
+              ? s.event
+              : (s.sudden ? "OT " : "") + Math.floor(time / 60) + ":" + String(time % 60).padStart(2, "0");
+      hud.current!.textContent = n
+        ? waiting || "Gold " + s.score[0] + "   " + live + "   " + s.score[1] + " Crimson"
+        : caption;
+      if (n) hud.current!.dataset.note = (s.tick - s.at < 40 ? s.event + "  " : "") + count;
+
       if (process.env.NODE_ENV === "development") hud.current!.dataset.target = String(s.players[0].target);
       if (p) {
         const power = carrying(s, index) ? "Block" : "Catch";

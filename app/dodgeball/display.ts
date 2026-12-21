@@ -3,8 +3,8 @@ import { stage, type Setup } from "./stage";
 import { gameCamera } from "./court";
 import { labels, drawLabels } from "./tags";
 import type { Rally } from "./rally";
-export function display(root: HTMLDivElement, overlay: HTMLCanvasElement) {
-  const setup: Setup = { length: 20, classic: false, formation: "Rush" };
+export function display(root: HTMLDivElement, overlay: HTMLCanvasElement, ids?: Setup["ids"]) {
+  const setup: Setup = { ids, length: 20, classic: false, formation: "Rush" };
   const camera = new PerspectiveCamera();
   let worker: Worker | undefined,
     view: ReturnType<typeof stage> | undefined,
@@ -45,7 +45,8 @@ export function display(root: HTMLDivElement, overlay: HTMLCanvasElement) {
         width,
         height,
         state.serial,
-        ...state.players.flatMap((p) => [p.x, p.z, p.yaw, p.action, p.left, p.power, p.out]),
+        state.phase,
+        ...state.players.flatMap((p) => [p.x, p.z, p.yaw, p.action, p.left, p.power, p.jump, p.out]),
         ...state.balls.flatMap((b) => [b.x, b.y, b.z]),
       ].join();
       if (key === last || !width || !height) return;

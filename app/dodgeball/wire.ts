@@ -113,6 +113,9 @@ export function validCourt(value: unknown): value is Frame {
     typeof f.waiting === "string" &&
     !!s &&
     Number.isSafeInteger(s.tick) &&
+    ["intro", "ready", "play", "break", "finished"].includes(s.phase) &&
+    finite(s.age, s.remaining, s.round, s.winner) &&
+    [s.score, s.baseline].every((a) => Array.isArray(a) && a.length === 2 && a.every(Number.isFinite)) &&
     typeof s.event === "string" &&
     finite(s.serial, s.at) &&
     typeof s.sudden === "boolean" &&
@@ -128,6 +131,7 @@ export function validCourt(value: unknown): value is Frame {
         p.target >= 0 &&
         p.target < 4 &&
         finite(
+          p.jump,
           p.x,
           p.z,
           p.yaw,
@@ -153,7 +157,10 @@ export function validCourt(value: unknown): value is Frame {
         b &&
         b.id === i &&
         [b.owner, b.from].every((x) => Number.isInteger(x) && x >= -1 && x < 4) &&
-        finite(b.x, b.y, b.z, b.vx, b.vy, b.vz, b.spin, b.dead, b.lock, b.deadline),
+        Number.isInteger(b.passTo) &&
+        b.passTo >= -1 &&
+        b.passTo < 4 &&
+        finite(b.passTicks, b.x, b.y, b.z, b.vx, b.vy, b.vz, b.spin, b.dead, b.lock, b.deadline),
     ) &&
     JSON.stringify(value).length < 3700
   );

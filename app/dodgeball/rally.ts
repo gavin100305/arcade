@@ -41,6 +41,7 @@ function spawn(i: number, x: number, z: number) {
     aim: 0,
     style: 0,
     stride: 0,
+    jump: 0,
     hits: 0,
     catches: 0,
     saves: 0,
@@ -50,6 +51,13 @@ function spawn(i: number, x: number, z: number) {
 export function rally() {
   return {
     tick: 0,
+    phase: "play" as "intro" | "ready" | "play" | "break" | "finished",
+    age: 0,
+    remaining: 3600,
+    round: 1,
+    score: [0, 0],
+    winner: -1,
+    baseline: [0, 0],
     players: marks(20, "Rush").map(({ x, z }, i) => spawn(i, x, z)),
     balls: [-1, 1].map((s, id) => ({
       id,
@@ -65,6 +73,8 @@ export function rally() {
       lock: 0,
       dead: 0,
       deadline: 0,
+      passTo: -1,
+      passTicks: 0,
     })),
     event: "",
     at: -1,
@@ -91,6 +101,9 @@ export function local(p: Player, right: number, y: number, forward: number) {
 export function crouch(p: Player) {
   return p.action === "duck" ? Math.min(1, p.left / 4, (28 - p.left) / 4) : 0;
 }
+export function rise(p: Player) {
+  return 0.62 * Math.sin((Math.PI * p.jump) / 22);
+}
 export function releaseTicks(p: Player) {
   return 7 + Math.round(p.power * 6);
 }
@@ -108,7 +121,7 @@ export function hand(p: Player) {
   return local(
     p,
     open ? 0 : side(p.i) * (0.39 + 0.38 * w - 0.15 * reach),
-    1.36 + 0.55 * w + 0.25 * reach - 0.84 * crouch(p),
+    1.36 + 0.55 * w + 0.25 * reach - 0.84 * crouch(p) + rise(p) - (p.style === 1 ? 0.69 * (w + reach) : 0),
     open ? 0.8 : 0.61 - 0.86 * w + 0.29 * reach,
   );
 }
@@ -127,6 +140,8 @@ export function possess(s: Rally, b: Ball, p: Player) {
     vz: 0,
     spin: 0,
     deadline: s.tick + 300,
+    passTo: -1,
+    passTicks: 0,
   });
   p.safe = 0;
 }
@@ -135,6 +150,8 @@ function loose(b: Ball) {
   b.lock = 10;
   b.spin = 0;
   b.deadline = 0;
+  b.passTo = -1;
+  b.passTicks = 0;
 }
 function launch(s: Rally, p: Player, b: Ball) {
   const t = s.players[p.target],
@@ -142,13 +159,15 @@ function launch(s: Rally, p: Player, b: Ball) {
     dz = t.z - b.z + p.aim * 3;
   const dist = Math.max(0.1, Math.hypot(dx, dz)),
     speed = 15 + p.power * 7,
-    seconds = dist / speed;
+    seconds = Math.max(0.07, dist / speed);
+  const spin = p.style === 3 ? side(p.i) * 12 : 0;
   Object.assign(b, {
     owner: -1,
     from: p.i,
     vx: (speed * dx) / dist,
-    vz: (speed * dz) / dist,
-    vy: (1.36 - b.y) / seconds + 5 * seconds,
+    vz: (speed * dz) / dist - spin * seconds * 0.5,
+    spin,
+    vy: ((p.style === 1 ? 0.62 : 1.36) - b.y) / seconds + 5 * seconds,
     deadline: 0,
   });
   cue(s, "Throw");
@@ -156,6 +175,7 @@ function launch(s: Rally, p: Player, b: Ball) {
 function move(s: Rally, p: Player, u: Input) {
   if (p.out) return;
   const held = carrying(s, p.i);
+  if (p.jump) p.jump--;
   if (p.safe) p.safe--;
   if (p.recovery) p.recovery--;
   if (p.left && !--p.left) {
@@ -181,13 +201,27 @@ function move(s: Rally, p: Player, u: Input) {
   const m = Math.hypot(u.x, u.z);
   if (u.cancel && p.action === "load") stop(p);
   if (!p.recovery && !p.left) {
-    if ((u.fire || u.charge) && held && !u.cancel) {
+    const mate = s.players[p.i ^ 1];
+    if (u.pass && held && !mate.out && !carrying(s, mate.i) && !s.balls.some((b) => b.passTo === mate.i)) {
+      held.owner = -1;
+      held.passTo = mate.i;
+      held.passTicks = Math.max(5, Math.ceil(distance(p, mate) * 4));
+      p.recovery = 14;
+      stop(p);
+      cue(s, "Pass");
+    } else if (u.catch && held) {
+      p.action = "block";
+      p.left = 15;
+      p.recovery = 36;
+    } else if ((u.fire || u.charge) && held && !u.cancel) {
       p.safe = 0;
       if (u.fire) {
         p.action = "throw";
         p.left = releaseTicks(p);
         p.style = u.style;
+        if (u.style === 2) p.jump = 22;
       } else {
+        p.style = u.style;
         p.action = "load";
         p.power = Math.min(1, p.power + 1 / 32);
       }
@@ -234,18 +268,20 @@ export function sweep(a: Point, b: Point, c: Point, d: Point, r: number) {
 }
 function volumes(p: Player) {
   const h = 1 - 0.64 * crouch(p);
-  return [
+  const v = [
     hand(p),
     local(p, 0, 1.81 * h, 0.08),
     local(p, 0, 1.13 * h, 0.05),
     ...[-1, 1].flatMap((k) => [local(p, 0.21 * k, 0.48 * h, 0), local(p, 0.43 * k, 1.28 * h, 0.18)]),
   ];
+  for (const part of v.slice(1)) part.y += rise(p);
+  return v;
 }
 function collect(s: Rally) {
   const taken = new Set<number>();
   const claims = s.balls
     .flatMap((b) =>
-      b.owner >= 0 || b.from >= 0 || b.lock || b.dead || b.y > 1
+      b.passTo >= 0 || b.owner >= 0 || b.from >= 0 || b.lock || b.dead || b.y > 1
         ? []
         : s.players
             .filter((p) => !p.out && !p.left && !carrying(s, p.i))
@@ -263,11 +299,37 @@ function flight(s: Rally, old: Point[][]) {
   const events: { t: number; b: Ball; i: number; glove: boolean }[] = [];
   const now = s.players.map(volumes);
   const paths = s.balls.map((b) => {
+    if (b.dead) {
+      if (!--b.dead) {
+        b.y = R;
+        b.x = clamp(b.x, -9, 9);
+        b.z = clamp(b.z, -4, 4);
+        b.lock = 0;
+      }
+      return;
+    }
+    if (b.passTo >= 0) {
+      const mate = s.players[b.passTo],
+        target = hand(mate);
+      if (mate.out || carrying(s, mate.i)) {
+        loose(b);
+        return;
+      }
+      for (const axis of ["x", "y", "z"] as const) b[axis] += (target[axis] - b[axis]) / b.passTicks;
+      if (!--b.passTicks) {
+        const limit = b.deadline;
+        stop(mate);
+        possess(s, b, mate);
+        b.deadline = limit;
+      }
+      return;
+    }
     if (b.owner >= 0) {
       Object.assign(b, hand(s.players[b.owner]));
       return;
     }
     if (b.lock) b.lock--;
+    b.vz += b.spin / hz;
     const a = point(b.x, b.y, b.z);
     if (b.y <= R && b.vy === 0 && b.from < 0) {
       b.vx *= 0.965;
@@ -292,7 +354,8 @@ function flight(s: Rally, old: Point[][]) {
       for (const p of s.players) {
         if (p.out || p.safe || side(p.i) === side(b.from)) continue;
         const face = b.vx * Math.sin(p.yaw) + b.vz * Math.cos(p.yaw) < -0.44 * Math.hypot(b.vx, b.vz);
-        const ready = face && p.action === "catch" && !carrying(s, p.i);
+        const ready =
+          face && ((p.action === "catch" && !carrying(s, p.i)) || (p.action === "block" && !!carrying(s, p.i)));
         now[p.i].forEach((center, j) => {
           const t = sweep(
             a,
@@ -320,6 +383,12 @@ function flight(s: Rally, old: Point[][]) {
     const from = b.from;
     if (i < 0) {
       if (from >= 0) loose(b);
+      if (i !== -1 && b.y > R + 0.7) {
+        b.dead = 60;
+        b.vx = b.vy = b.vz = 0;
+        cue(s, "Out of bounds");
+        continue;
+      }
       if (i === -1) {
         b.y = R;
         b.vy = Math.abs(b.vy) > 0.7 ? -b.vy * 0.52 : 0;
@@ -332,7 +401,17 @@ function flight(s: Rally, old: Point[][]) {
     const p = s.players[i],
       shooter = s.players[from];
     shooter.shots++;
-    if (glove && !carrying(s, i) && !eliminated.has(i)) {
+    const shield = carrying(s, i);
+    if (glove && p.action === "block" && shield && !eliminated.has(i)) {
+      loose(shield);
+      loose(b);
+      stop(p);
+      shield.vz = 2;
+      b.vx *= -0.38;
+      b.vz *= -0.38;
+      b.vy = 2;
+      cue(s, "Blocked");
+    } else if (glove && !carrying(s, i) && !eliminated.has(i)) {
       stop(p);
       possess(s, b, p);
       p.catches++;
@@ -374,6 +453,19 @@ function flight(s: Rally, old: Point[][]) {
 export function step(s: Rally, inputs: Input[]) {
   const old = s.players.map(volumes);
   s.tick++;
+  for (const b of s.balls) {
+    if (!b.deadline || s.tick < b.deadline) continue;
+    const holder = s.players[b.owner >= 0 ? b.owner : b.passTo];
+    if (b.owner >= 0) stop(holder);
+    loose(b);
+    Object.assign(b, point(-side(holder.i) * 0.53, R, clamp(b.z, -4, 4)), {
+      vx: -side(holder.i) * 3,
+      vz: 0,
+      vy: 0,
+      lock: 15,
+    });
+    cue(s, "Turnover");
+  }
   s.players.forEach((p, i) => move(s, p, inputs[i] ?? input()));
   flight(s, old);
   collect(s);
