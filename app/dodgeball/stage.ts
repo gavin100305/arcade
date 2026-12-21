@@ -3,7 +3,7 @@ import { defaults, grip, pose } from "../characters/pose";
 import { buildRobot } from "../characters/robot";
 import { paint } from "../track/kit";
 import { renderScale } from "../render-scale";
-import { ballRadius, craneCamera, gameCamera, marks, type Length, type Formation } from "./court";
+import { ballRadius, craneCamera, gameCamera, introCamera, marks, type Length, type Formation } from "./court";
 import { teams } from "./floor";
 import { drawLabels, labels } from "./tags";
 import { buildVenue } from "./venue";
@@ -185,8 +185,6 @@ export function stage(canvas: HTMLCanvasElement, setup: Setup, overlay?: HTMLCan
   light.shadow.normalBias = 0.022;
   light.shadow.intensity = 0.56;
   renderer.shadowMap.type = T.PCFShadowMap;
-  const from = new T.Vector3(),
-    look = new T.Vector3();
   let width = 0,
     height = 0;
   function resize() {
@@ -212,28 +210,12 @@ export function stage(canvas: HTMLCanvasElement, setup: Setup, overlay?: HTMLCan
       resize();
     }
 
-    const pitch = setup.length / 2;
     const crane = shot === "Crane" ? T.MathUtils.smoothstep(elapsed, 0, 3.6) : 0;
     const live = shot === "Broadcast" || crane === 1;
     players.animate(time, live);
     if (live) gameCamera(camera, setup.length, width / height);
     else if (shot === "Crane") craneCamera(camera, broadcast, setup.length, crane);
-    else {
-      camera.aspect = width / height;
-      if (shot === "Floor") {
-        from.set(2.45, 0.54, 4.88);
-        look.set(-1.8, 1.04, 1.16);
-        camera.fov = 51;
-      } else {
-        const s = shot === "Gold gate" ? -1 : 1;
-        from.set(-s * 1.6, 1.07, 0);
-        look.set(s * (pitch + 2), 2.45, 0);
-        camera.fov = 48;
-      }
-      camera.position.copy(from);
-      camera.lookAt(look);
-      camera.updateProjectionMatrix();
-    }
+    else introCamera(camera, setup.length, width / height, shot);
     roof.visible = camera.position.y < 10;
     const fog = scene.fog as T.Fog;
     fog.near = camera.position.length() + 7;

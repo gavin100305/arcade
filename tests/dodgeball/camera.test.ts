@@ -1,7 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PerspectiveCamera, Vector3 } from "three";
-import { lengths, formations, marks, gameCamera, depth, ballRadius } from "../../app/dodgeball/court";
+import { labels, overlaps } from "../../app/dodgeball/tags";
+import {
+  craneCamera,
+  introCamera,
+  lengths,
+  formations,
+  marks,
+  gameCamera,
+  depth,
+  ballRadius,
+} from "../../app/dodgeball/court";
 
 for (const length of lengths)
   test(length + " m court fits the camera and leaves room for the score", () => {
@@ -32,9 +42,6 @@ for (const length of lengths)
       assert.ok(farBall.x * width >= 12);
     }
   });
-
-import { craneCamera } from "../../app/dodgeball/court";
-import { labels, overlaps } from "../../app/dodgeball/tags";
 
 for (const length of lengths) {
   test(length + " m crossfire labels clear all four bodies and both loaded balls", () => {
@@ -72,7 +79,7 @@ for (const length of lengths) {
     }
   });
   test(length + " m opening lift keeps athletes in frame and settles without a final zoom", () => {
-    for (const aspect of [4 / 3, 16 / 9, 2.4]) {
+    for (const aspect of [820 / 1180, 4 / 3, 16 / 9, 2.4]) {
       const end = new PerspectiveCamera(),
         camera = new PerspectiveCamera();
       gameCamera(end, length, aspect);
@@ -94,3 +101,29 @@ for (const length of lengths) {
     }
   });
 }
+
+test("opening shots frame both teammates and both loose balls on portrait and landscape tablets", () => {
+  const camera = new PerspectiveCamera();
+  for (const length of lengths)
+    for (const aspect of [600 / 1024, 820 / 1180, 3 / 4, 4 / 3, 16 / 9]) {
+      function visible(p: Vector3, r: number) {
+        const v = p.clone().project(camera);
+        const margin =
+          (r * camera.projectionMatrix.elements[0]) / -p.clone().applyMatrix4(camera.matrixWorldInverse).z;
+        assert.ok(
+          Math.abs(v.x) + margin < 0.98 && Math.abs(v.y) + margin * aspect < 0.98,
+          JSON.stringify({ length, aspect, p, v, margin }),
+        );
+      }
+      for (const side of [-1, 1]) {
+        introCamera(camera, length, aspect, side < 0 ? "Gold gate" : "Crimson gate");
+        for (const p of marks(length, "Rush").filter((p) => Math.sign(p.x) === side)) {
+          visible(p.clone().setY(1.84), 0.7);
+          visible(p, 0.42);
+        }
+      }
+      introCamera(camera, length, aspect, "Floor");
+      for (const side of [-1, 1]) visible(new Vector3(side * 0.58, ballRadius, side * 2.32), ballRadius);
+      for (const p of marks(length, "Rush").slice(0, 2)) visible(p.clone().setY(1.84), 0.7);
+    }
+});

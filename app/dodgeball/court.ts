@@ -58,3 +58,28 @@ export function craneCamera(
   camera.fov = (360 / Math.PI) * Math.atan(width / (2 * span(camera) * end.aspect));
   camera.updateProjectionMatrix();
 }
+
+// The tunnel and floor shots have two subjects. On narrower displays
+// widen the vertical lens just enough to protect their horizontal framing.
+export function introCamera(
+  camera: PerspectiveCamera,
+  length: Length,
+  aspect: number,
+  shot: "Floor" | "Gold gate" | "Crimson gate",
+) {
+  const floor = shot === "Floor";
+  camera.aspect = aspect;
+  if (floor) {
+    camera.position.set(2.45, 0.54, 4.88);
+    camera.lookAt(-1.8, 1.04, 1.16);
+  } else {
+    const side = shot === "Gold gate" ? -1 : 1;
+    camera.position.set(-side * 1.6, 1.07, 0);
+    camera.lookAt(side * (length / 2 + 2), 2.45, 0);
+  }
+  const lens = Math.tan(((floor ? 51 : 48) * Math.PI) / 360);
+  const minAspect = floor ? 1.44 : 1.32;
+  camera.fov = (360 / Math.PI) * Math.atan(lens * Math.max(1, minAspect / aspect));
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+}
