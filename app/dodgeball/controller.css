@@ -161,3 +161,26 @@
 .db-pad[data-small] .db-tech {
   inset-inline: 30%;
 }
+.db-pad button:disabled {
+  opacity: 0.46;
+}
+.db-phone-result {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 1em;
+  background: #211c1b;
+  color: #fff;
+}
+.db-phone-result b {
+  font:
+    900 13cqh var(--arcade-font-display),
+    sans-serif;
+  color: var(--team);
+  letter-spacing: -0.045em;
+}
+.db-phone-result ~ * {
+  visibility: hidden;
+}

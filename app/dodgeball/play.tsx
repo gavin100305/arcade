@@ -2,6 +2,7 @@
 import { createPortal } from "react-dom";
 import { useRef, useEffect, useState } from "react";
 import type { Network } from "../boxing/network";
+import { Results, lastPlay } from "./broadcast";
 import { courtSound } from "./audio";
 import { Entrance } from "./lineup";
 import { introTime, shotAt } from "./intro";
@@ -10,7 +11,7 @@ import type { Difficulty } from "../track/opponents";
 import { match } from "./match";
 import { teams } from "../profile/guest";
 import { display } from "./display";
-import { clock, rally, step, carrying } from "./rally";
+import { clock, rally, step, carrying, type Rally } from "./rally";
 import { drill, keyboard, touchInput } from "./drill";
 import { connect } from "./network";
 import { lineup } from "./wire";
@@ -40,7 +41,10 @@ export default function Play({
   const skip = useRef(false),
     replay = useRef(false);
   const [shot, cut] = useState(network ? 0 : -1);
-  const [finished, finish] = useState(false);
+  const [finished, finish] = useState<Rally>();
+  const [watching, watch] = useState(false);
+  const playback = useRef<number | null>(null);
+  const [clip] = useState(lastPlay);
   const [touch] = useState(touchInput);
   const [tablet, show] = useState(-1),
     [info, update] = useState(() => idleDisplay("Ready"));
@@ -108,9 +112,10 @@ export default function Play({
         );
         if ([0, 2].some((i) => s.players[i].out && s.players[i + 1].out)) done = 120;
       });
+      if (n) clip.record(s);
       if (s.phase === "finished" && !done) {
         done = 1;
-        finish(true);
+        finish(structuredClone(s));
       }
       sound.update(s, !!waiting);
       const cue = s.phase === "intro" ? shotAt(introTime(s.age, reduced)) : -1;
@@ -118,7 +123,12 @@ export default function Play({
         current = cue;
         cut(cue);
       }
-      view.draw(s, dt);
+      const highlight = playback.current === null ? undefined : clip.frame(now - playback.current);
+      if (!highlight && playback.current !== null) {
+        playback.current = null;
+        watch(false);
+      }
+      view.draw(highlight ?? s, dt);
       const p = s.players[index];
       const caption =
         waiting ||
@@ -156,9 +166,31 @@ export default function Play({
         hud.current!.dataset.note =
           s.phase === "intro" ? "" : (s.tick - s.at < 40 ? s.event + "  " : "") + count;
 
+      if (n) {
+        hud.current!.dataset.live = String(s.phase !== "intro");
+        if (s.phase === "finished") {
+          hud.current!.textContent = highlight ? "Last play · ½×" : "";
+          hud.current!.dataset.note = "";
+        } else if (s.phase === "play") {
+          const safe = s.players.filter((p) => p.safe).map((p) => "P" + (p.i + 1) + " shield");
+          const aims = order.flatMap(({ p }, i) =>
+            !p.cpu && !p.paired && (p.screen ?? 1) === n.screen && !s.players[i].out
+              ? ["P" + (i + 1) + " → P" + (s.players[i].target + 1)]
+              : [],
+          );
+          const dead = s.balls.some((b) => b.dead) ? "Ball returning" : "";
+          hud.current!.dataset.note = [...aims, hud.current!.dataset.note, ...safe, dead]
+            .filter(Boolean)
+            .join("   ");
+        }
+      }
       if (process.env.NODE_ENV === "development") hud.current!.dataset.target = String(s.players[0].target);
       if (p) {
-        const power = carrying(s, index) ? "Block" : "Catch";
+        const power = carrying(s, index)
+          ? s.players[index ^ 1].out || carrying(s, index ^ 1)
+            ? "Guard"
+            : "Block"
+          : "Catch";
         if (lastInfo !== power + p.target) {
           lastInfo = power + p.target;
           update({ ...idleDisplay(""), power, speed: p.target + 1 });
@@ -175,7 +207,7 @@ export default function Play({
       view.dispose();
       sound.dispose();
     };
-  }, [touch, level]);
+  }, [touch, level, clip]);
   useEffect(() => {
     if (network) link.current?.sync(network.race);
   }, [network]);
@@ -210,12 +242,31 @@ export default function Play({
             </button>
           )}
         </>
+      ) : watching ? (
+        <button
+          className="db-end-replay"
+          onClick={() => {
+            playback.current = null;
+            watch(false);
+          }}
+        >
+          Back to results
+        </button>
       ) : finished ? (
-        network?.screen === 1 && (
-          <button className="db-rematch" disabled={busy} onClick={rematch}>
-            Rematch
-          </button>
-        )
+        <Results
+          s={finished}
+          players={lineup(network?.players ?? []).map((a) => a.p)}
+          busy={busy}
+          rematch={network?.screen === 1 ? rematch : undefined}
+          replay={
+            clip.available()
+              ? () => {
+                  playback.current = performance.now();
+                  watch(true);
+                }
+              : undefined
+          }
+        />
       ) : tablet >= 0 ? (
         <Controls
           compact

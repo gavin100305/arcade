@@ -1,4 +1,6 @@
 import { introTime, openingCamera, introduction } from "./intro";
+import { confetti } from "../boxing/finale";
+import { celebrations } from "../characters/celebrations";
 import * as T from "three";
 import { defaults, grip, pose } from "../characters/pose";
 import { buildRobot } from "../characters/robot";
@@ -157,6 +159,7 @@ function stagePlayers(scene: T.Group, { length, classic, formation, ids }: Setup
       bot.root.rotation.y = p.out ? 0 : p.yaw;
       for (const o of base) {
         o.visible = !p.out;
+        if (o === base[1]) o.scale.setScalar(p.safe ? 1.36 : 1);
         o.position.x = x;
         o.position.z = z;
       }
@@ -199,8 +202,25 @@ function stagePlayers(scene: T.Group, { length, classic, formation, ids }: Setup
       shade.scale.setScalar(1 + b.y * 0.32);
     });
   }
+  function winners(s: Rally, t: number, portrait: boolean) {
+    balls.forEach(({ ball, shade }) => {
+      ball.visible = shade.visible = false;
+    });
+    bots.forEach(({ bot, config, base }, i) => {
+      bot.root.visible = s.winner < 0 || Math.floor(i / 2) === s.winner;
+      base.forEach((o) => (o.visible = false));
+      if (!bot.root.visible) return;
+      const x = s.winner < 0 ? (i - 1.5) * 1.22 : (i % 2 ? 1 : -1) * 0.98;
+      bot.root.position.set(x, 0, 0);
+      bot.root.rotation.y = (portrait ? 0 : 0.33) - x * 0.1;
+      base[0].visible = true;
+      base[0].position.set(x, 0.009, 0);
+      pose(bot, { ...config, face: "Happy", motion: s.winner < 0 ? "Wave" : celebrations[i] }, t);
+    });
+  }
   return {
     play,
+    winners,
     intro: (t: number) => introduction(t, bots, balls),
     animate,
     positions,
@@ -239,6 +259,8 @@ export function stage(
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(40, 1, 0.06, 110);
   const { roof, light } = buildVenue(scene, setup.length);
+  const paper = confetti(scene);
+  paper(-1, 0);
   const actors = new T.Group();
   scene.add(actors);
   let players = stagePlayers(actors, setup);
@@ -290,13 +312,29 @@ export function stage(
 
     const crane = shot === "Crane" ? T.MathUtils.smoothstep(elapsed, 0, 3.6) : 0;
     const intro = state?.phase === "intro";
-    const live = !intro && (shot === "Broadcast" || crane === 1);
+    const final = state?.phase === "finished";
+    const live = !final && !intro && (shot === "Broadcast" || crane === 1);
     if (state) {
       players.play(state);
       dirty = true;
     } else players.animate(time, live);
     light.intensity = 1.78;
-    if (intro) {
+    paper(final && !setup.reduced && state.winner >= 0 ? state.age / 60 : -1, 0);
+    if (final) {
+      const portrait = width <= height;
+      players.winners(state, setup.reduced ? 0 : state.age / 60, portrait);
+      camera.aspect = width / height;
+      camera.fov = portrait ? 51 : 38;
+      const dist = Math.max(
+        portrait ? 6.6 : 5.5,
+        (portrait ? (state.winner < 0 ? 6.6 : 4.6) : state.winner < 0 ? 16.8 : 12.3) / camera.aspect,
+      );
+      const x = portrait ? 0 : dist * 0.168 * camera.aspect;
+      camera.position.set(x, 1.62, dist);
+      camera.lookAt(x, portrait ? 1.1 - dist * 0.225 : 1.12, 0);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+    } else if (intro) {
       const t = introTime(state.age, !!setup.reduced);
       players.intro(t);
       openingCamera(camera, broadcast, t);

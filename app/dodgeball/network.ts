@@ -70,14 +70,25 @@ export function connect(n: Network, s: Rally, tablet: (key: Input) => Input) {
             : s.winner === Math.floor(j / 2)
               ? "You win!"
               : "Match over"
-          : waiting || (p.out ? "On bench" : s.tick - s.at < 34 ? s.event : "Ready"),
+          : waiting ||
+              (s.phase === "intro"
+                ? "Lineup"
+                : s.phase === "ready"
+                  ? "Ready · " + Math.ceil((180 - s.age) / 60)
+                  : s.phase === "break"
+                    ? s.event
+                    : p.out
+                      ? "On bench"
+                      : s.tick - s.at < 34
+                        ? s.event
+                        : "Ready"),
       ),
       phase:
         s.phase === "finished" ? ("finished" as const) : waiting ? ("waiting" as const) : ("drive" as const),
       rank: j + 1,
       speed: p.target + 1,
       hit: p.out,
-      power: held ? "Block" : "Catch",
+      power: held ? (s.players[j ^ 1].out || carrying(s, j ^ 1) ? "Guard" : "Block") : "Catch",
       remaining: held ? Math.ceil((held.deadline - s.tick) / 60) : 0,
     };
   }

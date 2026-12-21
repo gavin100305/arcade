@@ -90,6 +90,12 @@ export function Controls({ players, index, info, send, close, compact }: Props) 
   }, [send]);
   return (
     <div className="db-pad" data-small={compact || undefined} data-red={index > 1} ref={pad}>
+      {!compact && info.phase === "finished" && (
+        <div className="db-phone-result">
+          <b>{info.label}</b>
+          <span>Results on the big screen</span>
+        </div>
+      )}
       <header>
         {close && <button onClick={close}>Done</button>}
         <strong>
@@ -153,13 +159,13 @@ export function Controls({ players, index, info, send, close, compact }: Props) 
       <div className="db-defense">
         <button onPointerDown={() => emit({ catch: true })}>
           <Shield />
-          {info.power === "Block" ? "Block" : "Catch"}
+          {info.power === "Block" || info.power === "Guard" ? "Block" : "Catch"}
         </button>
         <button onPointerDown={() => emit({ defend: true })}>
           <Undo2 />
           Duck / dodge
         </button>
-        <button onPointerDown={() => emit({ pass: true })}>
+        <button disabled={!close && info.power !== "Block"} onPointerDown={() => emit({ pass: true })}>
           <ArrowRightLeft />
           Pass
         </button>

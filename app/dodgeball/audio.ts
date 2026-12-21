@@ -4,6 +4,9 @@ import { shotAt } from "./intro";
 
 export function courtSound() {
   const { sound, crowd, dispose } = arenaSound();
+  let serial = -1,
+    peak = 0;
+  const velocity = [0, 0];
   let last = -1,
     beat = -1,
     prev = "";
@@ -42,6 +45,34 @@ export function courtSound() {
         sound(1940, 1800, 0.055, 0.35);
         crowd(0.15);
       }
+      if (s.phase === "play") {
+        if (serial !== s.serial) {
+          if (s.event === "Throw") sound(450, 1800, 0.12, 0.12, 0, true);
+          if (
+            s.event === "Blocked" ||
+            s.event.includes("out") ||
+            s.event.includes("caught") ||
+            s.event.includes("returns")
+          ) {
+            thump();
+            peak = 0.95;
+            if (s.event.includes("returns") || s.event.includes("caught")) sound(510, 1050, 0.08, 0.26);
+          }
+        }
+        s.balls.forEach((b, i) => {
+          if (velocity[i] < -1.5 && b.vy >= 0 && b.y < 0.4) thump();
+          velocity[i] = b.vy;
+        });
+        peak *= 0.96;
+        crowd(0.1 + peak);
+      }
+      if ((s.phase === "finished" || s.phase === "break") && s.phase !== prev) {
+        crowd(1);
+        sound(580, 340, 0.2, 1, 0, true);
+        if (s.phase === "finished")
+          [294, 370, 440, 587, 880].forEach((hz, i) => sound(hz, hz, 0.075, 0.85, 0.18 * i));
+      }
+      serial = s.serial;
       prev = s.phase;
     },
   };
