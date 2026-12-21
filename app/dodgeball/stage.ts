@@ -203,7 +203,12 @@ function disposeTree(tree: T.Object3D) {
     m.dispose();
   });
 }
-export function stage(canvas: HTMLCanvasElement, setup: Setup, overlay?: HTMLCanvasElement) {
+export function stage(
+  canvas: HTMLCanvasElement | OffscreenCanvas,
+  setup: Setup,
+  overlay?: HTMLCanvasElement,
+  size?: { width: number; height: number; ratio: number },
+) {
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -240,12 +245,12 @@ export function stage(canvas: HTMLCanvasElement, setup: Setup, overlay?: HTMLCan
   let width = 0,
     height = 0;
   function resize() {
-    width = Math.max(canvas.clientWidth, 1);
-    height = Math.max(canvas.clientHeight, 1);
+    width = Math.max(size?.width ?? (canvas as HTMLCanvasElement).clientWidth, 1);
+    height = Math.max(size?.height ?? (canvas as HTMLCanvasElement).clientHeight, 1);
     dirty = true;
     renderer.setPixelRatio(
       full
-        ? scale.ratio(width, height, window.devicePixelRatio, 2300000)
+        ? scale.ratio(width, height, size?.ratio ?? window.devicePixelRatio, 2300000)
         : 0.68 * Math.min(1, Math.sqrt(2300000 / (width * height))),
     );
     renderer.setSize(width, height, false);
@@ -253,8 +258,8 @@ export function stage(canvas: HTMLCanvasElement, setup: Setup, overlay?: HTMLCan
   }
   function draw(time: number, elapsed: number, shot: Shot, effects: boolean, dt: number, state?: Rally) {
     if (
-      width !== canvas.clientWidth ||
-      height !== canvas.clientHeight ||
+      width !== (size?.width ?? (canvas as HTMLCanvasElement).clientWidth) ||
+      height !== (size?.height ?? (canvas as HTMLCanvasElement).clientHeight) ||
       full !== effects ||
       (effects && scale.sample(dt))
     ) {

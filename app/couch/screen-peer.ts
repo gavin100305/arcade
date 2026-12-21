@@ -31,7 +31,7 @@ export function screenPeers(
     if (!current(target, p) || p.pipe || pipe.label !== "race") return pipe.close();
     p.pipe = pipe;
     pipe.onmessage = ({ data }) => {
-      if (!current(target, p) || typeof data !== "string" || data.length > (remote ? 8192 : 128)) return;
+      if (!current(target, p) || typeof data !== "string" || data.length > (remote ? 8192 : 256)) return;
       try {
         const [ack, seq, value] = JSON.parse(data);
         if (!Number.isSafeInteger(seq) || seq <= p.received) return;

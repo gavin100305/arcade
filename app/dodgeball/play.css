@@ -13,7 +13,7 @@
   height: 100%;
   pointer-events: none;
 }
-.db-play button,
+.db-play > button,
 .db-play small,
 .db-score {
   position: absolute;
@@ -23,7 +23,7 @@
   border-radius: 22px;
   font-weight: 800;
 }
-.db-play button {
+.db-play > button {
   top: 3%;
   left: 2%;
   cursor: pointer;

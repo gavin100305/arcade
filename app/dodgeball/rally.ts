@@ -169,6 +169,7 @@ function move(s: Rally, p: Player, u: Input) {
   const rivals = s.players.filter((t) => !t.out && side(t.i) !== side(p.i));
   if (!rivals.length) return;
   if (p.action !== "throw") {
+    if (u.target === -2) p.target = rivals.find((t) => t.i !== p.target)?.i ?? p.target;
     if (rivals.some((t) => t.i === u.target)) p.target = u.target;
     if (!rivals.some((t) => t.i === p.target) || p.target < 0)
       p.target = rivals.sort((a, b) => distance(a, p) - distance(b, p))[0].i;

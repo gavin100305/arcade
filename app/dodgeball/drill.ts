@@ -28,8 +28,10 @@ export function keyboard(second = false, source: Window = window) {
         "Semicolon",
         "Quote",
         "KeyL",
+        "BracketLeft",
+        "BracketRight",
       ]
-    : ["KeyA", "KeyD", "KeyW", "KeyS", "Space", "KeyF", "KeyG", "KeyR", "KeyQ", "KeyE", "KeyT"];
+    : ["KeyA", "KeyD", "KeyW", "KeyS", "Space", "KeyF", "KeyG", "KeyR", "KeyQ", "KeyE", "KeyT", "KeyZ", "KeyX"];
   const held = new Set<number>();
   let u = input();
   const pending: { index: number; down: boolean; time: number }[] = [];
@@ -73,6 +75,7 @@ export function keyboard(second = false, source: Window = window) {
         x: +held.has(1) - +held.has(0),
         z: +held.has(3) - +held.has(2),
         charge: held.has(4),
+        aim: +held.has(12) - +held.has(11),
       };
       u = { ...input(), style: u.style };
       return value;

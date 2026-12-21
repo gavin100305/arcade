@@ -1,0 +1,170 @@
+import type { Network } from "../boxing/network";
+import { DISCONNECT_MS, INPUT_MS, laptopLink } from "../couch/link";
+import { screenPeers } from "../couch/screen-peer";
+import { raceRelay } from "../couch/relay";
+import { pad, idleDisplay } from "../couch/shared";
+import { keyboard } from "./drill";
+import { lineup, encoder, decoder, validCourt, validKeys } from "./wire";
+import { input, carrying, type Rally, type Input } from "./rally";
+
+export function connect(n: Network, s: Rally, tablet: () => Input | undefined) {
+  const { players, screen, endpoint, bearer, race } = n,
+    remote = screen !== 1;
+  const order = lineup(players),
+    pads = players.map(pad),
+    encode = players.map(encoder),
+    decode = players.map(decoder);
+  const screens = players.map((p) => p.screen ?? 1);
+  const local = players.map((p) => !!p.cpu || (!!p.seat && !p.paired));
+  const keys = players
+    .flatMap((p, i) => (local[i] && !p.cpu && screens[i] === screen ? [i] : []))
+    .map((i, j) => ({ i, k: keyboard(j === 1) }));
+  const linked = local.slice(),
+    targets = remote ? [1] : [...new Set(screens.filter((x) => x !== 1))];
+  const seen = new Map<number, number>(),
+    accepted = new Map<number, { epoch: number; seq: number }>();
+  let seq = 0,
+    waiting = "Connecting",
+    started = false;
+  const epoch = Date.now(),
+    cache = "arcade.court." + race.id;
+  if (!remote)
+    try {
+      const f = JSON.parse(sessionStorage.getItem(cache) ?? "null");
+      if (validCourt(f)) Object.assign(s, f.state);
+    } catch {}
+  function packet() {
+    return { court: 1, state: s, waiting, epoch, seq: ++seq };
+  }
+  function save() {
+    if (!remote)
+      try {
+        sessionStorage.setItem(cache, JSON.stringify(packet()));
+      } catch {}
+  }
+  window.addEventListener("pagehide", save);
+  function status(i: number) {
+    const j = order.findIndex((a) => a.i === i),
+      p = s.players[j],
+      held = carrying(s, j);
+    return {
+      ...idleDisplay(waiting || (p.out ? "On bench" : s.tick - s.at < 34 ? s.event : "Ready")),
+      phase: waiting ? ("waiting" as const) : ("drive" as const),
+      rank: j + 1,
+      speed: p.target + 1,
+      hit: p.out,
+      power: held ? "Block" : "Catch",
+      remaining: held ? Math.ceil((held.deadline - s.tick) / 60) : 0,
+    };
+  }
+  const phones = remote
+    ? null
+    : laptopLink(
+        endpoint,
+        bearer,
+        race.id,
+        players.map((p) => p.id),
+        pads,
+        status,
+        (list) => list.forEach((v, i) => (linked[i] = v === "Connected" || v === "Via server")),
+        local,
+        undefined,
+        () => true,
+      );
+  function receive(target: number, data: unknown) {
+    const prev = accepted.get(target);
+    if (remote) {
+      if (
+        !validCourt(data) ||
+        (prev && (prev.epoch > data.epoch || (prev.epoch === data.epoch && prev.seq >= data.seq)))
+      )
+        return false;
+      Object.assign(s, data.state);
+      waiting = data.waiting;
+    } else {
+      if (
+        !validKeys(data) ||
+        (prev && (prev.epoch > data.epoch || (prev.epoch === data.epoch && prev.seq >= data.seq)))
+      )
+        return false;
+      data.words.forEach((word, i) => {
+        if (local[i] && screens[i] === target) {
+          pads[i].steer = word;
+          if (prev && prev.epoch !== data.epoch) decode[i](word, true);
+        }
+      });
+    }
+    accepted.set(target, { seq: data.seq, epoch: data.epoch });
+    seen.set(target, performance.now());
+    return true;
+  }
+  const peers = screenPeers(endpoint, bearer, race.id, remote, targets, receive);
+  const sample = () => (remote ? { keys: 1, words: pads.map((p) => p.steer), epoch, seq: ++seq } : packet());
+  const relay = raceRelay(
+    endpoint + "?screen=" + screen,
+    bearer,
+    race.id,
+    sample,
+    (frames) =>
+      frames.forEach((f, i) => {
+        const target = remote ? 1 : screens[i];
+        if (f && target !== screen && !peers.direct(target)) receive(target, f[1]);
+      }),
+    () => (remote ? [0] : screens.flatMap((x, i) => (x !== 1 && !peers.direct(x) ? [i] : []))),
+  );
+  function send(urgent = false) {
+    if (!started || !targets.length || document.hidden || peers.transmit(sample)) return;
+    if (urgent) relay.changed();
+    else void relay.tick(65);
+  }
+  const timer = setInterval(send, 33);
+  function sync(r: Network["race"]) {
+    phones?.sync(r.offers);
+    peers.sync(r);
+  }
+  sync(race);
+  let event = -1;
+  return {
+    remote,
+    sync,
+    localIndex: order.findIndex(({ i }) => i === keys[0]?.i),
+    inputs(until: number) {
+      started = true;
+      keys.forEach(({ i, k }, j) => {
+        const key = k.sample(until),
+          u = (!j && tablet()) || key;
+        pads[i] = encode[i](u);
+        if (remote && (u.fire || u.pass || u.catch || u.defend || u.cancel || u.target === -2)) send(true);
+      });
+      const now = performance.now(),
+        missing = targets.find((x) => now - (seen.get(x) ?? -Infinity) > DISCONNECT_MS);
+      const reason = missing ? "Waiting for screen " + missing : "";
+      if (remote) return { waiting: reason || waiting };
+      const first = linked.indexOf(false),
+        paused = reason || (first < 0 ? "" : "Waiting for phone " + (first + 1));
+      const reset = !!waiting || !!paused;
+      waiting = paused;
+      const inputs = order.map(({ i }) =>
+        local[i] && screens[i] !== screen && now - (seen.get(screens[i]) ?? -Infinity) > INPUT_MS
+          ? input()
+          : decode[i](pads[i].steer, reset),
+      );
+      if (event !== s.serial) {
+        event = s.serial;
+        send(true);
+        pads.forEach((_, i) => {
+          if (!local[i]) phones?.feedback(i);
+        });
+      }
+      return { waiting, inputs };
+    },
+    dispose() {
+      window.removeEventListener("pagehide", save);
+      clearInterval(timer);
+      keys.forEach((a) => a.k.dispose());
+      phones?.dispose();
+      peers.dispose();
+      relay.dispose();
+    },
+  };
+}

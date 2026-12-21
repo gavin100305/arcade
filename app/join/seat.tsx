@@ -1,3 +1,4 @@
+import {PhoneCourt} from "../dodgeball/controller";
 import {ControlTest} from "../boxing/control-test";
 import {BoxingController} from "../boxing/controller";
 import { trackNames } from "@/lib/pairing/lobby";
@@ -73,6 +74,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
     }
   }
 
+  if(room?.game==="Dodgeball"&&me&&(room.race||testing==="Dodgeball"))return <PhoneCourt key={room.race?.id??"test"} race={room.race} players={room.players} id={me.id} endpoint={endpoint} bearer={membership.bearer} close={()=>setTesting(null)}/>;
   if(room?.game==="Boxing"&&room.race&&me)return <BoxingController remote={(me.screen ?? 1)>1} seat={me.id} bot={me.bot ?? "boxing"} key={room.race.id} race={room.race} name={me.name} index={room.players.indexOf(me)} endpoint={endpoint} bearer={membership.bearer}/>;
   if(room?.game==="Boxing"&&testing==="Boxing"&&me)return <ControlTest close={()=>setTesting(null)} index={room.players.indexOf(me)}/>;
   const kart=teams.Racing.find(bot=>bot===me?.bot);
@@ -99,7 +101,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
         <button className="join-primary" disabled={busy || !me?.bot} aria-pressed={!!me?.ready}
           onClick={() => me?.bot && choose(me.bot,!me.ready)}>{me?.ready ? <><Check/>Ready · Undo</> : "Ready up"}</button>
         </> : <p>The host is choosing a game.</p>}
-        {room.game==="Racing"||room.game==="Boxing" ? <button className="join-back" onClick={()=>setTesting(room.game)}><Gamepad2 size={18}/>Controls</button> : <button className="join-back" aria-label="Wave to everyone" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave<span> to everyone</span></button>}
+        {room.game==="Racing"||room.game==="Boxing"||room.game==="Dodgeball" ? <button className="join-back" onClick={()=>setTesting(room.game)}><Gamepad2 size={18}/>Controls</button> : <button className="join-back" aria-label="Wave to everyone" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave<span> to everyone</span></button>}
       </div>
     </>}
     {room && error && <p role="alert">{error}</p>}

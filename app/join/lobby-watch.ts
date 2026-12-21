@@ -51,7 +51,7 @@ export function watchLobby(
       active = undefined;
       failures = 0;
       const waiting =
-        (data.game === "Racing" || data.game === "Boxing") && !data.race && data.players.length >= 2 && data.players.every((p) => p.ready);
+        (data.game === "Racing" || data.game === "Boxing" || data.game === "Dodgeball") && !data.race && data.players.length >= 2 && data.players.every((p) => p.ready);
       if ((waiting && !ready) || (data.race && data.race.id !== raceId)) fastUntil = Date.now() + 15000;
       ready = waiting;
       raceId = data.race?.id;

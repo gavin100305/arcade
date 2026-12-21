@@ -7,6 +7,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Share2, Copy, Check, Smartphone, Users, Crown, Monitor, RefreshCw, Shuffle, Gamepad2, Zap, Trophy, UserPlus, X, type LucideIcon } from "lucide-react";
 import { Dropdown } from "../dropdown";
+import dynamic from "next/dynamic";
+const Court=dynamic(()=>import("../dodgeball/play"),{ssr:false});
 import { Bout } from "../boxing/bout";
 import { CouchHost } from "../couch/host";
 import { CircuitPicker } from "../track/circuit-picker";
@@ -222,6 +224,9 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
     <button disabled={busy} className="play" onClick={()=>change("renew")}>Refresh invitation</button>;
   const removing = typeof panel === "object" ? panel : undefined;
   const decision = removing ? "Remove player" : host ? "End room" : "Leave screen";
+  if(room.race&&room.game==="Dodgeball")return <Court key={room.race.id}
+    network={{screen:here,players:room.players,race:room.race,endpoint:url.replace(/\/display$/, "")+"/lobby",bearer:"hostToken" in session?session.hostToken:session.displayToken}}
+    exit={()=>void change("manage",{action:"finish",race:room.race?.id})}/>;
   if(room.race&&room.game==="Boxing")return <Bout level={difficulty} key={room.race.id} ids={room.players.map(p=>teams.Boxing.find(id=>id===p.bot)??"boxing")}
     network={{screen:here,players:room.players,race:room.race,endpoint:url.replace(/\/display$/, "")+"/lobby",bearer:"hostToken" in session?session.hostToken:session.displayToken}}
     exit={()=>void change("manage",{action:"finish",race:room.race?.id})}/>;
@@ -337,6 +342,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
           laps={room.laps ?? 1} busy={busy} offline={offline} error={error}
           onSelect={(track,laps)=>change("manage",{action:"track",track,laps},trackNames[track]+" · "+laps+(laps===1?" lap":" laps"))}/>}
         {room.game==="Racing" && !host && <small>{trackNames[room.track ?? "keys"]} · {room.laps ?? 1} {(room.laps ?? 1)===1?"lap":"laps"}</small>}
+        {process.env.NODE_ENV!=="production"&&room.game==="Dodgeball"&&host&&count===4&&<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start match</button>}
         {room.game==="Boxing" && (room.players.length!==2?<small>Boxing needs exactly two players</small>:host&&count===2?<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start bout</button>:null)}
         {host && room.game==="Racing" && count===room.players.length && count>=2 &&
           <button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start race</button>}

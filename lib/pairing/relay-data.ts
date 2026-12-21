@@ -1,3 +1,4 @@
+import {validCourt,validKeys} from "../../app/dodgeball/wire";
 import {validBout} from "../../app/boxing/wire";
 import { validSnapshot } from "../../app/track/snapshot";
 import { validFrame } from "../../app/couch/steering";
@@ -18,7 +19,7 @@ function validStatus(value: unknown) {
 }
 
 export function validRelayData(sender: string, value: unknown) {
-  if (sender === "@1") return validSnapshot(value) || validBout(value);
-  if (sender) return validFrame(value);
+  if (sender === "@1") return validCourt(value) || validSnapshot(value) || validBout(value);
+  if (sender) return validFrame(value) || (sender.startsWith("@") && validKeys(value));
   return Array.isArray(value) && value.length >= 2 && value.length <= 4 && value.every(validStatus);
 }

@@ -519,7 +519,10 @@ export class PairingRooms {
         if (body.action === "track" && validTrack(body.track)) open.track = body.track;
       } else if(body.action==="start"){
         unlocked(open);
-        if((open.game==="Boxing"?open.players.length!==2:open.game!=="Racing"||open.players.length<2||open.players.length>4)||
+        if(open.game==="Dodgeball"&&process.env.NODE_ENV!=="production"){
+          if(open.players.length!==4||open.players.some(p=>!p.ready||!p.bot||!(p.cpu||p.paired||p.seat)))
+            throw new PairingError(409,"not_ready","Ready four players for Dodgeball.");
+        }else if((open.game==="Boxing"?open.players.length!==2:open.game!=="Racing"||open.players.length<2||open.players.length>4)||
            !open.players.every(p=>p.ready && p.bot && (p.cpu || p.paired || (open.mode==="Online" && p.seat)))){
           throw new PairingError(409,"not_ready",open.game==="Boxing"?"Ready exactly two boxers first.":"Ready two to four drivers first.");
         }
