@@ -137,13 +137,13 @@ export function floor(length: Length) {
     for (const s of [-1, 1]) {
       c.save();
       c.translate(0, s * 5.93);
-      if (s < 0) c.rotate(Math.PI);
+
       c.textAlign = "center";
       c.textBaseline = "middle";
       c.fillStyle = chalk;
       c.scale(0.01, 0.01);
       c.font = "900 72px Arial, sans-serif";
-      c.fillText("A R C A D E", 0, 3);
+      c.fillText(s < 0 ? "D O D G E B A L L" : "A R C A D E", 0, 3);
       c.restore();
     }
     const wash = c.createRadialGradient(0, 0, 2, 0, 0, w * 0.57);
