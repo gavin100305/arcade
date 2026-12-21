@@ -87,3 +87,45 @@ export function keyboard(second = false, source: Window = window) {
     },
   };
 }
+
+// Stick motion is continuous. Keep discrete actions, including release aim,
+// in chronological order until the next simulation sample.
+export function touchInput() {
+  let current = input(),
+    active = false;
+  const pending: ReturnType<typeof input>[] = [];
+  return {
+    send(u: ReturnType<typeof input>) {
+      current = u;
+      active = true;
+      if (u.fire || u.cancel || u.catch || u.defend || u.pass) pending.push(u);
+    },
+    sample(key: ReturnType<typeof input>) {
+      if (!active) return key;
+      if (
+        key.x ||
+        key.z ||
+        key.charge ||
+        key.fire ||
+        key.cancel ||
+        key.defend ||
+        key.catch ||
+        key.pass ||
+        key.target !== -1 ||
+        key.style
+      ) {
+        active = !!pending.length;
+        return key;
+      }
+      const edge = pending.shift();
+      const u = edge ?? {
+        ...input(),
+        style: current.style,
+        charge: current.charge,
+        aim: current.charge ? current.aim : 0,
+        target: current.target,
+      };
+      return { ...u, x: current.x, z: current.z };
+    },
+  };
+}

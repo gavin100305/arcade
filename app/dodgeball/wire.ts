@@ -10,12 +10,14 @@ const axis = (x: number) => Math.round((1 + Math.max(-1, Math.min(1, x))) * 15);
 export function encoder() {
   let sequence = 0,
     history = 0,
+    release = 15,
     stamp = 0;
   return (u: Input) => {
+    if (u.fire) release = axis(u.aim);
     for (let i = 0; i < 6; i++)
       if (i === 5 ? u.target === -2 : u[actions[i]]) {
-        sequence = (sequence + 1) % 256;
-        history = (history * 8 + i + 1) % 4096;
+        sequence = (sequence + 1) % 64;
+        history = (history * 8 + i + 1) % 512;
       }
     const control =
       axis(u.x) +
@@ -27,18 +29,20 @@ export function encoder() {
     stamp = (stamp + 1) % 1024;
     return {
       ...pad(),
-      steer: (2 ** 51 + stamp * 2 ** 41 + sequence * 2 ** 33 + history * 2 ** 21 + control) / scale,
+      steer:
+        (2 ** 51 + stamp * 2 ** 41 + sequence * 2 ** 35 + release * 2 ** 30 + history * 2 ** 21 + control) /
+        scale,
     };
   };
 }
 export function decoder() {
   let last = -1,
     seen = -1;
-  const pending: number[] = [];
+  const pending: { key: number; aim: number }[] = [];
   return (value: number, reset = false): Input => {
     const bits = Math.round(value * scale),
       stamp = Math.floor(bits / 2 ** 41) % 1024;
-    const seq = Math.floor(bits / 2 ** 33) % 256;
+    const seq = Math.floor(bits / 2 ** 35) % 64;
     const idle = {
       x: 0,
       z: 0,
@@ -64,10 +68,13 @@ export function decoder() {
     }
     if (last >= 0 && (stamp - last + 1024) % 1024 > 512) return idle;
     last = stamp;
-    let count = seen < 0 ? Math.min(seq, 4) : (seq - seen + 256) % 256;
-    if (count > 127) return idle;
-    for (count = Math.min(4, count); count > 0; count--)
-      pending.push(Math.floor(bits / 2 ** (21 + 3 * (count - 1))) % 8);
+    let count = seen < 0 ? Math.min(seq, 3) : (seq - seen + 64) % 64;
+    if (count > 31) return idle;
+    for (count = Math.min(3, count); count > 0; count--)
+      pending.push({
+        key: Math.floor(bits / 2 ** (21 + 3 * (count - 1))) % 8,
+        aim: ((Math.floor(bits / 2 ** 30) % 32) - 15) / 15,
+      });
     seen = seq;
     const u = {
       ...idle,
@@ -78,7 +85,9 @@ export function decoder() {
       target: (Math.floor(bits / 131072) % 8) - 1,
       charge: !!(bits & 1048576),
     };
-    const key = pending.shift();
+    const edge = pending.shift(),
+      key = edge?.key;
+    if (edge?.key === 1) u.aim = edge.aim;
     if (key === 6) u.target = -2;
     else if (key && key <= 5) u[actions[key - 1]] = true;
     return u;

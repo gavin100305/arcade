@@ -1,10 +1,10 @@
 "use client";
 import { createPortal } from "react-dom";
-import { useRef, useEffect, useState, useCallback } from "react";
+import { useRef, useEffect, useState } from "react";
 import type { Network } from "../boxing/network";
 import { display } from "./display";
-import { clock, rally, step, input, carrying, type Input } from "./rally";
-import { drill, keyboard } from "./drill";
+import { clock, rally, step, input, carrying } from "./rally";
+import { drill, keyboard, touchInput } from "./drill";
 import { connect } from "./network";
 import { lineup } from "./wire";
 import { Controls } from "./controller";
@@ -16,10 +16,7 @@ export default function Play({ exit, network }: { exit: () => void; network?: Ne
     hud = useRef<HTMLDivElement>(null);
   const initial = useRef(network),
     link = useRef<ReturnType<typeof connect> | null>(null);
-  const touch = useRef<Input | undefined>(undefined);
-  const send = useCallback((u: Input) => {
-    touch.current = u;
-  }, []);
+  const [touch] = useState(touchInput);
   const [tablet, show] = useState(-1),
     [info, update] = useState(() => idleDisplay("Ready"));
   useEffect(() => {
@@ -27,22 +24,7 @@ export default function Play({ exit, network }: { exit: () => void; network?: Ne
     const view = display(canvas.current!, overlay.current!);
     const s = rally(),
       advance = clock();
-    const net = (link.current = n
-      ? connect(n, s, () => {
-          const u = touch.current;
-          if (u)
-            touch.current = {
-              ...input(),
-              x: u.x,
-              z: u.z,
-              aim: u.aim,
-              charge: u.charge,
-              style: u.style,
-              target: u.target,
-            };
-          return u;
-        })
-      : null);
+    const net = (link.current = n ? connect(n, s, touch.sample) : null);
     const keys = net ? null : keyboard();
     let frame = 0,
       last = 0,
@@ -62,7 +44,10 @@ export default function Play({ exit, network }: { exit: () => void; network?: Ne
           if (!--done) Object.assign(s, rally());
           return;
         }
-        step(s, data?.inputs ?? [keys!.sample(now - behind), drill(s, 1), drill(s, 2), drill(s, 3)]);
+        step(
+          s,
+          data?.inputs ?? [touch.sample(keys!.sample(now - behind)), drill(s, 1), drill(s, 2), drill(s, 3)],
+        );
         if ([0, 2].some((i) => s.players[i].out && s.players[i + 1].out)) done = 120;
       });
       view.draw(s, dt);
@@ -95,7 +80,7 @@ export default function Play({ exit, network }: { exit: () => void; network?: Ne
       keys?.dispose();
       view.dispose();
     };
-  }, []);
+  }, [touch]);
   useEffect(() => {
     if (network) link.current?.sync(network.race);
   }, [network]);
@@ -111,7 +96,7 @@ export default function Play({ exit, network }: { exit: () => void; network?: Ne
           players={lineup(network?.players ?? []).map((o) => o.p)}
           info={info}
           index={tablet}
-          send={send}
+          send={touch.send}
         />
       ) : (
         <small>

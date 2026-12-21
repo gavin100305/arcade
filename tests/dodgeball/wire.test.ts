@@ -43,3 +43,22 @@ test("only host sends court snapshots. Only displays send keyboard batches", () 
   frame.state.balls[0].owner = 4;
   assert.ok(!validCourt(frame));
 });
+import { touchInput } from "../../app/dodgeball/drill";
+test("coalesced phone releases retain aim, tablet edges survive motion and keyboard takeover", () => {
+  const enc = encoder(),
+    dec = decoder(),
+    touch = touchInput();
+  const fire = { ...input(), fire: true, aim: 1 },
+    movement = { ...input(), x: 0.5 };
+  enc(fire);
+  const decoded = dec(enc(movement).steer);
+  assert.ok(decoded.fire);
+  assert.equal(decoded.aim, 1);
+  touch.send(fire);
+  touch.send(movement);
+  assert.deepEqual(touch.sample(input()), { ...fire, x: 0.5 });
+  touch.send(input());
+  assert.deepEqual(touch.sample({ ...input(), x: -1 }), { ...input(), x: -1 });
+  assert.ok(touch.sample(fire).fire);
+  assert.ok(!touch.sample(input()).fire);
+});

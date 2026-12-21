@@ -7,7 +7,7 @@ import { keyboard } from "./drill";
 import { lineup, encoder, decoder, validCourt, validKeys } from "./wire";
 import { input, carrying, type Rally, type Input } from "./rally";
 
-export function connect(n: Network, s: Rally, tablet: () => Input | undefined) {
+export function connect(n: Network, s: Rally, tablet: (key: Input) => Input) {
   const { players, screen, endpoint, bearer, race } = n,
     remote = screen !== 1;
   const order = lineup(players),
@@ -132,7 +132,7 @@ export function connect(n: Network, s: Rally, tablet: () => Input | undefined) {
       started = true;
       keys.forEach(({ i, k }, j) => {
         const key = k.sample(until),
-          u = (!j && tablet()) || key;
+          u = j === 0 ? tablet(key) : key;
         pads[i] = encode[i](u);
         if (remote && (u.fire || u.pass || u.catch || u.defend || u.cancel || u.target === -2)) send(true);
       });
