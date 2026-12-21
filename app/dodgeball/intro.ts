@@ -96,7 +96,8 @@ export function introduction(t: number, actors: Actor[], props: Prop[]) {
     base[0].position.set(x, 0.022, z);
     const step = run ? wave : 0,
       roll = line && id === "ember" ? pulse : 0;
-    bot.athlete.position.y = 1.03 + 0.085 * step * step - (id === "tank" && line ? 0.14 * pulse : 0);
+    const bend = 0.36 + (id === "tank" && line ? 0.34 * pulse : 0);
+    bot.athlete.position.y = 0.183 + 0.931 * Math.cos(bend) * Math.cos(0.18) + 0.04 * step * step;
     bot.body.rotation.set(0.13 + 0.06 * step, 0.18 * step + 0.58 * roll, 0.08 * step - 0.27 * roll);
     bot.head.rotation.set(
       -0.1 - 0.08 * pulse,
@@ -105,8 +106,8 @@ export function introduction(t: number, actors: Actor[], props: Prop[]) {
     );
     for (const arm of [bot.left, bot.right]) {
       const a = arm.side;
-      arm.upper.rotation.set(-0.39 + a * step * 0.64, 0, 0.18 * a);
-      arm.lower.rotation.set(0.69 + 0.37 * Math.max(0, -step * a), 0, 0);
+      arm.upper.rotation.set(-bend + a * step * 0.64, 0, 0.18 * a);
+      arm.lower.rotation.set(2 * bend + 0.37 * Math.max(0, -step * a), 0, 0);
       arm.foot.quaternion.copy(arm.lower.quaternion).premultiply(arm.upper.quaternion).invert();
       const inward = a === -k * lane;
       if (run)
@@ -119,14 +120,28 @@ export function introduction(t: number, actors: Actor[], props: Prop[]) {
       else if (inward) hand.set(a * 0.43, -0.05 + 0.31 * pulse, 0.49);
       else hand.set(a * 0.86, -0.22 + 0.12 * pulse + (id === "dodgeball" ? 0.15 * Math.sin(7 * u) : 0), 0.46);
       grip(arm, hand);
-      if (line && !inward) {
-        const { ball } = props[i % 2];
-        ball.visible = true;
-        if (id === "tank") ball.position.set(0, hand.y, 0.86 + Math.pow(Math.max(0, 1 - u * 1.7), 2) * 1.4);
-        else ball.position.copy(hand).add(new Vector3(a * 0.12, 0.195, 0.13));
-        bot.body.localToWorld(ball.position);
-        ball.rotation.set(u, id === "orbit" ? u * 12 : u, u * 0.6);
+    }
+    if (line) {
+      // Anchor the prop to the solved palms, even at the arm's reach limit.
+      const { ball } = props[i % 2];
+      ball.visible = true;
+      const outer = bot.left.side === k * lane ? bot.left : bot.right;
+      if (id === "tank") {
+        bot.left.palm.getWorldPosition(ball.position);
+        bot.right.palm.getWorldPosition(hand);
+        ball.position.lerp(hand, 0.5);
+        ball.position.addScaledVector(
+          bot.body.getWorldDirection(hand),
+          0.145 + Math.pow(Math.max(0, 1 - u * 1.7), 2) * 1.15,
+        );
+      } else {
+        outer.palm.getWorldPosition(ball.position);
+        ball.position.addScaledVector(
+          hand.set(outer.side * 0.45, 0.65, 0.65).transformDirection(bot.body.matrixWorld),
+          0.305,
+        );
       }
+      ball.rotation.set(u, id === "orbit" ? u * 12 : u, u * 0.6);
     }
   });
 }
