@@ -62,3 +62,11 @@ test("coalesced phone releases retain aim, tablet edges survive motion and keybo
   assert.ok(touch.sample(fire).fire);
   assert.ok(!touch.sample(input()).fire);
 });
+test("a cached keyboard throw style never blocks the next touch", () => {
+  const touch = touchInput(),
+    key = { ...input(), style: 2 };
+  touch.sample(key);
+  touch.send({ ...input(), fire: true, style: 1 });
+  assert.equal(touch.sample(key).fire, true);
+  assert.equal(touch.sample(key).fire, false);
+});

@@ -112,7 +112,7 @@ export function touchInput() {
         key.catch ||
         key.pass ||
         key.target !== -1 ||
-        key.style
+        key.aim
       ) {
         active = !!pending.length;
         return key;
