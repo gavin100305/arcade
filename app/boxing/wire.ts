@@ -46,6 +46,12 @@ export function encoder() {
     }),
   };
 }
+// Neutralize a stale control without erasing the sequence number. Otherwise
+// a heartbeat repeating a released punch after a brief gap fires it again.
+export function releaseInput(input: ReturnType<typeof pad>) {
+  const steer = (Math.round(input.steer * frameScale) & pressMask) / frameScale;
+  Object.assign(input, pad(), { steer });
+}
 export function direction(value: number): Direction {
   const heading = Math.round(value * frameScale) >> 10;
   if (!heading) return still;

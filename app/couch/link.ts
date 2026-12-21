@@ -3,8 +3,23 @@ import { validFrame } from "./steering";
 import type { Race, Signal } from "@/lib/pairing/lobby";
 import { idleDisplay, pad, type Pad, type Readout } from "./shared";
 
-// Start LAN-only. If local discovery fails, both peers gather additional
-// addresses via STUN. The discovery service never carries controller data.
+// Start discovery off-LAN immediately for remote seats. The discovery
+// service never carries controller data.
+export const DIRECT_MS = 240;
+export const INPUT_MS = 450;
+export const DISCONNECT_MS = 1600;
+const SETUP_MS = 850;
+
+function transmit(pipe: RTCDataChannel | undefined, message: string) {
+  if (pipe?.readyState !== "open" || pipe.bufferedAmount > 1024) return;
+  try {
+    pipe.send(message);
+  } catch {
+    // A channel may close between the readyState check and the send.
+    // Leave recovery to the heartbeat, including on a saturated channel.
+  }
+}
+
 export function createPeer(discover: boolean) {
   return new RTCPeerConnection({
     iceServers: discover ? [{ urls: "stun:stun.l.google.com:19302" }] : [],
@@ -79,20 +94,23 @@ export function phoneLink(
   race: string,
   changed: (state: Readout) => void,
   mode: "race" | "local" | "boxing" = "race",
+  remote = false,
 ) {
   const localOnly = mode === "local";
   const abort = new AbortController();
   let input = pad();
   let channel: RTCDataChannel | undefined, peer: RTCPeerConnection | undefined;
   let deadline = 0,
-    discover = false,
+    discover = remote,
     nonce = "",
     connecting = false,
     answering = false;
   let direct = -Infinity,
     relayed = -Infinity,
     stamp = 0;
-  let fallbackAt = performance.now() + 2200;
+  let fallbackAt = performance.now() + SETUP_MS;
+  const fresh = () => channel?.readyState === "open" && performance.now() - direct < DIRECT_MS;
+  const live = () => performance.now() - Math.max(direct, relayed) < DISCONNECT_MS;
   let recovery = false;
   let feedbackTimer: number | undefined;
   const frame = (recover: boolean) => [
@@ -114,19 +132,19 @@ export function phoneLink(
       return data;
     },
     ([packet]) => {
-      if (!packet || packet[0] <= stamp || performance.now() - direct < 900) return;
+      if (!packet || packet[0] <= stamp) return;
       stamp = packet[0];
+      if (fresh()) return;
       relayed = performance.now();
       changed(packet[1] as Readout);
     },
   );
   function publish(recover = false) {
-    if (!localOnly && performance.now() - direct >= 900 && performance.now() >= fallbackAt) {
+    if (!localOnly && !fresh() && performance.now() >= fallbackAt) {
       recovery ||= recover;
       relay.changed();
     }
-    if (channel?.readyState !== "open" || channel.bufferedAmount > 1024) return;
-    channel.send(JSON.stringify(frame(recover)));
+    transmit(channel, JSON.stringify(frame(recover)));
   }
   function clear() {
     input = pad();
@@ -136,8 +154,7 @@ export function phoneLink(
     if (connecting || abort.signal.aborted || document.hidden) return;
     connecting = true;
     deadline = Infinity;
-    const liveRelay = performance.now() - relayed < 1000;
-    if (!liveRelay && !localOnly) clear();
+    if (!live() && !localOnly) clear();
     channel = undefined;
     peer?.close();
     peer = undefined;
@@ -147,7 +164,7 @@ export function phoneLink(
       connecting = false;
       return;
     }
-    if (!liveRelay) changed(idleDisplay(discover ? "Trying another route" : "Connecting"));
+    if (!live()) changed(idleDisplay(discover ? "Trying another route" : "Connecting"));
     try {
       const local = (peer = createPeer(discover));
       const pipe = (channel = local.createDataChannel("kart", {
@@ -179,7 +196,7 @@ export function phoneLink(
               Number.isFinite(data.remaining)
             ) {
               direct = performance.now();
-              fallbackAt = direct + 900;
+              fallbackAt = 0;
               recovery = false;
               changed(data);
             }
@@ -191,22 +208,20 @@ export function phoneLink(
       pipe.onclose = () => {
         // Give the next lobby poll time to unmount a finished round.
         if (pipe === channel) {
-          deadline = performance.now() + 1800;
-          if (performance.now() - relayed > 900) {
-            if (!localOnly) clear();
-            changed(idleDisplay("Reconnecting"));
-          }
+          deadline = performance.now() + 600;
+          fallbackAt = 0;
+          if (!localOnly && !document.hidden) relay.changed();
         }
       };
       const sdp = await describe(local, await local.createOffer());
       if (abort.signal.aborted) return;
       if (!sdp.includes("a=candidate:")) {
         deadline = performance.now() + (discover ? 4000 : 100);
-        if (performance.now() - relayed > 1000)
+        if (!live())
           changed(idleDisplay(discover ? "No network route" : "Finding a route"));
         return;
       }
-      if (performance.now() - relayed > 900) changed(idleDisplay("Waiting for laptop"));
+      if (!live()) changed(idleDisplay("Waiting for laptop"));
       await send(
         endpoint,
         bearer,
@@ -219,7 +234,7 @@ export function phoneLink(
     } catch {
       if (!abort.signal.aborted && deadline === Infinity) {
         deadline = performance.now() + 2000;
-        if (performance.now() - relayed > 1000) changed(idleDisplay("Retrying setup"));
+        if (!live()) changed(idleDisplay("Retrying setup"));
       }
     } finally {
       discover = true;
@@ -227,44 +242,26 @@ export function phoneLink(
     }
   }
   void connect();
-  let nextHeartbeat = 0;
-  const timer = setInterval(
-    () => {
-      const now = performance.now();
-      if (document.hidden) return;
-      // Repeat the latest controls quickly on the direct channel only.
-      // Do not raise the server polling rate when WebRTC is unavailable.
-      if (mode === "boxing") {
-        if (now < nextHeartbeat) {
-          if (channel?.readyState === "open" && now - direct < 900) publish();
-          return;
-        }
-        nextHeartbeat = now + 90;
-      }
-      if (localOnly) {
-        if (now > deadline) void connect();
-        else if (channel?.readyState === "open") publish();
-        return;
-      }
-      if (now - relayed < 1000 && now - direct >= 900) {
-        // Keep relaying while retrying direct discovery after a stale offer.
-        if (now > deadline) void connect();
-        if (channel?.readyState === "open") publish();
-        void relay.tick(100);
-        return;
-      }
-      if (now >= fallbackAt && now - direct >= 900) {
-        void relay.tick(170);
-        if (relayed !== -Infinity) {
-          relayed = -Infinity;
-          changed(idleDisplay("Reconnecting"));
-        }
-      }
-      if (now > deadline) void connect();
-      else if (channel?.readyState === "open") publish();
-    },
-    localOnly ? 40 : mode === "boxing" ? 34 : 100,
-  );
+  let nextProbe = 0;
+  const timer = setInterval(() => {
+    if (document.hidden) return;
+    const now = performance.now();
+    if (now > deadline) void connect();
+    if (channel?.readyState === "open") transmit(channel, JSON.stringify(frame(false)));
+    if (localOnly || fresh() || now < fallbackAt) return;
+
+    // Also cover a one-way outage: the host may still be hearing every
+    // input and otherwise have no reason to send feedback over HTTPS.
+    if (now >= nextProbe && channel?.readyState === "open") {
+      transmit(channel, "feedback");
+      nextProbe = now + 180;
+    }
+    void relay.tick(live() ? 90 : 170);
+    if (!live() && Math.max(direct, relayed) > -Infinity) {
+      direct = relayed = -Infinity;
+      changed(idleDisplay("Reconnecting"));
+    }
+  }, mode === "boxing" ? 34 : 40);
   window.addEventListener("blur", clear);
   document.addEventListener("visibilitychange", clear);
   return {
@@ -284,7 +281,7 @@ export function phoneLink(
         await local.setRemoteDescription({ type: "answer", sdp: signal.sdp });
         if (peer === local && !abort.signal.aborted && channel?.readyState !== "open") {
           deadline = performance.now() + (nonce.startsWith("stun_") ? 10000 : 4500);
-          if (performance.now() - relayed > 900) changed(idleDisplay("Linking controls"));
+          if (!live()) changed(idleDisplay("Linking controls"));
         }
       } catch {
         if (signal.nonce === nonce) deadline = 0;
@@ -301,7 +298,7 @@ export function phoneLink(
       if (requestFeedback && !localOnly && performance.now() - relayed < 1000) {
         clearTimeout(feedbackTimer);
         feedbackTimer = window.setTimeout(() => {
-          if (!document.hidden && performance.now() - direct >= 900) relay.changed();
+          if (!document.hidden && !fresh()) relay.changed();
         }, 86);
       }
     },
@@ -330,16 +327,21 @@ export function laptopLink(
   keyboard: boolean[] = [],
   localInput?: (index: number, live: boolean) => void,
   fastFeedback?: () => boolean,
+  release: (input: Pad) => void = (input) => Object.assign(input, pad()),
 ) {
   const abort = new AbortController();
   const links = new Map<
     string,
     { nonce: string; peer: RTCPeerConnection; channel?: RTCDataChannel; last: number; stage: LinkStage }
   >();
-  const fallback = ids.map(() => ({ stamp: 0, last: -Infinity }));
-  const fallbackAt = performance.now() + 2200;
+  const fallback = ids.map(() => ({ stamp: 0, last: -Infinity, feedbackUntil: 0 }));
+  // Liveness survives a channel replacement. It must not extend the life
+  // of held input or delay starting the backup route.
+  const heard = ids.map(() => -Infinity);
+  const fallbackAt = performance.now() + SETUP_MS;
   function apply(i: number, v: unknown) {
     if (!validFrame(v)) return;
+    heard[i] = v[5] ? performance.now() : -Infinity;
     if (!v[5]) return reset(i);
     Object.assign(pads[i], {
       tilt: v[6] === true,
@@ -360,14 +362,14 @@ export function laptopLink(
         const slot = fallback[i];
         if (!slot || !packet || packet[0] <= slot.stamp || !validFrame(packet[1])) return;
         slot.stamp = packet[0];
-        if (performance.now() - (links.get(ids[i])?.last ?? -Infinity) < 900) return;
+        if (performance.now() - (links.get(ids[i])?.last ?? -Infinity) < DIRECT_MS) return;
         slot.last = packet[1][5] ? performance.now() : -Infinity;
         apply(i, packet[1]);
       });
     },
   );
   function reset(i: number) {
-    Object.assign(pads[i], pad());
+    release(pads[i]);
     localInput?.(i, false);
   }
   async function accept(i: number, offer: Signal) {
@@ -375,7 +377,6 @@ export function laptopLink(
       old = links.get(player);
     if (old?.nonce === offer.nonce) return;
     old?.peer.close();
-    if (performance.now() - fallback[i].last > 900) reset(i);
     if (!window.RTCPeerConnection) return;
     let peer: RTCPeerConnection;
     try {
@@ -399,6 +400,10 @@ export function laptopLink(
       entry.channel = channel;
       channel.onmessage = (e) => {
         if (links.get(player) !== entry || typeof e.data !== "string" || e.data.length > 90) return;
+        if (e.data === "feedback") {
+          fallback[i].feedbackUntil = performance.now() + 400;
+          return;
+        }
         try {
           const v = JSON.parse(e.data);
           if (!validFrame(v)) return;
@@ -411,10 +416,7 @@ export function laptopLink(
         }
       };
       channel.onclose = () => {
-        if (links.get(player) === entry) {
-          if (performance.now() - fallback[i].last > 900) reset(i);
-          entry.last = -Infinity;
-        }
+        if (links.get(player) === entry) entry.last = -Infinity;
       };
     };
     try {
@@ -441,7 +443,7 @@ export function laptopLink(
     if (document.hidden) return;
     const fighting = fastFeedback?.();
     if (!fallback.some((slot, i) => (pads[i].tilt || fighting) && performance.now() - slot.last < 450 &&
-        performance.now() - (links.get(ids[i])?.last ?? -Infinity) >= 900)) return;
+        performance.now() - (links.get(ids[i])?.last ?? -Infinity) >= DIRECT_MS)) return;
     // A slow exchange can straddle the next poll. Keep just one pending
     // sample so a controller press needn't wait another full polling period.
     if (fighting) relay.changed();
@@ -449,31 +451,28 @@ export function laptopLink(
   }, 50);
   let before = "";
   const timer = setInterval(() => {
+    const now = performance.now();
+    let poll = false, active = false;
     const list = ids.map((id, i): LinkStage => {
       if (keyboard[i]) return "Connected";
       const link = links.get(id);
-      const age = link ? performance.now() - link.last : Infinity;
-      // Acknowledge only fresh direct inputs. Otherwise one-way links can
-      // keep the phone waiting forever while the laptop hears nothing.
-      if (age < 900 && link?.channel?.readyState === "open" && link.channel.bufferedAmount < 1024)
-        link.channel.send(JSON.stringify(status(i)));
-      const serverAge = performance.now() - fallback[i].last;
-      if (age > 360 && serverAge > 450) reset(i);
-      if (age < 900) return "Connected";
-      if (serverAge < 1200) return "Via server";
-      if (performance.now() > fallbackAt + 4000) return "Server retry";
+      const direct = !!link && now - link.last < DIRECT_MS && link.channel?.readyState === "open";
+      if (direct) transmit(link.channel, JSON.stringify(status(i)));
+      if (!direct || now < fallback[i].feedbackUntil) {
+        poll = true;
+        active ||= now - heard[i] < DISCONNECT_MS;
+      }
+      if (now - heard[i] >= INPUT_MS) reset(i);
+      if (direct) return "Connected";
+      if (now - fallback[i].last < DISCONNECT_MS) return "Via server";
+      if (now - heard[i] < DISCONNECT_MS) return "Connected";
+      if (now > fallbackAt + 4000) return "Server retry";
       if (!link) return "Waiting for phone";
-
       if (link.channel || link.peer.iceConnectionState === "failed") return "Retrying";
       return link.stage;
     });
-    if (
-      !localInput &&
-      !document.hidden &&
-      performance.now() >= fallbackAt &&
-      list.some((stage) => stage !== "Connected")
-    )
-      void relay.tick(list.includes("Via server") ? 90 : 300);
+    if (!localInput && !document.hidden && poll && (active || now >= fallbackAt))
+      void relay.tick(active ? 90 : 250);
     if (list.join() !== before) {
       before = list.join();
       online(list);
@@ -484,14 +483,15 @@ export function laptopLink(
     feedback(i: number) {
       if (keyboard[i] || document.hidden || abort.signal.aborted) return;
       const link = links.get(ids[i]);
-      if (link?.channel?.readyState === "open" && performance.now() - link.last < 900) {
-        if (link.channel.bufferedAmount < 1024) link.channel.send(JSON.stringify(status(i)));
-      } else if (performance.now() - fallback[i].last < 1200) relay.changed();
+      if (link?.channel?.readyState === "open" && performance.now() - link.last < DIRECT_MS) {
+        transmit(link.channel, JSON.stringify(status(i)));
+      }
+      if (!localInput && (performance.now() - fallback[i].last < INPUT_MS || performance.now() < fallback[i].feedbackUntil)) relay.changed();
     },
     metrics: () => Promise.all(ids.flatMap((id,i) => {
       if (keyboard[i]) return [];
       const link = links.get(id);
-      const timing = link && performance.now()-link.last < 900 ? directTiming(link.peer)
+      const timing = link && performance.now()-link.last < DIRECT_MS ? directTiming(link.peer)
         : Promise.resolve(performance.now()-fallback[i].last < 900 ? relay.timing() : "Waiting");
       return [timing.then(value => "Phone " + (i+1) + " · " + value)];
     })),

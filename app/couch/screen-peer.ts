@@ -1,5 +1,5 @@
 import type { Race, Signal } from "@/lib/pairing/lobby";
-import { directTiming, createPeer, describe, send } from "./link";
+import { DIRECT_MS, directTiming, createPeer, describe, send } from "./link";
 
 type Peer = {
   rtc: RTCPeerConnection;
@@ -49,7 +49,7 @@ export function screenPeers(
     };
   }
   async function negotiate(target: number, offer?: Signal) {
-    const discover = offer ? offer.nonce.startsWith("stun_") : attempts++ > 0;
+    const discover = offer ? offer.nonce.startsWith("stun_") : true;
     const nonce =
       offer?.nonce ??
       (discover ? "stun_" : "") +
@@ -109,12 +109,12 @@ export function screenPeers(
     },
     direct(target: number) {
       const p = peers.get(target);
-      return !!p && p.pipe?.readyState === "open" && performance.now() - p.heard < 400;
+      return !!p && p.pipe?.readyState === "open" && performance.now() - p.heard < DIRECT_MS;
     },
     transmit(sample: () => unknown) {
       const now = performance.now();
       if (remote && now >= retryAt && !document.hidden && window.RTCPeerConnection) {
-        retryAt = now + (attempts ? 18000 : 6500);
+        retryAt = now + (attempts++ ? 18000 : 10000);
         void negotiate(1);
       }
       sequence++;
@@ -126,11 +126,18 @@ export function screenPeers(
           healthy = false;
           continue;
         }
-        const fresh = now - p.heard < 400;
+        const fresh = now - p.heard < DIRECT_MS;
         if (!fresh || !p.acknowledged) healthy = false;
-        if (p.pipe.bufferedAmount > 2048) continue;
+        if (p.pipe.bufferedAmount > 2048) {
+          healthy = false;
+          continue;
+        }
         value ??= sample();
-        p.pipe.send(JSON.stringify([fresh, sequence, value]));
+        try {
+          p.pipe.send(JSON.stringify([fresh, sequence, value]));
+        } catch {
+          healthy = false;
+        }
       }
       return healthy;
     },

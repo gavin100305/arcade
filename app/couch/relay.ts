@@ -11,7 +11,7 @@ export function raceRelay(
   let active: AbortController | undefined;
   let pending: ReturnType<typeof setTimeout> | undefined;
   let last = -Infinity;
-  let retryAt = 0;
+  let retryAt = 0, failures = 0;
   let latency: number | undefined;
   let dirty = false;
   let disposed = false;
@@ -35,7 +35,7 @@ export function raceRelay(
     dirty = false;
     last = start;
     const request = (active = new AbortController());
-    const timeout = setTimeout(() => request.abort(), 1500);
+    const timeout = setTimeout(() => request.abort(), 950);
     try {
       const response = await fetch(url, {
         method: "POST",
@@ -45,11 +45,12 @@ export function raceRelay(
       });
       if (!response.ok) throw Error();
       const result = await response.json();
+      failures = 0;
       latency = performance.now() - start;
       if (!disposed && performance.now() - start < 900 && Array.isArray(result)) receive(result);
     } catch {
       latency = undefined;
-      retryAt = performance.now() + 500;
+      retryAt = performance.now() + Math.min(1200, 80 * 2 ** failures++);
     } finally {
       clearTimeout(timeout);
       active = undefined;

@@ -19,6 +19,7 @@ export function BoxingController({
   name,
   index,
   seat,
+  remote,
 }: {
   endpoint: string;
   bearer: string;
@@ -27,6 +28,7 @@ export function BoxingController({
   name: string;
   index: number;
   seat: string;
+  remote: boolean;
 }) {
   const [info, update] = useState(() => idleDisplay("Connecting"));
   const ref = useRef<ReturnType<typeof phoneLink> | null>(null);
@@ -38,12 +40,13 @@ export function BoxingController({
       race.id,
       update,
       "boxing",
+      remote,
     ));
     return () => {
       ref.current = null;
       link.dispose();
     };
-  }, [endpoint, bearer, race.id]);
+  }, [endpoint, bearer, race.id, remote]);
   useEffect(() => {
     void ref.current?.answer(race.answer);
   }, [race.answer]);

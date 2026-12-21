@@ -1,3 +1,4 @@
+import { DISCONNECT_MS, INPUT_MS } from "./link";
 import { screenPeers } from "./screen-peer";
 import { raceRelay } from "./relay";
 import { controls, validFrame, type Key } from "./steering";
@@ -39,7 +40,7 @@ export function screens(
       if (!validSnapshot(v) || v.cars.length !== racers.length) return false;
       // A delayed HTTP fallback response can overlap the direct path.
       const last = feed.frame;
-      if (last && performance.now() - seen[0] < 1500 && v.time + 0.001 < last.time) return false;
+      if (last && performance.now() - seen[0] < DISCONNECT_MS && v.time + 0.001 < last.time) return false;
       seen[0] = performance.now();
       feed.frame = v;
     } else {
@@ -94,10 +95,10 @@ export function screens(
     (packets) => {
       packets.forEach((packet, i) => {
         const target = remote ? 1 : racers[i]?.screen;
-        if (!target || (!remote && target === 1) || !packet || packet[0] <= stamps[i] || peers.direct(target))
+        if (!target || (!remote && target === 1) || !packet || packet[0] <= stamps[i])
           return;
         stamps[i] = packet[0];
-        receive(target, packet[1]);
+        if (!peers.direct(target)) receive(target, packet[1]);
       });
     },
   );
@@ -109,12 +110,12 @@ export function screens(
     const now = performance.now();
     const missing: number[] = [];
     if (remote) {
-      if (now - seen[0] > 1500 || feed.frame?.waiting) missing.push(0);
+      if (now - seen[0] > DISCONNECT_MS || feed.frame?.waiting) missing.push(0);
     } else {
       racers.forEach((r, i) => {
         if (r.screen === 1) return;
-        if (now - seen[i] > 500 && r.keyboard) Object.assign(pads[i], pad());
-        if (now - seen[i] > 1500) missing.push(i);
+        if (now - seen[i] > INPUT_MS && r.keyboard) Object.assign(pads[i], pad());
+        if (now - seen[i] > DISCONNECT_MS) missing.push(i);
       });
     }
     const paused = !!feed.frame?.paused;

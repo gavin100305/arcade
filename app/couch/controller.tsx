@@ -171,12 +171,12 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
       }
       previous = data;
       setStatus(data);
-    }));
+    }, "race", mirror));
     return () => {
       connection.dispose();
       link.current = null;
     };
-  }, [endpoint, bearer, raceId, sync, clear]);
+  }, [endpoint, bearer, raceId, sync, clear, mirror]);
   // Mirror a guest's controls over the LAN. The host connection remains
   // independent and is the sole source of results and phone feedback.
   useEffect(() => {

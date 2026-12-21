@@ -99,3 +99,103 @@ test("a delayed heartbeat sends the latest tilt correction as soon as it finishe
     relay.dispose();
   }
 });
+
+test("a direct phone outage starts backup before pausing and releases stale controls", async (t) => {
+  const { laptopLink } = await import("../../app/couch/link");
+  const { pad, idleDisplay } = await import("../../app/couch/shared");
+  const { encoder, decoder, releaseInput } = await import("../../app/boxing/wire");
+  t.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const advance = async (ms: number) => {
+    for (let n = 0; n < ms; n += 10) {
+      now += 10;
+      t.mock.timers.tick(10);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    }
+  };
+  const pipe = () => ({
+    readyState: "open", label: "kart", bufferedAmount: 0,
+    onmessage: (event: { data: string }) => void event,
+    send: (data: string) => void data,
+  });
+  const phone = pipe(), laptop = pipe();
+  let drop = false, blackout = false;
+  phone.send = data => { if (!drop) laptop.onmessage({ data }); };
+  laptop.send = data => phone.onmessage({ data });
+  class Peer {
+    iceGatheringState = "complete";
+    localDescription = { sdp: "a=candidate:1" };
+    ondatachannel = (event: { channel: typeof laptop }) => void event;
+    createDataChannel() { return phone; }
+    createOffer() {}
+    createAnswer() {}
+    setLocalDescription() {}
+    setRemoteDescription() { this.ondatachannel({ channel: laptop }); }
+    close() {}
+  }
+  const browser = Object.assign(new EventTarget(), { RTCPeerConnection: Peer });
+  const globals = { window: browser, document: new EventTarget(), RTCPeerConnection: Peer };
+  for (const [name, value] of Object.entries(globals)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { configurable: true, value });
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, name, original);
+      else Reflect.deleteProperty(globalThis, name);
+    });
+  }
+  const calls: string[] = [];
+  const packets = new Map<string, [number, unknown]>();
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    if (!url.includes("/relay")) return new Response();
+    calls.push(url);
+    const data = JSON.parse(String(init.body)).data;
+    const host = url === "/host/relay";
+    if (!blackout) packets.set(url, [now, host ? data[0] : data]);
+    return Response.json([packets.get(host ? "/phone/relay" : "/host/relay")]);
+  });
+  const input = pad(), buttons = encoder(), read = decoder();
+  const stages: string[] = [], messages: string[] = [];
+  const host = laptopLink("/host/lobby", "token", "race", ["p"], [input],
+    () => ({ ...idleDisplay("Round"), phase: "drive" }), ([stage]) => stages.push(stage),
+    [], undefined, () => true, releaseInput);
+  const link = phoneLink("/phone/lobby", "token", "race", s => messages.push(s.label), "boxing");
+  try {
+    host.sync({ p: { nonce: "offer", sdp: "offer" } });
+    buttons.press("Jab");
+    link.drive(buttons.sample());
+    assert.equal(read(input.steer, input.gas), "Jab");
+    buttons.press(null);
+    buttons.move({ x: 1, z: 0 });
+    link.drive(buttons.sample());
+    await advance(1200);
+    assert.equal(calls.length, 0);
+    assert.equal(stages.at(-1), "Connected");
+    drop = true;
+    await advance(600);
+    assert.ok(calls.includes("/phone/relay") && calls.includes("/host/relay"));
+    assert.equal(stages.at(-1), "Via server");
+    await advance(1700);
+    assert.deepEqual(stages, ["Connected", "Via server"]);
+    assert.equal(messages.at(-1), "Round");
+    blackout = true;
+    await advance(700);
+    assert.ok(input.steer < 0.001);
+    assert.equal(read(input.steer, input.gas), null);
+    assert.equal(stages.at(-1), "Via server");
+    drop = false;
+    await advance(300);
+    assert.equal(read(input.steer, input.gas), null, "recovery must not replay Jab");
+    assert.equal(stages.at(-1), "Connected");
+    drop = true;
+    await advance(1900);
+    assert.equal(stages.at(-1), "Server retry");
+    assert.equal(messages.at(-1), "Reconnecting");
+    drop = false;
+    await advance(300);
+    assert.equal(stages.at(-1), "Connected");
+  } finally {
+    link.dispose();
+    host.dispose();
+  }
+});

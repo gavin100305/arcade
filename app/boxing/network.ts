@@ -1,10 +1,10 @@
 import type { Race, Seat } from "@/lib/pairing/lobby";
-import { laptopLink } from "../couch/link";
+import { DISCONNECT_MS, INPUT_MS, laptopLink } from "../couch/link";
 import { raceRelay } from "../couch/relay";
 import { screenPeers } from "../couch/screen-peer";
 import { pad, idleDisplay } from "../couch/shared";
 import { validFrame } from "../couch/steering";
-import { boutInputs, encoder, readBout, ordering } from "./wire";
+import { boutInputs, encoder, readBout, ordering, releaseInput } from "./wire";
 import { advice } from "./highlights";
 import { contactTime, moves, type Action } from "./combat";
 import type { Match } from "./rules";
@@ -122,6 +122,7 @@ export function connect(
         keyboard,
         undefined,
         () => state.phase === "fight",
+        releaseInput,
       );
   function receive(target: number, data: unknown) {
     if (remote) {
@@ -163,6 +164,7 @@ export function connect(
       started && !document.hidden,
     ];
   }
+  const stamps = new Map<number, number>();
   const relay = raceRelay(
     endpoint + "?screen=" + screen,
     bearer,
@@ -171,8 +173,9 @@ export function connect(
     (packets) =>
       packets.forEach((packet, i) => {
         const target = remote ? 1 : screens[i];
-        if (packet && target !== screen && !peers.direct(target))
-          receive(target, packet[1]);
+        if (!packet || !target || target === screen || packet[0] <= (stamps.get(target) ?? 0)) return;
+        stamps.set(target, packet[0]);
+        if (!peers.direct(target)) receive(target, packet[1]);
       }),
   );
   function sync(data: Race) {
@@ -221,8 +224,13 @@ export function connect(
       started = true;
       // Results and votes travel independently of the live pad heartbeats.
       if (state.phase === "winner") return (waiting = "");
+      const now = performance.now();
+      if (!remote) screens.forEach((target, i) => {
+        if (target !== screen && keyboard[i] && now - (seen.get(target) ?? -Infinity) >= INPUT_MS)
+          releaseInput(pads[i]);
+      });
       const missing = targets.find(
-        (target) => performance.now() - (seen.get(target) ?? -Infinity) >= 1200,
+        (target) => now - (seen.get(target) ?? -Infinity) >= DISCONNECT_MS,
       );
       const reason = missing ? "Waiting for screen " + missing : "";
       if (remote) return reason || waiting;
