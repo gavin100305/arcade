@@ -53,7 +53,7 @@ function Preview({ game, close, race }: { game: Game; close: () => void; race: (
         </div>
         {game.id === "dodgeball" && <div className="race-options">
           <Link className="play" href={`/dodgeball/solo?bot=${player}`}><Play size={18} fill="currentColor"/>Solo match</Link>
-          <Link href="/dodgeball/practice">Practice</Link>
+          <Link href={`/dodgeball/practice?bot=${player}`}>Practice</Link>
         </div>}
         {game.id === "boxing" && <Link className="play" href={`/boxing/solo?fighter=${player}`}><Play size={18} fill="currentColor"/>Solo fight</Link>}
         {game.id === "racing" && <div className="race-options">

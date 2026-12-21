@@ -156,7 +156,7 @@
   display: none;
 }
 .db-pad[data-small] .db-defense {
-  right: 21%;
+  right: calc(7% + min(26cqw, 48cqh));
 }
 .db-pad[data-small] .db-tech {
   inset-inline: 30%;

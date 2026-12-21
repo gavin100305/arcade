@@ -9,7 +9,8 @@ import { introTime, shotAt } from "./intro";
 import { cpu } from "./ai";
 import type { Difficulty } from "../track/opponents";
 import { match } from "./match";
-import { teams } from "../profile/guest";
+import type { Athlete } from "./stage";
+import { avatarName, teams } from "../profile/guest";
 import { display } from "./display";
 import { clock, rally, step, carrying, type Rally } from "./rally";
 import { drill, keyboard, touchInput } from "./drill";
@@ -21,6 +22,7 @@ import "./play.css";
 export default function Play({
   exit,
   network,
+  practiceBot,
   level = "Pro",
   rematch,
   busy,
@@ -32,6 +34,7 @@ export default function Play({
   error?: string;
   exit: () => void;
   network?: Network;
+  practiceBot?: string | null;
 }) {
   const canvas = useRef<HTMLDivElement>(null),
     overlay = useRef<HTMLCanvasElement>(null),
@@ -48,6 +51,14 @@ export default function Play({
   const [touch] = useState(touchInput);
   const [tablet, show] = useState(-1),
     [info, update] = useState(() => idleDisplay("Ready"));
+  const [practice] = useState(() => {
+    const pick = teams.Dodgeball.find((id) => id === practiceBot) ?? "dash";
+    const squad: Athlete[] = ["dash", "orbit", "ember", "tank"];
+    const other = squad.indexOf(pick);
+    if (other > 0) squad[other] = "dash";
+    squad[0] = pick;
+    return squad;
+  });
   useEffect(() => {
     const n = initial.current;
     const order = lineup(n?.players ?? []);
@@ -55,7 +66,7 @@ export default function Play({
     const view = display(
       canvas.current!,
       overlay.current!,
-      n && lineup(n.players).map(({ p }) => teams.Dodgeball.find((id) => id === p.bot) ?? "dash"),
+      n ? order.map(({ p }) => teams.Dodgeball.find((id) => id === p.bot) ?? "dash") : practice,
     );
     const s = rally(),
       advance = clock();
@@ -220,7 +231,7 @@ export default function Play({
       view.dispose();
       sound.dispose();
     };
-  }, [touch, level, clip]);
+  }, [touch, level, clip, practice]);
   useEffect(() => {
     if (network) link.current?.sync(network.race);
   }, [network]);
@@ -286,7 +297,7 @@ export default function Play({
           players={
             network
               ? lineup(network.players).map((o) => o.p)
-              : ["Dash", "Orbit", "Ember", "Tank"].map((name, i) => ({ name, id: String(i), color: "" }))
+              : practice.map((id) => ({ name: avatarName(id), id, color: "" }))
           }
           info={info}
           index={tablet}

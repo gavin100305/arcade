@@ -1,8 +1,17 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
+import { Suspense } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 const Court = dynamic(() => import("../play"), { ssr: false });
-export default function Practice() {
+function Drill() {
+  const bot = useSearchParams().get("bot");
   const router = useRouter();
-  return <Court exit={() => router.replace("/games")} />;
+  return <Court practiceBot={bot} exit={() => router.replace("/games")} />;
+}
+export default function Practice() {
+  return (
+    <Suspense>
+      <Drill />
+    </Suspense>
+  );
 }
