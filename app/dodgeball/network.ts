@@ -30,9 +30,14 @@ export function connect(n: Network, s: Rally, tablet: (key: Input) => Input) {
   const cache = "arcade.court." + race.id;
   if (!remote)
     try {
-      const f = JSON.parse(sessionStorage.getItem(cache) ?? "null");
+      const saved = JSON.parse(sessionStorage.getItem(cache) ?? "null");
+      const f = saved?.frame ?? saved;
       if (validCourt(f)) {
         Object.assign(s, f.state);
+        decode.forEach((read, i) => {
+          const word = saved.cursors?.[i];
+          if (!local[i] && Number.isFinite(word) && word >= 0.5 && word < 1) read(word, true);
+        });
         epoch = Math.max(epoch, f.epoch + 1);
       }
     } catch {}
@@ -42,7 +47,10 @@ export function connect(n: Network, s: Rally, tablet: (key: Input) => Input) {
   function save() {
     if (!remote)
       try {
-        sessionStorage.setItem(cache, JSON.stringify(packet()));
+        sessionStorage.setItem(
+          cache,
+          JSON.stringify({ frame: packet(), cursors: decode.map((read) => read.cursor()) }),
+        );
       } catch {}
   }
   window.addEventListener("pagehide", save);

@@ -84,3 +84,17 @@ test("phone reload at a high sequence maintains control without replaying old pr
   assert.ok(read(resume({ ...input(), fire: true }).steer).fire);
   assert.ok(!read(last).catch);
 });
+test("blur and zero-pad host restore cannot play a catch again on movement", () => {
+  const send = encoder(),
+    old = decoder();
+  assert.ok(old(send({ ...input(), catch: true }).steer).catch);
+  old(0, true);
+  const host = decoder();
+  host(JSON.parse(JSON.stringify(old.cursor())), true);
+  host(0, true);
+  host(0);
+  const move = host(send({ ...input(), x: 1 }).steer);
+  assert.equal(move.x, 1);
+  assert.equal(move.catch, false);
+  assert.ok(host(send({ ...input(), catch: true }).steer).catch);
+});

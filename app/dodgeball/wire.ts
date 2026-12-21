@@ -40,7 +40,7 @@ export function decoder() {
   let last = -1,
     seen = -1;
   const pending: { key: number; aim: number }[] = [];
-  return (value: number, reset = false): Input => {
+  function sample(value: number, reset = false): Input {
     const bits = Math.round(value * scale),
       stamp = Math.floor(bits / 2 ** 41) % 1024;
     const seq = Math.floor(bits / 2 ** 35) % 64;
@@ -95,7 +95,11 @@ export function decoder() {
     if (key === 6) u.target = -2;
     else if (key && key <= 5) u[actions[key - 1]] = true;
     return u;
-  };
+  }
+  // Save only the accepted cursor. Never replay the held state or queued actions.
+  return Object.assign(sample, {
+    cursor: () => (seen < 0 ? 0 : (2 ** 51 + last * 2 ** 41 + seen * 2 ** 35) / scale),
+  });
 }
 // Simulation is grouped by team. Relay indices always follow the unmodified roster.
 export function lineup(players: Seat[]) {
