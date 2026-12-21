@@ -221,7 +221,7 @@ export function stage(canvas: HTMLCanvasElement, setup: Setup, overlay?: HTMLCan
     else {
       camera.aspect = width / height;
       if (shot === "Floor") {
-        from.set(2.45, 0.54, 4.15);
+        from.set(2.45, 0.54, 4.88);
         look.set(-1.8, 1.04, 1.16);
         camera.fov = 51;
       } else {
@@ -237,7 +237,7 @@ export function stage(canvas: HTMLCanvasElement, setup: Setup, overlay?: HTMLCan
     roof.visible = camera.position.y < 10;
     const fog = scene.fog as T.Fog;
     fog.near = camera.position.length() + 7;
-    fog.far = fog.near + 31;
+    fog.far = fog.near + 45;
     light.castShadow = effects;
     renderer.shadowMap.enabled = effects;
     renderer.render(scene, camera);
