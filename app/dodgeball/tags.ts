@@ -85,10 +85,13 @@ export function drawLabels(canvas: HTMLCanvasElement, layout: ReturnType<typeof 
   const width = canvas.clientWidth,
     height = canvas.clientHeight;
   const ratio = Math.min(window.devicePixelRatio, 2);
-  canvas.width = width * ratio;
-  canvas.height = height * ratio;
+  if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+  }
   const c = canvas.getContext("2d")!;
-  c.scale(ratio, ratio);
+  c.setTransform(ratio, 0, 0, ratio, 0, 0);
+  c.clearRect(0, 0, width, height);
   const { size, tags } = layout;
   tags.forEach((tag, i) => {
     if (!tag) return;

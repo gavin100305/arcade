@@ -3,8 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { lengths, formations, type Length, type Formation } from "../../dodgeball/court";
 import { stage, shots, type Shot } from "../../dodgeball/stage";
 import "./study.css";
+import Play from "../../dodgeball/play";
 
 export default function CourtStudy() {
+  const [playing, set] = useState(false);
+  return playing ? <Play exit={() => set(false)} /> : <Study start={() => set(true)} />;
+}
+function Study({ start }: { start: () => void }) {
   const overlay = useRef<HTMLCanvasElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [length, size] = useState<Length>(20);
@@ -87,6 +92,7 @@ export default function CourtStudy() {
       )}
       <details className="court-tools">
         <summary>Studio · {length} m</summary>
+        <button onClick={start}>Play rally</button>
         <fieldset>
           <legend>Court length</legend>
           {lengths.map((v) => (

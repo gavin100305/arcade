@@ -107,7 +107,7 @@ export function hand(p: Player) {
   const open = p.action === "catch" || p.action === "block";
   return local(
     p,
-    open ? 0 : side(p) * (0.39 + 0.38 * w - 0.15 * reach),
+    open ? 0 : side(p.i) * (0.39 + 0.38 * w - 0.15 * reach),
     1.36 + 0.55 * w + 0.25 * reach - 0.84 * crouch(p),
     open ? 0.8 : 0.61 - 0.86 * w + 0.29 * reach,
   );

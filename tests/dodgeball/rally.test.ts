@@ -89,3 +89,20 @@ test("same outcome at 30, 60 and 120 Hz, release follows the grip", () => {
   assert.deepEqual(run(30), run(60));
   assert.deepEqual(run(120), run(60));
 });
+
+test("opening rush to 1v2 to catch-and-return without editing match state", async () => {
+  const { drill } = await import("../../app/dodgeball/drill");
+  const s = rally();
+  let outnumbered = false;
+  while (s.tick < 480 && !s.players[0].saves) {
+    const u = s.players.map((p, i) => drill(s, i));
+    u[0] = input();
+    u[1].aim = -1;
+    if (s.players[1].out && s.balls.some((b) => b.from >= 2 && Math.abs(s.players[0].x - b.x) < 3.4))
+      u[0].catch = true;
+    step(s, u);
+    if (s.players.map((p) => +!p.out).join("") === "1011") outnumbered = true;
+  }
+  assert.ok(outnumbered);
+  assert.equal(s.players.map((p) => +!p.out).join(""), "1101");
+});

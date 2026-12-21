@@ -6,6 +6,7 @@ import { renderScale } from "../render-scale";
 import { ballRadius, craneCamera, gameCamera, introCamera, marks, type Length, type Formation } from "./court";
 import { teams } from "./floor";
 import { drawLabels, labels } from "./tags";
+import { carrying, crouch, hand, side, wind, type Rally } from "./rally";
 import { buildVenue } from "./venue";
 
 export const shots = ["Broadcast", "Floor", "Gold gate", "Crimson gate", "Crane"] as const;
@@ -30,6 +31,7 @@ function stagePlayers(scene: T.Group, { length, classic, formation }: Setup) {
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(x, 0.009, z);
     scene.add(mesh);
+    return mesh;
   };
   const positions = marks(length, formation);
   const bots = ([classic ? "dodgeball" : "dash", "orbit", "ember", "tank"] as const).map((id, i) => {
@@ -53,7 +55,7 @@ function stagePlayers(scene: T.Group, { length, classic, formation }: Setup) {
       band.position.y = -0.23;
       arm.shoulder.add(band);
     }
-    shadow(x, z, 1.98, 1.3);
+    const base: T.Mesh[] = [shadow(x, z, 1.98, 1.3)];
     for (const [outer, inner, tint] of [
       [0.725, 0.595, "#281c1b"],
       [0.692, 0.625, color],
@@ -62,9 +64,10 @@ function stagePlayers(scene: T.Group, { length, classic, formation }: Setup) {
       marker.rotation.x = -Math.PI / 2;
       marker.position.set(x, outer > 0.7 ? 0.012 : 0.016, z);
       scene.add(marker);
+      base.push(marker);
     }
     scene.add(bot.root);
-    return { bot, config };
+    return { bot, config, base };
   });
   const balls = [-1, 1].map((side) => {
     const ball = new T.Group();
@@ -93,9 +96,9 @@ function stagePlayers(scene: T.Group, { length, classic, formation }: Setup) {
       else ball.position.set(red.x, 1.93, red.z + 0.74);
     }
     scene.add(ball);
-    if (ball.position.y === ballRadius && formation !== "Crossfire")
-      shadow(ball.position.x, ball.position.z, 0.88, 0.69);
-    return { ball, outline, rim };
+    const shade = shadow(ball.position.x, ball.position.z, 0.88, 0.69);
+    shade.visible = ball.position.y === ballRadius && formation !== "Crossfire";
+    return { ball, outline, rim, shade };
   });
   const target = new T.Vector3(),
     pole = new T.Vector3();
@@ -132,7 +135,56 @@ function stagePlayers(scene: T.Group, { length, classic, formation }: Setup) {
       }
     });
   }
-  return { animate, positions, balls: balls.map(({ ball }) => ball.position) };
+  function play(s: Rally) {
+    bots.forEach(({ bot, base, config }, i) => {
+      const p = s.players[i],
+        w = wind(p),
+        duck = crouch(p),
+        k = side(i);
+      const x = p.out ? k * (6.55 + (i % 2)) : p.x,
+        z = p.out ? -8 : p.z;
+      positions[i].set(x, 0, z);
+      bot.root.position.copy(positions[i]);
+      bot.root.rotation.y = p.out ? 0 : p.yaw;
+      for (const o of base) {
+        o.visible = !p.out;
+        o.position.x = x;
+        o.position.z = z;
+      }
+      pose(bot, config, s.tick / 60 + i);
+      const stride = Math.sin(p.stride * 3.7) * Math.min(1, Math.hypot(p.vx, p.vz) / 5);
+      const bend = p.out ? 0.92 : 0.48 + 0.83 * duck + 0.13 * w;
+      bot.athlete.position.y = p.out ? 1.06 : 0.183 + 0.931 * Math.cos(bend);
+      bot.body.rotation.set(p.out ? 0.08 : 0.24 + 0.78 * duck, k * 0.7 * w, -0.07 * stride);
+      bot.head.rotation.set(-0.18, -k * 0.6 * w, 0);
+      const hold = carrying(s, i);
+      for (const limb of [bot.left, bot.right]) {
+        const sign = limb.side;
+        limb.upper.rotation.set(p.out ? -1.48 : -bend + sign * (0.46 * stride - 0.17 * k), 0, 0.21 * sign);
+        limb.lower.rotation.set(p.out ? 1.45 : 2 * bend, 0, 0);
+        limb.foot.quaternion.copy(limb.lower.quaternion).premultiply(limb.upper.quaternion).invert();
+        const active = !p.out && (p.action === "catch" || p.action === "block" || (hold && sign === k));
+        if (active) {
+          const h = hand(p);
+          bot.body.worldToLocal(target.set(h.x, h.y, h.z));
+          target.sub(limb.shoulder.position);
+          target.setLength(Math.max(0.08, target.length() - 0.32)).add(limb.shoulder.position);
+        } else target.set(sign * 0.43, 0.05 + 0.14 * stride * sign, 0.51 - 0.13 * stride * sign);
+        grip(limb, target, pole.set(sign * 0.6, -1, 0));
+      }
+    });
+    balls.forEach(({ ball, shade, rim, outline }, i) => {
+      const b = s.balls[i];
+      rim.scale.setScalar(1.31);
+      outline.scale.setScalar(1.13);
+      ball.position.set(b.x, b.y, b.z);
+      ball.rotation.set(b.z * 3, 0, -b.x * 3);
+      shade.visible = true;
+      shade.position.set(b.x, 0.009, b.z);
+      shade.scale.setScalar(1 + b.y * 0.32);
+    });
+  }
+  return { play, animate, positions, balls: balls.map(({ ball }) => ball.position) };
 }
 
 function disposeTree(tree: T.Object3D) {
@@ -199,7 +251,7 @@ export function stage(canvas: HTMLCanvasElement, setup: Setup, overlay?: HTMLCan
     renderer.setSize(width, height, false);
     gameCamera(broadcast, setup.length, width / height);
   }
-  function draw(time: number, elapsed: number, shot: Shot, effects: boolean, dt: number) {
+  function draw(time: number, elapsed: number, shot: Shot, effects: boolean, dt: number, state?: Rally) {
     if (
       width !== canvas.clientWidth ||
       height !== canvas.clientHeight ||
@@ -212,7 +264,10 @@ export function stage(canvas: HTMLCanvasElement, setup: Setup, overlay?: HTMLCan
 
     const crane = shot === "Crane" ? T.MathUtils.smoothstep(elapsed, 0, 3.6) : 0;
     const live = shot === "Broadcast" || crane === 1;
-    players.animate(time, live);
+    if (state) {
+      players.play(state);
+      dirty = true;
+    } else players.animate(time, live);
     if (live) gameCamera(camera, setup.length, width / height);
     else if (shot === "Crane") craneCamera(camera, broadcast, setup.length, crane);
     else introCamera(camera, setup.length, width / height, shot);
