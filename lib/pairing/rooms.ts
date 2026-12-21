@@ -21,7 +21,7 @@ type OpenRoom = Omit<ClosedRoom, "status"> & {
   status: "open";
   track?: Race["track"];
   laps?: number;
-  race?: {votes?:string[];id:string;offers:Record<string,Signal>;answers:Record<string,Signal>};
+  race?: {short?:boolean; votes?:string[];id:string;offers:Record<string,Signal>;answers:Record<string,Signal>};
   capacity: number;
   inviteHash: string;
   inviteExpiresAt: number;
@@ -192,7 +192,7 @@ function unlocked(room:OpenRoom){
   if(room.race)throw new PairingError(409,"race_active","Return to the lobby before editing players.");
 }
 function roomView(room: OpenRoom, viewer?:string) {
-  const race: Race | undefined = room.race && {id:room.race.id, ...(room.track && {track:room.track}), laps:room.laps ?? 1};
+  const race: Race | undefined = room.race && {id:room.race.id,...(room.race.short&&{short:true}), ...(room.track && {track:room.track}), laps:room.laps ?? 1};
   if (race && room.solo) race.solo = true;
   if (room.race && race && viewer) {
     const {offers, answers} = room.race;
@@ -539,7 +539,7 @@ export class PairingRooms {
           race.votes ??= open.players.filter(p => p.cpu).map(p => p.id);
         } else if(body.action==="rematch"){
           if (open.game === "Boxing") throw new PairingError(409,"votes_required","Both fighters must request a rematch.");
-          open.race={id:createId(),offers:{},answers:{}};
+          open.race={id:createId(),offers:{},answers:{},short:open.game==="Dodgeball"};
         }else if(body.action==="finish"){
           delete open.race;
           for(const p of open.players)p.ready=!!p.cpu;

@@ -64,3 +64,131 @@
   max-width: 94%;
   font-size: clamp(10px, 1.25vw, 14px);
 }
+.db-intro {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: linear-gradient(transparent 70%, #140c10ad);
+  font-family: var(--arcade-font-display), sans-serif;
+  padding: 0 4% 4vh;
+  overflow: hidden;
+}
+.db-intro h1,
+.db-intro h2 {
+  margin: 0;
+  text-transform: uppercase;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  font-size: clamp(20px, 5vmin, 64px);
+  transform: skew(-7deg);
+}
+.db-intro h1 em,
+.db-intro h2 {
+  color: #ffd136;
+}
+.db-intro[data-red="true"] h2 {
+  color: #ff574e;
+}
+.db-intro div {
+  display: flex;
+  width: min(78%, 112vh);
+  align-items: center;
+  justify-content: space-between;
+  gap: 2%;
+  font-size: clamp(13px, min(2.3vw, 3.4vh), 38px);
+}
+.db-intro span {
+  display: flex;
+  align-items: center;
+  background: #221b1d;
+  transform: skew(-6deg);
+  gap: 0.5em;
+  padding-right: 0.6em;
+  max-width: 47%;
+  border-radius: 0.34em;
+  overflow: hidden;
+  line-height: 1.2;
+}
+.db-intro strong {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  letter-spacing: -0.025em;
+}
+.db-intro i {
+  font:
+    800 0.62em var(--arcade-font-body),
+    sans-serif;
+  color: #efdbbc;
+}
+.db-intro span b {
+  padding: 0.47em;
+  background: #ffda32;
+  color: #271912;
+}
+.db-intro span[data-red="true"] b {
+  background: #e43331;
+  color: white;
+}
+.db-intro .db-vs {
+  width: min(88%, 86vh);
+  justify-content: center;
+}
+.db-vs span {
+  max-width: 43%;
+}
+.db-vs em {
+  font-weight: 900;
+}
+.db-play:has(.db-intro) .db-score:empty {
+  display: none;
+}
+.db-play > .db-skip {
+  left: auto;
+  right: 2%;
+  font-size: 14px;
+}
+.db-play > button,
+.db-score {
+  z-index: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .db-intro h1 {
+    animation: db-title 2.9s both;
+  }
+  .db-intro span,
+  .db-intro h2 {
+    animation: db-fly 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+  .db-intro span:last-child {
+    animation-delay: 0.07s;
+  }
+}
+@keyframes db-title {
+  0%,
+  34% {
+    opacity: 0;
+    translate: 0 1em;
+  }
+  49%,
+  87% {
+    opacity: 1;
+    translate: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes db-fly {
+  from {
+    translate: 0 1em;
+    opacity: 0;
+  }
+}
+.db-intro .db-vs {width:min(96%,149vh);font-size:clamp(11px,min(2vw,3.1vh),34px)}
+.db-intro strong {overflow-wrap:anywhere;white-space:normal;max-width:17ch}
+@media(max-aspect-ratio:1/1){.db-intro div,.db-intro .db-vs{width:99%;font-size:clamp(10px,2.6vw,20px)}}

@@ -122,3 +122,16 @@ test("expired jump throw must recover through landing", () => {
   } while (p.jump);
   assert.equal(s.balls[0].from, -1);
 });
+test("opening and rematch do not spend any rally ticks before the same whistle", () => {
+  for (const start of [0, 660, 959]) {
+    const s = rally();
+    s.phase = "intro";
+    s.age = start;
+    for (let i = start; i < 1140; i++) match(s, [{ ...input(), x: 1 }]);
+    assert.equal(s.phase, "play");
+    assert.equal(s.tick, 0);
+    assert.equal(s.remaining, 3600);
+    match(s, []);
+    assert.equal(s.tick, 1);
+  }
+});

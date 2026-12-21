@@ -60,7 +60,15 @@ export function match(s: Rally, u: Input[]) {
     if (s.age >= 150) reset(s, false);
     return;
   }
-  if (s.phase === "ready" || s.phase === "intro") {
+  if (s.phase === "intro") {
+    if (s.age >= 960) {
+      s.phase = "ready";
+      s.age = 0;
+      cue(s, "Round 1");
+    }
+    return;
+  }
+  if (s.phase === "ready") {
     if (s.age >= 180) {
       s.phase = "play";
       s.age = 0;

@@ -4,7 +4,13 @@ import { gameCamera } from "./court";
 import { labels, drawLabels } from "./tags";
 import type { Rally } from "./rally";
 export function display(root: HTMLDivElement, overlay: HTMLCanvasElement, ids?: Setup["ids"]) {
-  const setup: Setup = { ids, length: 20, classic: false, formation: "Rush" };
+  const setup: Setup = {
+    reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+    ids,
+    length: 20,
+    classic: false,
+    formation: "Rush",
+  };
   const camera = new PerspectiveCamera();
   let worker: Worker | undefined,
     view: ReturnType<typeof stage> | undefined,
@@ -48,6 +54,7 @@ export function display(root: HTMLDivElement, overlay: HTMLCanvasElement, ids?: 
         height,
         state.serial,
         state.phase,
+        state.phase === "intro" ? state.age : 0,
         ...state.players.flatMap((p) => [p.x, p.z, p.yaw, p.action, p.left, p.power, p.jump, p.out]),
         ...state.balls.flatMap((b) => [b.x, b.y, b.z]),
       ].join();
@@ -58,6 +65,8 @@ export function display(root: HTMLDivElement, overlay: HTMLCanvasElement, ids?: 
       if (worker) {
         busy = true;
         worker.postMessage({ width, height, ratio: devicePixelRatio, dt: delay, state });
+        overlay.style.visibility = state.phase === "intro" ? "hidden" : "visible";
+        if (state.phase === "intro") return;
         gameCamera(camera, 20, width / height);
         const feet = state.players.map(
           (p) => new Vector3(p.out ? (p.i < 2 ? -1 : 1) * (6.55 + (p.i % 2)) : p.x, 0, p.out ? -8 : p.z),

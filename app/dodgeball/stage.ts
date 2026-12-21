@@ -1,3 +1,4 @@
+import { introTime, openingCamera, introduction } from "./intro";
 import * as T from "three";
 import { defaults, grip, pose } from "../characters/pose";
 import { buildRobot } from "../characters/robot";
@@ -12,7 +13,13 @@ import { buildVenue } from "./venue";
 export const shots = ["Broadcast", "Floor", "Gold gate", "Crimson gate", "Crane"] as const;
 export type Shot = (typeof shots)[number];
 export type Athlete = (typeof import("../profile/guest").teams.Dodgeball)[number];
-export type Setup = { ids?: Athlete[]; length: Length; formation: Formation; classic: boolean };
+export type Setup = {
+  reduced?: boolean;
+  ids?: Athlete[];
+  length: Length;
+  formation: Formation;
+  classic: boolean;
+};
 
 function contact() {
   return paint(128, 128, (c) => {
@@ -138,6 +145,7 @@ function stagePlayers(scene: T.Group, { length, classic, formation, ids }: Setup
   }
   function play(s: Rally) {
     bots.forEach(({ bot, base, config, id }, i) => {
+      bot.root.visible = true;
       const p = s.players[i],
         w = wind(p),
         duck = crouch(p),
@@ -191,7 +199,13 @@ function stagePlayers(scene: T.Group, { length, classic, formation, ids }: Setup
       shade.scale.setScalar(1 + b.y * 0.32);
     });
   }
-  return { play, animate, positions, balls: balls.map(({ ball }) => ball.position) };
+  return {
+    play,
+    intro: (t: number) => introduction(t, bots, balls),
+    animate,
+    positions,
+    balls: balls.map(({ ball }) => ball.position),
+  };
 }
 
 function disposeTree(tree: T.Object3D) {
@@ -275,12 +289,19 @@ export function stage(
     }
 
     const crane = shot === "Crane" ? T.MathUtils.smoothstep(elapsed, 0, 3.6) : 0;
-    const live = shot === "Broadcast" || crane === 1;
+    const intro = state?.phase === "intro";
+    const live = !intro && (shot === "Broadcast" || crane === 1);
     if (state) {
       players.play(state);
       dirty = true;
     } else players.animate(time, live);
-    if (live) gameCamera(camera, setup.length, width / height);
+    light.intensity = 1.78;
+    if (intro) {
+      const t = introTime(state.age, !!setup.reduced);
+      players.intro(t);
+      openingCamera(camera, broadcast, t);
+      if (t < 3) light.intensity = 0.64 + 1.14 * T.MathUtils.smoothstep(t, 0.55, 2.6);
+    } else if (shot === "Broadcast") gameCamera(camera, setup.length, width / height);
     else if (shot === "Crane") craneCamera(camera, broadcast, setup.length, crane);
     else introCamera(camera, setup.length, width / height, shot);
     roof.visible = camera.position.y < 10;

@@ -2,6 +2,9 @@
 import { createPortal } from "react-dom";
 import { useRef, useEffect, useState } from "react";
 import type { Network } from "../boxing/network";
+import { courtSound } from "./audio";
+import { Entrance } from "./lineup";
+import { introTime, shotAt } from "./intro";
 import { cpu } from "./ai";
 import type { Difficulty } from "../track/opponents";
 import { match } from "./match";
@@ -34,6 +37,9 @@ export default function Play({
     hud = useRef<HTMLDivElement>(null);
   const initial = useRef(network),
     link = useRef<ReturnType<typeof connect> | null>(null);
+  const skip = useRef(false),
+    replay = useRef(false);
+  const [shot, cut] = useState(network ? 0 : -1);
   const [finished, finish] = useState(false);
   const [touch] = useState(touchInput);
   const [tablet, show] = useState(-1),
@@ -49,7 +55,14 @@ export default function Play({
     );
     const s = rally(),
       advance = clock();
-    if (n) s.phase = "ready";
+    if (n) {
+      s.phase = "intro";
+      if (n.race.short) s.age = 660;
+    }
+    const sound = courtSound();
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let current = -2;
+
     const net = (link.current = n ? connect(n, s, touch.sample) : null);
     const keys = net ? null : keyboard();
     let frame = 0,
@@ -67,6 +80,14 @@ export default function Play({
         waiting = data?.waiting ?? "";
         if (net?.remote || waiting) return;
         if (data?.inputs) {
+          if (s.phase === "intro" && skip.current) {
+            s.age = 959;
+            skip.current = false;
+          }
+          if (s.phase === "intro" && replay.current) {
+            s.age = 0;
+            replay.current = false;
+          }
           match(
             s,
             data.inputs.map((u, i) =>
@@ -90,6 +111,12 @@ export default function Play({
       if (s.phase === "finished" && !done) {
         done = 1;
         finish(true);
+      }
+      sound.update(s, !!waiting);
+      const cue = s.phase === "intro" ? shotAt(introTime(s.age, reduced)) : -1;
+      if (current !== cue) {
+        current = cue;
+        cut(cue);
       }
       view.draw(s, dt);
       const p = s.players[index];
@@ -119,10 +146,15 @@ export default function Play({
             : s.phase === "break"
               ? s.event
               : (s.sudden ? "OT " : "") + Math.floor(time / 60) + ":" + String(time % 60).padStart(2, "0");
-      hud.current!.textContent = n
-        ? waiting || "Gold " + s.score[0] + "   " + live + "   " + s.score[1] + " Crimson"
-        : caption;
-      if (n) hud.current!.dataset.note = (s.tick - s.at < 40 ? s.event + "  " : "") + count;
+      hud.current!.textContent =
+        s.phase === "intro"
+          ? waiting
+          : n
+            ? waiting || "Gold " + s.score[0] + "   " + live + "   " + s.score[1] + " Crimson"
+            : caption;
+      if (n)
+        hud.current!.dataset.note =
+          s.phase === "intro" ? "" : (s.tick - s.at < 40 ? s.event + "  " : "") + count;
 
       if (process.env.NODE_ENV === "development") hud.current!.dataset.target = String(s.players[0].target);
       if (p) {
@@ -141,6 +173,7 @@ export default function Play({
       link.current = null;
       keys?.dispose();
       view.dispose();
+      sound.dispose();
     };
   }, [touch, level]);
   useEffect(() => {
@@ -153,7 +186,31 @@ export default function Play({
       {!network?.screen || network.screen === 1 ? <button onClick={exit}>Exit</button> : null}
       <div className="db-score" ref={hud} />
       {error && <small role="alert">{error}</small>}
-      {finished ? (
+      {shot >= 0 ? (
+        <>
+          <Entrance shot={shot} players={lineup(network?.players ?? []).map((a) => a.p)} />
+          {network?.screen === 1 && (
+            <button
+              className="db-skip"
+              onClick={() => {
+                skip.current = true;
+              }}
+            >
+              Skip intro
+            </button>
+          )}
+          {network?.screen === 1 && network.race.short && shot >= 5 && (
+            <button
+              style={{ top: "13%", left: "auto", right: "2%" }}
+              onClick={() => {
+                replay.current = true;
+              }}
+            >
+              Full intro
+            </button>
+          )}
+        </>
+      ) : finished ? (
         network?.screen === 1 && (
           <button className="db-rematch" disabled={busy} onClick={rematch}>
             Rematch
