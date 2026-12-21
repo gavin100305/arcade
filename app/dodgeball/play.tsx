@@ -2,17 +2,27 @@
 import { createPortal } from "react-dom";
 import { useRef, useEffect, useState } from "react";
 import type { Network } from "../boxing/network";
+import { cpu } from "./ai";
+import type { Difficulty } from "../track/opponents";
 import { match } from "./match";
 import { teams } from "../profile/guest";
 import { display } from "./display";
-import { clock, rally, step, input, carrying } from "./rally";
+import { clock, rally, step, carrying } from "./rally";
 import { drill, keyboard, touchInput } from "./drill";
 import { connect } from "./network";
 import { lineup } from "./wire";
 import { Controls } from "./controller";
 import { idleDisplay } from "../couch/shared";
 import "./play.css";
-export default function Play({ exit, network }: { exit: () => void; network?: Network }) {
+export default function Play({
+  exit,
+  network,
+  level = "Pro",
+}: {
+  level?: Difficulty;
+  exit: () => void;
+  network?: Network;
+}) {
   const canvas = useRef<HTMLDivElement>(null),
     overlay = useRef<HTMLCanvasElement>(null),
     hud = useRef<HTMLDivElement>(null);
@@ -23,6 +33,8 @@ export default function Play({ exit, network }: { exit: () => void; network?: Ne
     [info, update] = useState(() => idleDisplay("Ready"));
   useEffect(() => {
     const n = initial.current;
+    const order = lineup(n?.players ?? []);
+    const seed = Array.from(n?.race.id ?? "").reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0), 1);
     const view = display(
       canvas.current!,
       overlay.current!,
@@ -48,7 +60,10 @@ export default function Play({ exit, network }: { exit: () => void; network?: Ne
         waiting = data?.waiting ?? "";
         if (net?.remote || waiting) return;
         if (data?.inputs) {
-          match(s, data.inputs);
+          match(
+            s,
+            data.inputs.map((u, i) => (order[i].p.cpu ? cpu(s, i, i === 1 ? "Pro" : level, seed) : u)),
+          );
           return;
         }
         if (done) {
@@ -112,7 +127,7 @@ export default function Play({ exit, network }: { exit: () => void; network?: Ne
       keys?.dispose();
       view.dispose();
     };
-  }, [touch]);
+  }, [touch, level]);
   useEffect(() => {
     if (network) link.current?.sync(network.race);
   }, [network]);

@@ -75,6 +75,7 @@ export function rally() {
       deadline: 0,
       passTo: -1,
       passTicks: 0,
+      released: 0,
     })),
     event: "",
     at: -1,
@@ -164,6 +165,7 @@ function launch(s: Rally, p: Player, b: Ball) {
   Object.assign(b, {
     owner: -1,
     from: p.i,
+    released: s.tick,
     vx: (speed * dx) / dist,
     vz: (speed * dz) / dist - spin * seconds * 0.5,
     spin,

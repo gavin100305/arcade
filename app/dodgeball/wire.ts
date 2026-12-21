@@ -160,7 +160,7 @@ export function validCourt(value: unknown): value is Frame {
         Number.isInteger(b.passTo) &&
         b.passTo >= -1 &&
         b.passTo < 4 &&
-        finite(b.passTicks, b.x, b.y, b.z, b.vx, b.vy, b.vz, b.spin, b.dead, b.lock, b.deadline),
+        finite(b.released, b.passTicks, b.x, b.y, b.z, b.vx, b.vy, b.vz, b.spin, b.dead, b.lock, b.deadline),
     ) &&
     JSON.stringify(value).length < 3700
   );
