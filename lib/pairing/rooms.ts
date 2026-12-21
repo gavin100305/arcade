@@ -407,6 +407,32 @@ export class PairingRooms {
     });
   }
 
+  // Bind a connection to the current match and its authenticated seat.
+  // No room token, profile, or invite leaves the pairing service.
+  async relayGrant(id: string, race: string, sender: string, token: string) {
+    const open = requireOpen((await this.read(id)).room);
+    if (open.race?.id !== race)
+      throw new PairingError(403, "invalid_relay", "This match is no longer active.");
+    let role: string;
+    if (sender === "" || sender === "@1") {
+      requireHost(open, digest(token));
+      role = sender || "pads";
+    } else if (sender.startsWith("@")) {
+      const screen = requireScreen(open, token);
+      if (sender !== "@" + screen.number)
+        throw new PairingError(403, "wrong_screen", "Reconnect this screen.");
+      role = sender;
+    } else {
+      const player = requirePlayer(open, sender, digest(token));
+      if (!player.paired) throw new PairingError(403, "invalid_relay", "Pair this controller first.");
+      role = "p" + open.players.indexOf(player);
+    }
+    return {
+      race, role, screens: open.players.map(p => p.screen ?? 1),
+      expires: Math.min(open.expiresAt, this.now() + 120_000),
+    };
+  }
+
   async display(id: string, token: string) {
     const { room } = await this.read(id);
     const open = requireOpen(room);

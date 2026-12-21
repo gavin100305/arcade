@@ -1,0 +1,100 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createHash, randomBytes } from "node:crypto";
+import { PairingRooms } from "../../lib/pairing/rooms";
+import { MemoryRoomStore } from "../../lib/pairing/storage";
+import { socketTicket } from "../../lib/pairing/socket-ticket";
+import { idleDisplay } from "../../app/couch/shared";
+import { match } from "../../app/boxing/rules";
+
+async function fixture() {
+  const id = randomBytes(16).toString("base64url");
+  const hash = (key: string) => createHash("sha256").update(key).digest("hex");
+  const store = new MemoryRoomStore();
+  const state = {
+    id, status: "open", hostHash: hash("host"), expiresAt: Date.now() + 600_000,
+    race: { id }, screens: [{ number: 2, tokenHash: hash("guest") }],
+    players: ["a", "b", "c"].map((name, i) => ({
+      id: name, screen: i === 0 ? 1 : 2, tokenHash: hash(name), paired: i !== 2,
+    })),
+  };
+  await store.write(id, null, JSON.stringify(state), state.expiresAt);
+  return { rooms: new PairingRooms(store), id };
+}
+
+test("live relay tickets are bound to the match, paired seat and screen", async () => {
+  const { rooms, id } = await fixture();
+  const grant = (sender: string, token: string) => rooms.relayGrant(id, id, sender, token);
+  assert.equal((await grant("b", "b")).role, "p1");
+  assert.equal((await grant("@2", "guest")).role, "@2");
+  assert.equal((await grant("", "host")).role, "pads");
+  const claims = await grant("@1", "host");
+  assert.deepEqual(claims.screens, [1, 2, 2]);
+  assert.ok(claims.expires <= Date.now() + 120000);
+  assert.deepEqual(Object.keys(claims).sort(), ["expires", "race", "role", "screens"]);
+  await assert.rejects(grant("a", "b"));
+  await assert.rejects(grant("c", "c"));
+  await assert.rejects(grant("@3", "guest"));
+  await assert.rejects(grant("@1", "guest"));
+  await assert.rejects(grant("", "guest"));
+  await assert.rejects(rooms.relayGrant(id, "another", "", "host"));
+  await rooms.close(id, "host");
+  await assert.rejects(grant("", "host"));
+});
+
+const live = process.env.ARCADE_RELAY_URL?.startsWith("ws://127.0.0.1:") && process.env.ARCADE_RELAY_SECRET;
+test("local relay routes live inputs and separates matches, roles and dashboards", {
+  skip: !live && "requires the local relay and a test key", timeout: 10000,
+}, async t => {
+  const { rooms, id } = await fixture();
+  async function connect(sender: string, token: string, alternate = false, tamper = false) {
+    const f = alternate ? await fixture() : { rooms, id };
+    const { url, ticket } = await socketTicket(f.rooms, f.id, f.id, sender, token);
+    const ws = new WebSocket(url, ["arcade.v1", tamper ? "x" + ticket.slice(1) : ticket]);
+    t.after(() => ws.close());
+    await new Promise<void>((resolve, reject) => {
+      ws.onopen = () => resolve();
+      ws.onerror = () => reject(Error("socket rejected"));
+    });
+    return ws;
+  }
+  const message = (ws: WebSocket) => new Promise<unknown[]>(resolve => {
+    ws.onmessage = event => resolve(JSON.parse(event.data).map((p: [number, unknown] | null) => p?.[1] ?? null));
+  });
+  await assert.rejects(connect("a", "a", false, true));
+  const [host, a, b, screen, guest, other] = await Promise.all([
+    connect("", "host"), connect("a", "a"), connect("b", "b"),
+    connect("@1", "host"), connect("@2", "guest"), connect("", "host", true),
+  ]);
+  const input = [0, true, false, false, false, true];
+  let crossed = false;
+  other.onmessage = () => { crossed = true; };
+  const press = message(host);
+  b.send(JSON.stringify(input));
+  assert.deepEqual(await press, [null, input, null]);
+  const dashboards = [idleDisplay("one"), idleDisplay("two"), idleDisplay("three")];
+  const replies = [message(a), message(b)];
+  host.send(JSON.stringify(dashboards));
+  assert.deepEqual(await Promise.all(replies), [[dashboards[0]], [dashboards[1]]]);
+  const keys = message(screen);
+  guest.send(JSON.stringify(input));
+  assert.deepEqual(await keys, [null, input, input]);
+  const snapshot = { boxing: match(), seq: 1, epoch: 1, waiting: "" };
+  const bout = message(guest);
+  screen.send(JSON.stringify(snapshot));
+  assert.deepEqual(await bout, [snapshot]);
+  const renewal = await socketTicket(rooms, id, id, "b", "b");
+  const ack = new Promise<string>(resolve => { b.onmessage = e => resolve(e.data); });
+  b.send("renew:" + renewal.ticket);
+  assert.equal(await ack, "renewed");
+  const after = message(host);
+  b.send(JSON.stringify(input));
+  assert.deepEqual(await after, [null, input, null]);
+  const invalid = new Promise<number>(resolve => { b.onclose = e => resolve(e.code); });
+  b.send("renew:" + (await socketTicket(rooms, id, id, "a", "a")).ticket);
+  assert.equal(await invalid, 1008);
+  const closed = new Promise<number>(resolve => { a.onclose = e => resolve(e.code); });
+  a.send(JSON.stringify(snapshot));
+  assert.equal(await closed, 1008);
+  assert.equal(crossed, false);
+});

@@ -1,7 +1,5 @@
-import {validBout} from "../../app/boxing/wire";
-import { validSnapshot } from "../../app/track/snapshot";
+import { validRelayData } from "./relay-data";
 import { createHash } from "node:crypto";
-import { validFrame } from "../../app/couch/steering";
 import { PairingError } from "./errors";
 import type { RoomStore } from "./storage";
 
@@ -14,21 +12,6 @@ export type Exchange = {
   frames: string[];
 };
 
-function validStatus(value: unknown) {
-  if (!value || typeof value !== "object") return false;
-  const v = value as Record<string, unknown>;
-  return (
-    ["link", "waiting", "grid", "drive", "paused", "finished"].includes(String(v.phase)) &&
-    Number.isFinite(v.speed) &&
-    Number.isFinite(v.rank) &&
-    Number.isFinite(v.remaining) &&
-    typeof v.hit === "boolean" &&
-    typeof v.label === "string" &&
-    typeof v.power === "string" &&
-    JSON.stringify(v).length < 350
-  );
-}
-
 export async function relay(
   store: RoomStore,
   room: string,
@@ -39,13 +22,7 @@ export async function relay(
   now = Date.now(),
   order?: unknown,
 ) {
-  if (
-    player === "@1"
-      ? !validSnapshot(payload) && !validBout(payload)
-      : player
-        ? !validFrame(payload)
-        : !Array.isArray(payload) || payload.length < 2 || payload.length > 4 || !payload.every(validStatus)
-  ) {
+  if (!validRelayData(player, payload)) {
     throw new PairingError(400, "invalid_frame", "Invalid controller data.");
   }
   if (order !== undefined && (typeof order !== "number" || !Number.isSafeInteger(order) || order <= 0))
