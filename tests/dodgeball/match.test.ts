@@ -75,3 +75,50 @@ test("all techniques release with distinct trajectories", () => {
   }
   assert.equal(new Set(velocities).size, 4);
 });
+test("reciprocal catches leave the teammates playing regardless of ball order", () => {
+  for (const flip of [0, 1]) {
+    const s = rally();
+    s.sudden = true;
+    for (const i of [0, 2]) possess(s, s.balls[(i / 2) ^ flip], s.players[i]);
+    for (let t = 1; t <= 48; t++) {
+      const u = { ...input(), fire: t === 1, catch: t === 47 };
+      match(s, [u, input(), u]);
+    }
+    assert.deepEqual(
+      s.players.map((p) => p.out),
+      [true, false, true, false],
+    );
+    assert.deepEqual(
+      s.players.map((p) => p.catches),
+      [1, 0, 1, 0],
+    );
+    assert.equal(s.phase, "play");
+  }
+});
+test("pass reception preserves a duck under a high shot", () => {
+  const s = rally(),
+    p = s.players[1];
+  possess(s, s.balls[0], s.players[0]);
+  step(s, [{ ...input(), pass: true }]);
+  while (s.balls[0].passTicks > 6) step(s, []);
+  step(s, [input(), { ...input(), defend: true }]);
+  for (let i = 0; i < 5; i++) step(s, []);
+  assert.equal(carrying(s, 1)?.id, 0);
+  assert.equal(p.action, "duck");
+  Object.assign(s.balls[1], point(p.x + 1, 1.74, p.z), { vx: -25, from: 3 });
+  for (let i = 0; i < 6; i++) step(s, []);
+  assert.ok(!p.out);
+});
+test("expired jump throw must recover through landing", () => {
+  const s = rally(),
+    p = s.players[0];
+  possess(s, s.balls[0], p);
+  s.tick = 298;
+  step(s, [{ ...input(), fire: true, style: 2 }]);
+  do {
+    step(s, [{ ...input(), catch: true }]);
+    assert.equal(p.action, "");
+    assert.ok(p.recovery >= p.jump);
+  } while (p.jump);
+  assert.equal(s.balls[0].from, -1);
+});

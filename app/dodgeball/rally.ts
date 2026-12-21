@@ -318,7 +318,7 @@ function flight(s: Rally, old: Point[][]) {
       for (const axis of ["x", "y", "z"] as const) b[axis] += (target[axis] - b[axis]) / b.passTicks;
       if (!--b.passTicks) {
         const limit = b.deadline;
-        stop(mate);
+        if (mate.action === "catch") stop(mate);
         possess(s, b, mate);
         b.deadline = limit;
       }
@@ -402,7 +402,7 @@ function flight(s: Rally, old: Point[][]) {
       shooter = s.players[from];
     shooter.shots++;
     const shield = carrying(s, i);
-    if (glove && p.action === "block" && shield && !eliminated.has(i)) {
+    if (glove && p.action === "block" && shield) {
       loose(shield);
       loose(b);
       stop(p);
@@ -411,7 +411,8 @@ function flight(s: Rally, old: Point[][]) {
       b.vz *= -0.38;
       b.vy = 2;
       cue(s, "Blocked");
-    } else if (glove && !carrying(s, i) && !eliminated.has(i)) {
+    } else if (glove && p.action === "catch" && !shield) {
+      // Eligibility is determined before this tick’s eliminations, including reciprocal catches.
       stop(p);
       possess(s, b, p);
       p.catches++;
@@ -440,6 +441,7 @@ function flight(s: Rally, old: Point[][]) {
   for (const i of eliminated) {
     const p = s.players[i];
     p.out = true;
+    p.jump = 0;
     stop(p);
     const held = carrying(s, i);
     if (held) loose(held);
@@ -456,7 +458,10 @@ export function step(s: Rally, inputs: Input[]) {
   for (const b of s.balls) {
     if (!b.deadline || s.tick < b.deadline) continue;
     const holder = s.players[b.owner >= 0 ? b.owner : b.passTo];
-    if (b.owner >= 0) stop(holder);
+    if (b.owner >= 0 && ["block", "throw", "load"].includes(holder.action)) {
+      if (holder.action === "throw") holder.recovery = Math.max(holder.jump, 17) + 1;
+      stop(holder);
+    }
     loose(b);
     Object.assign(b, point(-side(holder.i) * 0.53, R, clamp(b.z, -4, 4)), {
       vx: -side(holder.i) * 3,
