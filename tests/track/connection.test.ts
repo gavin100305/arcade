@@ -39,7 +39,7 @@ test("a phone with no LAN candidates retries with discovery and ignores late ans
       else Reflect.deleteProperty(globalThis, name);
     });
   }
-  const relayed: unknown[] = [];
+  const relayed: {order: number; race: string; data: unknown}[] = [];
   t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     if (url === "/relay") {
       relayed.push(JSON.parse(String(init.body)));
@@ -56,7 +56,10 @@ test("a phone with no LAN candidates retries with discovery and ignores late ans
     link.retry();
     await new Promise<void>((resolve) => setImmediate(resolve));
     assert.deepEqual(routes, [0, 1]);
-    assert.deepEqual(relayed, [{ race: "race", data: [0, false, false, false, false, true] }]);
+    assert.equal(relayed.length, 1);
+    assert.ok(Number.isSafeInteger(relayed[0].order));
+    assert.equal(relayed[0].race, "race");
+    assert.deepEqual(relayed[0].data, [0, false, false, false, false, true]);
     assert.match(offers[0].nonce, /^stun_/);
     await link.answer({ nonce: "stale", sdp: "old" });
     await link.answer({ nonce: offers[0].nonce, sdp: "new" });
@@ -197,5 +200,33 @@ test("a direct phone outage starts backup before pausing and releases stale cont
   } finally {
     link.dispose();
     host.dispose();
+  }
+});
+
+test("a stalled exchange cannot block or roll back a fresh controller sample", async t => {
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const requests: ReturnType<typeof Promise.withResolvers<Response>>[] = [];
+  t.mock.method(globalThis, "fetch", async () => {
+    const pending = Promise.withResolvers<Response>();
+    requests.push(pending);
+    return pending.promise;
+  });
+  const seen: number[] = [];
+  const relay = raceRelay("/lobby", "key", "r", () => now, ([packet]) => seen.push(packet![0]));
+  try {
+    const first = relay.tick(0);
+    now = 120;
+    const second = relay.tick(0);
+    now = 280;
+    await relay.tick(0);
+    assert.equal(requests.length, 2);
+    requests[1].resolve(Response.json([[2, "new"]]));
+    await second;
+    requests[0].resolve(Response.json([[1, "late"]]));
+    await first;
+    assert.deepEqual(seen, [2]);
+  } finally {
+    relay.dispose();
   }
 });

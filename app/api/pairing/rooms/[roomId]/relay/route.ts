@@ -8,7 +8,7 @@ export function POST(request: Request, { params }: { params: Promise<{ roomId: s
     const query = new URL(request.url).searchParams;
     const player = query.get("player");
     const screen = query.get("screen");
-    const { race, data } = await readJson(request);
+    const { race, data, order } = await readJson(request);
     return json(
       await relay(
         getRoomStore(),
@@ -23,6 +23,8 @@ export function POST(request: Request, { params }: { params: Promise<{ roomId: s
               : requireId(""),
         bearerToken(request),
         data,
+        Date.now(),
+        order,
       ),
     );
   });

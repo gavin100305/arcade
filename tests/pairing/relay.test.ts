@@ -85,3 +85,25 @@ test("each laptop exchanges only its own input with the host snapshot", async ()
   await send("@1", "host", snapshot);
   assert.deepEqual(await send("@2", "guest", keys), [[1, snapshot]]);
 });
+
+test("overlapping writes keep the newest input and never refresh stale controls", async () => {
+  const digest = (value: string) => createHash("sha256").update(value).digest("hex");
+  let time = 1000;
+  const store = new MemoryRoomStore(() => time);
+  await store.write("room", null, JSON.stringify({
+    status: "open", race: { id: "race" }, expiresAt: 10000, hostHash: digest("host"),
+    players: ["a", "b"].map(id => ({ id, tokenHash: digest(id), paired: true })),
+  }), 10000);
+  const host = () => relay(store, "room", "race", "", "host", [idleDisplay("a"), idleDisplay("b")], time);
+  const send = (order: unknown, gas: boolean) =>
+    relay(store, "room", "race", "a", "a", [0, gas, false, false, false, true], time, order);
+  await send(2, false);
+  time += 300;
+  await send(1, true);
+  assert.deepEqual((await host())[0], [1000, [0, false, false, false, false, true]]);
+  await assert.rejects(send("oops", true), { code: "invalid_frame" });
+  time += 601;
+  assert.equal((await host())[0], null);
+  await send(1, true);
+  assert.deepEqual((await host())[0], [1901, [0, true, false, false, false, true]]);
+});

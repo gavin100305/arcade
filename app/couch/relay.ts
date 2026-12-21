@@ -1,5 +1,5 @@
-// Keep one request in flight. During a turn, coalesce sensor changes into
-// one pending send that samples the newest position when the link is free.
+// Coalesce input while a request is in flight. On long routes, overlap at
+// most one more exchange so a single slow response cannot stall the game.
 export function raceRelay(
   endpoint: string,
   bearer: string,
@@ -8,53 +8,67 @@ export function raceRelay(
   receive: (frames: ([number, unknown] | null)[]) => void,
 ) {
   const url = endpoint.replace(/\/lobby(?=\?|$)/, "/relay");
-  let active: AbortController | undefined;
+  const active = new Set<AbortController>();
+  let latest = -Infinity;
   let pending: ReturnType<typeof setTimeout> | undefined;
   let last = -Infinity;
   let retryAt = 0, failures = 0;
   let latency: number | undefined;
   let dirty = false;
   let disposed = false;
-  const minInterval = 50;
+  // Limit sustained traffic on the fallback. Healthy peer connections do
+  // not poll the relay. A fresh press can use the free slot immediately.
+  const interval = () => active.size ? 100 : 50;
   function changed() {
     if (disposed) return;
     dirty = true;
-    if (active || pending !== undefined) return;
-    const delay = Math.max(last + minInterval, retryAt) - performance.now();
+    if (active.size >= 2 || pending !== undefined) return;
+    const delay = Math.max(last + interval(), retryAt) - performance.now();
     if (delay <= 0) void tick(0);
     else pending = setTimeout(() => {
       pending = undefined;
       changed();
     }, Math.ceil(delay));
   }
-  async function tick(interval: number) {
+  async function tick(period: number) {
     const start = performance.now();
-    if (disposed || active || start < retryAt || start - last < interval) return;
+    if (disposed || active.size >= 2 || start < retryAt || start - last < Math.max(period, interval())) return;
     clearTimeout(pending);
     pending = undefined;
     dirty = false;
     last = start;
-    const request = (active = new AbortController());
+    const request = new AbortController();
+    active.add(request);
+    // Only compare order values from the same sender. The server uses
+    // its own clock, never a client's clock, for expiry and liveness.
+    const order = Math.floor(performance.timeOrigin + start);
     const timeout = setTimeout(() => request.abort(), 950);
     try {
       const response = await fetch(url, {
         method: "POST",
         signal: request.signal,
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + bearer },
-        body: JSON.stringify({ race, data: sample() }),
+        body: JSON.stringify({ race, data: sample(), order }),
       });
       if (!response.ok) throw Error();
       const result = await response.json();
-      failures = 0;
+      if (disposed || start <= latest || performance.now() - start >= 900 || !Array.isArray(result)) return;
+      latest = start;
+      retryAt = failures = 0;
       latency = performance.now() - start;
-      if (!disposed && performance.now() - start < 900 && Array.isArray(result)) receive(result);
+      receive(result);
     } catch {
+      if (disposed || start <= latest) return;
       latency = undefined;
       retryAt = performance.now() + Math.min(1200, 80 * 2 ** failures++);
     } finally {
       clearTimeout(timeout);
-      active = undefined;
-      if (dirty) changed();
+      active.delete(request);
+      if (dirty) {
+        clearTimeout(pending);
+        pending = undefined;
+        changed();
+      }
     }
   }
   return {
@@ -64,7 +78,7 @@ export function raceRelay(
     dispose() {
       disposed = true;
       clearTimeout(pending);
-      active?.abort();
+      active.forEach(request => request.abort());
     },
   };
 }
