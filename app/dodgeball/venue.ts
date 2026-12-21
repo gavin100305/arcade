@@ -43,11 +43,11 @@ function sidelines(set: Kit, end: number) {
     }
     for (const sign of [-1, 1]) {
       const z = sign * (edge + 1.04);
-      const x = s * end * 0.53;
+      const x = s * end * 0.59;
       const color = colors[Number(s > 0)];
       // Recessed seats with armrests, backrests, and a shared platform.
-      set.put("box", black, new V(x, 0.1, z), 5.4, 0.19, 1.41);
-      for (let j = -2; j <= 2; j++) {
+      set.put("box", black, new V(x, 0.1, z), 4.5, 0.19, 1.41);
+      for (let j = -1.5; j <= 1.5; j++) {
         const px = x + j * 1.01;
         set.put("soft", steel, new V(px, 0.37, z), 0.74, 0.52, 0.73);
         set.put("soft", color, new V(px, 0.65, z), 0.92, 0.17, 0.89);
@@ -75,6 +75,16 @@ function tunnel(set: Kit, s: number, far: number) {
   const idx = Number(s > 0),
     color = colors[idx];
   const q = rotation((-s * Math.PI) / 2);
+  const strip = paint(128, 128, (c) => {
+    const gradient = c.createLinearGradient(0, 0, 128, 0);
+    gradient.addColorStop(0, "#ffffff00");
+    gradient.addColorStop(0.45, teams[idx].color);
+    gradient.addColorStop(0.5, "#fff6de");
+    gradient.addColorStop(0.55, teams[idx].color);
+    gradient.addColorStop(1, "#ffffff00");
+    c.fillStyle = gradient;
+    c.fillRect(0, 0, 128, 128);
+  });
   const gate = (x: number, y: number, z: number) => new V(s * (far + x), y, z);
   set.put("box", black, gate(2.8, 1.85, 0), 0.4, 3.7, 5.1);
   set.put("box", steel, gate(-0.9, 3.87, 0), 7.4, 0.45, 5.9);
@@ -90,6 +100,20 @@ function tunnel(set: Kit, s: number, far: number) {
       set.put("box", cream, gate(x - 0.05, 1.8, z * 0.957), 0.13, 3.6, 0.038);
     }
     set.put("box", color, gate(x, 3.58, 0), 0.26, 0.23, 5.06);
+    for (const z of [-2.43, 2.43]) {
+      const led = new T.Mesh(
+        new T.PlaneGeometry(0.66, 3.54),
+        new T.MeshBasicMaterial({
+          map: strip,
+          transparent: true,
+          blending: T.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      led.position.copy(gate(x - 0.15, 1.8, z));
+      led.quaternion.copy(q);
+      set.scene.add(led);
+    }
   }
   set.sign(ribbon(teams[idx].name, teams[idx].color), gate(-4.65, 4, 0), 6, 0.76, q);
 }
@@ -102,7 +126,7 @@ function bowl(set: Kit, radius: number) {
     new V(Math.sin(a) * (radius + r), h, Math.cos(a) * (11.9 + r));
   const tau = Math.PI * 2;
   const flashes: T.Vector3[] = [];
-  const rail = teams.map((team) => ribbon("DODGEBALL", team.color));
+  const rail = teams.map((team) => ribbon("ARCADE", team.color));
   for (let row = 0; row < 15; row++) {
     const upper = row >= 7;
     const r = row * 1.02 + (upper ? 1 : 0);
@@ -157,13 +181,13 @@ function bowl(set: Kit, radius: number) {
       }
     }
   }
-  glow(set.scene, flashes, 0.74);
+  glow(set.scene, flashes, 1.55);
   for (let i = 0; i < 24; i++) {
     const a = (tau * (i + 0.5)) / 24;
-    const p = point(a, 6.65, 5.25);
+    const p = point(a, 6.46, 5.69);
     const sign = Number(p.x > 0);
     const angle = Math.atan2(Math.sin(a) * 19, Math.cos(a) * (radius + 7));
-    set.sign(rail[sign], p, 4.65, 0.69, rotation(angle + Math.PI));
+    set.sign(rail[sign], p, 4.65, 0.58, rotation(angle + Math.PI));
   }
   for (const s of [-1, 1]) tunnel(set, s, radius + 4);
 }

@@ -106,7 +106,7 @@ export function floor(length: Length) {
       c.arc(-end, 0, 1.7, -Math.PI / 2, Math.PI / 2);
       c.stroke();
       c.fillRect(-end, -0.05, 1.7, 0.1);
-      for (let k = 0; k < 9; k++) {
+      for (let k = 0; k < 6; k++) {
         c.fillStyle = team.color;
         c.save();
         c.translate(-end + 0.5 + k * 0.35, 5.81);
