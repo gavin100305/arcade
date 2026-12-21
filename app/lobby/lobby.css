@@ -383,3 +383,8 @@
  .arena-bottom .party-count:has(.race-course) { max-width:none; }
  .arena-bottom:has(.race-course) .invite-open { font-size:0; gap:0; width:46px; padding:0; }
 }
+
+/* The match renders in a full-screen portal over the lobby. */
+body:has(> .couch-race, > .bout) .lobby-page > .playfield {
+  display: none;
+}

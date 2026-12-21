@@ -1,5 +1,6 @@
 "use client";
 
+import { useScreenAwake } from "../use-screen-awake";
 import { trackNames, type SoloGame } from "@/lib/pairing/lobby";
 import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
@@ -39,6 +40,8 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
   const [session,setSession] = useState(initial);
   const [difficulty, setDifficulty] = useState<Difficulty>(initialDifficulty);
   const [room,setRoom] = useState(initial.room);
+  const playing = !!room.race;
+  useScreenAwake(playing);
   const [seconds,setSeconds] = useState(0);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
@@ -84,11 +87,12 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
   const teamGame = hybrid && room.game === "Dodgeball";
 
   useEffect(() => {
+    if (playing) return;
     const tick = () => setSeconds(Math.max(0, Math.ceil((invite.expiresAt-Date.now())/1000)));
     tick();
     const id = setInterval(tick,1000);
     return () => clearInterval(id);
-  },[invite]);
+  },[invite, playing]);
 
   useEffect(() => {
     if (busy) return;
@@ -98,18 +102,19 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
     let connectingUntil=0;
     async function sync() {
       const rev = version.current;
-      controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 8000);
+      const request = controller = new AbortController();
+      const current = () => !disposed && request === controller && rev === version.current;
+      const timeout = window.setTimeout(() => request.abort(), 5000);
       try {
-        const res = await fetch(url, {headers:auth(session),signal:controller.signal,cache:"no-store"});
-        if (disposed || rev !== version.current) return;
+        const res = await fetch(url, {headers:auth(session),signal:request.signal,cache:"no-store"});
+        if (!current()) return;
         if ([401,403,404,410].includes(res.status)) return exit("This room is no longer active.");
         if (!res.ok) throw new Error();
         const data = await res.json();
-        if (disposed || rev !== version.current) return;
+        if (!current()) return;
         if(data.room.race&&!connectingUntil)connectingUntil=Date.now()+8000;
         if(!data.room.race)connectingUntil=0;
-        setRoom(data.room);
+        setRoom(previous => JSON.stringify(previous) === JSON.stringify(data.room) ? previous : data.room);
         const pending = pendingCircuit.current;
         if (pending) {
           pendingCircuit.current = null;
@@ -117,12 +122,28 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
             setError("Circuit settings weren’t saved. Try again.");
         }
         setOffline(false);
-      } catch { if (!disposed) setOffline(true); }
+      } catch { if (current()) setOffline(true); }
       finally { clearTimeout(timeout); }
-      if (!disposed) timer = window.setTimeout(sync,document.hidden ? 5000 : Date.now()<connectingUntil ? 350 : 1200);
+      if (current()) timer = window.setTimeout(sync,document.hidden ? 5000 : Date.now()<connectingUntil ? 350 : 1200);
+    }
+    function resume() {
+      if (document.hidden || disposed) return;
+      clearTimeout(timer);
+      controller.abort();
+      void sync();
     }
     void sync();
-    return () => { disposed = true; controller.abort(); clearTimeout(timer); };
+    window.addEventListener("online", resume);
+    window.addEventListener("pageshow", resume);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      disposed = true;
+      controller.abort();
+      clearTimeout(timer);
+      window.removeEventListener("online", resume);
+      window.removeEventListener("pageshow", resume);
+      document.removeEventListener("visibilitychange", resume);
+    };
   }, [session,busy,exit,url]);
 
   async function change(action:"renew"|"end"|"manage"|"add"|"pair", patch?:Record<string, unknown>, success?:string) {

@@ -35,10 +35,12 @@ export function createLineup(canvas: HTMLCanvasElement) {
   }
   const actors = new Map<string, ReturnType<typeof actor>>();
   let frame = 0, last = -Infinity, span = 0;
+  const size = new T.Vector2();
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w,h,false);
+    renderer.getSize(size);
+    if (size.x !== w || size.y !== h) renderer.setSize(w,h,false);
     const height = Math.max(4.2, actors.size * 3.18 * h/w);
     span = height*w/h;
     camera.left = -span/2;

@@ -1,3 +1,4 @@
+import { useScreenAwake } from "../use-screen-awake";
 import { Vote } from "./rematch";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -30,6 +31,7 @@ export function BoxingController({
   seat: string;
   remote: boolean;
 }) {
+  useScreenAwake();
   const [info, update] = useState(() => idleDisplay("Connecting"));
   const ref = useRef<ReturnType<typeof phoneLink> | null>(null);
   const buttons = useRef(encoder());

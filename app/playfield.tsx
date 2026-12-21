@@ -29,7 +29,7 @@ export function Playfield() {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const phone = matchMedia("(max-width: 760px), (max-height: 539px) and (pointer: coarse)");
     function fill() {
-      if (phone.matches) {
+      if (phone.matches || !host.clientWidth || !host.clientHeight) {
         host.replaceChildren();
         return;
       }

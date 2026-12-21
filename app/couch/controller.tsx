@@ -1,3 +1,4 @@
+import { useScreenAwake } from "../use-screen-awake";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -194,28 +195,7 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
   useEffect(() => {
     void link.current?.answer(race?.answer);
   }, [race?.answer]);
-  useEffect(() => {
-    if (!navigator.wakeLock) return;
-    let lock: WakeLockSentinel | undefined,
-      closed = false;
-    async function stayAwake() {
-      if (document.hidden) return;
-      try {
-        const next = await navigator.wakeLock.request("screen");
-        if (closed) await next.release();
-        else lock = next;
-      } catch {
-        /* Battery saver or an insecure LAN origin may prevent a wake lock. */
-      }
-    }
-    void stayAwake();
-    document.addEventListener("visibilitychange", stayAwake);
-    return () => {
-      closed = true;
-      document.removeEventListener("visibilitychange", stayAwake);
-      void lock?.release();
-    };
-  }, []);
+  useScreenAwake();
   function configure(open: boolean) {
     blocked.current = open;
     clear();

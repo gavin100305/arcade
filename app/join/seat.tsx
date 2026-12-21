@@ -35,7 +35,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
         setTesting(null);
         setError("");
       } else setTesting(prev=>prev===data.game?prev:null);
-      setRoom(data);
+      setRoom(previous => JSON.stringify(previous) === JSON.stringify(data) ? previous : data);
       setError(prev => prev === "Reconnecting…" ? "" : prev);
     }, disconnected, () => setError("Reconnecting…"));
     return () => {
