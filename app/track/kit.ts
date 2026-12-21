@@ -64,16 +64,30 @@ export function kit(scene: T.Scene) {
     board.quaternion.copy(q);
     scene.add(board);
   }
-  function finish() {
+  function finish(cellSize = 0) {
     const mat = new T.MeshStandardMaterial({ roughness: 0.78 });
     for (const [kind, list] of batches) {
-      const mesh = new T.InstancedMesh(shapes[kind], mat, list.length);
-      list.forEach(({ matrix, color }, i) => {
-        mesh.setMatrixAt(i, matrix);
-        mesh.setColorAt(i, new T.Color(color));
-      });
-      mesh.receiveShadow = mesh.castShadow = true;
-      scene.add(mesh);
+      // A mesh spanning the whole circuit never leaves the view frustum.
+      // Split dense scenery only. Small batches stay in a single draw call.
+      const groups = new Map<string, typeof list>();
+      if (cellSize && list.length >= 450) {
+        for (const item of list) {
+          const e = item.matrix.elements;
+          const key = Math.floor(e[12] / cellSize) + ":" + Math.floor(e[14] / cellSize);
+          const group = groups.get(key);
+          if (group) group.push(item);
+          else groups.set(key, [item]);
+        }
+      } else groups.set("all", list);
+      for (const group of groups.values()) {
+        const mesh = new T.InstancedMesh(shapes[kind], mat, group.length);
+        group.forEach(({ matrix, color }, i) => {
+          mesh.setMatrixAt(i, matrix);
+          mesh.setColorAt(i, new T.Color(color));
+        });
+        mesh.receiveShadow = mesh.castShadow = true;
+        scene.add(mesh);
+      }
     }
     batches.clear();
   }

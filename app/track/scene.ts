@@ -1,3 +1,4 @@
+import { renderScale } from "../render-scale";
 import { canyon } from "./canyon";
 import { splitRace, type CouchOptions } from "./split";
 import type { Vehicle } from "./physics";
@@ -53,7 +54,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     landscape(time,eye);
   }
   const spectators = crowd(scene, features(world));
-  world.finish();
+  world.finish(180);
   const kart = buildRobot("bolt"),
     settings = defaults("bolt");
   settings.motion = "Idle";
@@ -70,8 +71,16 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   kart.root.add(shadow);
   let split: ReturnType<typeof splitRace> | undefined;
   let session: ReturnType<typeof practice> | undefined;
-  let slowFrames = 0;
-  let minScale = 0.65;
+  const quality = renderScale();
+  const size = new T.Vector2();
+  function resizeBuffer(w: number, h: number) {
+    const scale = split
+      ? quality.ratio(w, h, Math.min(1, devicePixelRatio), 1600 * 1000)
+      : Math.min(devicePixelRatio, 1.6);
+    renderer.setDrawingBufferSize(w, h, scale);
+    size.set(w, h);
+    camera.aspect = w / h;
+  }
   let distance = -34,
     playing = false,
     view: View = "Kart",
@@ -92,15 +101,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     const dt = last ? Math.min(split?.done ? 0 : split ? 0.2 : 0.09, (now - last) / 1000) : 0;
     last = now;
     if (split) {
-      if (playing) {
-        slowFrames = dt > 1 / 40 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
-        if (slowFrames >= 16) {
-          if (renderer.getPixelRatio() > minScale)
-            renderer.setPixelRatio(Math.max(minScale, renderer.getPixelRatio() * 0.87));
-          slowFrames = 0;
-        }
-      }
-      const size = renderer.getSize(new T.Vector2());
+      if (playing && quality.sample(dt)) resizeBuffer(size.x, size.y);
       renderer.setScissorTest(true);
       split.draw(playing ? dt : 0, camera.aspect, (eye, rect, t) => {
         const left = Math.round(size.x * rect.x),
@@ -192,8 +193,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+    resizeBuffer(w, h);
     request();
   });
   resize.observe(canvas);
@@ -205,10 +205,8 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     },
     couch(options: CouchOptions) {
       split?.dispose();
-      const scale = Math.min(devicePixelRatio, 1, 1600 / Math.max(1, canvas.clientWidth));
-      minScale = scale * 0.68;
-      renderer.setPixelRatio(scale);
       split = splitRace(scene, options);
+      resizeBuffer(Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight));
       kart.root.visible = false;
       playing = false;
       last = 0;

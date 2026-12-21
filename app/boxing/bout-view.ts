@@ -1,3 +1,4 @@
+import { renderScale } from "../render-scale";
 import { relative, ringsideYaw } from "./footwork";
 import { tension } from "./ropes";
 import { duration, filmLength } from "./timing";
@@ -18,8 +19,7 @@ export function boutView(
   pixelRatio: number,
 ) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
-  let density = Math.min(1.5, pixelRatio);
-  renderer.setPixelRatio(density);
+  const quality = renderScale();
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(40, 1, 0.1, 80);
   const stadium = arena(scene, true),
@@ -48,7 +48,8 @@ export function boutView(
   const resize = (w = width, h = height) => {
     width = w;
     height = h;
-    renderer.setSize(w, h, false);
+    const density = quality.ratio(w, h, Math.min(1.5, pixelRatio), 1920 * 1080);
+    renderer.setDrawingBufferSize(w, h, density);
     camera.aspect = w / h;
     camera.fov = Math.max(
       40,
@@ -60,28 +61,7 @@ export function boutView(
   let orbit = 0,
     previous = 0,
     altitude = 0;
-  let entering = false,
-    frameTime = 1 / 60,
-    adjustAt = 1;
-  // Protect input and camera timing on integrated graphics. HUD text stays native.
-  function adapt(t: number) {
-    const dt = t - previous;
-    previous = t;
-    if (dt <= 0) return;
-    frameTime += (Math.min(0.25, dt) - frameTime) * 0.12;
-    if (t < adjustAt) return;
-    const next =
-      frameTime > 1 / 29
-        ? Math.max(0.65, density - 0.2)
-        : frameTime < 1 / 54
-          ? Math.min(pixelRatio, 1.5, density + 0.1)
-          : density;
-    if (next !== density) {
-      density = next;
-      renderer.setPixelRatio(density);
-    }
-    adjustAt = t + 2;
-  }
+  let entering = false;
   // Don't queue more scenes behind a saturated GPU. Continue processing
   // input and networking while the previous frame is still drawing.
   const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -98,7 +78,8 @@ export function boutView(
       pending = null;
     }
     const dt = Math.min(0.1, t - previous);
-    adapt(t);
+    if (quality.sample(t - previous)) resize();
+    previous = t;
     if (m.phase === "walkout") {
       entering = true;
       ref(m, t);
