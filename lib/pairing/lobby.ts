@@ -24,7 +24,7 @@ export function hostProfile(data: unknown): Host {
 }
 export const teamNames = ["Gold", "Crimson"] as const;
 export type Team = (typeof teamNames)[number];
-export type Seat = { cpu?: boolean; seat?: "host" | "laptop" | "guest"; paired?: boolean; profile?: Identity; wave?: number; screen?: number; id: string; name: string; color: string; team?: Team; ready?: boolean; bot?: Avatar };
+export type Seat = { keyboard?: boolean; cpu?: boolean; seat?: "host" | "laptop" | "guest"; paired?: boolean; profile?: Identity; wave?: number; screen?: number; id: string; name: string; color: string; team?: Team; ready?: boolean; bot?: Avatar };
 export const modes = ["Couch", "Online", "Hybrid"] as const;
 export type Mode = typeof modes[number];
 export type Signal = { nonce:string; sdp:string };

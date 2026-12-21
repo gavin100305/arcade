@@ -640,3 +640,48 @@ test("solo uses online ready checks, phone pairing and automatic CPU rematches",
     }
   }
 });
+
+test("Dodgeball balances each hybrid ordering, alternating online and mixed keyboard/phone couch seats", async () => {
+  for (const groups of [[4], [2,2], [1,1,2], [1,2,1], [2,1,1], [1,3], [3,1], [1,1,1,1]]) {
+    const { rooms } = fixture();
+    const mode = groups.length===1 ? "Couch" : groups.length===4 ? "Online" : "Hybrid";
+    const { room: { id }, hostToken, invite } = await rooms.create(4, origin, mode, undefined, true);
+    const keys = [hostToken];
+    for (let i=1;i<groups.length;i++) keys.push((await rooms.connectDisplay(invite.laptopCode!, "Jo"+i, origin)).displayToken);
+    for (let i=0;i<groups.length;i++) for(let j=1;j<groups[i];j++)
+      await rooms.addGuest(id,keys[i],{name:"Extra"+i+j,avatar:"wave",expression:"Calm"});
+    let view = await rooms.manage(id,hostToken,"Dodgeball",undefined);
+    const start = () => rooms.race(id,hostToken,{action:"start"});
+    if (groups.includes(3)) {
+      await assert.rejects(start(),{code:"invalid_teams"});
+      view=await rooms.manage(id,hostToken,undefined,undefined,"mixed");
+    }
+    assert.equal(view.players.filter(p=>p.team==="Gold").length,2);
+    const used = groups.map(()=>0);
+    for(const p of view.players) {
+      const index=(p.screen??1)-1;
+      const key=keys[index];
+      const keyboard=()=>rooms.playerLobby(id,p.id,key,{action:"keyboard"},true);
+      if(mode!=="Online"){
+        if(used[index]++<2) await keyboard();
+        else {
+          await assert.rejects(keyboard(),{code:"keyboard_full"});
+          const ticket=await rooms.renewSeatInvite(id,key,p.id,origin);
+          await rooms.join(id,inviteFrom(ticket.joinUrl),token(),p.name);
+        }
+      }
+      await rooms.playerLobby(id,p.id,key,{game:"Dodgeball",bot:p.bot,ready:true},true);
+    }
+    const started=await start();
+    assert.deepEqual(started.players.map(p=>p.team),view.players.map(p=>p.team));
+    let race=started.race!.id;
+    for(let n=0;n<2;n++){
+      const next=await rooms.race(id,hostToken,{action:"rematch",race});
+      assert.notEqual(next.race?.id,race);
+      race=next.race!.id;
+      for(const key of keys.slice(1))assert.equal((await rooms.display(id,key)).race?.id,race);
+    }
+    await rooms.close(id,hostToken);
+    await assert.rejects(start());
+  }
+});

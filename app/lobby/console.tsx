@@ -84,9 +84,10 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
     }
   }, [paired,room.mode]);
   const canRemove = (p: Seat) => p.cpu ? false : host ? p.seat !== "host" : hybrid && p.seat === "guest" && p.screen === here;
-  const count = room.players.filter(p => p.ready && (!individualTickets || p.paired)).length;
-  const waiting = individualTickets ? room.players.filter(p => !p.paired).length : 0;
+  const count = room.players.filter(p => p.ready && (!individualTickets || p.paired || p.keyboard)).length;
+  const waiting = individualTickets ? room.players.filter(p => !p.paired && !p.keyboard).length : 0;
   const teamGame = hybrid && room.game === "Dodgeball";
+  const uneven = teamGame && room.players.length===4 && room.players.filter(p=>p.team==="Gold").length!==2;
 
   useEffect(() => {
     if (playing) return;
@@ -215,7 +216,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
   }
   function editPlayer(player: Seat) {
     setPanel(undefined);
-    if (individualTickets && !player.paired) pairPlayer(player);
+    if (individualTickets && !player.paired && !player.keyboard) pairPlayer(player);
     else setEditing(player.id);
   }
   const totals = <><Users size={17}/>{room.players.length}/{room.capacity} players · {count} ready</>;
@@ -224,7 +225,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
     <button disabled={busy} className="play" onClick={()=>change("renew")}>Refresh invitation</button>;
   const removing = typeof panel === "object" ? panel : undefined;
   const decision = removing ? "Remove player" : host ? "End room" : "Leave screen";
-  if(room.race&&room.game==="Dodgeball")return <Court level={difficulty} key={room.race.id}
+  if(room.race&&room.game==="Dodgeball")return <Court level={difficulty} busy={busy} error={error} rematch={()=>void change("manage",{action:"rematch",race:room.race?.id})} key={room.race.id}
     network={{screen:here,players:room.players,race:room.race,endpoint:url.replace(/\/display$/, "")+"/lobby",bearer:"hostToken" in session?session.hostToken:session.displayToken}}
     exit={()=>void change("manage",{action:"finish",race:room.race?.id})}/>;
   if(room.race&&room.game==="Boxing")return <Bout level={difficulty} key={room.race.id} ids={room.players.map(p=>teams.Boxing.find(id=>id===p.bot)??"boxing")}
@@ -239,8 +240,14 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
       edit={editPlayer} invite={()=>setPanel("add")} remove={!busy ? setPanel : undefined} canRemove={canRemove}/>
     {toast.message && <Toast key={toast.id} message={toast.message}/>}
     {pairingPlayer && <PlayerTicket player={pairingPlayer} invite={seatPair?.invite} busy={busy} error={error}
+      keyboard={room.game==="Dodgeball" && !pairingPlayer.keyboard ? async ()=>{
+        if(await change("manage",{seatId:pairingPlayer.id,action:"keyboard"})){
+          setSeatPair(undefined);
+          setEditing(pairingPlayer.id);
+        }
+      }:undefined}
       renew={() => change("pair", { seatId: pairingPlayer.id })} close={() => { setSeatPair(undefined); setError(""); }}/>}
-    {active && (!individualTickets || active.paired) && <Modal title={active.name} busy={busy} close={close}>
+    {active && (!individualTickets || active.paired || active.keyboard) && <Modal title={active.name} busy={busy} close={close}>
       {room.game ? <>
       <p>{gameLabel} · {active.bot ? avatarName(active.bot) : "Choose a character"}{active.team && ` · Team ${active.team}`}</p>
       <div className="local-picks">
@@ -272,7 +279,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
           <span>{player.name}</span>
           {player.seat && (player.screen ?? 1) === here &&
             <button disabled={busy} onClick={() => editPlayer(player)}>
-              {individualTickets && !player.paired ? "Pair" : room.game ? "Edit" : "Wave"}
+              {individualTickets && !player.paired && !player.keyboard ? "Pair" : room.game ? "Edit" : "Wave"}
             </button>}
           {canRemove(player) && <button disabled={busy} aria-label={"Remove "+player.name} onClick={() => setPanel(player)}><X size={16}/></button>}
         </div>)}
@@ -333,7 +340,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
         {compact && room.players.length > 1
           ? <button className="room-total" onClick={() => setPanel("players")}>{totals}</button>
           : <strong>{totals}</strong>}
-        {(offline || error || !(host && room.game==="Racing" && count===room.players.length && count>=2)) && <small>{offline ? "Reconnecting…" : error || (!room.game ? host ? "Choose a game to unlock character picks" : "Waiting for the host to choose a game" : waiting ? `${waiting} waiting for a phone` :
+        {(offline || error || !(host && room.game==="Racing" && count===room.players.length && count>=2)) && <small>{offline ? "Reconnecting…" : error || (!room.game ? host ? "Choose a game to unlock character picks" : "Waiting for the host to choose a game" : waiting ? room.game==="Dodgeball" ? `${waiting} choosing controls` : `${waiting} waiting for a phone` :
           room.game==="Racing" && room.players.length<2 ? "Add a second driver to race" :
           count > 0 && count === room.players.length ? (!host && room.game==="Racing" ? "Waiting for host to start" : "Everyone is ready") :
           room.players.length ? "Edit your pick or ready up" : "Pair a phone to join this screen")}</small>}
@@ -342,13 +349,13 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
           laps={room.laps ?? 1} busy={busy} offline={offline} error={error}
           onSelect={(track,laps)=>change("manage",{action:"track",track,laps},trackNames[track]+" · "+laps+(laps===1?" lap":" laps"))}/>}
         {room.game==="Racing" && !host && <small>{trackNames[room.track ?? "keys"]} · {room.laps ?? 1} {(room.laps ?? 1)===1?"lap":"laps"}</small>}
-        {process.env.NODE_ENV!=="production"&&room.game==="Dodgeball"&&host&&count===4&&<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start match</button>}
+        {process.env.NODE_ENV!=="production"&&room.game==="Dodgeball"&&host&&!uneven&&count===4&&<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start match</button>}
         {room.game==="Boxing" && (room.players.length!==2?<small>Boxing needs exactly two players</small>:host&&count===2?<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start bout</button>:null)}
         {host && room.game==="Racing" && count===room.players.length && count>=2 &&
           <button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start race</button>}
         </div>
         {teamGame && <div className="hybrid-teams">
-          <span>{room.mixedTeams ? "Mixed teams" : "Teams by laptop"}</span>
+          <span>{uneven ? "3 vs 1 · Shuffle to play" : room.mixedTeams ? "Mixed teams" : "Teams by laptop"}</span>
           {host && <>
             <button disabled={busy || room.players.length < 3} onClick={() => change("manage", { teamLayout: "mixed" })}>
               <Shuffle size={14} /> Shuffle teams

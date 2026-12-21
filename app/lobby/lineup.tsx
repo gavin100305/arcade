@@ -90,10 +90,10 @@ export function Lineup({ room, focusId, invite, remove, screen, edit, canRemove 
       <canvas ref={canvas} aria-hidden="true"/>
       <div className="tags">{seats.map(p => <span key={p.id}>
         {loaded && <Turntable key={p.bot ?? "profile"} name={p.name} rotate={degrees=>stage.current?.rotate(p.id,degrees)}/>}
-        {invite && <em data-ready={!!p.ready && (!individualTickets || !!p.paired)}>{individualTickets && p.seat && !p.paired ? "Waiting for phone" : p.ready ? "✓ Ready" : p.id==="host" || p.seat==="host" ? "Host" : p.paired ? (p.bot ? "Choosing" : "Connected") : "Joined"}</em>}
+        {invite && <em data-ready={!!p.ready && (!individualTickets || !!p.paired || !!p.keyboard)}>{individualTickets && p.seat && !p.paired && !p.keyboard ? room.game==="Dodgeball" ? "Choose controls" : "Waiting for phone" : p.ready ? "✓ Ready" : p.id==="host" || p.seat==="host" ? "Host" : p.paired ? (p.bot ? "Choosing" : "Connected") : "Joined"}</em>}
         <b data-ready={!!p.ready}>{!invite && p.seat==="host" && <Crown size={13} aria-label="Host"/>}{p.ready && !invite && "✓ "}{edit && p.seat && (p.screen ?? 1)===screen ?
-            <button className="seat-name" aria-label={(individualTickets && !p.paired ? "Pair phone for " : room.game ? "Edit pick for " : "Controls for ")+p.name} onClick={()=>edit(p)}><span>{p.name}</span>
-              <i>{individualTickets && !p.paired ? "Pair" : room.game ? <><Pencil size={12}/>{room.game === "Racing" ? "Edit kart" : "Edit bot"}</> : "Wave"}</i>
+            <button className="seat-name" aria-label={(individualTickets && !p.paired && !p.keyboard ? "Pair phone for " : room.game ? "Edit pick for " : "Controls for ")+p.name} onClick={()=>edit(p)}><span>{p.name}</span>
+              <i>{individualTickets && !p.paired && !p.keyboard ? room.game==="Dodgeball" ? "Controls" : "Pair" : room.game ? <><Pencil size={12}/>{room.game === "Racing" ? "Edit kart" : "Edit bot"}</> : "Wave"}</i>
             </button>
             : <span>{p.name}</span>}
           {remove && p.seat!=="host" && p.id!=="host" && (canRemove?.(p) ?? true) && <button aria-label={"Remove "+p.name} onClick={() => remove(p)}><X size={14}/></button>}

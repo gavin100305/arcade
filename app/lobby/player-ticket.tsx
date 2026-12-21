@@ -6,11 +6,12 @@ import { Portrait } from "../profile/profile";
 import { copyText } from "./clipboard";
 import type { SeatInvite } from "./session";
 
-export function PlayerTicket({ player, invite, busy, error, renew, close }: {
+export function PlayerTicket({ player, invite, busy, error, renew, keyboard, close }: {
   player: Seat;
   invite?: SeatInvite;
   busy: boolean;
   error: string;
+  keyboard?: () => void;
   renew: () => void;
   close: () => void;
 }) {
@@ -58,6 +59,7 @@ export function PlayerTicket({ player, invite, busy, error, renew, close }: {
     </div> : <>
       <h2 id="player-ticket-title">Pair phone</h2>
       <p className="ticket-owner">{busy ? "Creating an invite…" : <>Player · <b>{player.name}</b></>}</p>
+      {keyboard && <button className="ticket-done" onClick={keyboard} disabled={busy}>Use this keyboard</button>}
       {invite && seconds > 0 && <>
         <Image src={invite.qrCode} unoptimized alt={`QR code for ${player.name}`} width={306} height={306} />
         <label htmlFor="seat-pairing-code">Player code</label>

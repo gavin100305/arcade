@@ -15,7 +15,7 @@ export const ROOM_TTL = 2 * 60 * 60_000;
 
 type Player = { id: string; name: string; color: Color; joinedAt: number };
 type Screen = { number: number; tokenHash: string; inviteHash: string; inviteExpiresAt: number };
-type StoredPlayer = Player & { cpu?: boolean; phonePicks?: Identity["favourites"]; manual?: boolean; team?: Team; seatInvite?: { hash: string; expiresAt: number }; seat?: "host" | "laptop" | "guest"; paired?: boolean; profile?: Identity; wave?: number; screen?: number; tokenHash: string; ready?: boolean; bot?: Avatar };
+type StoredPlayer = Player & { keyboard?: boolean; cpu?: boolean; phonePicks?: Identity["favourites"]; manual?: boolean; team?: Team; seatInvite?: { hash: string; expiresAt: number }; seat?: "host" | "laptop" | "guest"; paired?: boolean; profile?: Identity; wave?: number; screen?: number; tokenHash: string; ready?: boolean; bot?: Avatar };
 type ClosedRoom = { id: string; hostHash: string; expiresAt: number; status: "closed" };
 type OpenRoom = Omit<ClosedRoom, "status"> & {
   status: "open";
@@ -100,6 +100,7 @@ function assignBots(room: OpenRoom) {
 }
 
 function pairSeat(room: OpenRoom, seat: StoredPlayer, tokenHash: string, phone?: Identity) {
+  delete seat.keyboard;
   seat.paired = true;
   seat.tokenHash = tokenHash;
   seat.phonePicks = phone?.favourites;
@@ -146,7 +147,7 @@ function teamsByLaptop(players: StoredPlayer[]) {
   }
   const assignment = new Map<string, Team>();
   const sizes = [0, 0];
-  for (const [, group] of [...groups].sort(([a], [b]) => a - b)) {
+  for (const [, group] of [...groups].sort(([a,left], [b,right]) => right.length - left.length || a - b)) {
     const team = sizes[0] <= sizes[1] ? 0 : 1;
     group.forEach(player => assignment.set(player.id, teamNames[team]));
     sizes[team] += group.length;
@@ -224,15 +225,16 @@ function roomView(room: OpenRoom, viewer?:string) {
     laps: room.laps ?? 1,
     seatPairing: usesSeatInvites(room),
     mixedTeams: !!room.mixedTeams,
-    players: room.players.map(player => ({
+    players: room.players.map((player,index) => ({
       ...playerView(player),
       ...(player.cpu && { cpu: true }),
       ...(player.seat && { seat: player.seat, paired: !!player.paired }),
       ...(player.profile && { profile: publicProfile(player.profile) }),
-      ...(hybridTeamGame(room) && { team: assignedByLaptop?.get(player.id) ?? player.team }),
+      ...(room.game === "Dodgeball" && { team: assignedByLaptop?.get(player.id) ?? player.team ?? teamNames[index%2] }),
+      ...(room.game === "Dodgeball" && player.keyboard && {keyboard:true}),
       ...(player.wave && { wave: player.wave }),
       ...(player.screen && player.screen !== 1 && { screen: player.screen }),
-      ...(player.bot && { bot: player.bot, ready: player.ready && (!usesSeatInvites(room) || !!player.paired) }),
+      ...(player.bot && { bot: player.bot, ready: player.ready && (!usesSeatInvites(room) || !!player.paired || (room.game==="Dodgeball" && !!player.keyboard)) }),
     })),
   };
 }
@@ -520,7 +522,10 @@ export class PairingRooms {
       } else if(body.action==="start"){
         unlocked(open);
         if(open.game==="Dodgeball"&&process.env.NODE_ENV!=="production"){
-          if(open.players.length!==4||open.players.some(p=>!p.ready||!p.bot||!(p.cpu||p.paired||p.seat)))
+          const {players} = roomView(open);
+          if (players.length===4 && players.filter(p=>p.team==="Gold").length!==2)
+            throw new PairingError(409,"invalid_teams","Shuffle teams to split this group into two pairs.");
+          if(players.length!==4||players.some(p=>!p.ready||!p.bot||!(p.cpu||p.paired||p.seat))||new Set(players.map(p=>p.bot)).size!==4)
             throw new PairingError(409,"not_ready","Ready four players for Dodgeball.");
         }else if((open.game==="Boxing"?open.players.length!==2:open.game!=="Racing"||open.players.length<2||open.players.length>4)||
            !open.players.every(p=>p.ready && p.bot && (p.cpu || p.paired || (open.mode==="Online" && p.seat)))){
@@ -636,6 +641,7 @@ export class PairingRooms {
         next = { ...open, game, players: open.players.map(p => ({ ...p, bot: undefined, manual: false, ready: false })) };
         assignBots(next);
         resetLineupTeams(next);
+        for(const p of next.players) delete p.keyboard;
       } else throw new PairingError(400, "invalid_game", "Choose a game.");
       return { next, value: roomView(next) };
     });
@@ -674,7 +680,15 @@ export class PairingRooms {
         return {next:open,value:roomView(open,playerId)};
       }
       unlocked(open);
-      if (usesSeatInvites(open) && !player.paired) {
+      if (fromLaptop && open.game==="Dodgeball" && usesSeatInvites(open) && patch.action==="keyboard" && !player.paired) {
+        if(open.players.filter(p=>p.screen===player.screen && p.keyboard && p!==player).length>=2)
+          throw new PairingError(409,"keyboard_full","Two people already share this keyboard. Pair a phone instead.");
+        player.keyboard=true;
+        delete player.seatInvite;
+        player.ready=false;
+        return {next:open,value:roomView(open)};
+      }
+      if (usesSeatInvites(open) && !player.paired && !(open.game==="Dodgeball" && player.keyboard)) {
         throw new PairingError(409, "phone_required", "Pair this player’s phone before choosing a bot or getting ready.");
       }
       if (patch.action === "wave") {
