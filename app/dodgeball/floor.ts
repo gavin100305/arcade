@@ -133,7 +133,10 @@ export function floor(length: Length) {
     c.fillRect(-0.13, -side, 0.26, depth);
     c.fillStyle = chalk;
     c.fillRect(-0.05, -side, 0.1, depth);
+    c.save();
+    c.scale(0.7, 0.7);
     crest(c);
+    c.restore();
     for (const s of [-1, 1]) {
       c.save();
       c.translate(0, s * 5.93);

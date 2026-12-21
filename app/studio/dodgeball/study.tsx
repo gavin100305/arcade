@@ -5,6 +5,7 @@ import { stage, shots, type Shot } from "../../dodgeball/stage";
 import "./study.css";
 
 export default function CourtStudy() {
+  const overlay = useRef<HTMLCanvasElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [length, size] = useState<Length>(20);
   const [formation, place] = useState<Formation>("Rush");
@@ -19,7 +20,7 @@ export default function CourtStudy() {
   const current = useRef<ReturnType<typeof stage> | null>(null);
   useEffect(() => {
     try {
-      const scene = stage(canvas.current!, { length, formation, classic });
+      const scene = stage(canvas.current!, { length, formation: "Rush", classic: false }, overlay.current!);
       warning.current!.hidden = true;
       current.current = scene;
       return () => {
@@ -30,10 +31,11 @@ export default function CourtStudy() {
       console.error(e);
       warning.current!.hidden = false;
     }
-  }, [length, formation, classic]);
+  }, [length]);
   useEffect(() => {
     const scene = current.current;
     if (!scene) return;
+    scene.restage(formation, classic);
     if (playhead.current.run !== run) playhead.current = { run, t: 0 };
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0,
@@ -68,6 +70,7 @@ export default function CourtStudy() {
   return (
     <main className="court-study">
       <canvas ref={canvas} aria-label="Dodgeball court with Gold and Crimson teams" />
+      <canvas className="court-tags" ref={overlay} aria-hidden="true" />
       <p ref={warning} role="alert" hidden>
         The court needs WebGL 2. Enable hardware acceleration and reload.
       </p>
@@ -120,7 +123,7 @@ export default function CourtStudy() {
           Classic
         </button>
         <button aria-pressed={effects} onClick={() => shade((v) => !v)}>
-          Shadows
+          Full detail
         </button>
         <button onClick={() => pause((v) => !v)}>{paused ? "Resume" : "Pause"}</button>
       </details>

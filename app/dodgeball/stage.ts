@@ -1,10 +1,11 @@
 import * as T from "three";
-import { defaults, pose } from "../characters/pose";
+import { defaults, grip, pose } from "../characters/pose";
 import { buildRobot } from "../characters/robot";
 import { paint } from "../track/kit";
 import { renderScale } from "../render-scale";
-import { ballRadius, gameCamera, marks, type Length, type Formation } from "./court";
+import { ballRadius, craneCamera, gameCamera, marks, type Length, type Formation } from "./court";
 import { teams } from "./floor";
+import { drawLabels, labels } from "./tags";
 import { buildVenue } from "./venue";
 
 export const shots = ["Broadcast", "Floor", "Gold gate", "Crimson gate", "Crane"] as const;
@@ -22,33 +23,7 @@ function contact() {
   });
 }
 
-function playerTag(index: number) {
-  const gold = index < 2;
-  const map = paint(128, 128, (c) => {
-    c.fillStyle = "#211b1a";
-    c.strokeStyle = teams[gold ? 0 : 1].color;
-    c.lineWidth = 9;
-    c.beginPath();
-    c.roundRect(9, 6, 110, 93, gold ? 46 : 17);
-    c.fill();
-    c.stroke();
-    c.beginPath();
-    c.moveTo(45, 100);
-    c.lineTo(64, 123);
-    c.lineTo(83, 100);
-    c.fillStyle = c.strokeStyle;
-    c.fill();
-    c.fillStyle = "#fff";
-    c.textAlign = "center";
-    c.font = "900 62px Arial,sans-serif";
-    c.fillText("P" + (index + 1), 64, 74);
-  });
-  const badge = new T.Sprite(new T.SpriteMaterial({ map, depthTest: false, depthWrite: false }));
-  badge.renderOrder = 9;
-  return badge;
-}
-
-function stagePlayers(scene: T.Scene, { length, classic, formation }: Setup) {
+function stagePlayers(scene: T.Group, { length, classic, formation }: Setup) {
   const shade = new T.MeshBasicMaterial({ map: contact(), transparent: true, depthWrite: false });
   const shadow = (x: number, z: number, w: number, d: number) => {
     const mesh = new T.Mesh(new T.PlaneGeometry(w, d), shade);
@@ -63,8 +38,9 @@ function stagePlayers(scene: T.Scene, { length, classic, formation }: Setup) {
     const team = i < 2 ? 0 : 1;
     bot.root.position.copy(positions[i]);
     bot.root.scale.setScalar(0.82);
-    bot.root.rotation.y = Math.atan2(-x, Math.abs(x) * 0.55 - z * 0.13);
+    bot.root.rotation.y = Math.atan2(-x, Math.abs(x) * 0.38 - z * 0.13);
     const config = defaults(id);
+    config.gear = "none";
     config.motion = "Idle";
     config.face = "Focused";
     const color = teams[team].color;
@@ -87,11 +63,8 @@ function stagePlayers(scene: T.Scene, { length, classic, formation }: Setup) {
       marker.position.set(x, outer > 0.7 ? 0.012 : 0.016, z);
       scene.add(marker);
     }
-    const badge = playerTag(i);
-    badge.position.set(x, i === 1 ? 3.28 : 3.11, z);
-    badge.scale.setScalar(0.7);
-    scene.add(badge, bot.root);
-    return { bot, config, badge };
+    scene.add(bot.root);
+    return { bot, config };
   });
   const balls = [-1, 1].map((side) => {
     const ball = new T.Group();
@@ -101,8 +74,8 @@ function stagePlayers(scene: T.Scene, { length, classic, formation }: Setup) {
     );
     // A narrow dark silhouette keeps the red rubber legible on the red end zone.
     const outline = new T.Mesh(shell.geometry, new T.MeshBasicMaterial({ color: 0x571814, side: T.BackSide }));
-    outline.scale.setScalar(1.075);
-    ball.add(outline);
+    const rim = new T.Mesh(shell.geometry, new T.MeshBasicMaterial({ color: 0xfff6ce, side: T.BackSide }));
+    ball.add(outline, rim);
     shell.castShadow = true;
     ball.add(shell);
     for (const angle of [-0.88, 0.88]) {
@@ -114,43 +87,71 @@ function stagePlayers(scene: T.Scene, { length, classic, formation }: Setup) {
       ball.add(seam);
     }
     ball.position.set(side * 0.58, ballRadius, side * 2.32);
+    if (formation === "Contrast") {
+      const red = positions[2];
+      if (side < 0) ball.position.set(length / 2 - 1.3, ballRadius, 0.84);
+      else ball.position.set(red.x, 1.93, red.z + 0.74);
+    }
     scene.add(ball);
-    if (side > 0 || formation !== "Crossfire") shadow(ball.position.x, ball.position.z, 0.88, 0.69);
-    return ball;
+    if (ball.position.y === ballRadius && formation !== "Crossfire")
+      shadow(ball.position.x, ball.position.z, 0.88, 0.69);
+    return { ball, outline, rim };
   });
-  return (time: number, live: boolean) => {
-    bots.forEach(({ bot, config, badge }, i) => {
-      badge.visible = live;
+  const target = new T.Vector3(),
+    pole = new T.Vector3();
+  function animate(time: number, live: boolean) {
+    for (const { rim, outline } of balls) {
+      outline.scale.setScalar(live ? 1.13 : 1.025);
+      rim.scale.setScalar(live ? 1.31 : 1.04);
+    }
+    bots.forEach(({ bot, config }, i) => {
       const beat = time * 2.7 + i * 1.8;
       pose(bot, config, time + i * 0.75);
-      bot.dodgeball.visible = false;
-      const bend = 0.24 + 0.033 * Math.cos(beat);
-      bot.athlete.position.y = 1.114 - 0.931 * (1 - Math.cos(bend) * Math.cos(0.19));
-      bot.body.rotation.x = 0.12;
-      bot.head.rotation.x = -0.31;
-      bot.head.rotation.y = 0.09 * Math.cos(beat * 0.47);
-      for (const arm of [bot.left, bot.right]) {
-        arm.upper.rotation.set(-bend, 0, 0.19 * arm.side);
-        arm.lower.rotation.x = 2 * bend;
-        arm.foot.rotation.set(-bend, 0, -0.19 * arm.side);
-        arm.shoulder.rotation.set(-0.47 + 0.05 * Math.sin(beat), 0, arm.side * 0.54);
-        arm.elbow.rotation.x = -0.85;
-      }
-      // A held rehearsal pose lets us inspect the throwing silhouette
-      // alongside the second, still loose ball at every camera distance.
-      if (formation === "Crossfire" && i === 0) {
-        bot.body.rotation.y = -0.6;
-        bot.head.rotation.y = 0.6;
-        bot.right.shoulder.rotation.set(0.5, 0, -1.9);
-        bot.right.elbow.rotation.x = -1.15;
-        bot.left.shoulder.rotation.x = -1.24;
-        bot.right.hand.localToWorld(balls[0].position.set(0, -0.34, 0.12));
+      const loaded = formation === "Crossfire" && i % 2 === 0;
+      const side = i < 2 ? -1 : 1;
+      const bend = 0.51 + 0.044 * Math.cos(beat);
+      const stagger = 0.23 * side;
+      bot.athlete.position.y =
+        0.183 + (0.5 * Math.cos(bend + stagger) + 0.431 * Math.cos(bend - stagger)) * Math.cos(0.19);
+      bot.body.rotation.set(0.26, side * (loaded ? 1.04 : 0.14), 0.04 * Math.sin(beat));
+      bot.head.rotation.set(-0.2, -bot.body.rotation.y + 0.05 * Math.cos(beat * 0.47), 0);
+      for (const limb of [bot.left, bot.right]) {
+        limb.upper.rotation.set(-bend - stagger * limb.side, 0, 0.19 * limb.side, "ZXY");
+        limb.lower.rotation.set(2 * bend, 0, 0);
+        limb.foot.quaternion.copy(limb.lower.quaternion).premultiply(limb.upper.quaternion).invert();
+        if (loaded && limb.side === side) {
+          grip(limb, target.set(side * 1.04, 0.49, -0.21), pole.set(side, -1, -0.4));
+          bot.body.localToWorld(balls[i / 2].ball.position.set(side * 1.23, 0.69, -0.25));
+        } else {
+          grip(
+            limb,
+            target.set(limb.side * 0.38, 0.12 + 0.04 * Math.sin(beat), 0.52 + limb.side * 0.06),
+            pole.set(limb.side * 0.65, -1, 0),
+          );
+        }
       }
     });
-  };
+  }
+  return { animate, positions, balls: balls.map(({ ball }) => ball.position) };
 }
 
-export function stage(canvas: HTMLCanvasElement, setup: Setup) {
+function disposeTree(tree: T.Object3D) {
+  const materials = new Set<T.Material>();
+  tree.traverse((o) => {
+    if (o instanceof T.Sprite) materials.add(o.material);
+    if (o instanceof T.Mesh || o instanceof T.Points) {
+      o.geometry.dispose();
+      if (o instanceof T.InstancedMesh) o.dispose();
+      if (Array.isArray(o.material)) o.material.forEach((m) => materials.add(m));
+      else materials.add(o.material);
+    }
+  });
+  materials.forEach((m) => {
+    if ("map" in m && m.map instanceof T.Texture) m.map.dispose();
+    m.dispose();
+  });
+}
+export function stage(canvas: HTMLCanvasElement, setup: Setup, overlay?: HTMLCanvasElement) {
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -160,7 +161,19 @@ export function stage(canvas: HTMLCanvasElement, setup: Setup) {
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(40, 1, 0.06, 110);
   const { roof, light } = buildVenue(scene, setup.length);
-  const players = stagePlayers(scene, setup);
+  const actors = new T.Group();
+  scene.add(actors);
+  let players = stagePlayers(actors, setup);
+  let dirty = true,
+    full = true;
+  function restage(formation: Formation, classic: boolean) {
+    if (setup.formation === formation && setup.classic === classic) return;
+    disposeTree(actors);
+    actors.clear();
+    setup = { length: setup.length, formation, classic };
+    players = stagePlayers(actors, setup);
+    dirty = true;
+  }
   const scale = renderScale();
   const broadcast = new T.PerspectiveCamera();
 
@@ -179,28 +192,38 @@ export function stage(canvas: HTMLCanvasElement, setup: Setup) {
   function resize() {
     width = Math.max(canvas.clientWidth, 1);
     height = Math.max(canvas.clientHeight, 1);
-    renderer.setPixelRatio(scale.ratio(width, height, window.devicePixelRatio, 2300000));
+    dirty = true;
+    renderer.setPixelRatio(
+      full
+        ? scale.ratio(width, height, window.devicePixelRatio, 2300000)
+        : 0.68 * Math.min(1, Math.sqrt(2300000 / (width * height))),
+    );
     renderer.setSize(width, height, false);
     gameCamera(broadcast, setup.length, width / height);
   }
   function draw(time: number, elapsed: number, shot: Shot, effects: boolean, dt: number) {
-    if (width !== canvas.clientWidth || height !== canvas.clientHeight || scale.sample(dt)) resize();
+    if (
+      width !== canvas.clientWidth ||
+      height !== canvas.clientHeight ||
+      full !== effects ||
+      (effects && scale.sample(dt))
+    ) {
+      full = effects;
+      resize();
+    }
 
     const pitch = setup.length / 2;
     const crane = shot === "Crane" ? T.MathUtils.smoothstep(elapsed, 0, 3.6) : 0;
     const live = shot === "Broadcast" || crane === 1;
-    players(time, live);
+    players.animate(time, live);
     if (live) gameCamera(camera, setup.length, width / height);
+    else if (shot === "Crane") craneCamera(camera, broadcast, setup.length, crane);
     else {
       camera.aspect = width / height;
       if (shot === "Floor") {
-        from.set(2.45, 0.54, 3.67);
+        from.set(2.45, 0.54, 4.15);
         look.set(-1.8, 1.04, 1.16);
         camera.fov = 51;
-      } else if (shot === "Crane") {
-        from.set(0, 1.25, 6.48).lerp(broadcast.position, crane);
-        look.set(0, 1.24 * (1 - crane), 0);
-        camera.fov = 67 - 43 * crane;
       } else {
         const s = shot === "Gold gate" ? -1 : 1;
         from.set(-s * 1.6, 1.07, 0);
@@ -215,26 +238,22 @@ export function stage(canvas: HTMLCanvasElement, setup: Setup) {
     const fog = scene.fog as T.Fog;
     fog.near = camera.position.length() + 7;
     fog.far = fog.near + 31;
+    light.castShadow = effects;
     renderer.shadowMap.enabled = effects;
     renderer.render(scene, camera);
+    if (overlay) {
+      overlay.style.visibility = live ? "visible" : "hidden";
+      if (live && dirty) {
+        drawLabels(overlay, labels(camera, width, height, players.positions, players.balls));
+        dirty = false;
+      }
+    }
   }
   return {
     draw,
+    restage,
     dispose() {
-      const materials = new Set<T.Material>();
-      scene.traverse((o) => {
-        if (o instanceof T.Sprite) materials.add(o.material);
-        if (o instanceof T.Mesh || o instanceof T.Points) {
-          o.geometry.dispose();
-          if (o instanceof T.InstancedMesh) o.dispose();
-          if (Array.isArray(o.material)) o.material.forEach((m) => materials.add(m));
-          else materials.add(o.material);
-        }
-      });
-      materials.forEach((m) => {
-        if ("map" in m && m.map instanceof T.Texture) m.map.dispose();
-        m.dispose();
-      });
+      disposeTree(scene);
       light.shadow.dispose();
       renderer.dispose();
     },

@@ -108,3 +108,8 @@
     background: #ffdc41;
   }
 }
+.court-study .court-tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}

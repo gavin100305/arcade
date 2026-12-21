@@ -5,7 +5,7 @@ export type Length = (typeof lengths)[number];
 export const depth = 10;
 export const runoff = 2;
 export const ballRadius = 0.23;
-export const formations = ["Rush", "Corners", "Crossfire"] as const;
+export const formations = ["Rush", "Corners", "Crossfire", "Contrast"] as const;
 export type Formation = (typeof formations)[number];
 
 export function marks(length: Length, formation: Formation) {
@@ -37,4 +37,24 @@ export function gameCamera(camera: PerspectiveCamera, length: Length, aspect: nu
   camera.lookAt(0, 0, 0);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
+}
+
+// Frame the near pair throughout the lift. Interpolating focal length
+// independently of camera distance would cause an unwanted dolly zoom.
+export function craneCamera(
+  camera: PerspectiveCamera,
+  end: PerspectiveCamera,
+  length: Length,
+  progress: number,
+) {
+  const target = new Vector3(0, 1.17 * (1 - progress), 0);
+  camera.position.set(0, 3.92, 13.1).lerp(end.position, progress);
+  camera.lookAt(target);
+  camera.aspect = end.aspect;
+  const span = (cam: PerspectiveCamera) => -new Vector3(0, 2.35, 4.5).applyMatrix4(cam.matrixWorldInverse).z;
+  camera.updateMatrixWorld();
+  const full = 2 * span(end) * Math.tan((end.fov * Math.PI) / 360) * end.aspect;
+  const width = (length + 1.4) * (1 - progress) + full * progress;
+  camera.fov = (360 / Math.PI) * Math.atan(width / (2 * span(camera) * end.aspect));
+  camera.updateProjectionMatrix();
 }
