@@ -17,4 +17,4 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/", "/games/:path*", "/profile/:path*", "/lobby/:path*", "/track/:path*", "/boxing/:path*"] };
+export const config = { matcher: ["/", "/games/:path*", "/profile/:path*", "/lobby/:path*", "/track/:path*", "/boxing/:path*", "/dodgeball/:path*"] };

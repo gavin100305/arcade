@@ -73,9 +73,13 @@ export default function Play({
       last = 0,
       done = 0,
       waiting = "",
-      lastInfo = "";
+      lastInfo = "",
+      lastCatch = -100,
+      tip = "";
     const index = net?.localIndex ?? 0;
     function draw(now: number) {
+      const panel = hud.current;
+      if (!panel) return;
       if (!last && matchMedia("(pointer:coarse)").matches && index >= 0) show(index);
       const dt = last ? (now - last) / 1000 : 0;
       last = now;
@@ -106,10 +110,19 @@ export default function Play({
           if (!--done) Object.assign(s, rally());
           return;
         }
-        step(
-          s,
-          data?.inputs ?? [touch.sample(keys!.sample(now - behind)), drill(s, 1), drill(s, 2), drill(s, 3)],
-        );
+        const command = touch.sample(keys!.sample(now - behind));
+        const trainee = s.players[0];
+        const wasOut = trainee.out;
+        const catches = trainee.catches;
+        step(s, [command, drill(s, 1), drill(s, 2), drill(s, 3)]);
+        if (s.tick === 1 || trainee.catches !== catches || wasOut) lastCatch = -100;
+        if (trainee.action === "catch") lastCatch = s.tick;
+        if (!wasOut && trainee.out) {
+          tip =
+            s.tick - lastCatch > 1 && s.tick - lastCatch < 25
+              ? "Catch expired · try a little later"
+              : "Face the throw · catch just before impact";
+        }
         if ([0, 2].some((i) => s.players[i].out && s.players[i + 1].out)) done = 120;
       });
       if (n) clip.record(s);
@@ -130,15 +143,15 @@ export default function Play({
       }
       view.draw(highlight ?? s, dt);
       const p = s.players[index];
-      const caption =
-        waiting ||
-        (done
-          ? "Next rally"
-          : s.tick - s.at < 44 && s.event
-            ? s.event
-            : p
-              ? "P" + (index + 1) + " → P" + (p.target + 1)
-              : "Dodgeball");
+      const caption = done
+        ? s.players[0].out
+          ? tip
+          : "Next rally"
+        : s.tick - s.at < 44 && s.event
+          ? s.event
+          : p
+            ? "P" + (index + 1) + " → P" + (p.target + 1)
+            : "Dodgeball";
       const time = Math.ceil(s.remaining / 60);
       const count = s.balls
         .filter((b) => b.owner >= 0)
@@ -156,21 +169,20 @@ export default function Play({
             : s.phase === "break"
               ? s.event
               : (s.sudden ? "OT " : "") + Math.floor(time / 60) + ":" + String(time % 60).padStart(2, "0");
-      hud.current!.textContent =
+      let title =
         s.phase === "intro"
           ? waiting
           : n
             ? waiting || "Gold " + s.score[0] + "   " + live + "   " + s.score[1] + " Crimson"
             : caption;
-      if (n)
-        hud.current!.dataset.note =
-          s.phase === "intro" ? "" : (s.tick - s.at < 40 ? s.event + "  " : "") + count;
+      let note = !n || s.phase === "intro" ? "" : (s.tick - s.at < 40 ? s.event + "  " : "") + count;
 
       if (n) {
-        hud.current!.dataset.live = String(s.phase !== "intro");
+        const live = String(s.phase !== "intro");
+        if (panel.dataset.live !== live) panel.dataset.live = live;
         if (s.phase === "finished") {
-          hud.current!.textContent = highlight ? "Last play · ½×" : "";
-          hud.current!.dataset.note = "";
+          title = highlight ? "Last play · ½×" : "";
+          note = "";
         } else if (s.phase === "play") {
           const safe = s.players.filter((p) => p.safe).map((p) => "P" + (p.i + 1) + " shield");
           const aims = order.flatMap(({ p }, i) =>
@@ -179,12 +191,13 @@ export default function Play({
               : [],
           );
           const dead = s.balls.some((b) => b.dead) ? "Ball returning" : "";
-          hud.current!.dataset.note = [...aims, hud.current!.dataset.note, ...safe, dead]
-            .filter(Boolean)
-            .join("   ");
+          note = [...aims, note, ...safe, dead].filter(Boolean).join("   ");
         }
       }
-      if (process.env.NODE_ENV === "development") hud.current!.dataset.target = String(s.players[0].target);
+      if (panel.textContent !== title) panel.textContent = title;
+      if (panel.dataset.note !== note) panel.dataset.note = note;
+      const target = String(s.players[0].target);
+      if (panel.dataset.target !== target) panel.dataset.target = target;
       if (p) {
         const power = carrying(s, index)
           ? s.players[index ^ 1].out || carrying(s, index ^ 1)
@@ -270,7 +283,11 @@ export default function Play({
       ) : tablet >= 0 ? (
         <Controls
           compact
-          players={lineup(network?.players ?? []).map((o) => o.p)}
+          players={
+            network
+              ? lineup(network.players).map((o) => o.p)
+              : ["Dash", "Orbit", "Ember", "Tank"].map((name, i) => ({ name, id: String(i), color: "" }))
+          }
           info={info}
           index={tablet}
           send={touch.send}

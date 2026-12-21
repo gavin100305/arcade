@@ -215,7 +215,7 @@ function stagePlayers(scene: T.Group, { length, classic, formation, ids }: Setup
       bot.root.rotation.y = (portrait ? 0 : 0.33) - x * 0.1;
       base[0].visible = true;
       base[0].position.set(x, 0.009, 0);
-      pose(bot, { ...config, face: "Happy", motion: s.winner < 0 ? "Wave" : celebrations[i] }, t);
+      pose(bot, { ...config, face: "Happy", motion: s.winner < 0 ? "Wave" : celebrations[[0, 1, 1, 0][i]] }, t);
     });
   }
   return {
