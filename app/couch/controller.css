@@ -589,3 +589,13 @@
     font-size: 12px;
   }
 }
+
+.race-pad .pad-shell header:has(.training-coach) {
+  grid-template-columns: minmax(0, 1fr) 24% auto;
+  gap: 1.5cqw;
+  & .training-coach { font-size: clamp(12px, min(3.9cqh, 1.92cqw), 22px); }
+  & .steering-select button { font-size: clamp(11px, 1.7cqw, 19px); }
+}
+@container (max-width: 710px) {
+  .race-pad header:has(.training-coach) :is(.training-coach > i, .steering-select svg, .done-test svg) { display: none; }
+}

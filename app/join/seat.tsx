@@ -76,7 +76,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
 
   if(room?.game==="Dodgeball"&&me&&(room.race||testing==="Dodgeball"))return <PhoneCourt key={room.race?.id??"test"} race={room.race} players={room.players} id={me.id} endpoint={endpoint} bearer={membership.bearer} close={()=>setTesting(null)}/>;
   if(room?.game==="Boxing"&&room.race&&me)return <BoxingController remote={(me.screen ?? 1)>1} seat={me.id} bot={me.bot ?? "boxing"} key={room.race.id} race={room.race} name={me.name} index={room.players.indexOf(me)} endpoint={endpoint} bearer={membership.bearer}/>;
-  if(room?.game==="Boxing"&&testing==="Boxing"&&me)return <ControlTest close={()=>setTesting(null)} index={room.players.indexOf(me)}/>;
+  if(room?.game==="Boxing"&&testing==="Boxing"&&me)return <ControlTest bot={me.bot ?? "boxing"} close={()=>setTesting(null)} index={room.players.indexOf(me)}/>;
   const kart=teams.Racing.find(bot=>bot===me?.bot);
   if(room?.game==="Racing"&&(room.race||testing==="Racing")&&me&&kart)return <Controller mirror={(me.screen ?? 1)>1} key={room.race?.id??"demo"} close={()=>setTesting(null)} endpoint={endpoint} bearer={membership.bearer} race={room.race} index={room.players.indexOf(me)} racer={{id:me.id,name:me.name,bot:kart}}/>;
   const gameName = room?.game==="Racing" ? "Car Racing" : room?.game==="Penalties" ? "Penalty Shootout" : room?.game;

@@ -5,11 +5,13 @@ import { actions, keys, moves, type Action } from "./combat";
 
 export function Pad({
   checked,
+  focus,
   energy,
   send,
   move,
 }: {
   checked?: string[];
+  focus?: string;
   energy?: number;
   move: (d: Direction) => void;
   send: (a: Action | null, resume?: boolean) => void;
@@ -116,6 +118,7 @@ export function Pad({
         <button
           key={a}
           data-action={a}
+          data-train={focus === a || undefined}
           data-checked={checked?.includes(a)}
           data-low={phone && energy < moves[a][1]}
           data-pressed={pressed === a}
@@ -133,6 +136,7 @@ export function Pad({
       ))}
       <div
         className="foot-stick"
+        data-train={focus === "Move" || undefined}
         data-checked={checked?.includes("Move")}
         ref={stick}
         aria-label="Move with arrow keys or drag"

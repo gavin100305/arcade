@@ -344,3 +344,9 @@
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
+
+.boxing-controller.pad-test header {
+  grid-template-columns: 1fr auto;
+  gap: 2vmax;
+  & .training-coach [role=status] { display: block; color: white; }
+}

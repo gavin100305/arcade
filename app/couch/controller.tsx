@@ -1,3 +1,4 @@
+import { Coach, useTraining } from "../training/coach";
 import { useScreenAwake } from "../use-screen-awake";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -58,6 +59,8 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
   const [status, setStatus] = useState(() => idleDisplay("Connecting"));
   const [practice, setPractice] = useState(() => idleDisplay("Try the pedals"));
   const raceId = race?.id;
+  const lesson = useTraining("Racing");
+  const { record } = lesson;
   const sync = useCallback(() => {
     const next =
       blocked.current || document.hidden ? pad() : controls(held.current.values(), steering.current, auto.current);
@@ -72,6 +75,12 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
     )
       return;
     current.current = next;
+    if (!raceId && !blocked.current && !document.hidden) {
+      if (next.recover) record("recover");
+      else if (next.brake) record("brake");
+      else if (Math.abs(next.steer) > 0.22)
+        record(next.drift ? "drift" : next.steer < 0 ? "left" : "right");
+    }
     link.current?.drive(next);
     local.current?.drive(next);
     const node = root.current;
@@ -87,7 +96,7 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
       if (steering.current === null)
         node.dataset.direction = next.steer < -0.03 ? "left" : next.steer > 0.03 ? "right" : "";
     }
-  }, []);
+  }, [raceId, record]);
   const steer = useCallback(
     (value: number | null) => {
       steering.current = value;
@@ -150,6 +159,8 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
                     : "Turning left"
                   : "Try the pedals";
         const kmh = Math.round(speed);
+        if (kmh >= 30 && !blocked.current && !document.hidden && Array.from(held.current.values()).includes("gas") && p.gas && !p.drift)
+          record("gas");
         setPractice((prev) =>
           prev.speed === kmh && prev.label === label ? prev : { ...idleDisplay(label), speed: kmh },
         );
@@ -177,7 +188,7 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
       connection.dispose();
       link.current = null;
     };
-  }, [endpoint, bearer, raceId, sync, clear, mirror]);
+  }, [endpoint, bearer, raceId, sync, clear, mirror, record]);
   // Mirror a guest's controls over the LAN. The host connection remains
   // independent and is the sole source of results and phone feedback.
   useEffect(() => {
@@ -214,6 +225,7 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
         type="button"
         aria-label={id}
         data-key={id}
+        data-train={!race && lesson.skill === id || undefined}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           press(e.pointerId, id);
@@ -248,7 +260,8 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
     >
       <div className="pad-shell">
         <header inert={settings}>
-          <div className="driver-tag">
+          {!race ? <Coach lesson={lesson} bot={racer.bot}
+            hint={lesson.skill === "gas" && automatic ? "Hold Auto to try the gas pedal" : undefined} /> : <div className="driver-tag">
             <i style={{ backgroundImage: "url(/avatars/" + racer.bot + "-focused.webp)" }} />
             <div>
               <strong>{racer.name}</strong>
@@ -256,7 +269,7 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
                 Screen {index + 1} · {racer.bot}
               </span>
             </div>
-          </div>
+          </div>}
           <div className="steering-select">
             <button
               aria-pressed={tilt.phase === "arrows"}
@@ -296,9 +309,8 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
             <button aria-label="Controller settings" onClick={() => configure(true)}>
               <Settings2 />
             </button>
-            {race ? (
-              key("recover", <RotateCcw />)
-            ) : (
+            {key("recover", <RotateCcw />)}
+            {!race && (
               <button className="done-test" onClick={close}>
                 <Check /> Done
               </button>
@@ -313,7 +325,7 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
                 {key("right", <ChevronRight />)}
               </>
             ) : (
-              <div className="tilt-compass">
+              <div className="tilt-compass" data-train={!race && (lesson.skill === "left" || lesson.skill === "right") || undefined}>
                 <div className="tilt-wheel">
                   <i />
                   <Smartphone />
