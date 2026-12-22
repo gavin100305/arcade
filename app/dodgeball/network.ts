@@ -1,3 +1,4 @@
+import { reconnectCountdown } from "../couch/reconnect";
 import type { Network } from "../boxing/network";
 import { DISCONNECT_MS, INPUT_MS, laptopLink } from "../couch/link";
 import { screenPeers } from "../couch/screen-peer";
@@ -23,6 +24,7 @@ export function connect(n: Network, s: Rally, tablet: (key: Input) => Input) {
     targets = remote ? [1] : [...new Set(screens.filter((x) => x !== 1))];
   const seen = new Map<number, number>(),
     accepted = new Map<number, { epoch: number; seq: number }>();
+  const countdown = reconnectCountdown();
   let seq = 0,
     waiting = "Connecting",
     started = false;
@@ -182,7 +184,7 @@ export function connect(n: Network, s: Rally, tablet: (key: Input) => Input) {
       const first = linked.indexOf(false),
         paused = reason || (first < 0 ? "" : "Waiting for phone " + (first + 1));
       const reset = !!waiting || !!paused;
-      waiting = s.phase === "finished" ? "" : paused;
+      waiting = s.phase === "finished" ? "" : countdown(paused, s.phase === "play", now);
       const inputs = order.map(({ i }) =>
         local[i] && screens[i] !== screen && now - (seen.get(screens[i]) ?? -Infinity) > INPUT_MS
           ? input()

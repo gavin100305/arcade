@@ -1,3 +1,4 @@
+import { reconnectCountdown } from "../couch/reconnect";
 import type { Race, Seat } from "@/lib/pairing/lobby";
 import { DISCONNECT_MS, INPUT_MS, laptopLink } from "../couch/link";
 import { raceRelay } from "../couch/relay";
@@ -45,6 +46,7 @@ export function connect(
   const seen = new Map<number, number>();
   const accept = ordering(),
     epoch = Date.now();
+  const countdown = reconnectCountdown();
   let seq = 0,
     waiting = "Connecting",
     started = false;
@@ -236,8 +238,10 @@ export function connect(
       const reason = missing ? "Waiting for screen " + missing : "";
       if (remote) return reason || waiting;
       const phone = linked.indexOf(false);
-      const paused =
-        reason || (phone < 0 ? "" : "Waiting for phone " + (phone + 1));
+      const paused = countdown(
+        reason || (phone < 0 ? "" : "Waiting for phone " + (phone + 1)),
+        state.phase === "fight", now,
+      );
       // The first heartbeat after a host reload can still carry a released
       // strike from before the pause. Consume its sequence before restarting.
       if (waiting && !paused) {
