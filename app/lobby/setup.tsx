@@ -18,7 +18,7 @@ export function Setup({ enter, local }: { enter: (session: Session) => void; loc
   const initialGame = game === "Racing" || game === "Boxing" || game === "Dodgeball" ? game : undefined;
   const circuit = params.get("track");
   const track = initialGame === "Racing" && validTrack(circuit) ? circuit : undefined;
-  const [mode, setMode] = useState<Mode>(() => modes.find(m => m === params.get("mode")));
+  const [mode, setMode] = useState<Mode | undefined>(() => modes.find(m => m === params.get("mode")));
   const [invitation] = useState(() => /^#join=([0-9]{8})$/.exec(location.hash)?.[1] ?? "");
   const [joining, setJoining] = useState(() => !!invitation || new URLSearchParams(location.search).get("join") === "1");
   const [digits,setDigits] = useState(invitation);
@@ -35,10 +35,10 @@ export function Setup({ enter, local }: { enter: (session: Session) => void; loc
     try {
       const profile = loadGuest();
       const bot = !joining && initialGame && teams[initialGame].find(id => id === params.get("bot"));
-      const host = {
+      const host = profile || bot ? {
         username: profile?.username, avatar: profile?.avatar ?? "wave", expression: profile?.expression,
         favourites: bot && initialGame ? { ...profile?.favourites, [initialGame]: bot } : profile?.favourites,
-      };
+      } : undefined;
       const response = await fetch(joining ? "/api/pairing/code" : api, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(joining ? { code: digits, display: true, profile:host } : { mode, host, seated:true, initialGame, track }),
