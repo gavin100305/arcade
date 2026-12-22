@@ -63,7 +63,9 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
   const { record } = lesson;
   const sync = useCallback(() => {
     const next =
-      blocked.current || document.hidden ? pad() : controls(held.current.values(), steering.current, auto.current);
+      blocked.current || document.hidden
+        ? pad()
+        : controls(held.current.values(), steering.current, auto.current);
     const prev = current.current;
     if (
       next.tilt === prev.tilt &&
@@ -78,8 +80,7 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
     if (!raceId && !blocked.current && !document.hidden) {
       if (next.recover) record("recover");
       else if (next.brake) record("brake");
-      else if (Math.abs(next.steer) > 0.22)
-        record(next.drift ? "drift" : next.steer < 0 ? "left" : "right");
+      else if (Math.abs(next.steer) > 0.22) record(next.drift ? "drift" : next.steer < 0 ? "left" : "right");
     }
     link.current?.drive(next);
     local.current?.drive(next);
@@ -159,7 +160,14 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
                     : "Turning left"
                   : "Try the pedals";
         const kmh = Math.round(speed);
-        if (kmh >= 30 && !blocked.current && !document.hidden && Array.from(held.current.values()).includes("gas") && p.gas && !p.drift)
+        if (
+          kmh >= 30 &&
+          !blocked.current &&
+          !document.hidden &&
+          Array.from(held.current.values()).includes("gas") &&
+          p.gas &&
+          !p.drift
+        )
           record("gas");
         setPractice((prev) =>
           prev.speed === kmh && prev.label === label ? prev : { ...idleDisplay(label), speed: kmh },
@@ -169,21 +177,28 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
     }
     let connected = false;
     let previous = idleDisplay("");
-    const connection = (link.current = phoneLink(endpoint, bearer, raceId, (data) => {
-      if (data.phase === "link") {
-        connected = false;
-        clear();
-      } else if (!connected) {
-        connected = true;
-        link.current?.drive(current.current);
-      }
-      if (haptics.current && data.phase === "drive" && !document.hidden) {
-        if (data.hit && !previous.hit) navigator.vibrate?.(40);
-        else if (data.power && data.power !== previous.power) navigator.vibrate?.([14, 32, 14]);
-      }
-      previous = data;
-      setStatus(data);
-    }, "race", mirror));
+    const connection = (link.current = phoneLink(
+      endpoint,
+      bearer,
+      raceId,
+      (data) => {
+        if (data.phase === "link") {
+          connected = false;
+          clear();
+        } else if (!connected) {
+          connected = true;
+          link.current?.drive(current.current);
+        }
+        if (haptics.current && data.phase === "drive" && !document.hidden) {
+          if (data.hit && !previous.hit) navigator.vibrate?.(40);
+          else if (data.power && data.power !== previous.power) navigator.vibrate?.([14, 32, 14]);
+        }
+        previous = data;
+        setStatus(data);
+      },
+      "race",
+      mirror,
+    ));
     return () => {
       connection.dispose();
       link.current = null;
@@ -225,15 +240,15 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
         type="button"
         aria-label={id}
         data-key={id}
-        data-train={!race && lesson.skill === id || undefined}
+        data-train={(!race && lesson.skill === id) || undefined}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           press(e.pointerId, id);
         }}
         onPointerMove={(e) => {
           if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-          const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-key]")?.dataset
-            .key as Key | undefined;
+          const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-key]")
+            ?.dataset.key as Key | undefined;
           if (over && over !== "recover" && id !== "recover") press(e.pointerId, over);
         }}
         onPointerUp={(e) => press(e.pointerId)}
@@ -260,16 +275,24 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
     >
       <div className="pad-shell">
         <header inert={settings}>
-          {!race ? <Coach lesson={lesson} bot={racer.bot}
-            hint={lesson.skill === "gas" && automatic ? "Hold Auto to try the gas pedal" : undefined} /> : <div className="driver-tag">
-            <i style={{ backgroundImage: "url(/avatars/" + racer.bot + "-focused.webp)" }} />
-            <div>
-              <strong>{racer.name}</strong>
-              <span>
-                Screen {index + 1} · {racer.bot}
-              </span>
+          {!race ? (
+            <Coach
+              close={close}
+              lesson={lesson}
+              bot={racer.bot}
+              hint={lesson.skill === "gas" && automatic ? "Hold Auto to try the gas pedal" : undefined}
+            />
+          ) : (
+            <div className="driver-tag">
+              <i style={{ backgroundImage: "url(/avatars/" + racer.bot + "-focused.webp)" }} />
+              <div>
+                <strong>{racer.name}</strong>
+                <span>
+                  Screen {index + 1} · {racer.bot}
+                </span>
+              </div>
             </div>
-          </div>}
+          )}
           <div className="steering-select">
             <button
               aria-pressed={tilt.phase === "arrows"}
@@ -325,7 +348,10 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
                 {key("right", <ChevronRight />)}
               </>
             ) : (
-              <div className="tilt-compass" data-train={!race && (lesson.skill === "left" || lesson.skill === "right") || undefined}>
+              <div
+                className="tilt-compass"
+                data-train={(!race && (lesson.skill === "left" || lesson.skill === "right")) || undefined}
+              >
                 <div className="tilt-wheel">
                   <i />
                   <Smartphone />
@@ -378,7 +404,11 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
               <label>Tilt sensitivity</label>
               <div>
                 {Object.keys(ranges).map((v) => (
-                  <button key={v} aria-pressed={tilt.response === v} onClick={() => tilt.adjust(v as Sensitivity)}>
+                  <button
+                    key={v}
+                    aria-pressed={tilt.response === v}
+                    onClick={() => tilt.adjust(v as Sensitivity)}
+                  >
                     {v}
                   </button>
                 ))}
@@ -415,7 +445,8 @@ export function Controller({ mirror, race, endpoint, bearer, index, racer, close
                 </button>
               )}
               <p>
-                Brake overrides gas. Hold Drift while steering to slide. Tap the reset arrow to recover your kart.
+                Brake overrides gas. Hold Drift while steering to slide. Tap the reset arrow to recover your
+                kart.
               </p>
             </section>
           </div>

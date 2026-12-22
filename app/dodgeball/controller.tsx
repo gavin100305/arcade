@@ -59,7 +59,7 @@ export function Controls({ players, index, info, send, close, compact, lesson }:
       u.x = u.z = 0;
       stick.current = -1;
     }
-    if (Math.hypot(u.x, u.z) > .25) lesson?.record("move");
+    if (Math.hypot(u.x, u.z) > 0.25) lesson?.record("move");
     e.currentTarget.style.setProperty("--sx", u.x * 34 + "%");
     e.currentTarget.style.setProperty("--sz", u.z * 34 + "%");
     emit();
@@ -107,12 +107,21 @@ export function Controls({ players, index, info, send, close, compact, lesson }:
       )}
       <header>
         {close && <button onClick={close}>Done</button>}
-        {lesson ? <Coach lesson={lesson} bot={players[index]?.bot ?? "dash"}
-          hint={lesson.skill === "catch" || lesson.step < 0 ? info.label : cue || undefined} /> : <>
-        <strong>
-          P{index + 1} · {players[index]?.name ?? "Practice"}
-        </strong>
-        <span role="status">{info.label}</span></>}
+        {lesson ? (
+          <Coach
+            close={close}
+            lesson={lesson}
+            bot={players[index]?.bot ?? "dash"}
+            hint={lesson.skill === "catch" || lesson.step < 0 ? info.label : cue || undefined}
+          />
+        ) : (
+          <>
+            <strong>
+              P{index + 1} · {players[index]?.name ?? "Practice"}
+            </strong>
+            <span role="status">{info.label}</span>
+          </>
+        )}
         {order.map(
           ({ p }, i) =>
             Math.floor(i / 2) !== Math.floor(index / 2) && (
@@ -121,8 +130,12 @@ export function Controls({ players, index, info, send, close, compact, lesson }:
                 data-train={lesson?.skill === "target" || undefined}
                 aria-label={"Target " + p.name}
                 aria-pressed={i + 1 === info.speed}
-                onPointerDown={e => { if (e.button === 0) targetPlayer(i); }}
-                onClick={e => { if (e.detail === 0) targetPlayer(i); }}
+                onPointerDown={(e) => {
+                  if (e.button === 0) targetPlayer(i);
+                }}
+                onClick={(e) => {
+                  if (e.detail === 0) targetPlayer(i);
+                }}
               >
                 <Target size={16} /> P{i + 1}
               </button>
@@ -170,17 +183,35 @@ export function Controls({ players, index, info, send, close, compact, lesson }:
         {cue || "Throw"}
         {info.remaining > 0 && " · " + info.remaining}
       </button>
-      {lesson?.skill === "catch" && <div className="catch-lane" aria-hidden><i /></div>}
+      {lesson?.skill === "catch" && (
+        <div className="catch-lane" aria-hidden>
+          <i />
+        </div>
+      )}
       <div className="db-defense">
-        <button data-train={lesson?.skill === "block" || (lesson?.skill === "catch" && info.label === "Catch now!") || undefined} onPointerDown={() => emit({ catch: true })}>
+        <button
+          data-train={
+            lesson?.skill === "block" ||
+            (lesson?.skill === "catch" && info.label === "Catch now!") ||
+            undefined
+          }
+          onPointerDown={() => emit({ catch: true })}
+        >
           <Shield />
           {info.power === "Block" || info.power === "Guard" ? "Block" : "Catch"}
         </button>
-        <button data-train={lesson?.skill === "dodge" || undefined} onPointerDown={() => emit({ defend: true })}>
+        <button
+          data-train={lesson?.skill === "dodge" || undefined}
+          onPointerDown={() => emit({ defend: true })}
+        >
           <Undo2 />
           Duck / dodge
         </button>
-        <button data-train={lesson?.skill === "pass" || undefined} disabled={!close && info.power !== "Block"} onPointerDown={() => emit({ pass: true })}>
+        <button
+          data-train={lesson?.skill === "pass" || undefined}
+          disabled={!close && info.power !== "Block"}
+          onPointerDown={() => emit({ pass: true })}
+        >
           <ArrowRightLeft />
           Pass
         </button>
@@ -250,42 +281,52 @@ export function PhoneCourt({
       ref.current.drive(next, u.fire || u.catch || u.defend || u.pass);
     }
   });
-  if (!race) return createPortal(<CourtTraining players={order.map(o => o.p)} index={index} close={close}/>, document.body);
+  if (!race)
+    return createPortal(
+      <CourtTraining players={order.map((o) => o.p)} index={index} close={close} />,
+      document.body,
+    );
   return createPortal(
-    <Controls
-      send={send}
-      players={order.map((o) => o.p)}
-      index={index}
-      info={info}
-    />,
+    <Controls send={send} players={order.map((o) => o.p)} index={index} info={info} />,
     document.body,
   );
 }
 
-function CourtTraining({players, index, close}: Pick<Props, "players" | "index" | "close">) {
+function CourtTraining({ players, index, close }: Pick<Props, "players" | "index" | "close">) {
   const lesson = useTraining("Dodgeball");
-  const {skill, record, step} = lesson;
+  const { skill, record, step } = lesson;
   const [info, update] = useState(() => idleDisplay("Try the controls"));
   const deadline = useRef(0);
   const free = step < 0;
   const catching = skill === "catch" || free;
   useEffect(() => {
     if (!catching) return;
+    let signal: number, missed: number;
     function serve() {
       deadline.current = performance.now() + 1800;
-      update(prev => ({...prev, label: free || matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "Wait for Catch now!" : "Catch when the ball hits gold"}));
+      update((prev) => ({
+        ...prev,
+        label:
+          free || matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "Wait for Catch now!"
+            : "Catch when the ball hits gold",
+      }));
+      signal = window.setTimeout(() => {
+        if (deadline.current) update((prev) => ({ ...prev, label: "Catch now!" }));
+      }, 1584);
+      missed = window.setTimeout(() => {
+        if (deadline.current) update((prev) => ({ ...prev, label: "Missed · try again" }));
+        deadline.current = 0;
+      }, 1801);
     }
     serve();
     const loop = setInterval(serve, 2800);
-    const timer = setInterval(() => {
-      const lead = deadline.current - performance.now();
-      if (lead > 217 || !deadline.current) return;
-      const label = lead >= 0 ? "Catch now!" : "Missed · try again";
-      if (lead < 0) deadline.current = 0;
-      update(prev => prev.label === label ? prev : {...prev, label});
-    }, 16);
-    return () => { clearInterval(loop); clearInterval(timer); deadline.current = 0; };
+    return () => {
+      clearInterval(loop);
+      clearTimeout(signal);
+      clearTimeout(missed);
+      deadline.current = 0;
+    };
   }, [catching, free]);
   const blocking = skill === "block" || skill === "pass";
   function send(u: Input) {
@@ -310,11 +351,25 @@ function CourtTraining({players, index, close}: Pick<Props, "players" | "index" 
       label = "Dodged!";
     } else if (u.charge) label = "Charging";
     else if (u.cancel) label = "Cancelled";
-    update(prev => ({...prev, label: skill === "catch" && !u.catch ? prev.label : label, speed: u.target + 1}));
+    update((prev) => ({
+      ...prev,
+      label: skill === "catch" && !u.catch ? prev.label : label,
+      speed: u.target + 1,
+    }));
   }
   // Fill empty positions locally so the first player in the lobby can aim.
-  const roster = Array.from({ length: 4 }, (_, i) =>
-    players[i] ?? { id: "practice-" + i, name: "P" + (i + 1), color: "" });
-  return <Controls players={roster} index={index} send={send} info={{...info, power: blocking ? "Block" : ""}}
-    lesson={lesson} close={close} />;
+  const roster = Array.from(
+    { length: 4 },
+    (_, i) => players[i] ?? { id: "practice-" + i, name: "P" + (i + 1), color: "" },
+  );
+  return (
+    <Controls
+      players={roster}
+      index={index}
+      send={send}
+      info={{ ...info, power: blocking ? "Block" : "" }}
+      lesson={lesson}
+      close={close}
+    />
+  );
 }
