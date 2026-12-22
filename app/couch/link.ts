@@ -449,7 +449,7 @@ export function laptopLink(
         performance.now() - (links.get(ids[i])?.last ?? -Infinity) >= DIRECT_MS)) return;
     // A slow exchange can straddle the next poll. Keep just one pending
     // sample so a controller press needn't wait another full polling period.
-    if (fighting) relay.changed();
+    if (fighting) relay.changed(false);
     else void relay.tick(48);
   }, 50);
   let before = "";

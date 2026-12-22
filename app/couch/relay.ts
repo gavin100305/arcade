@@ -51,6 +51,15 @@ export function raceRelay(
   // Limit sustained traffic on the fallback. Healthy peer connections do
   // not poll the relay. A fresh press can use the free slot immediately.
   const interval = () => active.size ? 100 : 50;
+  // Allow an action and its release to cut ahead of the polling clock.
+  // Refill slowly so a continuous tilt stream cannot spend a burst per tick.
+  let credits = 2, creditedAt = 0;
+  function spacing(now: number) {
+    credits = Math.min(2, credits + (now - creditedAt) / 500);
+    creditedAt = now;
+    if (!priority || credits < 1 || now < edgeRetry || !realtime?.exchange()) return interval();
+    return 16;
+  }
   // Recover is a one-shot edge consumed by sample(). Keep it for the
   // HTTP exchange too while both transports are warming up.
   let recovery = false;
@@ -72,16 +81,23 @@ export function raceRelay(
     frame[4] = true;
     return frame;
   }
-  function changed() {
+  function changed(urgent = true) {
     if (disposed) return;
-    if (sendSocket(true)) return;
-    queue();
+    if (sendSocket(urgent)) return;
+    queue(urgent);
   }
-  function queue() {
+  let priority = false;
+  function queue(urgent = false) {
     if (disposed) return;
     dirty = true;
+    if (urgent && !priority) {
+      priority = true;
+      clearTimeout(pending);
+      pending = undefined;
+    }
     if (active.size >= 2 || pending !== undefined) return;
-    const delay = Math.max(last + interval(), retryAt) - performance.now();
+    const now = performance.now();
+    const delay = Math.max(last + spacing(now), retryAt) - now;
     if (delay <= 0) void exchange(0);
     else pending = setTimeout(() => {
       pending = undefined;
@@ -94,10 +110,11 @@ export function raceRelay(
   }
   async function exchange(period: number) {
     const start = performance.now();
-    if (disposed || active.size >= 2 || start < retryAt || start - last < Math.max(period, interval())) return;
+    if (disposed || active.size >= 2 || start < retryAt || start - last < Math.max(period, spacing(start))) return;
+    if (start - last < interval()) credits--;
     clearTimeout(pending);
     pending = undefined;
-    dirty = false;
+    dirty = priority = false;
     last = start;
     const request = new AbortController();
     active.add(request);

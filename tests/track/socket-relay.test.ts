@@ -229,3 +229,19 @@ test("retirement stops the old stream and requests one immediate lobby refresh",
   assert.deepEqual(events, ["arcade:match-retired"]);
   next.dispose();
 });
+
+test("an HTTPS press and release can bypass a heartbeat without speeding up sustained traffic", async t => {
+  const {tick, edge, relay} = setup(t, true, "missing");
+  await tick(0);
+  await tick(100);
+  await tick(117);
+  assert.equal(edge.length, 1);
+  relay.changed();
+  assert.equal(edge.length, 2);
+  await tick(135);
+  relay.changed();
+  assert.equal(edge.length, 3);
+  await tick(152);
+  relay.changed();
+  assert.equal(edge.length, 3);
+});
