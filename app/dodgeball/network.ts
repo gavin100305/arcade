@@ -158,6 +158,7 @@ export function connect(n: Network, s: Rally, tablet: (key: Input) => Input) {
     peers.sync(r);
   }
   sync(race);
+  const selected = keys.map(() => -1);
   let event = -1;
   const previous = s.players.map(({ target, action }) => ({ target, action }));
   return {
@@ -170,7 +171,9 @@ export function connect(n: Network, s: Rally, tablet: (key: Input) => Input) {
         const key = k.sample(until),
           u = j === 0 ? tablet(key) : key;
         pads[i] = encode[i](u);
-        if (remote && (u.fire || u.pass || u.catch || u.defend || u.cancel || u.target === -2)) send(true);
+        const targeting = u.target === -2 || (u.target >= 0 && selected[j] !== u.target);
+        selected[j] = u.target;
+        if (remote && (u.fire || u.pass || u.catch || u.defend || u.cancel || targeting)) send(true);
       });
       const now = performance.now(),
         missing = targets.find((x) => now - (seen.get(x) ?? -Infinity) > DISCONNECT_MS);
