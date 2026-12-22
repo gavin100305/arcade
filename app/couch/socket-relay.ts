@@ -68,6 +68,10 @@ export function socketRelay(
         nextAttempt = performance.now() + 5000;
         return;
       }
+      if (typeof WebSocket === "undefined") {
+        nextAttempt = Math.max(start + 5000, start + ttl - 15000);
+        return;
+      }
       const channel = socket = new WebSocket(url, ["arcade.v1", ticket]);
       opened = performance.now();
       expires = start + ttl;
@@ -161,7 +165,7 @@ export function socketRelay(
     exchange() {
       // An open socket already pushes to the Worker, including HTTP peers.
       // Poll the original service for any old clients still missing there.
-      if (socket?.readyState === WebSocket.OPEN || !edge || performance.now() >= edge.until) return;
+      if ((socket && socket.readyState === WebSocket.OPEN) || !edge || performance.now() >= edge.until) return;
       return edge;
     },
     live: () => performance.now() - lastReceive < 400,

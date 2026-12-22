@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { raceRelay } from "../../app/couch/relay";
 
-function setup(t: TestContext, enabled = true, blocked = false) {
+function setup(t: TestContext, enabled = true, blocked: boolean | "missing" = false) {
   let now = 0, tickets = 0, recover = false;
   const http: unknown[] = [], seen: unknown[] = [];
   const sockets: Pipe[] = [];
@@ -20,7 +20,9 @@ function setup(t: TestContext, enabled = true, blocked = false) {
     emit(data: unknown) { this.onmessage?.({ data: JSON.stringify(data) }); }
   }
   const old = Object.getOwnPropertyDescriptors(globalThis);
-  for (const [key, value] of Object.entries({ window: { WebSocket: Pipe }, WebSocket: Pipe, document: { hidden: false } })) {
+  const WebSocket = blocked === "missing" ? undefined : Pipe;
+  const window = {WebSocket, location: {protocol: "https:"}};
+  for (const [key, value] of Object.entries({ window, WebSocket, document: { hidden: false } })) {
     Object.defineProperty(globalThis, key, { configurable: true, value });
     t.after(() => {
       if (old[key]) Object.defineProperty(globalThis, key, old[key]);
@@ -187,4 +189,13 @@ test("a blocked Worker falls back with the same frame and backs off", async t =>
   assert.equal(edge.length, 1);
   assert.equal(http.length, 3);
   assert.equal((http[2] as boolean[])[4], false);
+});
+
+test("HTTPS-only clients exchange frames without a WebSocket constructor", async t => {
+  const {tick, http, edge, tickets} = setup(t, true, "missing");
+  await tick(0);
+  await tick(500);
+  assert.equal(http.length, 1);
+  assert.equal(edge.length, 1);
+  assert.equal(tickets(), 1);
 });
