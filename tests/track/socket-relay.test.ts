@@ -99,3 +99,59 @@ test("an unconfigured relay is probed once and never blocks HTTPS", async t => {
   assert.equal(http.length, 4);
   assert.equal(sockets.length, 0);
 });
+
+test("a retired match backs off without delaying a rematch or retrying an older response", async t => {
+  let now = 0;
+  const requests: string[] = [];
+  const seen: string[] = [];
+  const first = Promise.withResolvers<Response>();
+  t.mock.method(performance, "now", () => now);
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const { race } = JSON.parse(String(init.body));
+    requests.push(race);
+    if (requests.length === 1) return first.promise;
+    if (requests.length === 2) return Response.json({error:{code:"invalid_relay"}}, {status:403});
+    return Response.json([]);
+  });
+  const connect = (id: string) => raceRelay("/lobby","token",id,()=>[],()=>seen.push(id));
+  const old = connect("old"), next = connect("next");
+  t.after(() => { old.dispose(); next.dispose(); });
+  const pending = old.tick(0);
+  now = 110;
+  await old.tick(0);
+  first.resolve(Response.json([]));
+  await pending;
+  now = 300;
+  await old.tick(0);
+  await next.tick(0);
+  assert.deepEqual(requests, ["old","old","next"]);
+  assert.deepEqual(seen, ["next"]);
+  now = 2700;
+  await old.tick(0);
+  assert.deepEqual(seen, ["next","old"]);
+});
+
+test("a concurrent transient failure cannot shorten the retired match cooldown", async t => {
+  let now = 0;
+  const pending: ReturnType<typeof Promise.withResolvers<Response>>[] = [];
+  t.mock.method(performance, "now", () => now);
+  t.mock.method(globalThis, "fetch", () => {
+    const request = Promise.withResolvers<Response>();
+    pending.push(request);
+    return request.promise;
+  });
+  const relay = raceRelay("/lobby", "token", "old", () => [], () => {});
+  t.after(() => relay.dispose());
+  const first = relay.tick(0);
+  now = 110;
+  const second = relay.tick(0);
+  pending[0].resolve(Response.json({ error: { code: "invalid_relay" } }, { status: 403 }));
+  await first;
+  pending[1].resolve(new Response(null, { status: 500 }));
+  await second;
+  now = 500;
+  const retry = relay.tick(0);
+  pending[2]?.resolve(Response.json([]));
+  await retry;
+  assert.equal(pending.length, 2);
+});

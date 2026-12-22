@@ -87,6 +87,19 @@ export function raceRelay(
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + bearer },
         body: JSON.stringify({ race, data: httpSample(), order }),
       });
+      // A rematch can retire this ID before the lobby update arrives. Give
+      // the lobby time to replace this relay, without delaying the new ID.
+      if (response.status === 403) {
+        const error = await response.json();
+        if (error?.error?.code === "invalid_relay") {
+          if (!disposed && start > latest) {
+            latest = start;
+            latency = undefined;
+            retryAt = performance.now() + 2500;
+          }
+          return;
+        }
+      }
       if (!response.ok) throw Error();
       const result = await response.json();
       if (disposed || start <= latest || performance.now() - start >= 900 || !Array.isArray(result)) return;
@@ -97,7 +110,7 @@ export function raceRelay(
     } catch {
       if (disposed || start <= latest) return;
       latency = undefined;
-      retryAt = performance.now() + Math.min(1200, 80 * 2 ** failures++);
+      retryAt = Math.max(retryAt, performance.now() + Math.min(1200, 80 * 2 ** failures++));
     } finally {
       clearTimeout(timeout);
       active.delete(request);
