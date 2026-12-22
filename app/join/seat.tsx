@@ -15,10 +15,14 @@ import type { Lobby } from "@/lib/pairing/lobby";
 import type { Membership } from "./invite";
 
 function TrainingButton({ game, start }: { game: Game; start: () => void }) {
-  const [trained, setTrained] = useState(false);
-  useEffect(() => {
-    try { setTrained(localStorage.getItem(progressKey(game)) === "complete"); } catch { /* Session only */ }
-  }, [game]);
+  // The button remounts on a game switch and on return from training.
+  const [trained] = useState(() => {
+    try {
+      return localStorage.getItem(progressKey(game)) === "complete";
+    } catch {
+      return false;
+    }
+  });
   return <button className="join-back training-start" onClick={start}
     aria-label={trained ? "Training complete · Practise again" : "Controller training"}>
     {trained ? <Check size={18}/> : <Gamepad2 size={18}/>} Training
