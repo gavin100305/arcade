@@ -17,13 +17,39 @@ async function verify(header, secret) {
   if (grant.expires > Date.now()) return grant;
 }
 
+// Tickets are short-lived, signed per role and sent only in headers.
+// No cookies or lobby credentials are used on this cross-origin endpoint.
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type",
+  "Access-Control-Max-Age": "3600",
+  "Cache-Control": "no-store",
+};
+const reject = status => new Response(null, { status, headers: cors });
+
 const worker = {
   async fetch(request, env) {
-    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket")
+    const exchange = new URL(request.url).pathname === "/exchange";
+    if (exchange && request.method === "OPTIONS") return reject(204);
+    if (exchange && request.method !== "POST") return reject(405);
+    if (!exchange && request.headers.get("Upgrade")?.toLowerCase() !== "websocket")
       return new Response("WebSocket required", { status: 426 });
-    const grant = await verify(request.headers.get("Sec-WebSocket-Protocol"), env.ARCADE_RELAY_SECRET).catch(() => null);
-    if (!grant) return new Response("Invalid or expired ticket", { status: 401 });
+    const header = exchange
+      ? request.headers.get("Authorization")?.replace(/^Bearer /, protocol + ",")
+      : request.headers.get("Sec-WebSocket-Protocol");
+    const grant = await verify(header, env.ARCADE_RELAY_SECRET).catch(() => null);
+    if (!grant) return reject(401);
     const match = env.MATCHES.get(env.MATCHES.idFromName(grant.race));
+    if (exchange) {
+      const size = Number(request.headers.get("Content-Length"));
+      if (!size || size > 16384) return reject(413);
+      const body = await request.text();
+      if (body.length > 8300) return reject(413);
+      return match.fetch("https://match.internal/exchange", {
+        method: "POST", headers: { "X-Grant": JSON.stringify(grant) }, body,
+      });
+    }
     // Replace all client headers. Only the verified claims reach the object.
     return match.fetch("https://match.internal/", {
       headers: { Upgrade: "websocket", "X-Grant": JSON.stringify(grant) },
@@ -34,8 +60,45 @@ const worker = {
 export default worker;
 
 export class ArcadeMatch extends DurableObject {
+  // One current frame per authenticated role. No persistent storage or polling
+  // jobs. An idle object may discard the cache and refill on the next frame.
+  frames = new Map();
+  rates = new Map();
+
+  async exchange(request, grant) {
+    const {role, screens, expires} = grant;
+    const body = await request.json().catch(() => null);
+    const now = Date.now();
+    if (now >= expires) return reject(401);
+    const rate = this.rates.get(role);
+    if (!rate || now - rate.start >= 1000) this.rates.set(role, { start: now, count: 1 });
+    else if (++rate.count > 30) return reject(429);
+    const {order, data} = body ?? {};
+    if (!Number.isSafeInteger(order) || order <= 0 ||
+        !validRelayData(role === "pads" ? "" : role, data) ||
+        (role === "pads" && data.length !== screens.length)) return reject(400);
+    const read = key => {
+      const frame = this.frames.get(key);
+      return frame && now - frame.at < 900 && frame.expires > now ? frame : null;
+    };
+    const prev = read(role);
+    // An older overlapping poll must not undo a release or supersede a
+    // socket that has already taken over the same stream.
+    if (!prev || (prev.order ? order > prev.order : now - prev.at >= 400))
+      this.publish(grant, data, now, order);
+    const packet = (key, index) => {
+      const f = read(key);
+      return f ? [f.at, index === undefined ? f.data : f.data[index]] : null;
+    };
+    const result = role === "pads" ? screens.map((_, i) => packet("p" + i))
+      : role === "@1" ? screens.map(n => n === 1 ? null : packet("@" + n))
+      : role.startsWith("@") ? [packet("@1")] : [packet("pads", Number(role.slice(1)))];
+    return Response.json(result, { headers: cors });
+  }
+
   fetch(request) {
     const grant = JSON.parse(request.headers.get("X-Grant"));
+    if (request.method === "POST") return this.exchange(request, grant);
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     for (const old of this.ctx.getWebSockets(grant.role)) old.close(4001, "Replaced");
@@ -77,6 +140,12 @@ export class ArcadeMatch extends DurableObject {
     } catch {
       return socket.close(1008, "Invalid frame");
     }
+    if (role === "pads" && data.length !== screens.length) return socket.close(1008, "Wrong roster");
+    this.publish(grant, data, now, 0);
+  }
+
+  publish({role, screens, expires}, data, now, order) {
+    this.frames.set(role, {at: now, expires, order, data});
     // Format the same sparse seat array as the HTTPS fallback. A phone
     // sees only its own dashboard, a laptop only its host's game state.
     const send = (to, packets) => {
@@ -87,7 +156,6 @@ export class ArcadeMatch extends DurableObject {
       }
     };
     if (role === "pads") {
-      if (data.length !== screens.length) return socket.close(1008, "Wrong roster");
       data.forEach((frame, i) => send("p" + i, [[now, frame]]));
     } else if (role === "@1") {
       for (const screen of new Set(screens)) if (screen !== 1) send("@" + screen, [[now, data]]);

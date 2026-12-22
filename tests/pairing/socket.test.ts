@@ -100,3 +100,43 @@ test("local relay routes live inputs and separates matches, roles and dashboards
   assert.equal(await closed, 1008);
   assert.equal(crossed, false);
 });
+
+test("edge HTTPS shares the live match with sockets and isolates seat feedback", {
+  skip: !live && "requires local worker", timeout: 10000,
+}, async t => {
+  const {rooms, id} = await fixture();
+  const grant = (role: string, token: string) => socketTicket(rooms, id, id, role, token);
+  const [host, a, b, guest, primary] = await Promise.all([
+    grant("", "host"), grant("a", "a"), grant("b", "b"), grant("@2", "guest"), grant("@1", "host"),
+  ]);
+  const url = new URL("/exchange", host.url.replace("ws:", "http:"));
+  const post = (ticket: string, data: unknown, order = 1) => fetch(url, {
+    method: "POST", headers: { Authorization: "Bearer " + ticket }, body: JSON.stringify({data,order}),
+  });
+  const input = [0,true,false,false,false,true];
+  assert.equal((await post("bad", input)).status, 401);
+  assert.equal((await post(host.ticket, [idleDisplay("short")])).status, 400);
+  assert.equal((await post(a.ticket, {boxing:match()})).status, 400);
+  const dashboards = ["one","two","three"].map(name => idleDisplay(name));
+  await post(host.ticket, dashboards);
+  const response = await post(a.ticket, input, 2);
+  assert.equal(response.headers.get("access-control-allow-origin"), "*");
+  assert.deepEqual((await response.json())[0][1], dashboards[0]);
+  await post(a.ticket, [0,false,false,false,false,true], 1);
+  const frames = await (await post(host.ticket, dashboards, 2)).json();
+  assert.deepEqual(frames[0][1], input);
+  assert.equal(frames[1], null);
+  const ws = new WebSocket(b.url, ["arcade.v1", b.ticket]);
+  t.after(() => ws.close());
+  await new Promise<void>(resolve => { ws.onopen = () => resolve(); });
+  const received = new Promise<string>(resolve => { ws.onmessage = e => resolve(e.data); });
+  await post(host.ticket, dashboards, 3);
+  assert.deepEqual(JSON.parse(await received)[0][1], dashboards[1]);
+  ws.send(JSON.stringify(input));
+  await new Promise(resolve => setTimeout(resolve, 40));
+  assert.deepEqual((await (await post(host.ticket,dashboards,4)).json())[1][1],input);
+  const snapshot = {boxing:match(),seq:1,epoch:1,waiting:""};
+  await post(primary.ticket,snapshot);
+  assert.deepEqual((await (await post(guest.ticket,input)).json())[0][1],snapshot);
+  assert.deepEqual((await (await post(primary.ticket,snapshot,2)).json())[1][1], input);
+});
