@@ -1,4 +1,5 @@
 import * as T from "three";
+import { renderScale } from "../../render-scale";
 import { buildRobot } from "../../characters/robot";
 import { defaults, pose } from "../../characters/pose";
 import { teams, type Avatar } from "../../profile/guest";
@@ -164,6 +165,7 @@ export async function mount(
   read: () => Selection,
   signal: AbortSignal,
 ) {
+  if (signal.aborted) return;
   const create = await prepare(slug);
   if (signal.aborted) return;
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -192,11 +194,16 @@ export async function mount(
     position = 0,
     goal = 0,
     dirty = true;
+  const quality = renderScale();
+  function invalidate() {
+    dirty = true;
+    if (!raf && !document.hidden && !signal.aborted) raf = requestAnimationFrame(loop);
+  }
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setDrawingBufferSize(w, h, Math.min(devicePixelRatio, 1.6, Math.sqrt(1300000 / (w * h))));
+    renderer.setDrawingBufferSize(w, h, quality.ratio(w, h, Math.min(devicePixelRatio, 1.6), 1300000));
     camera.aspect = w / h;
     camera.fov =
       (2 *
@@ -218,7 +225,7 @@ export async function mount(
     });
     goal = 0;
     for (let i = 1; i < centers.length; i++) goal += T.MathUtils.smoothstep(mid, centers[i - 1], centers[i]);
-    dirty = true;
+    invalidate();
   }
   let orbit = 0,
     dragStart = 0;
@@ -237,7 +244,7 @@ export async function mount(
       if (!canvas.hasPointerCapture(e.pointerId)) return;
       orbit += ((dragStart - e.clientX) * Math.PI * 2) / canvas.clientWidth;
       dragStart = e.clientX;
-      dirty = true;
+      invalidate();
     },
     { signal },
   );
@@ -247,7 +254,7 @@ export async function mount(
       if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home") {
         e.preventDefault();
         orbit = e.key === "Home" ? 0 : orbit + (e.key === "ArrowRight" ? 0.3 : -0.3);
-        dirty = true;
+        invalidate();
       }
     },
     { signal },
@@ -257,16 +264,31 @@ export async function mount(
   }
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
-  sections.forEach((s) => observer.observe(s));
+  const layoutObserver = new ResizeObserver(scroll);
+  sections.forEach((s) => layoutObserver.observe(s));
   addEventListener("scroll", scroll, { signal, passive: true });
   addEventListener("pointermove", move, { signal, passive: true });
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else {
+        last = 0;
+        invalidate();
+      }
+    },
+    { signal },
+  );
+  canvas.addEventListener("previewchange", invalidate, { signal });
   resize();
   position = goal;
   let previous: Selection | undefined;
   motion.addEventListener(
     "change",
     () => {
-      dirty = true;
+      invalidate();
     },
     { signal },
   );
@@ -277,7 +299,9 @@ export async function mount(
     if (!still && now - last < 1000 / 60 - 1 && !dirty) return;
     if (previous && (previous.view !== state.view || previous.player !== state.player)) orbit = 0;
     previous = state;
-    const delta = Math.min((now - last) / 1000, 0.07);
+    const elapsed = last ? (now - last) / 1000 : 0;
+    if (!still && quality.sample(elapsed)) resize();
+    const delta = Math.min(elapsed, 0.07);
     last = now;
     dirty = false;
     if (state.player !== id) {
@@ -302,13 +326,16 @@ export async function mount(
     if (!canvas.dataset.ready) canvas.dataset.ready = "true";
   }
   function loop(now: number) {
+    raf = 0;
+    if (document.hidden || signal.aborted) return;
     draw(now);
-    raf = requestAnimationFrame(loop);
+    if (!raf && !motion.matches && !read().paused) raf = requestAnimationFrame(loop);
   }
   signal.addEventListener(
     "abort",
     () => {
       observer.disconnect();
+      layoutObserver.disconnect();
       cancelAnimationFrame(raf);
       world.dispose();
       hero.dispose();
@@ -317,5 +344,5 @@ export async function mount(
     },
     { once: true },
   );
-  loop(performance.now());
+  invalidate();
 }

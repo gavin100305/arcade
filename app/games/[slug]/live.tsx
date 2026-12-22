@@ -19,6 +19,7 @@ export function Live({
   const state = useRef({ player, view, aerial, paused });
   useEffect(() => {
     state.current = { player, view, aerial, paused };
+    canvas.current?.dispatchEvent(new Event("previewchange"));
   }, [player, view, aerial, paused]);
   useEffect(() => {
     const abort = new AbortController();
