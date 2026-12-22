@@ -7,15 +7,15 @@ import { socketTicket } from "../../lib/pairing/socket-ticket";
 import { idleDisplay } from "../../app/couch/shared";
 import { match } from "../../app/boxing/rules";
 
-async function fixture() {
+async function fixture(full = false) {
   const id = randomBytes(16).toString("base64url");
   const hash = (key: string) => createHash("sha256").update(key).digest("hex");
   const store = new MemoryRoomStore();
   const state = {
     id, status: "open", hostHash: hash("host"), expiresAt: Date.now() + 600_000,
     race: { id }, screens: [{ number: 2, tokenHash: hash("guest") }],
-    players: ["a", "b", "c"].map((name, i) => ({
-      id: name, screen: i === 0 ? 1 : 2, tokenHash: hash(name), paired: i !== 2,
+    players: (full ? ["a", "b", "c", "d"] : ["a", "b", "c"]).map((name, i) => ({
+      id: name, screen: i === 0 ? 1 : 2, tokenHash: hash(name), paired: full || i !== 2,
     })),
   };
   await store.write(id, null, JSON.stringify(state), state.expiresAt);
@@ -149,4 +149,83 @@ test("edge HTTPS shares the live match with sockets and isolates seat feedback",
   await post(primary.ticket,snapshot);
   assert.deepEqual((await (await post(guest.ticket,input)).json())[0][1],snapshot);
   assert.deepEqual((await (await post(primary.ticket,snapshot,2)).json())[1][1], input);
+});
+
+test("six full rooms keep ordered inputs and private feedback through simultaneous reconnects", {
+  skip: !live && "requires local worker", timeout: 20000,
+}, async t => {
+  const seats = ["a", "b", "c", "d"];
+  const samples: number[] = [];
+  const batches = await Promise.all(Array.from({length: 6}, async (_, room) => {
+    const { rooms, id } = await fixture(true);
+    const sent: number[] = [];
+    const inputs = seats.map(() => [] as number[]);
+    const labels = seats.map(() => [] as string[]);
+    const errors: string[] = [];
+    async function connect(seat: number) {
+      const name = seats[seat] ?? "";
+      const { url, ticket } = await socketTicket(rooms, id, id, name, name || "host");
+      t.signal.throwIfAborted();
+      const ws = new WebSocket(url, ["arcade.v1", ticket]);
+      t.after(() => ws.close());
+      ws.onmessage = event => {
+        const packets = JSON.parse(event.data);
+        if (seat >= 0) {
+          if (packets.length !== 1) errors.push("unexpected dashboard");
+          labels[seat].push(packets[0][1].label);
+        } else {
+          const index = packets.findIndex(Boolean);
+          if (packets.length !== 4 || packets.filter(Boolean).length !== 1 || index < 0) {
+            errors.push("unexpected seat routing");
+            return;
+          }
+          samples.push(performance.now() - sent[inputs[index].length]);
+          inputs[index].push(packets[index][1][0]);
+        }
+      };
+      await new Promise<void>((resolve, reject) => {
+        ws.onopen = () => resolve();
+        ws.onerror = () => reject(Error("local connection failed"));
+      });
+      return ws;
+    }
+    const [host, ...pads] = await Promise.all([-1, 0, 1, 2, 3].map(connect));
+    const steer = (seat: number, tick: number) => (room * 1000 + seat * 100 + tick) / 6000;
+    const label = (seat: number, tick: number) => [room, seat, tick].join("-");
+    return {
+      send(tick: number) {
+        sent.push(performance.now());
+        pads.forEach((pad, i) => pad.send(JSON.stringify([steer(i, tick), !!(tick % 2), false, false, false, true])));
+        host.send(JSON.stringify(seats.map((_, i) => idleDisplay(label(i, tick)))));
+      },
+      async reconnect() {
+        const old = pads[0];
+        const closed = new Promise<void>(resolve => { old.onclose = () => resolve(); });
+        old.close();
+        await closed;
+        pads[0] = await connect(0);
+      },
+      async verify(count: number) {
+        const deadline = performance.now() + 3000;
+        while ([...labels, ...inputs].some(frames => frames.length < count) && performance.now() < deadline)
+          await new Promise(resolve => setTimeout(resolve, 10));
+        assert.deepEqual(errors, []);
+        seats.forEach((_, i) => {
+          assert.deepEqual(inputs[i], Array.from({length: count}, (_, n) => steer(i, n)));
+          assert.deepEqual(labels[i], Array.from({length: count}, (_, n) => label(i, n)));
+        });
+      },
+    };
+  }));
+  for (let tick = 0; tick < 60; tick++) {
+    if (tick === 30) {
+      await Promise.all(batches.map(b => b.verify(tick)));
+      await Promise.all(batches.map(b => b.reconnect()));
+    }
+    batches.forEach(b => b.send(tick));
+    await new Promise(resolve => setTimeout(resolve, 17));
+  }
+  await Promise.all(batches.map(b => b.verify(60)));
+  samples.sort((a, b) => a - b);
+  t.diagnostic(`${samples.length} local inputs, p95 send to host ${samples[Math.floor(samples.length * .95)].toFixed(1)} ms`);
 });
