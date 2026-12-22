@@ -4,6 +4,41 @@ const soundKey = "arcade.sound";
 const changeEvent = "arcade:sound-change";
 let preference: boolean | undefined;
 let context: AudioContext | undefined;
+let chime: GainNode | undefined;
+let greeted = false;
+
+// A short pickup, two climbing notes and a sustained fifth. Start only from
+// a user gesture so an autoplay block cannot queue sound for a later page.
+export function greet() {
+  if (greeted || !soundEnabled() || !window.AudioContext) return false;
+  try {
+    const audio = context ??= new AudioContext();
+    if (audio.state !== "running") void audio.resume().catch(() => {});
+    const bus = chime = audio.createGain();
+    bus.connect(audio.destination);
+    const start = audio.currentTime;
+    for (const [pitch, offset, duration] of [
+      [196, 0, .19], [392, .045, .13], [493.88, .12, .14], [659.25, .195, .17],
+      [587.33, .30, .34], [880, .30, .43],
+    ]) {
+      const voice = audio.createOscillator();
+      const level = audio.createGain();
+      const at = start + offset;
+      voice.type = pitch < 500 ? "triangle" : "sine";
+      voice.frequency.setValueAtTime(pitch * .985, at);
+      voice.frequency.exponentialRampToValueAtTime(pitch, at + .022);
+      level.gain.setValueAtTime(.0001, at);
+      level.gain.exponentialRampToValueAtTime(.052, at + .012);
+      level.gain.exponentialRampToValueAtTime(.0001, at + duration);
+      voice.connect(level).connect(bus);
+      voice.start(at);
+      voice.stop(at + duration);
+    }
+    greeted = true;
+    return true;
+  } catch { return false; }
+}
+
 const sounds = {
   tap: [520],
   select: [540, 710],
@@ -38,7 +73,8 @@ export function setSoundEnabled(enabled: boolean) {
   preference = enabled;
   try { localStorage.setItem(soundKey, enabled ? "on" : "off"); } catch { /* Keep the current preference. */ }
   window.dispatchEvent(new Event(changeEvent));
-  if (enabled) playUiSound("confirm");
+  if (!enabled) chime?.disconnect();
+  else if (!document.querySelector("#home") || !greet()) playUiSound("confirm");
 }
 
 export function playUiSound(kind: keyof typeof sounds = "tap") {

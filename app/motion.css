@@ -1,5 +1,15 @@
 .boot-art { display: none; }
 
+@keyframes arcade-spark {
+  0% { scale: .12; opacity: 0; rotate: -18deg; }
+  32% { opacity: 1; }
+  100% { scale: 2.4; opacity: 0; rotate: 12deg; }
+}
+@keyframes arcade-wake {
+  0% { scale: 1 0; opacity: 0; }
+  35% { scale: 1 1.3; opacity: 1; }
+  100% { scale: 1; }
+}
 @keyframes arcade-draw { from { stroke-dashoffset: 1; } }
 @keyframes arcade-light { from { opacity: 0; } }
 @keyframes arcade-ink {
@@ -88,7 +98,17 @@
     & .traces path:nth-child(3n) { --wait: .16s; }
     & .shell { --wait: .09s; }
     & .details { --wait: .24s; stroke: var(--primary); }
-    & .lights { stroke: var(--red); animation: arcade-light .16s .66s backwards; }
+    & .boot-art .power-on {
+      transform-origin: 249px 78px;
+      stroke: var(--lemon);
+      animation: arcade-spark .64s var(--settle) .53s both;
+    }
+    & .boot-art .power-on circle:first-child { stroke: var(--red); }
+    & .boot-art .lights {
+      transform-origin: 249px 78px;
+      stroke: var(--red);
+      animation: arcade-wake .32s .53s backwards;
+    }
     & .wave img { animation: arcade-light .32s .79s backwards, arcade-screen .48s var(--arrive) .74s backwards; }
     & :is(.navigation, .guide, .playfield) { animation: arcade-light .48s .95s backwards; }
   }

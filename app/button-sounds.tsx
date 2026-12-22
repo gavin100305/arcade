@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { playUiSound, subscribeToSound } from "./ui-sound";
+import { greet, playUiSound, subscribeToSound } from "./ui-sound";
 
 export function ButtonSounds() {
   useEffect(() => {
@@ -12,6 +12,7 @@ export function ButtonSounds() {
       );
       if (!control || control.closest('[inert], :disabled, [aria-disabled="true"], [data-sound="manual"]')) return;
 
+      if (control.closest("#home") && greet()) return;
       if (control.matches('.play, .host-button, button[type="submit"]')) playUiSound("confirm");
       else if (control.matches('[aria-pressed], .save-game, .open-game, [role="tab"]')) playUiSound("select");
       else playUiSound();

@@ -4,6 +4,13 @@ export function BootArt() {
   return (
     <svg className="boot-art" viewBox="39.62 0 320.76 440" fill="none"
       stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <g className="power-on">
+        <circle cx="249" cy="78" r="68" strokeWidth="6" />
+        <circle cx="249" cy="78" r="81" strokeDasharray="3 14" strokeWidth="9" />
+        {[0, 90, 180, 270].map(angle => (
+          <path key={angle} transform={`rotate(${angle} 249 78)`} d="M249 -42v-42M315 12l18-18" strokeWidth="7" />
+        ))}
+      </g>
       <g className="traces">
         {[-1, 1].map(side => (
           <g key={side} transform={`translate(200 202) scale(${side} 1)`}>
