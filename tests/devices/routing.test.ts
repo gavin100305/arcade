@@ -5,7 +5,8 @@ import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { proxy, config } from "../../proxy";
 
 const base = "https://arcade.example";
-const pages = ["/games", "/lobby?join=1", "/track", "/track/solo?kart=ghost", "/boxing?fighter=lucky"];
+const pages = ["/games", "/lobby?join=1", "/track", "/track/solo?kart=ghost", "/boxing?fighter=lucky",
+  "/dodgeball", "/dodgeball/solo?bot=ember", "/dodgeball/practice?bot=tank"];
 
 function visit(url: string, userAgent: string, mobile?: string) {
   const headers = new Headers({ "user-agent": userAgent });
