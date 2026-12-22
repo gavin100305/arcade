@@ -136,6 +136,7 @@ export default function Play({
         }
         if ([0, 2].some((i) => s.players[i].out && s.players[i + 1].out)) done = 120;
       });
+      net?.flush();
       if (n) clip.record(s);
       if (s.phase === "finished" && !done) {
         done = 1;

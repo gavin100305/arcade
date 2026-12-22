@@ -30,6 +30,10 @@ export function Controls({ players, index, info, send, close, compact }: Props) 
   function emit(patch: Partial<Input> = {}) {
     send({ ...state.current, ...patch });
   }
+  function targetPlayer(i: number) {
+    state.current.target = i;
+    emit();
+  }
   function coords(e: PointerEvent) {
     const r = e.currentTarget.getBoundingClientRect(),
       dx = e.clientX - r.left - r.width / 2,
@@ -109,10 +113,8 @@ export function Controls({ players, index, info, send, close, compact }: Props) 
                 key={p.id}
                 aria-label={"Target " + p.name}
                 aria-pressed={i + 1 === info.speed}
-                onClick={() => {
-                  state.current.target = i;
-                  emit();
-                }}
+                onPointerDown={e => { if (e.button === 0) targetPlayer(i); }}
+                onClick={e => { if (e.detail === 0) targetPlayer(i); }}
               >
                 <Target size={16} /> P{i + 1}
               </button>

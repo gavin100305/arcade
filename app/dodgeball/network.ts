@@ -159,6 +159,7 @@ export function connect(n: Network, s: Rally, tablet: (key: Input) => Input) {
   }
   sync(race);
   let event = -1;
+  const previous = s.players.map(({ target, action }) => ({ target, action }));
   return {
     remote,
     sync,
@@ -184,14 +185,25 @@ export function connect(n: Network, s: Rally, tablet: (key: Input) => Input) {
           ? input()
           : decode[i](pads[i].steer, reset),
       );
-      if (event !== s.serial) {
-        event = s.serial;
-        send(true);
-        pads.forEach((_, i) => {
-          if (!local[i]) phones?.feedback(i);
-        });
-      }
       return { waiting, inputs };
+    },
+    // Send the committed state, never the pre-input snapshot. Movement still
+    // rides the regular heartbeat. Flush once even after several catch-up ticks.
+    flush() {
+      if (remote) return;
+      let changed = event !== s.serial;
+      event = s.serial;
+      s.players.forEach(({ target, action }, i) => {
+        const last = previous[i];
+        if (last.target !== target || last.action !== action) changed = true;
+        last.target = target;
+        last.action = action;
+      });
+      if (!changed) return;
+      send(true);
+      pads.forEach((_, i) => {
+        if (!local[i]) phones?.feedback(i);
+      });
     },
     dispose() {
       window.removeEventListener("pagehide", save);
