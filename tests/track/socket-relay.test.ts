@@ -199,3 +199,33 @@ test("HTTPS-only clients exchange frames without a WebSocket constructor", async
   assert.equal(edge.length, 1);
   assert.equal(tickets(), 1);
 });
+
+test("retirement stops the old stream and requests one immediate lobby refresh", async t => {
+  let now = 0;
+  const events: string[] = [], requests: string[] = [];
+  const original = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", { configurable: true, value: {
+    dispatchEvent(event: Event) { events.push(event.type); },
+  } });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "window", original);
+    else Reflect.deleteProperty(globalThis, "window");
+  });
+  t.mock.method(performance, "now", () => now);
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const {race} = JSON.parse(String(init.body));
+    requests.push(race);
+    return race === "old" ? new Response(null, {status: 204, headers: {"X-Arcade-Match":"retired"}})
+      : Response.json([]);
+  });
+  const old = raceRelay("/lobby","token","old",()=>[],()=>assert.fail());
+  const next = raceRelay("/lobby","token","new",()=>[],()=>{});
+  await old.tick(0);
+  now = 5000;
+  old.changed();
+  await old.tick(0);
+  await next.tick(0);
+  assert.deepEqual(requests, ["old","new"]);
+  assert.deepEqual(events, ["arcade:match-retired"]);
+  next.dispose();
+});

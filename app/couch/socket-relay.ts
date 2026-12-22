@@ -6,6 +6,7 @@ export function socketRelay(
   endpoint: string, bearer: string, race: string,
   receive: (frames: Frames) => void,
   required: () => number[],
+  retire: () => void,
 ) {
   let edge: { url: string; ticket: string; until: number } | undefined;
   let socket: WebSocket | undefined;
@@ -49,6 +50,7 @@ export function socketRelay(
         signal: current.signal,
       });
       if (response.status === 204) {
+        if (!disposed && response.headers.get("X-Arcade-Match") === "retired") retire();
         nextAttempt = Infinity;
         return;
       }

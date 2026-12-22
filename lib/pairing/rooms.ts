@@ -413,8 +413,6 @@ export class PairingRooms {
   // No room token, profile, or invite leaves the pairing service.
   async relayGrant(id: string, race: string, sender: string, token: string) {
     const open = requireOpen((await this.read(id)).room);
-    if (open.race?.id !== race)
-      throw new PairingError(403, "invalid_relay", "This match is no longer active.");
     let role: string;
     if (sender === "" || sender === "@1") {
       requireHost(open, digest(token));
@@ -429,6 +427,8 @@ export class PairingRooms {
       if (!player.paired) throw new PairingError(403, "invalid_relay", "Pair this controller first.");
       role = "p" + open.players.indexOf(player);
     }
+    if (open.race?.id !== race)
+      throw new PairingError(410, "retired_match", "Refresh the lobby for the next match.");
     return {
       race, role, screens: open.players.map(p => p.screen ?? 1),
       expires: Math.min(open.expiresAt, this.now() + 120_000),

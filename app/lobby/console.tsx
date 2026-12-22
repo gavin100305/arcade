@@ -137,6 +137,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
     }
     void sync();
     window.addEventListener("online", resume);
+    window.addEventListener("arcade:match-retired", resume);
     window.addEventListener("pageshow", resume);
     document.addEventListener("visibilitychange", resume);
     return () => {
@@ -144,6 +145,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
       controller.abort();
       clearTimeout(timer);
       window.removeEventListener("online", resume);
+      window.removeEventListener("arcade:match-retired", resume);
       window.removeEventListener("pageshow", resume);
       document.removeEventListener("visibilitychange", resume);
     };

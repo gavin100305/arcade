@@ -13,7 +13,7 @@ export function raceRelay(
 ) {
   const url = endpoint.replace(/\/lobby(?=\?|$)/, "/relay");
   const realtime = typeof window !== "undefined" && (window.WebSocket || window.location?.protocol === "https:")
-    ? socketRelay(url, bearer, race, receive, required)
+    ? socketRelay(url, bearer, race, receive, required, retire)
     : undefined;
   const active = new Set<AbortController>();
   let latest = -Infinity;
@@ -37,6 +37,17 @@ export function raceRelay(
   let latency: number | undefined;
   let dirty = false;
   let disposed = false;
+  function dispose() {
+    disposed = true;
+    realtime?.dispose();
+    clearTimeout(pending);
+    active.forEach(request => request.abort());
+  }
+  function retire() {
+    if (disposed) return;
+    dispose();
+    window.dispatchEvent(new Event("arcade:match-retired"));
+  }
   // Limit sustained traffic on the fallback. Healthy peer connections do
   // not poll the relay. A fresh press can use the free slot immediately.
   const interval = () => active.size ? 100 : 50;
@@ -99,12 +110,16 @@ export function raceRelay(
       const edge = start >= edgeRetry && realtime?.exchange();
       // Keep probing the original route for peers unable to reach the Worker.
       // Share the existing two-request budget across both routes.
-      const legacy = () => fetch(url, {
-        method: "POST",
-        signal: request.signal,
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + bearer },
-        body: JSON.stringify({ race, data, order }),
-      });
+      const legacy = async () => {
+        const response = await fetch(url, {
+          method: "POST",
+          signal: request.signal,
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + bearer },
+          body: JSON.stringify({ race, data, order }),
+        });
+        if (response.headers.get("X-Arcade-Match") === "retired") retire();
+        return response;
+      };
       const recover = validFrame(data) && data[4];
       probedLast = !!edge && !recover && !probedLast && edgeMisses >= 3 && start - lastProbe >= 200;
       if (probedLast) lastProbe = start;
@@ -139,6 +154,7 @@ export function raceRelay(
         }
       }
       const response = mirror ? await mirror : await legacy();
+      if (disposed) return;
       if (!response) throw Error();
       // A rematch can retire this ID before the lobby update arrives. Give
       // the lobby time to replace this relay, without delaying the new ID.
@@ -180,11 +196,6 @@ export function raceRelay(
     timing: () => realtime?.live() ? "Live relay" : performance.now()-last < 1800 && latency !== undefined ? "Server · "+Math.round(latency)+" ms" : "Waiting",
     tick,
     changed,
-    dispose() {
-      disposed = true;
-      realtime?.dispose();
-      clearTimeout(pending);
-      active.forEach(request => request.abort());
-    },
+    dispose,
   };
 }

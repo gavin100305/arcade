@@ -73,6 +73,7 @@ export function watchLobby(
     schedule(0);
   }
   window.addEventListener("online", refresh);
+  window.addEventListener("arcade:match-retired", refresh);
   window.addEventListener("pageshow", refresh);
   window.addEventListener("focus", refresh);
   document.addEventListener("visibilitychange", refresh);
@@ -84,6 +85,7 @@ export function watchLobby(
       clearTimeout(timer);
       active?.abort();
       window.removeEventListener("online", refresh);
+      window.removeEventListener("arcade:match-retired", refresh);
       window.removeEventListener("pageshow", refresh);
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);

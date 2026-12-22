@@ -37,7 +37,11 @@ test("live relay tickets are bound to the match, paired seat and screen", async 
   await assert.rejects(grant("@3", "guest"));
   await assert.rejects(grant("@1", "guest"));
   await assert.rejects(grant("", "guest"));
-  await assert.rejects(rooms.relayGrant(id, "another", "", "host"));
+  for (const [sender, token] of [["", "host"], ["@2", "guest"], ["a", "a"]]) {
+    await assert.rejects(rooms.relayGrant(id, "another", sender, token), { code: "retired_match" });
+    await assert.rejects(rooms.relayGrant(id, "another", sender, "bad"),
+      (error: Error & {code?: string}) => error.code !== "retired_match");
+  }
   await rooms.close(id, "host");
   await assert.rejects(grant("", "host"));
 });
