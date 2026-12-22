@@ -16,17 +16,14 @@ export const guides = {
     views: [
       [
         trackNames.keys,
-        "/circuits/keys.webp",
         "Climb above the lagoon, brake for the clifftop hairpin and drop under the bridges. Look for a shield before the roadblocks.",
       ],
       [
         trackNames.kitsune,
-        "/circuits/kitsune.webp",
         "Follow the lanterns through the narrow mountain hairpins. Save your boost for the valley descent after the shrine.",
       ],
       [
         trackNames.canyon,
-        "/circuits/canyon.webp",
         "Hit the turquoise lanes on the climb past the wind farm. Ease off before the downhill chicane beyond the twin underpasses.",
       ],
     ],
@@ -56,17 +53,14 @@ export const guides = {
     views: [
       [
         "The ring",
-        "/venues/ring.webp",
         "Keep space behind you. A step toward the centre gives you room to dodge when a heavy punch comes your way.",
       ],
       [
-        "The walkout",
-        "/venues/walkout.webp",
+        "Ringside",
         "Both fighters get an entrance through the crowd. Take the arena tour to watch the walkouts or try your controls before the bell.",
       ],
       [
         "Face-off",
-        "/venues/faceoff.webp",
         "Open with a quick jab. A kick reaches farther, but a miss leaves you exposed. Watch your energy before committing to a slam.",
       ],
     ],
@@ -97,17 +91,14 @@ export const guides = {
     views: [
       [
         "The court",
-        "/venues/court.webp",
         "Gold and Crimson defend opposite halves of the court. Split up so you can cover both lanes and give your partner a clear pass.",
       ],
       [
-        "Opening rush",
-        "/venues/rush.webp",
+        "Midcourt",
         "Two balls start on the centre line. Sprint for one or hang back to catch the first throw. A clean catch can bring a teammate off the bench.",
       ],
       [
         "Crimson end",
-        "/venues/crimson.webp",
         "A held ball doubles as a shield. Block an incoming shot or pass to an open teammate before the possession timer runs out.",
       ],
     ],
@@ -135,7 +126,7 @@ export const guides = {
     pitch: string;
     challenge: string;
     heading: string;
-    views: [string, string, string][];
+    views: [string, string][];
     keyboard: [string, string][];
     phone: [string, string][];
     tip: string;

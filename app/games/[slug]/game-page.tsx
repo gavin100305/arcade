@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Live } from "./live";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
@@ -50,6 +50,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
   const [pick, setPick] = useState<Avatar>();
   const [view, setView] = useState(0);
   const [phone, setPhone] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [aerial, setAerial] = useState(false);
   const [demo, setDemo] = useState(false);
   const game = playable[slug];
@@ -61,7 +62,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
   const name = avatarName(player);
   const track = circuits[view];
   const route = routes?.[view];
-  const [place, photo, description] = data.views[view];
+  const [place, description] = data.views[view];
   const solo = racing
     ? `/track/solo?kart=${player}&track=${track}`
     : boxing
@@ -74,11 +75,6 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
       : "/dodgeball/practice?bot=" + player;
   const room = (mode: Mode) =>
     `/lobby?game=${game}&bot=${player}&mode=${mode}` + (racing ? "&track=" + track : "");
-  const background = racing
-    ? `/circuits/${track}-aerial.webp`
-    : boxing
-      ? "/venues/ring.webp"
-      : "/venues/rush.webp";
   useEffect(() => {
     const root = page.current!;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -96,6 +92,16 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
   }, []);
   return (
     <div className="landing game-hub" data-sport={slug} ref={page} id="top">
+      <Live
+        key={racing ? track : slug}
+        slug={slug}
+        track={racing ? track : "keys"}
+        player={player}
+        view={view}
+        aerial={aerial}
+        paused={paused}
+        setPaused={setPaused}
+      />
       <header className="hub-bar hub-width">
         <Link className="wordmark" href="/" aria-label="Arcade home">
           <span className="bot-mark">
@@ -113,7 +119,6 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
       </header>
       <main>
         <section className="hub-stage" aria-labelledby="game-title">
-          <Image className="hub-backdrop" src={background} alt="" fill unoptimized loading="eager" />
           <div className="hub-width hub-poster">
             <div className="hub-copy">
               <h1 id="game-title" aria-label={entry.title}>
@@ -135,19 +140,6 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
                 <Users size={18} />
                 {entry.players} players <i /> {racing ? "3 circuits" : boxing ? "Best of three" : "2 vs 2"}
               </div>
-            </div>
-            <div className="hub-art" aria-hidden="true">
-              <div className="hub-motif" />
-              <Image
-                className="hub-star"
-                width={720}
-                height={720}
-                unoptimized
-                loading="eager"
-                key={player}
-                alt=""
-                src={`/${racing ? "karts" : "players"}/${player}.webp`}
-              />
             </div>
             <div className="hub-picker">
               <div>
@@ -193,17 +185,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
             <em>.</em>
           </h2>
           <div className="hub-venue" data-reveal>
-            <figure>
-              <Image
-                key={photo + String(aerial)}
-                fill
-                unoptimized
-                src={aerial ? `/circuits/${track}-aerial.webp` : photo}
-                alt={
-                  place +
-                  (racing ? (aerial ? " from above" : " from the starting grid") : " in " + entry.title)
-                }
-              />
+            <div className="hub-camera">
               {route && (
                 <div className="hub-route">
                   <svg viewBox="-6 -6 212 142" aria-hidden="true">
@@ -213,13 +195,13 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
                 </div>
               )}
               {racing && (
-                <button onClick={() => setAerial(!aerial)}>{aerial ? "Grid view" : "Aerial view"}</button>
+                <button onClick={() => setAerial(!aerial)}>{aerial ? "Follow kart" : "Aerial view"}</button>
               )}
-            </figure>
+            </div>
             <div className="hub-views" role="group" aria-label={racing ? "Circuit" : "Arena view"}>
-              {data.views.map(([title, src], i) => (
+              {data.views.map(([title], i) => (
                 <button key={title} aria-pressed={i === view} onClick={() => setView(i)}>
-                  <Image width={100} height={60} src={src} unoptimized alt="" />
+                  <small>0{i + 1}</small>
                   {title}
                   {view === i ? <Check size={20} /> : <ArrowRight size={20} />}
                 </button>
@@ -307,7 +289,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
                 : data.tip}
             </p>
           </div>
-          <dl key={String(phone)}>
+          <dl data-reveal key={String(phone)}>
             {(phone ? data.phone : data.keyboard).map(([action, key]) => (
               <div key={action}>
                 <dt>{action}</dt>
