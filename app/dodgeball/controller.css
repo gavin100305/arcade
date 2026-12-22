@@ -184,3 +184,38 @@
 .db-phone-result ~ * {
   visibility: hidden;
 }
+
+.db-pad .catch-lane {
+  position: absolute;
+  left: 39%;
+  top: 30%;
+  width: 3cqh;
+  height: 40cqh;
+  border-radius: 4cqh;
+  background: linear-gradient(#ffffff24 85%, #ffcf39 85%);
+  box-shadow: 0 0 0 2px #0006;
+  pointer-events: none;
+  & i {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 6cqh;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 36% 28%, #ff947e, #e62e28 58%, #88150a);
+    border: 2px solid white;
+    translate: -50% -50%;
+    animation: catch-drop 2.8s linear infinite;
+  }
+}
+@keyframes catch-drop {
+  0% { top: 0; opacity: 1; }
+  64.3% { top: 100%; opacity: 1; }
+  66%, 100% { top: 100%; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .db-pad .catch-lane { display: none; }
+}
+@container (max-width: 660px) {
+  .db-pad .training-coach > i { display:none; }
+}
