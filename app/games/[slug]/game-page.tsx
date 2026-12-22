@@ -20,15 +20,12 @@ import {
 } from "lucide-react";
 import { modes, type Mode } from "@/lib/pairing/lobby";
 import { restore } from "../../lobby/session";
-import { Preferences } from "../../preferences";
 import { Portrait, useGuest } from "../../profile/profile";
 import { teams, avatarName, type Avatar } from "../../profile/guest";
 import { RoadDemo } from "../../road-demo";
 import { revealSections } from "../../reveals";
 import { games, playable, type Slug } from "../catalogue";
 import { guides, circuits } from "./guide";
-import "../../landing.css";
-import "./game.css";
 
 const rooms = {
   Couch: [Sofa, "Share one laptop and pair your phones as controllers."],
@@ -91,7 +88,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
     };
   }, []);
   return (
-    <div className="landing game-hub" data-sport={slug} ref={page} id="top">
+    <div className="hub-guide" ref={page}>
       <Live
         key={racing ? track : slug}
         slug={slug}
@@ -99,24 +96,9 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
         player={player}
         view={view}
         aerial={aerial}
-        paused={paused}
+        paused={paused || demo}
         setPaused={setPaused}
       />
-      <header className="hub-bar hub-width">
-        <Link className="wordmark" href="/" aria-label="Arcade home">
-          <span className="bot-mark">
-            <i />
-          </span>
-          Arcade
-        </Link>
-        <Link href="/games">
-          <ArrowLeft size={17} />
-          Game library
-        </Link>
-        <div className="tools">
-          <Preferences />
-        </div>
-      </header>
       <main>
         <section className="hub-stage" aria-labelledby="game-title">
           <div className="hub-width hub-poster">
@@ -164,7 +146,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
             <div className="hub-details">
               <p>{data.pitch}</p>
               <div className="hub-actions">
-                <Link href={solo} className="hub-primary">
+                <Link prefetch={false} href={solo} className="hub-primary">
                   <Play size={18} fill="currentColor" />
                   {data.solo}
                 </Link>
@@ -207,7 +189,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
                 </button>
               ))}
               <p aria-live="polite">{description}</p>
-              <Link className="hub-text-link" href={practice}>
+              <Link className="hub-text-link" prefetch={false} href={practice}>
                 {racing ? "Test drive " + place : boxing ? "Explore the arena" : "Practise on court"}
                 <ArrowRight size={18} />
               </Link>
@@ -222,7 +204,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
                 <em>.</em>
               </h2>
               <p>{data.challenge}</p>
-              <Link className="hub-primary" href={solo}>
+              <Link className="hub-primary" prefetch={false} href={solo}>
                 <Play size={18} fill="currentColor" />
                 {data.solo} with {name}
               </Link>
@@ -251,7 +233,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
                   {modes.map((mode) => {
                     const [Icon, info] = rooms[mode];
                     return (
-                      <Link href={room(mode)} key={mode} className="hub-mode">
+                      <Link prefetch={false} href={room(mode)} key={mode} className="hub-mode">
                         <Icon />
                         <span>
                           <b>{mode}</b>

@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`} suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" className={`${displayFont.variable} ${bodyFont.variable}`} suppressHydrationWarning>
       <head>
         {/* Apply the saved preference before first paint. CSS handles the system default. */}
         <script dangerouslySetInnerHTML={{ __html: `
