@@ -84,8 +84,9 @@ export class ArcadeMatch extends DurableObject {
     const prev = read(role);
     // An older overlapping poll must not undo a release or supersede a
     // socket that has already taken over the same stream.
-    if (!prev || (prev.order ? order > prev.order : now - prev.at >= 400))
-      this.publish(grant, data, now, order);
+    const activeSocket = prev?.order === 0 && now - prev.at < 400 &&
+      this.ctx.getWebSockets(role).some(peer => peer.readyState === WebSocket.OPEN);
+    if (!activeSocket && (!prev || order > prev.order)) this.publish(grant, data, now, order);
     const packet = (key, index) => {
       const f = read(key);
       return f ? [f.at, index === undefined ? f.data : f.data[index]] : null;

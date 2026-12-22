@@ -135,6 +135,12 @@ test("edge HTTPS shares the live match with sockets and isolates seat feedback",
   ws.send(JSON.stringify(input));
   await new Promise(resolve => setTimeout(resolve, 40));
   assert.deepEqual((await (await post(host.ticket,dashboards,4)).json())[1][1],input);
+  const closed = new Promise<void>(resolve => { ws.onclose = () => resolve(); });
+  ws.close();
+  await closed;
+  const release = [0,false,false,false,false,true];
+  await post(b.ticket,release);
+  assert.deepEqual((await (await post(host.ticket,dashboards,5)).json())[1][1],release);
   const snapshot = {boxing:match(),seq:1,epoch:1,waiting:""};
   await post(primary.ticket,snapshot);
   assert.deepEqual((await (await post(guest.ticket,input)).json())[0][1],snapshot);
