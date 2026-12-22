@@ -1,0 +1,61 @@
+/* The coach lives inside each controller's existing rotated surface. */
+:is(.race-pad, .boxing-controller, .db-pad) .training-coach {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  gap: clamp(5px, 1.2vmax, 16px);
+  color: #fff;
+  text-align: left;
+  font: 800 clamp(12px, min(4.4vmin, 2.1vmax), 23px)/1.1 var(--arcade-font-body), sans-serif;
+  & > i {
+    flex: none;
+    width: min(12vmin, 6.5vmax);
+    aspect-ratio: 1;
+    background: #ffda39 center / cover;
+    border-radius: 32%;
+    transform: rotate(-6deg);
+    box-shadow: 0 2px 0 #0009, inset 0 2px 1px #fff7;
+  }
+  & > div { min-width: 0; flex: 1; }
+  & small {
+    display: flex;
+    gap: .35em;
+    align-items: center;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+    color: #ffdb49;
+    font: 850 .72em/1 var(--arcade-font-body);
+  }
+  & b { display: block; margin-block: .22em; text-wrap: balance; }
+  & .training-progress { display:flex; gap: 4px; max-width: 22em; }
+  & .training-progress i { height: 3px; border-radius: 4px; background: #ffffff38; flex: 1; }
+  & i[data-state=won], &[data-complete=true] > i { background-color: #6bf2b4; }
+  & i[data-state=next] { background: #ffda39; }
+  &[data-complete=true] small { color: #6bf2b4; }
+  & button {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    width: clamp(36px, 10vmin, 50px);
+    height: auto;
+    aspect-ratio: 1;
+    flex: none;
+    color: white;
+    background: #ffffff12;
+    border: 1px solid #fff3;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+}
+:is(.race-pad,.boxing-controller,.db-pad) [data-train=true] {
+  outline: 3px solid #ffe36b;
+  outline-offset: 3px;
+  filter: drop-shadow(0 0 7px #ffcb2966);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .training-coach b { animation: drill-in .22s ease-out; }
+  [data-train=true] { animation: drill-pulse 1.2s ease-in-out infinite alternate; }
+}
+@keyframes drill-in { from { opacity: .35; transform: translateY(4px); } }
+@keyframes drill-pulse { to { outline-color: white; outline-offset: 6px; } }
