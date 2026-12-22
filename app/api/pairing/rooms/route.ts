@@ -15,6 +15,11 @@ export function POST(request: Request) {
     const capacity = roomCapacity(body);
     const mode = modes.find(value => value === (body.mode ?? "Hybrid"));
     if (!mode) throw new PairingError(400, "invalid_mode", "Choose a room setup.");
-    return json(await rooms().create(capacity, pairingOrigin(request), mode, hostProfile(body.host), body.seated === true), 201);
+    const game = body.initialGame;
+    if (game !== undefined && (body.seated !== true || (game !== "Racing" && game !== "Boxing" && game !== "Dodgeball")))
+      throw new PairingError(400, "invalid_game", "Choose a playable room game.");
+    const track = game === "Racing" && validTrack(body.track) ? body.track : undefined;
+    return json(await rooms().create(capacity, pairingOrigin(request), mode, hostProfile(body.host),
+      body.seated === true, undefined, track, game), 201);
   });
 }

@@ -685,3 +685,19 @@ test("Dodgeball balances each hybrid ordering, alternating online and mixed keyb
     await assert.rejects(start());
   }
 });
+
+test("game pages seed the host pick and circuit without changing ordinary room creation", async () => {
+  const { rooms } = fixture();
+  const normal = await rooms.create(4, origin, "Couch", undefined, true);
+  assert.equal(normal.room.game, null);
+  for (const mode of ["Couch", "Online", "Hybrid"] as const) {
+    const {room} = await rooms.create(4, origin, mode, {
+      name: "Jo", avatar: "wave", expression: "Calm", favourites: { Racing: "ghost" },
+    }, true, undefined, "kitsune", "Racing");
+    assert.equal(room.game, "Racing");
+    assert.equal(room.track, "kitsune");
+    assert.equal(room.players[0].bot, "ghost");
+    assert.equal(room.players.length, 1);
+    assert.ok(!room.solo && !room.race);
+  }
+});

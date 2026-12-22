@@ -2,18 +2,23 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, Check, Globe, Keyboard, Monitor, Network, Sofa } from "lucide-react";
-import { modes, type Mode } from "@/lib/pairing/lobby";
-import { loadGuest } from "../profile/guest";
+import { modes, trackNames, validTrack, type Mode } from "@/lib/pairing/lobby";
+import { loadGuest, teams } from "../profile/guest";
 import { api, type Session } from "./session";
 
 const setups = {
   Couch: { icon: Sofa, bots: ["wave","lucky"], copy: "Share one laptop. Pair phones or play on one keyboard." },
-  Online: { icon: Globe, bots: ["dash","ember"], copy: "One laptop per player. Each player pairs their own phone." },
+  Online: { icon: Globe, bots: ["dash","ember"], copy: "One laptop per player. Use a keyboard or pair a phone." },
   Hybrid: { icon: Network, bots: ["pinny","king","orbit"], copy: "Mix groups in different places. Share each laptop with friends." },
 };
 
 export function Setup({ enter, local }: { enter: (session: Session) => void; local: (players: number) => void }) {
-  const [mode, setMode] = useState<Mode>();
+  const [params] = useState(() => new URLSearchParams(location.search));
+  const game = params.get("game");
+  const initialGame = game === "Racing" || game === "Boxing" || game === "Dodgeball" ? game : undefined;
+  const circuit = params.get("track");
+  const track = initialGame === "Racing" && validTrack(circuit) ? circuit : undefined;
+  const [mode, setMode] = useState<Mode>(() => modes.find(m => m === params.get("mode")));
   const [invitation] = useState(() => /^#join=([0-9]{8})$/.exec(location.hash)?.[1] ?? "");
   const [joining, setJoining] = useState(() => !!invitation || new URLSearchParams(location.search).get("join") === "1");
   const [digits,setDigits] = useState(invitation);
@@ -29,10 +34,14 @@ export function Setup({ enter, local }: { enter: (session: Session) => void; loc
     setError("");
     try {
       const profile = loadGuest();
-      const host = profile && { username: profile.username, avatar: profile.avatar, expression: profile.expression, favourites: profile.favourites };
+      const bot = !joining && initialGame && teams[initialGame].find(id => id === params.get("bot"));
+      const host = {
+        username: profile?.username, avatar: profile?.avatar ?? "wave", expression: profile?.expression,
+        favourites: bot && initialGame ? { ...profile?.favourites, [initialGame]: bot } : profile?.favourites,
+      };
       const response = await fetch(joining ? "/api/pairing/code" : api, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(joining ? { code: digits, display: true, profile:host } : { mode, host, seated:true }),
+        body: JSON.stringify(joining ? { code: digits, display: true, profile:host } : { mode, host, seated:true, initialGame, track }),
       });
       const data = await response.json();
       if (!response.ok) setError(data.error.message);
@@ -54,7 +63,7 @@ export function Setup({ enter, local }: { enter: (session: Session) => void; loc
 
   return <section className="setup-lobby">
     <h1>How are you playing<span>?</span></h1>
-    <p>Choose a setup for your room.</p>
+    <p>{initialGame ? initialGame + (track ? " · " + trackNames[track] : "") : "Choose a setup for your room."}</p>
     <div className="mode-list" role="group" aria-label="Room setup">
       {modes.map(name => {
         const {icon: Icon,bots,copy} = setups[name];
@@ -72,11 +81,11 @@ export function Setup({ enter, local }: { enter: (session: Session) => void; loc
     {error && <p role="alert">{error}</p>}
     <div className="mode-actions">
       <button className="play" disabled={busy || !mode} onClick={connect}>{busy ? "Opening…" : mode === "Couch" ? "Open phone lobby" : "Create room"}<ArrowRight/></button>
-      {mode === "Couch" ? <div className="local-actions"><Keyboard/>{!busy && <Link href="/track/solo">Race vs CPU</Link>} Lane Dodge
+      {mode === "Couch" && !initialGame ? <div className="local-actions"><Keyboard/>{!busy && <Link href="/track/solo">Race vs CPU</Link>} Lane Dodge
         <button disabled={busy} onClick={() => local(1)}>Solo</button>
         <button disabled={busy} onClick={() => local(2)}>2 players</button>
       </div> : <button disabled={busy} onClick={() => {setJoining(true);setError("");}}><Monitor size={19}/>Join as a laptop</button>}
     </div>
-    <small>Keyboard racing is playable now. Phone and online rooms support pairing and ready checks.</small>
+    <small>You can change the game and pair controllers in the lobby.</small>
   </section>;
 }
