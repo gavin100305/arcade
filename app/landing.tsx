@@ -2,7 +2,7 @@
 
 import { InstallButton } from "./install";
 import { Preferences } from "./preferences";
-import { games } from "./games/catalogue";
+import { games, isPlayable } from "./games/catalogue";
 import { Athlete, Crew } from "./crew";
 import { Playfield } from "./playfield";
 import { revealSections } from "./reveals";
@@ -279,7 +279,7 @@ export function Landing({ phone = false }: { phone?: boolean }) {
               </div>
               <div className="availability"><span className="bot-mark dock game-dock" aria-hidden="true"><i /></span> {game.players} players <span>{["racing","boxing","dodgeball"].includes(game.id) ? "Solo or multiplayer" : "In development"}</span></div>
               <p key={game.id}>{game.copy}</p>
-              <Link className="browse-library" href={phone ? "/join" : "/games"}>{phone ? "Join a room" : "Open game library"} <ArrowRight size={19}/></Link>
+              <Link className="browse-library" href={phone ? "/join" : isPlayable(game.id) ? "/games/" + game.id : "/games"}>{phone ? "Join a room" : isPlayable(game.id) ? "Explore " + game.title : "Open game library"} <ArrowRight size={19}/></Link>
             </div>
           </div>
         </section>

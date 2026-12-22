@@ -20,7 +20,7 @@ export function revealSections(page: HTMLElement) {
   });
 
   const elements = page.querySelectorAll(
-    ".deck, .arrows, .instructions li, .practice, .closing .wrap, .miniatures span, .footer-links",
+    "[data-reveal], .deck, .arrows, .instructions li, .practice, .closing .wrap, .miniatures span, .footer-links",
   );
   elements.forEach(element => observer.observe(element));
   return () => {

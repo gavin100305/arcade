@@ -14,3 +14,9 @@ export const controls = {
   bowling: "Swipe to roll · Tilt for spin",
   dodgeball: "WASD to move · Space to throw · F to catch or block · G to dodge · Q to pass",
 };
+
+export const playable = { racing: "Racing", boxing: "Boxing", dodgeball: "Dodgeball" } as const;
+export type Slug = keyof typeof playable;
+export function isPlayable(id: string): id is Slug {
+  return Object.hasOwn(playable, id);
+}
