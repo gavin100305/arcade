@@ -2,16 +2,18 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { raceRelay } from "../../app/couch/relay";
 
-function setup(t: TestContext, enabled = true) {
+function setup(t: TestContext, enabled = true, blocked = false) {
   let now = 0, tickets = 0, recover = false;
   const http: unknown[] = [], seen: unknown[] = [];
   const sockets: Pipe[] = [];
+  const edge: unknown[] = [];
+  let offline = false;
   class Pipe {
     readyState = 1;
     bufferedAmount = 0;
     sent: string[] = [];
     static OPEN = 1;
-    constructor() { sockets.push(this); }
+    constructor() { if (blocked) throw Error("blocked"); sockets.push(this); }
     send(message: string) { this.sent.push(message); }
     close() { this.readyState = 3; }
     onmessage?: (event: { data: string }) => void;
@@ -33,6 +35,14 @@ function setup(t: TestContext, enabled = true) {
       return enabled ? Response.json({ url: "wss://example.test", ticket: "key", ttl: 120000 })
         : new Response(null, { status: 204 });
     }
+    if (_url === "https://example.test/exchange") {
+      assert.equal(new Headers(init.headers).get("Authorization"), "Bearer key");
+      assert.equal(init.credentials, "omit");
+      assert.equal(init.redirect, "error");
+      edge.push(body.data);
+      if (offline) throw Error("offline");
+      return Response.json([null, null]);
+    }
     http.push(body.data);
     return Response.json([[now, "slow"], [now, "other"]]);
   });
@@ -43,7 +53,7 @@ function setup(t: TestContext, enabled = true) {
   }, frames => seen.push(frames), () => [0, 1]);
   t.after(() => relay.dispose());
   return {
-    relay, sockets, http, seen, tickets: () => tickets,
+    relay, sockets, http, seen, edge, blockEdge() { offline = true; }, tickets: () => tickets,
     async tick(time: number, recovery = false) {
       now = time;
       recover = recovery;
@@ -54,7 +64,7 @@ function setup(t: TestContext, enabled = true) {
 }
 
 test("mixed seats keep HTTPS for missing peers and preserve the recovery press on both paths", async t => {
-  const { tick, sockets, http, seen } = setup(t);
+  const { tick, sockets, http, seen, edge } = setup(t);
   await tick(0);
   const pipe = sockets[0];
   pipe.emit([[0, "fast"], null]);
@@ -74,7 +84,8 @@ test("mixed seats keep HTTPS for missing peers and preserve the recovery press o
   pipe.bufferedAmount = 20000;
   await tick(700);
   assert.equal(pipe.readyState, 3);
-  assert.equal(http.length, 4);
+  assert.equal(http.length, 3);
+  assert.equal(edge.length, 1);
   await tick(1600);
   assert.equal(sockets.length, 2);
 });
@@ -154,4 +165,26 @@ test("a concurrent transient failure cannot shorten the retired match cooldown",
   pending[2]?.resolve(Response.json([]));
   await retry;
   assert.equal(pending.length, 2);
+});
+
+test("slow heartbeats keep trying the Worker after probing legacy peers", async t => {
+  const {tick, edge, http} = setup(t, true, true);
+  for (let time = 0; time <= 1750; time += 250) await tick(time);
+  assert.equal(edge.length, 5);
+  assert.equal(http.length, 3);
+  await tick(2000, true);
+  assert.equal((edge.at(-1) as boolean[])[4], true);
+  assert.equal((http.at(-1) as boolean[])[4], true);
+});
+
+test("a blocked Worker falls back with the same frame and backs off", async t => {
+  const {tick, edge, http, blockEdge} = setup(t, true, true);
+  await tick(0);
+  blockEdge();
+  await tick(250, true);
+  assert.deepEqual(edge[0], http[1]);
+  await tick(500);
+  assert.equal(edge.length, 1);
+  assert.equal(http.length, 3);
+  assert.equal((http[2] as boolean[])[4], false);
 });

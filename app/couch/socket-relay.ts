@@ -7,6 +7,7 @@ export function socketRelay(
   receive: (frames: Frames) => void,
   required: () => number[],
 ) {
+  let edge: { url: string; ticket: string; until: number } | undefined;
   let socket: WebSocket | undefined;
   let request: AbortController | undefined;
   let nextAttempt = 0, expires = 0, renewal = 0, failures = 0;
@@ -54,6 +55,11 @@ export function socketRelay(
       if (!response.ok) throw Error();
       const { url, ticket, ttl } = await response.json();
       if (disposed || pipe !== socket) return;
+      // Only the short-lived seat grant may leave the app origin. Keep it
+      // available even if the browser or network refuses the socket upgrade.
+      if (typeof url === "string" && (url.startsWith("wss://") || url.startsWith("ws://127.0.0.1:"))) {
+        edge = { url: new URL("/exchange", url.replace(/^ws/, "http")).href, ticket, until: start + ttl };
+      }
       if (pipe) {
         // Refresh the grant in place, keeping the input stream alive
         // while the pairing service rechecks the seat.
@@ -107,6 +113,8 @@ export function socketRelay(
     if (disposed) return false;
     if (socket && now >= expires) reset();
     if (!socket) {
+      if (edge && edge.until - now < 15000 && nextAttempt > now + 15000)
+        nextAttempt = now + 1000;
       void authorize();
       return false;
     }
@@ -150,6 +158,12 @@ export function socketRelay(
 
   return {
     send, fresh,
+    exchange() {
+      // An open socket already pushes to the Worker, including HTTP peers.
+      // Poll the original service for any old clients still missing there.
+      if (socket?.readyState === WebSocket.OPEN || !edge || performance.now() >= edge.until) return;
+      return edge;
+    },
     live: () => performance.now() - lastReceive < 400,
     dispose() {
       disposed = true;
