@@ -60,3 +60,21 @@ Each phase ends with a playable check or a visual checkpoint. Keep unfinished wo
 - Use one host simulation, timestamped inputs, duplicate rejection and bounded reconciliation. Tune catches using measured delay. Keep the relay within the existing free plan, measure frame sizes and message rates, and retain HTTPS fallback. A local press acknowledges intent. Only the host confirms a catch, hit or score.
 - For each phase, send the diff, relevant tests and captures to **G2 GPT-6.3 Astra, medium reasoning** for independent review. Provide motion clips for throws and catches and timing logs for network changes. Resolve blockers, rerun checks and request a fresh re-check before advancing. Track deferred polish separately.
 - Record frame times and median and 95th-percentile tap-to-display times under direct, forced WebSocket and HTTPS connections. Separate simulated devices from physical phones. Report dropped or duplicated commands, stalls and recovery time alongside latency. Treat any reproducible duplicate score, missed valid action or divergent winner as a blocker.
+
+## Phase 9 hosted check · 22 December 2026
+
+Tested production revision `90ab27b` in Chrome with two isolated display sessions and one emulated touch controller on the same computer. Each Hybrid team had two seats. One player used a phone and three used keyboard seats. The test alternated P1's target between P3 and P4, waiting for both displays to report each change before the next tap.
+
+| Hosted path | Changes observed on both displays | Tap dispatch median / p95 | Host median / p95 | Guest median / p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Direct after negotiation | 10/10 | 55 / 56 ms | 70 / 70 ms | 96 / 114 ms |
+| WebSocket with WebRTC disabled | 10/10 | 44 / 52 ms | 190 / 215 ms | 299 / 565 ms |
+| HTTPS with both transports disabled | 8/8 | 49 / 56 ms | 453 / 525 ms | 834 / 981 ms |
+
+Times start before the automated tap. Dispatch includes browser automation overhead. Display measurements stop at the first observed target change in the HUD data, before physical screen presentation. The browser animation frame interval was about 17 ms at the median and p95 during the opening sample. This does not measure the worker's 3D render rate. At these sample sizes nearest-rank p95 equals the slowest observation. No target change timed out in the table. Repeated application of the same target is indistinguishable from one application.
+
+- Closing the phone socket produced a new open socket in 1.30 s. Both displays received the following changes. A 2.5 s simulated phone freeze recovered, and a separate host refresh restored 0:50 on both displays.
+- The phone and both displays renewed their relay tickets in place. The guest received about 4.90 million payload characters in 3,315 socket messages by the renewal check. Disabling the phone socket afterward delivered five more changes over fallback.
+- A host API rematch issued a new match ID and short intro on each path. Both displays returned to 0–0 at 0:59, accepted input and exited to the lobby. Racing acceleration and Boxing jab stamina changes also worked over forced WebSocket.
+- Hosted clients retried rejected HTTPS requests for the old match while awaiting the new room state. Local fix `8d7a4e5` backs off that ID for 2.5 s. A local forced HTTPS rematch accepted input and exited normally. Requests already in flight can still return 403.
+- Physical iOS and Android input, installed PWA behavior, independent networks, and a four-human match through the final score remain unverified. HTTPS delays are long enough to affect timed catches.
