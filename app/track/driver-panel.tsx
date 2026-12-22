@@ -1,3 +1,4 @@
+import { useResumeCountdown, ResumeCount } from "../couch/resume";
 import { duration } from "./pickups";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { motorAudio } from "./motor";
@@ -41,6 +42,7 @@ const buttons = [
 ] as const;
 export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
   const [paused, setPaused] = useState(false);
+  const beat = useResumeCountdown(paused);
   const [stats, setStats] = useState<Telemetry>({
     stage: 0,
     power: null,
@@ -77,13 +79,22 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
     (value: boolean) => {
       pressed.current.clear();
       Object.assign(input.current, idle);
-      pause.current = value;
-      audio.current?.enable(!value);
+      if (value) {
+        pause.current = true;
+        audio.current?.enable(false);
+        tour.update("Kart", false);
+      }
       setPaused(value);
-      tour.update("Kart", !value);
+
     },
     [tour],
   );
+  useEffect(() => {
+    if (paused || beat || !pause.current) return;
+    pause.current = false;
+    audio.current?.enable(true);
+    tour.update("Kart", true);
+  }, [paused, beat, tour]);
   useEffect(() => {
     const keys = pressed.current,
       controls = input.current;
@@ -174,7 +185,7 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
         <button aria-label={paused ? "Resume" : "Pause"} onClick={() => toggle(!paused)}>
           {paused ? <Play size={18} /> : <Pause size={18} />}
         </button>
-        <button aria-label="Recover kart" disabled={paused || stats.stage < 6} onClick={() => tour.recover()}>
+        <button aria-label="Recover kart" disabled={paused || !!beat || stats.stage < 6} onClick={() => tour.recover()}>
           <RotateCcw size={18} />
         </button>
         <button
@@ -218,7 +229,7 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
           <button
             key={action}
             aria-label={action}
-            disabled={paused}
+            disabled={paused || !!beat}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               press(String(e.pointerId), action);
@@ -231,7 +242,7 @@ export function DriverPanel({ tour, exit }: { tour: Tour; exit: () => void }) {
           </button>
         ))}
       </div>
-      {paused ? (
+      {beat ? <ResumeCount beat={beat} /> : paused ? (
         <div className="drive-prompt">
           <button onClick={() => toggle(false)}>Resume drive</button>
         </div>

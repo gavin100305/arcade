@@ -155,6 +155,10 @@ test("compact direct packets retain driver state and results and reject invalid 
     hits: host.cars.map(() => [0, ""]),
   };
   const data = packFrame(frame);
+  const countdown = { ...data, paused: true, countdown: 3 };
+  assert.equal(unpackFrame(countdown)?.countdown, 3);
+  assert.equal(unpackFrame({ ...countdown, paused: false }), undefined);
+  assert.equal(unpackFrame({ ...countdown, countdown: 4 }), undefined);
   assert.ok(JSON.stringify(data).length < 1100);
   const result = unpackFrame(JSON.parse(JSON.stringify(data)))!;
   assert.deepEqual(result.times, frame.times);

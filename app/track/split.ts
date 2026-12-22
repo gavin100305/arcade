@@ -66,6 +66,7 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
     post,
     left: race.left,
     paused: feed.paused,
+    countdown: feed.countdown,
     waiting: feed.waiting,
     cars,
     times: race.times,

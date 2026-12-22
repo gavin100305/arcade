@@ -26,7 +26,7 @@ export function screens(
   racers: { keyboard: boolean; screen: number }[],
   pads: Pad[],
   feed: Feed,
-  update: (missing: number[], paused: boolean) => void,
+  update: (missing: number[], paused: boolean, countdown: number) => void,
 ) {
   const local = racers.findIndex((r) => r.keyboard && r.screen === screen);
   const input = pads[local] ?? pad();
@@ -120,10 +120,11 @@ export function screens(
       });
     }
     const paused = !!feed.frame?.paused;
-    const status = missing.join(",") + ":" + paused;
+    const countdown = feed.frame?.countdown ?? 0;
+    const status = missing.join(",") + ":" + paused + ":" + countdown;
     if (status !== previous) {
       previous = status;
-      update(missing, paused);
+      update(missing, paused, countdown);
     }
     if (!peers.transmit(directSample))
       void relay.tick(feed.results ? 500 : feed.paused || feed.waiting ? 250 : 75);

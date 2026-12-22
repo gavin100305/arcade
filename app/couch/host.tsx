@@ -1,3 +1,4 @@
+import { useResumeCountdown, ResumeCount } from "./resume";
 import { trackNames } from "@/lib/pairing/lobby";
 import type { Difficulty } from "../track/opponents";
 import { SoloControls } from "../track/solo/controls";
@@ -142,7 +143,12 @@ export function CouchHost(props: Props) {
     : online.every(
         (stage, i) => stage === "Connected" || stage === "Via server" || board?.rows[i]?.finish != null,
       );
-  const running = (racingReady || !!board?.finale) && !paused && !board?.done;
+  const [guestBeat, setGuestBeat] = useState(0);
+  const hostBeat = useResumeCountdown(paused || !racingReady,
+    host && !!board && !board.done && !board.finale && (paused || board.time > 0 || racingReady));
+  const beat = host ? hostBeat : guestBeat;
+  const stopped = paused || beat > 0;
+  const running = (racingReady || !!board?.finale) && !stopped && !board?.done;
   const loaded = !!board;
   useEffect(() => {
     if (!solo || board?.done) return;
@@ -181,9 +187,10 @@ export function CouchHost(props: Props) {
   useEffect(() => {
     feed.current.loaded = loaded;
     feed.current.results = board?.done;
-    feed.current.paused = paused;
+    feed.current.paused = stopped;
+    feed.current.countdown = beat;
     feed.current.waiting = !racingReady && !board?.finale;
-  }, [feed, loaded, paused, racingReady, board?.finale, board?.done]);
+  }, [feed, loaded, stopped, beat, racingReady, board?.finale, board?.done]);
   useEffect(() => {
     if (!multi || endpoint === undefined || bearer === undefined) return;
     const connection = (network.current = screens(
@@ -194,9 +201,9 @@ export function CouchHost(props: Props) {
       racers,
       pads,
       feed.current,
-      (lost, stopped) => {
+      (lost, stopped, countdown) => {
         setMissing(lost);
-        if (!host) setPaused(stopped);
+        if (!host) { setPaused(stopped); setGuestBeat(countdown); }
       },
     ));
     return () => {
@@ -215,7 +222,7 @@ export function CouchHost(props: Props) {
       const phase =
         board.finale || row.finish !== null
           ? "finished"
-          : paused
+          : stopped
             ? "paused"
             : board.time < green
               ? "grid"
@@ -226,7 +233,7 @@ export function CouchHost(props: Props) {
             ? "DNF"
             : clock(row.finish)
           : phase === "paused"
-            ? "Paused"
+            ? beat ? "Ready in " + beat : "Paused"
             : phase === "grid"
               ? "Hold gas"
               : `Lap ${row.lap}/${board.laps}`;
@@ -240,7 +247,7 @@ export function CouchHost(props: Props) {
         hit: !!row.hit,
       };
     });
-  }, [solo, board, racers, paused, racingReady]);
+  }, [solo, board, racers, stopped, beat, racingReady]);
   useEffect(() => {
     let closed = false;
     const synth = (audio.current = motorAudio());
@@ -391,7 +398,8 @@ export function CouchHost(props: Props) {
       {board?.left !== null && board?.left !== undefined && !board.finale && (
         <div className="race-time">{board.left}s to finish</div>
       )}
-      {((!racingReady && !board?.finale) || paused || !board || board.done || failed) && (
+      {!!beat && racingReady && <ResumeCount beat={beat} />}
+      {((!racingReady && !board?.finale) || (paused && !beat) || !board || board.done || failed) && (
         <div className="race-cover">
           <div>
             <small>

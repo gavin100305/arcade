@@ -1,0 +1,34 @@
+.arcade-resume {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  pointer-events: none;
+  background: radial-gradient(ellipse, #07122677, #07122622 70%);
+  font: 900 clamp(16px, 2.5vmin, 28px) var(--arcade-font-body);
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  & span {
+    background: #11192e;
+    border-radius: 2em;
+    padding: .4em 1em;
+  }
+  & strong {
+    font-size: clamp(90px, 23vmin, 240px);
+    line-height: 1.1;
+    color: #ffdf42;
+    letter-spacing: 0;
+    text-shadow: 0 .05em #11192e;
+    -webkit-text-stroke: .025em #11192e;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arcade-resume strong { animation: arcade-beat .32s ease-out; }
+}
+@keyframes arcade-beat {
+  from { transform: scale(1.35) rotate(-5deg); }
+  70% { transform: scale(.96); }
+}

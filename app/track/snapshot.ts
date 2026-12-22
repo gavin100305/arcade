@@ -6,6 +6,7 @@ export type Snapshot = {
   post: number;
   left: number | null;
   paused: boolean;
+  countdown?: number;
   waiting: boolean;
   cars: Vehicle[];
   times: (number | null)[];
@@ -21,6 +22,7 @@ export type Feed = {
   loaded: boolean;
   results?: boolean;
   paused: boolean;
+  countdown?: number;
   waiting: boolean;
 };
 const fields = [
@@ -49,6 +51,8 @@ export function validSnapshot(value: unknown): value is Snapshot {
     finite(s.post) &&
     (s.left === null || finite(s.left)) &&
     typeof s.paused === "boolean" &&
+    (s.countdown === undefined || s.countdown === 0 ||
+      (s.paused && [1, 2, 3].includes(s.countdown))) &&
     typeof s.waiting === "boolean" &&
     s.cars.every((c) => c && fields.every((k) => finite(c[k])) && (c.power === null || power(c.power))) &&
     Array.isArray(s.times) &&
