@@ -65,7 +65,7 @@ export function Coach({
           <small>
             {done ? (
               <>
-                <Check size={13} /> Training complete
+                <Check size={13} /> Tutorial complete
               </>
             ) : free ? (
               game + " · Free play"
@@ -91,8 +91,8 @@ export function Coach({
         <button
           type="button"
           onClick={toggle}
-          aria-label={replay ? "Restart training" : "Skip to free practice"}
-          title={replay ? "Restart training" : "Skip to free practice"}
+          aria-label={replay ? "Restart tutorial" : "Skip to free practice"}
+          title={replay ? "Restart tutorial" : "Skip to free practice"}
         >
           {replay ? <RotateCcw size={18} /> : <FastForward size={18} />}
         </button>
@@ -143,10 +143,10 @@ function Graduation({ lesson, bot, close }: { lesson: Training; bot: string; clo
           <small>
             {lesson.game} · {lesson.drills.length} moves learned
           </small>
-          <h2 id="training-title">Training complete!</h2>
-          <ul aria-label="Training on this device">
+          <h2 id="training-title">Tutorial complete!</h2>
+          <ul aria-label="Tutorials on this device">
             {games.map(({ game, earned }) => (
-              <li key={game} data-earned={earned} aria-label={game + (earned ? " complete" : " untrained")}>
+              <li key={game} data-earned={earned} aria-label={game + (earned ? " complete" : " tutorial incomplete")}>
                 {earned ? <Check size={15} /> : <i />}
                 {game}
               </li>
@@ -155,7 +155,7 @@ function Graduation({ lesson, bot, close }: { lesson: Training; bot: string; clo
           <div className="training-actions">
             <button onClick={close}>Back to lobby</button>
             <button onClick={lesson.practice}>Free play</button>
-            <button onClick={lesson.toggle} aria-label="Restart training">
+            <button onClick={lesson.toggle} aria-label="Restart tutorial">
               <RotateCcw size={18} />
             </button>
           </div>
