@@ -1,3 +1,4 @@
+import {PhonePenalties} from "../penalties/pad";
 import { progressKey, type Game } from "../training/lessons";
 import {PhoneCourt} from "../dodgeball/controller";
 import {ControlTest} from "../boxing/control-test";
@@ -90,6 +91,9 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
     }
   }
 
+  if(room?.game==="Penalties"&&me&&(room.race?.shootout||testing==="Penalties"))return <PhonePenalties
+    offline={error==="Reconnecting…"} key={room.race?.id??"tutorial"} board={room.race?.shootout} race={room.race?.id} endpoint={endpoint} bearer={membership.bearer}
+    index={room.players.indexOf(me)} name={me.name} refresh={()=>watcher.current?.refresh()} close={()=>setTesting(null)}/>;
   if(room?.game==="Dodgeball"&&me&&(room.race||testing==="Dodgeball"))return <PhoneCourt key={room.race?.id??"test"} race={room.race} players={room.players} id={me.id} endpoint={endpoint} bearer={membership.bearer} close={()=>setTesting(null)}/>;
   if(room?.game==="Boxing"&&room.race&&me)return <BoxingController remote={(me.screen ?? 1)>1} seat={me.id} bot={me.bot ?? "boxing"} key={room.race.id} race={room.race} name={me.name} index={room.players.indexOf(me)} endpoint={endpoint} bearer={membership.bearer}/>;
   if(room?.game==="Boxing"&&testing==="Boxing"&&me)return <ControlTest bot={me.bot ?? "boxing"} close={()=>setTesting(null)} index={room.players.indexOf(me)}/>;
@@ -117,7 +121,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
         <button className="join-primary" disabled={busy || !me?.bot} aria-pressed={!!me?.ready}
           onClick={() => me?.bot && choose(me.bot,!me.ready)}>{me?.ready ? <><Check/>Ready · Undo</> : "Ready up"}</button>
         </> : <p>The host is choosing a game.</p>}
-        {room.game==="Racing"||room.game==="Boxing"||room.game==="Dodgeball" ? <TrainingButton key={room.game} game={room.game} start={()=>setTesting(room.game)}/> : <button className="join-back" aria-label="Wave to everyone" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave<span> to everyone</span></button>}
+        {room.game==="Penalties"?<button className="join-back training-start" onClick={()=>setTesting("Penalties")}><Gamepad2 size={18}/> Tutorial</button>:room.game==="Racing"||room.game==="Boxing"||room.game==="Dodgeball" ? <TrainingButton key={room.game} game={room.game} start={()=>setTesting(room.game)}/> : <button className="join-back" aria-label="Wave to everyone" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave<span> to everyone</span></button>}
       </div>
     </>}
     {room && error && <p role="alert">{error}</p>}

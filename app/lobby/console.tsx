@@ -8,6 +8,7 @@ import Link from "next/link";
 import { ArrowLeft, Share2, Copy, Check, Smartphone, Users, Crown, Monitor, RefreshCw, Shuffle, Gamepad2, Zap, Trophy, UserPlus, X, type LucideIcon } from "lucide-react";
 import { Dropdown } from "../dropdown";
 import dynamic from "next/dynamic";
+const PenaltyMatch=dynamic(()=>import("../penalties/match"),{ssr:false});
 const Court=dynamic(()=>import("../dodgeball/play"),{ssr:false});
 import { Bout } from "../boxing/bout";
 import { CouchHost } from "../couch/host";
@@ -33,10 +34,10 @@ import { levels, type Difficulty } from "../track/opponents";
 const compactQuery = "(max-width: 760px), (pointer: coarse) and (max-height: 500px)";
 
 const difficultyDetails = {
-  Rookie: { icon: Gamepad2, dodgeball: "Slower reads and wider throws", racing: "Slower pace and gentler corners", boxing: "Slower reactions and fewer combos" },
-  Pro: { icon: Zap, dodgeball: "Active lanes and quicker catches", racing: "Quicker laps and tighter corners", boxing: "Faster reactions and more combos" },
-  Champion: { icon: Trophy, dodgeball: "Lead throws and sharp defense", racing: "Fastest pace and latest braking", boxing: "Tight defense and relentless combos" },
-} satisfies Record<Difficulty, { icon: LucideIcon; racing: string; boxing: string; dodgeball: string }>;
+  Rookie: { icon: Gamepad2, penalties: "Gentler kicks and shorter dives", dodgeball: "Slower reads and wider throws", racing: "Slower pace and gentler corners", boxing: "Slower reactions and fewer combos" },
+  Pro: { icon: Zap, penalties: "Varied shots and decisive saves", dodgeball: "Active lanes and quicker catches", racing: "Quicker laps and tighter corners", boxing: "Faster reactions and more combos" },
+  Champion: { icon: Trophy, penalties: "Harder shots into the corners", dodgeball: "Lead throws and sharp defense", racing: "Fastest pace and latest braking", boxing: "Tight defense and relentless combos" },
+} satisfies Record<Difficulty, { icon: LucideIcon; racing: string; boxing: string; dodgeball: string; penalties: string }>;
 
 function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; initialDifficulty?: Difficulty; exit: (message?:string) => void}) {
   const [session,setSession] = useState(initial);
@@ -160,7 +161,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
       const path = editingRoom ? "/lobby" : action === "pair" ? `/players/${patch?.seatId}/invite` : action === "renew" && host ? "/invite" : "";
       const roomPath = editingRoom || action === "pair" ? url.replace(/\/display$/, "") : url;
       const res = await fetch(roomPath + path, { method: editingRoom ? "PATCH" : action==="end" ? "DELETE" : "POST",
-        signal: patch?.action === "track" ? AbortSignal.timeout(8000) : undefined,
+        signal: patch?.action === "track" || room.game === "Penalties" ? AbortSignal.timeout(8000) : undefined,
         headers: { ...auth(session), "Content-Type":"application/json" }, body:action === "pair" ? undefined : JSON.stringify(patch) });
       if (!res.ok) {
         const result = await res.json();
@@ -227,6 +228,9 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
     <button disabled={busy} className="play" onClick={()=>change("renew")}>Refresh invitation</button>;
   const removing = typeof panel === "object" ? panel : undefined;
   const decision = removing ? "Remove player" : host ? "End room" : "Leave screen";
+  if(room.game==="Penalties"&&room.race?.shootout)return <PenaltyMatch id={room.race.id} players={room.players}
+    board={room.race.shootout} short={room.race.short} host={host} screen={here} busy={busy} error={offline?"Reconnecting…":error}
+    send={(action,seatId,aim)=>void change("manage",{action,seatId,aim,race:room.race?.id,turn:room.race?.shootout?.turn})}/>;
   if(room.race&&room.game==="Dodgeball")return <Court level={difficulty} busy={busy} error={error} rematch={()=>void change("manage",{action:"rematch",race:room.race?.id})} key={room.race.id}
     network={{screen:here,players:room.players,race:room.race,endpoint:url.replace(/\/display$/, "")+"/lobby",bearer:"hostToken" in session?session.hostToken:session.displayToken}}
     exit={()=>void change("manage",{action:"finish",race:room.race?.id})}/>;
@@ -319,7 +323,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
             value: level,
             label: level,
             icon: difficultyDetails[level].icon,
-            description: difficultyDetails[level][room.game === "Dodgeball" ? "dodgeball" : room.game === "Boxing" ? "boxing" : "racing"],
+            description: difficultyDetails[level][room.game === "Penalties" ? "penalties" : room.game === "Dodgeball" ? "dodgeball" : room.game === "Boxing" ? "boxing" : "racing"],
           }))}
           onChange={setDifficulty}
         /> : <div className="screen-id"><Monitor size={15}/>{room.mode} · Screen {here}<span> · {room.screens.length} linked</span></div>}
@@ -352,6 +356,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
           onSelect={(track,laps)=>change("manage",{action:"track",track,laps},trackNames[track]+" · "+laps+(laps===1?" lap":" laps"))}/>}
         {room.game==="Racing" && !host && <small>{trackNames[room.track ?? "keys"]} · {room.laps ?? 1} {(room.laps ?? 1)===1?"lap":"laps"}</small>}
         {room.game==="Dodgeball"&&host&&!uneven&&count===4&&<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start match</button>}
+        {room.game==="Penalties" && (room.players.length!==2?<small>Penalty Shootout needs exactly two players</small>:host&&count===2?<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start",level:difficulty})}>Start shootout</button>:null)}
         {room.game==="Boxing" && (room.players.length!==2?<small>Boxing needs exactly two players</small>:host&&count===2?<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start bout</button>:null)}
         {host && room.game==="Racing" && count===room.players.length && count>=2 &&
           <button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start race</button>}
@@ -402,7 +407,7 @@ export function SoloRoom({game, difficulty}: {game: SoloGame; difficulty?: Diffi
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const guest = loadGuest();
-    const pick = teams[game].find(id => id === params.get(game === "Racing" ? "kart" : game === "Dodgeball" ? "bot" : "fighter"));
+    const pick = teams[game].find(id => id === params.get(game === "Racing" ? "kart" : game === "Dodgeball" || game === "Penalties" ? "bot" : "fighter"));
     const host = {
       username: guest?.username, avatar: guest?.avatar ?? "wave", expression: guest?.expression,
       favourites: pick ? { [game]: pick } : guest?.favourites,

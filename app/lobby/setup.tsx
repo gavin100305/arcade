@@ -63,7 +63,7 @@ export function Setup({ enter, local }: { enter: (session: Session) => void; loc
 
   return <section className="setup-lobby">
     <h1>How are you playing<span>?</span></h1>
-    <p>{initialGame ? initialGame + (track ? " · " + trackNames[track] : "") : "Choose a setup for your room."}</p>
+    <p>{initialGame==="Penalties"?"Penalty Shootout":initialGame ? initialGame + (track ? " · " + trackNames[track] : "") : "Choose a setup for your room."}</p>
     <div className="mode-list" role="group" aria-label="Room setup">
       {modes.map(name => {
         const {icon: Icon,bots,copy} = setups[name];
@@ -74,7 +74,7 @@ export function Setup({ enter, local }: { enter: (session: Session) => void; loc
             <i>{mode === name && <Check size={18}/>}</i>
           </span>
           <strong><Icon />{name}</strong>
-          <span>{copy}</span>
+          <span>{initialGame==="Penalties" && name!=="Online" ? name==="Couch" ? "Share one screen. Each player needs a phone for private shots and saves." : "Use two laptops with a paired phone for each player." : copy}</span>
         </button>;
       })}
     </div>
