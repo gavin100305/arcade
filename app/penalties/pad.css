@@ -153,3 +153,23 @@
     justify-self: center;
   }
 }
+
+.pk-meter {
+  display: block;
+  background: #ffffff32;
+  height: 5px;
+  margin: 0 auto 5px;
+  border-radius: 99px;
+  overflow: hidden;
+  width: min(74%, 72px);
+}
+.pk-meter i {
+  display: block;
+  height: 100%;
+  background: #7bffd7;
+  transform-origin: left;
+  border-radius: inherit;
+}
+.pk-confirm button:active {
+  transform: scale(0.96);
+}

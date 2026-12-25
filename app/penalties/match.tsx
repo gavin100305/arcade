@@ -159,7 +159,11 @@ function Playback(props: Props & { pending?: boolean; advance?: () => void }) {
       <canvas ref={canvas} aria-label="Aurora Park penalty shootout" />
       <div className="pk-bar">
         {host && (
-          <button aria-label="Back to lobby" disabled={busy} onClick={() => send("finish")}>
+          <button
+            aria-label={practice ? "Back to Penalty Shootout" : "Back to lobby"}
+            disabled={busy}
+            onClick={() => send("finish")}
+          >
             <ArrowLeft />
           </button>
         )}
@@ -194,7 +198,7 @@ function Playback(props: Props & { pending?: boolean; advance?: () => void }) {
             </>
           ) : (
             <>
-              <div className="pk-score">
+              <div className="pk-score" aria-live="polite">
                 {players.map((p, i) => (
                   <div key={p.id}>
                     <strong>{p.name}</strong>
@@ -203,7 +207,12 @@ function Playback(props: Props & { pending?: boolean; advance?: () => void }) {
                       {Array.from({ length: 5 }, (_, j) => {
                         const value = results[2 * (j + first) + i];
                         return (
-                          <i key={j} data-goal={value ? (value === "Goal" ? "yes" : "no") : undefined} />
+                          <i
+                            key={j}
+                            title={value}
+                            data-current={!value && 2 * (j + first) + i === turn}
+                            data-goal={value ? (value === "Goal" ? "yes" : "no") : undefined}
+                          />
                         );
                       })}
                     </div>
@@ -260,7 +269,9 @@ function Playback(props: Props & { pending?: boolean; advance?: () => void }) {
                       </>
                     ) : (
                       <>
-                        <Shield size={17} /> {players[shooter].name} · {flight?.kmh} km/h
+                        <Shield size={17} />{" "}
+                        {players[board.last?.result === "Saved" ? 1 - shooter : shooter].name} · {flight?.kmh}{" "}
+                        km/h
                       </>
                     )}
                   </small>

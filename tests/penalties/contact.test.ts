@@ -39,7 +39,7 @@ test("a recorded save touches a visible triangle on every keeper kit", (t) => {
       const ball = new T.Vector3(px, py, pz);
       bot.root.position.add(saveOffset(bot.root, ball));
       bot.root.updateMatrixWorld(true);
-      // Independently intersect the ball with the posed triangles in mesh space.
+      // Independently intersect the ball with the posed triangles in world space.
       let touched = false;
       const triangle = new T.Triangle(),
         point = new T.Vector3();
@@ -49,7 +49,6 @@ test("a recorded save touches a visible triangle on every keeper kit", (t) => {
           index,
           attributes: { position },
         } = part.geometry;
-        const bounds = new T.Sphere(ball.clone(), radius).applyMatrix4(part.matrixWorld.clone().invert());
         for (let i = 0; i < (index?.count ?? position.count); i += 3) {
           triangle.setFromAttributeAndIndices(
             position,
@@ -57,7 +56,10 @@ test("a recorded save touches a visible triangle on every keeper kit", (t) => {
             index ? index.getX(i + 1) : i + 1,
             index ? index.getX(i + 2) : i + 2,
           );
-          if (bounds.containsPoint(triangle.closestPointToPoint(bounds.center, point))) {
+          triangle.a.applyMatrix4(part.matrixWorld);
+          triangle.b.applyMatrix4(part.matrixWorld);
+          triangle.c.applyMatrix4(part.matrixWorld);
+          if (triangle.closestPointToPoint(ball, point).distanceTo(ball) <= radius) {
             touched = true;
             break;
           }

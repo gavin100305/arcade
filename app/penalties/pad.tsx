@@ -77,6 +77,8 @@ export function Pad({
     drag.points.push(p);
     setTrail([...drag.points]);
   }
+  const tx = 50 + (83 * aim.x) / 7.44,
+    ty = 68 - (56 * aim.y) / 2.5;
   return (
     <div className="pk-pad">
       <div className="pk-instruction">
@@ -122,6 +124,18 @@ export function Pad({
           <span style={{ left: (aim.x / 7.44 + 0.5) * 100 + "%", top: (1 - aim.y / 2.5) * 100 + "%" }} />
         </div>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+          {!trail.length && (
+            <path
+              d={`M50 86 Q${(50 + tx) / 2 - aim.spin * 20} ${(86 + ty) / 2} ${tx} ${ty}`}
+              stroke="#fff9bc"
+              opacity=".72"
+              strokeWidth="2.4"
+              vectorEffect="non-scaling-stroke"
+              fill="none"
+              strokeLinecap="round"
+              strokeDasharray="1 7"
+            />
+          )}
           <polyline
             points={trail.map((p) => [8.5 + p.x * 83, 12 + p.y * 56].join(",")).join(" ")}
             fill="none"
@@ -166,6 +180,9 @@ export function Pad({
           {shoot ? "Shoot" : aim.x === 0 ? "Hold centre" : "Dive"}
         </button>
         <b>
+          <span className="pk-meter" aria-hidden="true">
+            <i style={{ transform: "scaleX(" + aim.power + ")" }} />
+          </span>
           {Math.round(aim.power * 100)}%
           {shoot && Math.abs(aim.spin) > 0.01 ? <small>{aim.spin > 0 ? " ↷" : " ↶"}</small> : null}
         </b>
@@ -239,7 +256,7 @@ export function PhonePenalties({
                 : "Use the same left and right as the big screen. Swipe faster for more reach.")}
         </p>
         {offline && (
-          <button role="alert" onClick={refresh}>
+          <button aria-live="polite" onClick={refresh}>
             Reconnecting… Tap to retry
           </button>
         )}

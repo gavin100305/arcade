@@ -20,12 +20,12 @@
 
 Arcade is a browser-based party game console. The laptop is the shared screen. Players join from their phones with a QR scan or an eight-digit room code. No app installation is needed.
 
-Car Racing, Boxing and Dodgeball support Solo and multiplayer. Penalty Shootout and Bowling are available as library previews.
+Car Racing, Boxing, Dodgeball and Penalty Shootout support Solo and multiplayer. Bowling is available as a library preview.
 
 ## What works
 
 - **Game library.** Browse five games in a searchable menu with animated preview scenes. Save favourites for quick access.
-- **Solo play.** Choose the **Solo** filter in the game library to race three computer drivers, box a CPU opponent or play team Dodgeball. Solo opens a private lobby on your laptop or tablet. Phones join rooms as controllers, including when someone opens a direct game link.
+- **Solo play.** Choose the **Solo** filter in the game library to race three computer drivers, box a CPU opponent, play team Dodgeball or take penalties against a CPU keeper. Solo opens a private lobby on your laptop or tablet. Phones join rooms as controllers, including when someone opens a direct game link.
 - **Host room screen.** Open a room on the laptop and share its QR or short-lived room code.
 - **Phone pairing.** Visit [`/join`](https://grabarcade.vercel.app/join) on a phone to scan a QR or enter a room code, choose a player name, and join the lobby. Camera scanning requires HTTPS or localhost. The phone’s Camera app can also open the invite link.
 - **Room membership.** Join, reconnect, and leave a room. The lobby shows the players who have joined.
@@ -43,6 +43,16 @@ Choose **Practice** to explore the circuits or **Lane Dodge** for the short obst
 | Ember Canyon | 3.85 km | Hold the accelerator on the turquoise lanes, then brake for the downhill chicane after the twin bridges. |
 
 For a multiplayer race, the host opens the circuit below the lobby player count. Choose one to five laps and press **Confirm circuit** to update every paired screen. Other players can still choose their own karts.
+
+## Penalty Shootout
+
+Open **Penalty Shootout** in the library to explore Aurora Park, choose a player or practise against the computer. Solo has three difficulty levels. Couch uses one screen and two phones. Hybrid uses paired phones across screens. In Online each player can use their laptop or a paired phone.
+
+Players alternate shooting and saving. Both see the goal from the penalty spot. The room keeps both targets private until both choices are locked. Each side gets five kicks unless the other side clinches the match early. Tied matches continue in pairs of kicks until one player leads.
+
+- **Phone** — Swipe from the ball or glove towards the target. A faster swipe adds power or reach. Bend the swipe for curl. For precise placement, tap the goal and confirm. The lobby tutorial lets you try both roles.
+- **Keyboard** — Aim with the arrows, adjust power with W and S, and curl a shot with A and D. Press Space to lock in. Keep the target centred to guard the middle.
+- **Playback** — Pause or skip the introduction and replay on your screen. The host advances to the next kick or starts a rematch. Reduced motion skips the introduction and automatic replay.
 
 ## Dodgeball
 

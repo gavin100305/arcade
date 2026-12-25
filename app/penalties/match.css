@@ -154,6 +154,9 @@
   margin: 0 2px;
   background: #485069;
 }
+.pk-score i[data-current="true"] {
+  box-shadow: 0 0 0 1.5px #ffdf43;
+}
 .pk-score i[data-goal="yes"] {
   background: var(--mint);
 }
@@ -184,7 +187,7 @@
 .pk-console .pk-puck {
   font-size: clamp(24px, 4.7vh, 46px);
 }
-.pk-console small {
+.pk-console > small {
   display: block;
   margin-top: 9px;
   color: #c4d9ea;
@@ -262,7 +265,7 @@
   .pk-console .pk-touch {
     height: 116px;
   }
-  .pk-console small {
+  .pk-console > small {
     display: none;
   }
   .pk-console strong {
