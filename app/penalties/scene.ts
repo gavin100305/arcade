@@ -6,7 +6,7 @@ import { celebrations } from "../characters/celebrations";
 import { stadium } from "./stadium";
 import { renderScale } from "../render-scale";
 import { teams, type Avatar } from "../profile/guest";
-import { clamp, reach, radius, sample, score, simulate, step, type Shootout } from "./kick";
+import { clamp, reach, radius, sample, score, simulate, step, type Aim, type Shootout } from "./kick";
 
 export type Phase = "intro" | "choose" | "live" | "replay" | "result";
 export type Frame = { board: Shootout; phase: Phase; age: number; t: number; reduced: boolean };
@@ -43,27 +43,74 @@ function player(scene: T.Scene, id: Avatar) {
 export function saveOffset(root: T.Object3D, ball: T.Vector3) {
   root.updateMatrixWorld(true);
   const nearest = new V(),
-    point = new V();
+    point = new V(),
+    triangle = new T.Triangle();
+  const bounds = new T.Box3();
   let best = Infinity;
   root.traverseVisible((part) => {
-    if (!(part instanceof T.Mesh)) return;
-    const mesh = part.geometry;
+    if (!(part instanceof T.Mesh) || part.material.transparent) return;
+    const mesh: T.BufferGeometry = part.geometry;
     if (!mesh.boundingBox) mesh.computeBoundingBox();
-    const local = part.worldToLocal(point.copy(ball));
-    mesh.boundingBox.clampPoint(local, point);
-    part.localToWorld(point);
-    const d = point.distanceToSquared(ball);
-    if (d < best) {
-      best = d;
-      nearest.copy(point);
+    // A box can reject distant limbs but its empty corners cannot stop a shot.
+    if (bounds.copy(mesh.boundingBox!).applyMatrix4(part.matrixWorld).distanceToPoint(ball) >= best) return;
+    const positions = mesh.getAttribute("position"),
+      indices = mesh.index;
+    const count = indices?.count ?? positions.count;
+    for (let i = 0; i < count; i += 3) {
+      triangle.a.fromBufferAttribute(positions, indices ? indices.getX(i) : i).applyMatrix4(part.matrixWorld);
+      triangle.b
+        .fromBufferAttribute(positions, indices ? indices.getX(i + 1) : i + 1)
+        .applyMatrix4(part.matrixWorld);
+      triangle.c
+        .fromBufferAttribute(positions, indices ? indices.getX(i + 2) : i + 2)
+        .applyMatrix4(part.matrixWorld);
+      triangle.closestPointToPoint(ball, point);
+      const distance = point.distanceTo(ball);
+      if (distance < best) {
+        best = distance;
+        nearest.copy(point);
+      }
     }
   });
-  const gap = Math.sqrt(best);
+  const gap = best;
   return ball
     .clone()
     .sub(nearest)
     .multiplyScalar(gap > radius * 0.72 ? 1 - (radius * 0.72) / gap : 0);
 }
+export function positionKeeper(
+  bot: ReturnType<typeof buildRobot>,
+  aim: Aim | undefined,
+  at: number,
+  contact: number,
+) {
+  const stretch = aim && Math.abs(aim.x) > 0.66;
+  const high = aim && aim.y > 1.15;
+  const dive: Penalty = !aim
+    ? "Low save"
+    : !stretch
+      ? high
+        ? "High catch"
+        : "Low save"
+      : aim.x < 0
+        ? high
+          ? "Dive left"
+          : "Low dive left"
+        : high
+          ? "Dive right"
+          : "Low dive right";
+  const phaseDive = clamp((at + 0.16) / (contact + 0.16)) * 0.4 + clamp((at - contact) / 1.14) * 0.54;
+  penaltyPose(bot, dive, phaseDive, false, true);
+  if (!aim || at <= -0.16) return;
+  const hand = reach(aim, Math.min(at, contact)),
+    recover = clamp((at - contact - 0.18) / 0.91);
+  const l = bot.left.hand.localToWorld(new V(0, -0.12, 0));
+  l.lerp(bot.right.hand.localToWorld(new V(0, -0.12, 0)), 0.5);
+  const weight = clamp((at + 0.16) / 0.23) * (1 - recover);
+  bot.root.position.x += (hand.x - l.x) * weight;
+  bot.root.position.y += Math.max(stretch ? -0.45 : -0.08, hand.y - l.y) * weight;
+}
+
 export function replayTime(age: number, impact: number) {
   // For a long rebound, slow down the decisive goal-line moment.
   return Math.max(-0.23, impact - 1.05) + age * 0.34;
@@ -118,7 +165,7 @@ export function createMatch(canvas: HTMLCanvasElement, ids: Avatar[]) {
       end = phase === "result",
       turn = board.turn % 2;
     const play = board.last;
-    const next = play ? JSON.stringify(play) : "";
+    const next = play ? board.turn + JSON.stringify(play) : "";
     if (key !== next) {
       correction = undefined;
       key = next;
@@ -167,35 +214,12 @@ export function createMatch(canvas: HTMLCanvasElement, ids: Avatar[]) {
       penaltyPose(shot.bot, style, 0.16 + 0.408 * run + clamp(time / 1.08) * 0.205, false, false);
       shot.shadow.position.copy(shot.root.position).add(new V(0, 0.006, -0.73 * shot.bot.athlete.position.z));
       const aim = play?.dive;
-      const stretch = aim && Math.abs(aim.x) > 0.66;
-      const high = aim && aim.y > 1.15;
-      const dive: Penalty = !aim
-        ? "Low save"
-        : !stretch
-          ? high
-            ? "High catch"
-            : "Low save"
-          : aim.x < 0
-            ? high
-              ? "Dive left"
-              : "Low dive left"
-            : high
-              ? "Dive right"
-              : "Low dive right";
       const contact =
         flight?.result === "Saved" ? flight.impact : flight ? Math.min(0.72, flight.impact) : 0.45;
       function defend(at: number) {
-        keeper.set(0, 0.19, 0, t);
-        const phaseDive = clamp((at + 0.16) / (contact + 0.16)) * 0.4 + clamp((at - contact) / 1.14) * 0.54;
-        penaltyPose(keeper.bot, dive, phaseDive, false, true);
-        if (!aim || at <= -0.16) return;
-        const hand = reach(aim, Math.min(at, contact)),
-          recover = clamp((at - contact - 0.18) / 0.91);
-        const l = keeper.bot.left.hand.localToWorld(new V(0, -0.12, 0));
-        l.lerp(keeper.bot.right.hand.localToWorld(new V(0, -0.12, 0)), 0.5);
-        const weight = clamp((at + 0.16) / 0.23) * (1 - recover);
-        keeper.root.position.x += (hand.x - l.x) * weight;
-        keeper.root.position.y += Math.max(stretch ? -0.45 : -0.08, hand.y - l.y) * weight;
+        // Keep the contact pose identical in real time and slow motion.
+        keeper.set(0, 0.19, 0, at);
+        positionKeeper(keeper.bot, aim, at, contact);
       }
       if (!correction && flight?.result === "Saved" && time > -0.16) {
         defend(contact);
