@@ -146,7 +146,7 @@ function dive(bot: Robot, move: Dive, t: number) {
   ball.scale.setScalar(Math.max(0.0001, smooth(t, 0.14, 0.22) - smooth(t, 0.67, 0.78)));
 }
 
-export function penaltyPose(bot: Robot, style: Penalty, t: number, portrait: boolean) {
+export function penaltyPose(bot: Robot, style: Penalty, t: number, portrait: boolean, keeper = isKeeper(bot.player)) {
   const { athlete, body, head, left, right, football } = bot;
   const pulse = (a: number, b: number, c: number) => smooth(t, a, b) - smooth(t, b, c);
   const arc = (a: number, b: number) => {
@@ -154,7 +154,7 @@ export function penaltyPose(bot: Robot, style: Penalty, t: number, portrait: boo
     return 4 * u * (1 - u);
   };
   football.scale.setScalar(1);
-  if (isKeeper(bot.player)) {
+  if (keeper) {
     if (isDive(style) && !portrait) return dive(bot, style, t);
     const high = style === "High catch" && !portrait;
     if (portrait) athlete.rotation.y = style === "Low save" ? -0.36 : 0.41;
