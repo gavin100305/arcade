@@ -50,3 +50,12 @@ test("slow rebounds, grazing keeper contact and the welded top corner", () => {
   assert.equal(simulate({ ...centre, x: 0.586, power: 1 }, centre).result, "Saved");
   assert.equal(simulate({ ...centre, x: 3.8, y: 2.5 }, centre).result, "Post");
 });
+test("a slow rebound still counts if it crosses the line", () => {
+  assert.equal(simulate({ ...centre, x: 0.91, y: 2.305, power: 0 }, centre).result, "Goal");
+});
+test("rebounding off the bar then the post settles short without a frozen replay", () => {
+  const flight = simulate({ ...centre, x: 1.021, y: 2.305, power: 0 }, centre);
+  assert.equal(flight.result, "Post");
+  assert.ok(flight.impact < 4.5);
+  assert.ok(flight.path.every((p) => p.z > -0.11));
+});

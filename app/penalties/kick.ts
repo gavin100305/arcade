@@ -65,6 +65,8 @@ export function simulate(shot: Aim, dive: Aim) {
     y = radius,
     z = 11;
   const path: Point[] = [{ x, y, z }];
+  let frame: "Post" | "Crossbar" | undefined;
+  const friction = 0.985;
   let result: Outcome | undefined,
     impact = 0,
     net = 0;
@@ -85,8 +87,8 @@ export function simulate(shot: Aim, dive: Aim) {
     if (y < radius) {
       y = radius;
       vy = Math.abs(vy) * 0.49;
-      vx *= 0.985;
-      vz *= 0.985;
+      vx *= friction;
+      vz *= friction;
     }
     if (!result && z <= 0.88 && prev.z >= 0.24) {
       // Include both faces of the interception zone, even at maximum speed.
@@ -127,6 +129,7 @@ export function simulate(shot: Aim, dive: Aim) {
       const post = Math.hypot(Math.abs(x) - 3.72, z) <= 0.17 && y <= 2.5;
       const bar = Math.hypot(y - 2.5, z) <= 0.17 && Math.abs(x) <= 3.72;
       if (post || bar) {
+        frame = post ? "Post" : "Crossbar";
         // Resolve the normal component against the cylindrical frame.
         const offset = post ? x - Math.sign(x) * 3.72 : y - 2.5;
         const normal = Math.hypot(offset, z) || 1;
@@ -138,6 +141,13 @@ export function simulate(shot: Aim, dive: Aim) {
       }
     }
     if (!result && z <= -radius) decide(Math.abs(x) > 3.66 ? "Wide" : y > 2.44 ? "Over" : "Goal", t);
+    if (!result && frame && y === radius && vy < 9.81 * step) {
+      // From now on every step touches turf. Bound the entire remaining
+      // travel, including curl, so even a last millimetre over the line counts.
+      const speed = Math.hypot(vx, vz);
+      const decay = friction * (1 + 0.019 * speed * step);
+      if (decay < 1 && (speed * step) / (1 - decay) < z + radius) decide(frame, t);
+    }
     if (result === "Goal") {
       if (z < -1.55) {
         if (!net) net = t;
@@ -155,11 +165,10 @@ export function simulate(shot: Aim, dive: Aim) {
         vy = -Math.abs(vy) * 0.3;
       }
     }
-    if (!result && z < 0.3 && Math.abs(vz) < 0.03 && y < 0.12)
-      decide(Math.abs(x) > 3 ? "Post" : "Crossbar", t);
+
     path.push({ x, y, z });
   }
-  return { result: result ?? "Crossbar", path, kmh, impact, net };
+  return { result: result ?? frame ?? "Wide", path, kmh, impact: impact || (path.length - 1) * step, net };
 }
 export function sample(path: Point[], time: number) {
   const i = clamp(time / step, 0, path.length - 1),
