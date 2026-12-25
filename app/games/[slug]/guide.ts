@@ -78,6 +78,35 @@ export const guides = {
     ],
     tip: "Watch for the counter cue after a dodge. A fast jab can land before your opponent recovers.",
   },
+  football: {
+    role: "player",
+    solo: "Solo shootout",
+    headline: "Hold your nerve",
+    rooms: "2 players · Head to head",
+    pitch:
+      "Five kicks each. Take turns at the spot and in goal. Pick your corner in secret, then watch the shot unfold together. A tie goes to sudden death.",
+    challenge:
+      "Face a computer opponent at three difficulty levels. Try a low drive, bend a shot around the gloves or stand your ground in the middle.",
+    heading: "Aurora Park",
+    views: [
+      ["The spot", "Eleven metres from the line. A fast strike leaves less time for the keeper to get across. Aim just inside the post to leave room for curl."],
+      ["The stands", "The floodlights come on as the teams walk out. Watch the crowd behind the goal when a shot hits the net."],
+      ["West gate", "Follow the flags above the entrance plaza. The team colours run around the roof all the way to the far stand."],
+    ],
+    keyboard: [
+      ["Aim a shot or save", "Arrow keys"],
+      ["Power or dive speed", "W / S"],
+      ["Bend the shot", "A / D"],
+      ["Lock in your choice", "Space"],
+    ],
+    phone: [
+      ["Shoot or dive", "Swipe to the target"],
+      ["More power or reach", "Swipe faster"],
+      ["Curl the ball", "Bend the swipe"],
+      ["Place it precisely", "Tap, then confirm"],
+    ],
+    tip: "The keeper sees the same goal as the shooter. To cover the right post, aim right. Leave the target centred to hold your ground.",
+  },
   dodgeball: {
     role: "player",
     solo: "Solo match",

@@ -4,6 +4,11 @@
   --edge: clamp(24px, 6vw, 130px);
   background: var(--background);
   color: var(--foreground);
+  &[data-sport="football"] {
+    --paint: light-dark(#009c79, #6dffca);
+    --hot: light-dark(#00664e, #6dffca);
+    & h1 { font-size: clamp(44px,6.65vw,124px); font-stretch: 80%; }
+  }
   &[data-sport="boxing"] {
     --paint: light-dark(#dc293b, #ff6269);
     --hot: light-dark(#b42232, #ff8585);
@@ -572,7 +577,7 @@
     }
   }
 }
-@media (max-width: 985px) {
+@media (max-width: 1160px) {
   .game-hub .hub-bar .hub-switch a {
     width: 42px;
     padding: 0;

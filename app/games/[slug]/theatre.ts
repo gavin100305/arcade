@@ -51,6 +51,33 @@ export type Shot = {
 export type Selection = { player: Avatar; view: number; aerial: boolean; paused: boolean };
 async function prepare(slug: Slug) {
   if (slug === "racing") return (await import("./race-world")).race;
+  if (slug === "football") {
+    const { stadium } = await import("../../penalties/stadium");
+    return (scene: T.Scene) => {
+      const park = stadium(scene);
+      park.board("ARCADE CUP");
+      return {
+        dispose: park.dispose,
+        draw({ camera, hero, t, venue, play, lesson, entry, pan, orbit, aerial }: Shot) {
+          const angle = orbit + pan * .45 + Math.sin(t * .48) * .23 + entry * .6;
+          hero.root.position.set(0, .01, 11);
+          hero.root.rotation.y = -.18 + play * 3;
+          hero.settings.motion = lesson > .2 || play > .2 || t % 6.28 < 3.14 ? "Action" : "Idle";
+          const radius = 4.3 + entry * 2 + play * 4;
+          camera.position.set(Math.sin(angle) * radius, 1.6 + 2 * entry + play * 1.4, 11 + Math.cos(angle) * radius);
+          const bowl = T.MathUtils.smoothstep(aerial, 0, .5);
+          const gate = T.MathUtils.smoothstep(aerial, .5, 1);
+          const eye = new T.Vector3(-4 + Math.sin(t * .35) * 2, 2, 19)
+            .lerp(new T.Vector3(13, 29, 48), bowl)
+            .lerp(new T.Vector3(-43, 32, -103), gate);
+          eye.y += Math.sin(gate * Math.PI) * 25;
+          camera.position.lerp(eye, venue);
+          camera.lookAt(0, 1.36 + venue * (bowl * 2 + gate * 5), 11 - play * 5 - venue * (6 + gate * 21));
+          park.update(t, camera, .55);
+        },
+      };
+    };
+  }
   if (slug === "boxing") {
     const { arena } = await import("../../boxing/arena");
     return (scene: T.Scene) => {

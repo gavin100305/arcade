@@ -277,7 +277,7 @@ export function Landing({ phone = false }: { phone?: boolean }) {
                 <h2 aria-live="polite">{game.title}</h2>
                 <button aria-label="Next game" onClick={() => pick(index + 1)}><ArrowRight /></button>
               </div>
-              <div className="availability"><span className="bot-mark dock game-dock" aria-hidden="true"><i /></span> {game.players} players <span>{["racing","boxing","dodgeball"].includes(game.id) ? "Solo or multiplayer" : "In development"}</span></div>
+              <div className="availability"><span className="bot-mark dock game-dock" aria-hidden="true"><i /></span> {game.players} players <span>{isPlayable(game.id) ? "Solo or multiplayer" : "In development"}</span></div>
               <p key={game.id}>{game.copy}</p>
               <Link className="browse-library" href={phone ? "/join" : isPlayable(game.id) ? "/games/" + game.id : "/games"}>{phone ? "Join a room" : isPlayable(game.id) ? "Explore " + game.title : "Open game library"} <ArrowRight size={19}/></Link>
             </div>

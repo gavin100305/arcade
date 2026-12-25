@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, CarFront, Trophy, Volleyball } from "lucide-react";
+import { ArrowLeft, CarFront, Goal, Trophy, Volleyball } from "lucide-react";
 import type { ReactNode } from "react";
 import { Preferences } from "../preferences";
 import { games, isPlayable } from "./catalogue";
 import "../landing.css";
 import "./[slug]/game.css";
 
-const icons = { racing: CarFront, boxing: Trophy, dodgeball: Volleyball };
+const icons = { racing: CarFront, boxing: Trophy, football: Goal, dodgeball: Volleyball };
 
 // Keep the console bar mounted while the scene and game guide change underneath it.
 export default function GameLayout({ children }: { children: ReactNode }) {

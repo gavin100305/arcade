@@ -54,6 +54,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
   const data = guides[slug];
   const entry = games.find((g) => g.id === slug)!;
   const racing = slug === "racing";
+  const football = slug === "football";
   const boxing = slug === "boxing";
   const player = pick ?? guest?.favourites[game] ?? entry.athlete ?? "bolt";
   const name = avatarName(player);
@@ -64,12 +65,12 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
     ? `/track/solo?kart=${player}&track=${track}`
     : boxing
       ? `/boxing/solo?fighter=${player}`
-      : `/dodgeball/solo?bot=${player}`;
+      : football ? `/penalties/solo?bot=${player}` : `/dodgeball/solo?bot=${player}`;
   const practice = racing
     ? "/track?track=" + track
     : boxing
       ? "/boxing?fighter=" + player
-      : "/dodgeball/practice?bot=" + player;
+      : football ? "/penalties?bot=" + player : "/dodgeball/practice?bot=" + player;
   const room = (mode: Mode) =>
     `/lobby?game=${game}&bot=${player}&mode=${mode}` + (racing ? "&track=" + track : "");
   useEffect(() => {
@@ -108,6 +109,8 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
                   <>
                     Car <em>Racing</em>
                   </>
+                ) : football ? (
+                  <>Penalty <em>Shootout</em></>
                 ) : boxing ? (
                   <>
                     Box<em>ing</em>
@@ -120,7 +123,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
               </h1>
               <div className="hub-spec">
                 <Users size={18} />
-                {entry.players} players <i /> {racing ? "3 circuits" : boxing ? "Best of three" : "2 vs 2"}
+                {entry.players} players <i /> {racing ? "3 circuits" : boxing ? "Best of three" : football ? "Five kicks each" : "2 vs 2"}
               </div>
             </div>
             <div className="hub-picker">
@@ -190,7 +193,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
               ))}
               <p aria-live="polite">{description}</p>
               <Link className="hub-text-link" prefetch={false} href={practice}>
-                {racing ? "Test drive " + place : boxing ? "Explore the arena" : "Practise on court"}
+                {racing ? "Test drive " + place : boxing ? "Explore the arena" : football ? "Practise penalties" : "Practise on court"}
                 <ArrowRight size={18} />
               </Link>
             </div>

@@ -49,7 +49,7 @@ export function Live({
       ) : (
         <>
           <span className="loading">
-            Preparing {slug === "racing" ? "the circuit" : slug === "boxing" ? "the ring" : "the court"}…
+            Preparing {slug === "racing" ? "the circuit" : slug === "boxing" ? "the ring" : slug === "football" ? "the pitch" : "the court"}…
           </span>
           <div className="hub-orbit">Drag to look around</div>
           <button
