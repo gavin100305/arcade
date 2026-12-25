@@ -1,3 +1,4 @@
+import {startDuel,nextKick,submit,type Duel} from "./shootout";
 import type {Signal,Race,SoloGame} from "./lobby";
 import { teams, type Game, type Avatar } from "../../app/profile/guest";
 import { hostProfile, teamNames, validGame, validTrack, type Team, type Identity, type Host, type Mode } from "./lobby";
@@ -21,7 +22,7 @@ type OpenRoom = Omit<ClosedRoom, "status"> & {
   status: "open";
   track?: Race["track"];
   laps?: number;
-  race?: {short?:boolean; votes?:string[];id:string;offers:Record<string,Signal>;answers:Record<string,Signal>};
+  race?: {duel?:Duel;short?:boolean; votes?:string[];id:string;offers:Record<string,Signal>;answers:Record<string,Signal>};
   capacity: number;
   inviteHash: string;
   inviteExpiresAt: number;
@@ -193,6 +194,7 @@ function unlocked(room:OpenRoom){
 }
 function roomView(room: OpenRoom, viewer?:string) {
   const race: Race | undefined = room.race && {id:room.race.id,...(room.race.short&&{short:true}), ...(room.track && {track:room.track}), laps:room.laps ?? 1};
+  if(race && room.race?.duel) race.shootout=room.race.duel.board;
   if (race && room.solo) race.solo = true;
   if (room.race && race && viewer) {
     const {offers, answers} = room.race;
@@ -528,19 +530,23 @@ export class PairingRooms {
             throw new PairingError(409,"invalid_teams","Shuffle teams to split this group into two pairs.");
           if(players.length!==4||players.some(p=>!p.ready||!p.bot||!(p.cpu||p.paired||p.seat))||new Set(players.map(p=>p.bot)).size!==4)
             throw new PairingError(409,"not_ready","Ready four players for Dodgeball.");
-        }else if((open.game==="Boxing"?open.players.length!==2:open.game!=="Racing"||open.players.length<2||open.players.length>4)||
+        }else if(((open.game==="Boxing"||open.game==="Penalties")?open.players.length!==2:open.game!=="Racing"||open.players.length<2||open.players.length>4)||
            !open.players.every(p=>p.ready && p.bot && (p.cpu || p.paired || (open.mode==="Online" && p.seat)))){
-          throw new PairingError(409,"not_ready",open.game==="Boxing"?"Ready exactly two boxers first.":"Ready two to four drivers first.");
+          throw new PairingError(409,"not_ready",open.game==="Penalties"?"Ready exactly two players first.":open.game==="Boxing"?"Ready exactly two boxers first.":"Ready two to four drivers first.");
         }
         open.race={id:createId(),offers:{},answers:{}};
+        if(open.game==="Penalties") open.race.duel=startDuel(!!open.solo,body.level);
       }else{
         const race=open.race;
         if(!race||race.id!==body.race)throw new PairingError(409,"stale_race","This race has ended.");
-        if (body.action === "decision" && open.game === "Boxing") {
+        if (body.action === "nextKick" && race.duel) {
+          nextKick(race.duel,body.turn,!!open.solo);
+        } else if (body.action === "decision" && open.game === "Boxing") {
           race.votes ??= open.players.filter(p => p.cpu).map(p => p.id);
         } else if(body.action==="rematch"){
           if (open.game === "Boxing") throw new PairingError(409,"votes_required","Both fighters must request a rematch.");
-          open.race={id:createId(),offers:{},answers:{},short:open.game==="Dodgeball"};
+          open.race={id:createId(),offers:{},answers:{},short:open.game==="Dodgeball"||!!race.duel};
+          if(race.duel)open.race.duel=startDuel(!!open.solo,race.duel.level);
         }else if(body.action==="finish"){
           delete open.race;
           for(const p of open.players)p.ready=!!p.cpu;
@@ -659,6 +665,15 @@ export class PairingRooms {
         player = local;
       } else player = requirePlayer(open, playerId, digest(token));
       if (!patch) return { value: roomView(open,playerId) };
+      if(patch.action==="penalty"){
+        const race=open.race;
+        if(!race?.duel || race.id!==patch.race)
+          throw new PairingError(409,"stale_race","This shootout has ended.");
+        if(player.cpu|| (fromLaptop && player.paired) || (!fromLaptop && !player.paired))
+          throw new PairingError(403,"wrong_device","Use your paired controller.");
+        submit(race.duel,open.players.indexOf(player),patch.turn,patch.aim);
+        return {next:open,value:roomView(open,playerId)};
+      }
       if (patch.action === "vote") {
         const race = open.race;
         if (open.game !== "Boxing" || !race?.votes || race.id !== patch.race || typeof patch.yes !== "boolean")

@@ -33,8 +33,8 @@ export type TrackId = keyof typeof trackNames;
 export function validTrack(value: unknown): value is TrackId {
   return typeof value === "string" && Object.hasOwn(trackNames, value);
 }
-export type SoloGame = "Racing" | "Boxing" | "Dodgeball";
-export type Race = { short?:boolean; solo?: boolean; votes?:string[]; track?: TrackId; id:string; laps?: number; offers?:Record<string,Signal>; answer?:Signal; localAnswer?:Signal };
+export type SoloGame = "Penalties" | "Racing" | "Boxing" | "Dodgeball";
+export type Race = {shootout?:import("../../app/penalties/kick").Shootout; short?:boolean; solo?: boolean; votes?:string[]; track?: TrackId; id:string; laps?: number; offers?:Record<string,Signal>; answer?:Signal; localAnswer?:Signal };
 export type Lobby = { expiresAt?: number; solo?: boolean; track?: TrackId; laps?: number; race?: Race; host: Host; screens: number[]; mode: Mode; id: string; game: Game | null; seatPairing?: boolean; mixedTeams?: boolean; capacity: number; players: Seat[] };
 export function validGame(value: unknown): value is Game {
   return typeof value === "string" && Object.hasOwn(teams, value);

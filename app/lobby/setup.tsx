@@ -15,7 +15,7 @@ const setups = {
 export function Setup({ enter, local }: { enter: (session: Session) => void; local: (players: number) => void }) {
   const [params] = useState(() => new URLSearchParams(location.search));
   const game = params.get("game");
-  const initialGame = game === "Racing" || game === "Boxing" || game === "Dodgeball" ? game : undefined;
+  const initialGame = game === "Penalties" || game === "Racing" || game === "Boxing" || game === "Dodgeball" ? game : undefined;
   const circuit = params.get("track");
   const track = initialGame === "Racing" && validTrack(circuit) ? circuit : undefined;
   const [mode, setMode] = useState<Mode | undefined>(() => modes.find(m => m === params.get("mode")));
