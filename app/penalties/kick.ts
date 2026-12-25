@@ -3,7 +3,14 @@ export type Aim = { x: number; y: number; power: number; spin: number };
 export type Outcome = "Goal" | "Saved" | "Wide" | "Over" | "Post" | "Crossbar";
 export type Point = { x: number; y: number; z: number };
 export type Play = { shot: Aim; dive: Aim; result: Outcome };
-export type Shootout = { turn: number; locked: boolean[]; results: Outcome[]; last?: Play; winner?: number };
+export type Shootout = {
+  turn: number;
+  locked: boolean[];
+  results: Outcome[];
+  last?: Play;
+  past?: Play[];
+  winner?: number;
+};
 export const clamp = (n: number, lo = 0, hi = 1) => Math.max(lo, Math.min(n, hi));
 export const centre: Aim = { x: 0, y: 1.12, power: 0.64, spin: 0 };
 export const radius = 0.11,

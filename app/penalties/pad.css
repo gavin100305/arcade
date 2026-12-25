@@ -1,0 +1,155 @@
+.pk-pad,
+.pk-phone {
+  font-family: var(--arcade-font-body), sans-serif;
+  color: white;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pk-phone {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: radial-gradient(ellipse at 72% 60%, #186158, transparent 69%), #08152a;
+  display: grid;
+  grid-template-columns: 0.7fr 1.3fr;
+  align-items: center;
+  padding: 4dvh max(5vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  gap: 5vw;
+  overflow: auto;
+}
+.pk-private {
+  display: grid;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.pk-private strong {
+  font-size: 20px;
+}
+.pk-private h1 {
+  font: 900 clamp(30px, 6vw, 72px) / 1 var(--arcade-font-display);
+  letter-spacing: -0.04em;
+}
+.pk-private small {
+  font-weight: 900;
+  color: #6effd1;
+  letter-spacing: 0.16em;
+}
+.pk-private p {
+  color: #d1dcf0;
+  max-width: 34ch;
+}
+.pk-private button {
+  justify-self: start;
+  text-decoration: underline;
+  padding: 10px 0;
+  font-weight: 800;
+}
+.pk-seal {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  font-size: 22px;
+  font-weight: 750;
+  color: #83ffd7;
+}
+.pk-pad {
+  width: 100%;
+  text-align: center;
+  font-weight: 750;
+}
+.pk-touch {
+  position: relative;
+  width: 100%;
+  height: clamp(128px, 56dvh, 410px);
+  touch-action: none;
+  cursor: crosshair;
+  -webkit-touch-callout: none;
+}
+.pk-touch > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.pk-grid {
+  position: absolute;
+  inset: 12% 8.5% 32%;
+  border: 4px solid #fafffa;
+  border-bottom: 2px solid #84ffcf;
+  border-radius: 5px 5px 0 0;
+  background:
+    linear-gradient(#ffffff33 1px, transparent 1px) 0 0/100% 20%,
+    linear-gradient(90deg, #ffffff33 1px, transparent 1px) 0 0/10% 100%,
+    #0a1e3088;
+  box-shadow: 0 10px 26px #05183455;
+}
+.pk-grid span {
+  position: absolute;
+  translate: -50% -50%;
+  width: 26px;
+  height: 26px;
+  border-radius: 100%;
+  border: 3px solid #ffdc37;
+  box-shadow: 0 0 0 5px #ffda372c;
+  background: #ffde4155;
+}
+.pk-puck svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+}
+.pk-puck {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  translate: -50%;
+  font-size: clamp(30px, 9dvh, 58px);
+  line-height: 1.35;
+  filter: drop-shadow(0 6px 4px #04182c80);
+}
+.pk-confirm {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 6px;
+  margin-top: 10px;
+}
+.pk-confirm button,
+.pk-go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-weight: 800;
+  cursor: pointer;
+  border-radius: 40px;
+}
+.pk-go {
+  color: #101625;
+  background: linear-gradient(#fff593, #ffd430);
+  padding-inline: 20px;
+  box-shadow: inset 0 -3px 0 #e6a723;
+}
+.pk-confirm b {
+  font-variant-numeric: tabular-nums;
+  color: #7bffd7;
+}
+@media (orientation: portrait) {
+  .pk-phone {
+    grid-template-columns: 1fr;
+    align-content: center;
+    gap: 3dvh;
+  }
+  .pk-private {
+    text-align: center;
+    justify-items: center;
+  }
+  .pk-touch {
+    height: 36dvh;
+  }
+  .pk-private button {
+    justify-self: center;
+  }
+}

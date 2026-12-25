@@ -14,7 +14,12 @@ export function nextKick(duel: Duel, turn: unknown, solo: boolean) {
   const b = duel.board;
   if (!b.last || b.winner !== undefined || turn !== b.turn)
     throw new PairingError(409, "wrong_turn", "Wait for the current kick to finish.");
-  duel.board = { turn: b.turn + 1, results: [...b.results], locked: [false, solo] };
+  duel.board = {
+    turn: b.turn + 1,
+    past: [...(b.past ?? []), b.last].slice(-12),
+    results: [...b.results],
+    locked: [false, solo],
+  };
   duel.choices = [null, solo ? opponent(duel.board.turn % 2 === 1, duel.level) : null];
 }
 export function submit(duel: Duel, seat: number, turn: unknown, aim: unknown) {
