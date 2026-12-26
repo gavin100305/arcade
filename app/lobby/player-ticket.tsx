@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Check, Copy, RefreshCw, X } from "lucide-react";
+import { Check, Copy, Keyboard, RefreshCw, X } from "lucide-react";
 import type { Seat } from "@/lib/pairing/lobby";
 import { Portrait } from "../profile/profile";
 import { copyText } from "./clipboard";
@@ -57,23 +57,34 @@ export function PlayerTicket({ player, invite, busy, error, renew, keyboard, clo
       <p>{player.name} can now use their phone to play.</p>
       <button className="ticket-done" onClick={close}>Done</button>
     </div> : <>
-      <h2 id="player-ticket-title">Pair phone</h2>
-      <p className="ticket-owner">{busy ? "Creating an invite…" : <>Player · <b>{player.name}</b></>}</p>
-      {keyboard && <button className="ticket-done" onClick={keyboard} disabled={busy}>Use this keyboard</button>}
-      {invite && seconds > 0 && <>
-        <Image src={invite.qrCode} unoptimized alt={`QR code for ${player.name}`} width={306} height={306} />
-        <label htmlFor="seat-pairing-code">Player code</label>
-        <div className="seat-code">
-          <input id="seat-pairing-code" ref={fallback} value={digits} readOnly onFocus={event => event.currentTarget.select()} />
-          <button aria-label="Copy player code" onClick={copyCode} disabled={busy}>{copied ? <Check size={18} /> : <Copy size={18} />}</button>
-          <span className="sr-only" role="status">{copied ? "Player code copied" : ""}</span>
+      <div className="pair-identity">
+        <Portrait id={player.bot ?? player.profile?.avatar ?? "wave"}/>
+        <div><h2 id="player-ticket-title">Pair phone</h2><p>{player.name}</p></div>
+      </div>
+      <div className="pair-methods">
+        {invite && seconds > 0 && !busy && <Image src={invite.qrCode} unoptimized alt={`QR code for ${player.name}`} width={306} height={306}/>}
+        <div className="pair-manual">
+          {busy ? <p role="status">Creating an invite…</p> : <>
+            {invite && seconds > 0 ? <>
+              <h3>Scan the QR code</h3>
+              <p>Or go to <b>{new URL(invite.joinUrl).host}/join</b> on your phone and enter this code.</p>
+              <div className="seat-code">
+                <input id="seat-pairing-code" aria-label="Player code" ref={fallback} value={digits} readOnly onFocus={event => event.currentTarget.select()}/>
+                <button aria-label="Copy player code" onClick={copyCode}>{copied ? <Check size={18}/> : <Copy size={18}/>}</button>
+                <span className="sr-only" role="status">{copied ? "Player code copied" : ""}</span>
+              </div>
+            </> : invite && <p>This code expired. Get a new one to pair your phone.</p>}
+            <div className="pair-renew">
+              {seconds > 0 && <small>Expires in {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</small>}
+              <button onClick={() => { setCopied(false); renew(); }}><RefreshCw size={15}/>{invite ? "New code" : "Generate code"}</button>
+            </div>
+          </>}
         </div>
-      </>}
-      {invite && seconds === 0 && !busy && <p>This code expired. Generate a fresh one.</p>}
-      {!busy && <button onClick={() => { setCopied(false); renew(); }}><RefreshCw size={16} /> {invite ? "New code" : "Generate code"}
-        {seconds > 0 && ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}</button>}
+      </div>
       {error && <p role="alert">{error}</p>}
-      <div className="ticket-stub">Scan with your camera, or open <strong>{invite ? new URL(invite.joinUrl).host : "Arcade"}/join</strong> on the phone and choose Enter phone code.</div>
+      {keyboard && <div className="pair-alternative">
+        <button onClick={keyboard} disabled={busy}><Keyboard size={20}/>Use this keyboard</button>
+      </div>}
     </>}
   </dialog>;
 }

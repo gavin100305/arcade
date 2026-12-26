@@ -181,17 +181,10 @@
 }
 
 .player-ticket {
-  & label { font-size: 15px; color: var(--muted-foreground); }
-  & .seat-code { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 4px 0 10px; }
-  & .seat-code input { width: 9ch; font: 700 clamp(28px, 4vw, 38px) var(--display); text-align: center; }
-  & .seat-code button { width: 44px; margin: 0; }
   & button { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
   & .close-ticket { border-radius:50%; background:color-mix(in srgb,currentColor 6%,transparent); }
   & .close-ticket:hover { background:color-mix(in srgb,currentColor 12%,transparent); }
   & .close-ticket svg { width:19px; }
-  & > h2 { padding-inline:36px; }
-  & .ticket-owner { overflow-wrap:anywhere; margin:5px 0 10px; }
-  & .ticket-owner b { color:var(--foreground); }
   & .ticket-success { padding:4px 6px 24px; }
   & .ticket-avatar {
     position:relative; margin:0 auto 20px; width:92px; border-radius:50%;
@@ -208,7 +201,61 @@
     background:linear-gradient(#ffed85,var(--brand-lemon) 65%,#ffca2c); color:#171513;
   }
   & .ticket-done:hover { filter:brightness(1.05); }
-  & .ticket-stub strong { display: inline; font: inherit; font-weight: 700; overflow-wrap: anywhere; }
+}
+
+.lobby-page .player-ticket:has(.pair-identity) {
+  width:min(94vw,604px);
+  padding:24px;
+  text-align:left;
+  border-radius:26px;
+  overflow:auto;
+  & .close-ticket { margin:0; top:22px; right:22px; }
+  & .pair-identity {
+    display:flex; align-items:center; gap:14px; padding-right:48px;
+    & img {width:52px; height:52px; margin:0; background:var(--lemon); border-radius:50%;}
+    & p {margin:2px 0 0; font-size:16px; overflow-wrap:anywhere;}
+  }
+  & .pair-methods {
+    display:grid; align-items:center; gap:24px; margin-top:22px;
+    &:has(> img) {grid-template-columns:42% 1fr;}
+    & > img {margin:0; width:100%; border:1px solid #17151315; border-radius:19px;}
+  }
+  & .pair-manual {
+    min-width:0;
+    & h3 {font:760 21px/1.2 var(--display); letter-spacing:-.035em;}
+    & p {font-size:16px; line-height:1.4; margin:7px 0 0; overflow-wrap:anywhere;}
+    & b {color:var(--foreground);}
+  }
+  & .seat-code {
+    display:flex; align-items:center; gap:6px; padding:7px 10px 7px 14px; margin-top:16px;
+    background:var(--background); border:1px solid var(--border); border-radius:16px;
+    & input {flex:1; min-width:0; font:750 clamp(24px,4vw,30px)/1.2 var(--display); font-variant-numeric:tabular-nums;}
+    & button {margin:0; width:40px; border-radius:12px; color:var(--ink); background:var(--lemon);}
+  }
+  & .pair-renew {
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; margin-top:6px;
+    & small {font-size:14px; font-variant-numeric:tabular-nums;}
+    & button {margin:0; font-size:15px;}
+  }
+  & .pair-alternative {
+    border-top:1px solid var(--border); margin-top:22px; padding-top:18px;
+    & button {margin:0; width:100%; min-height:46px; border-radius:24px; font-size:16px;
+      background:var(--soft-fill); border:1px solid var(--border); color:inherit;}
+    & button:hover {border-color:var(--foreground);}
+  }
+  @media(max-width:580px) {
+    width:min(94vw,390px); padding:18px;
+    & .pair-methods:has(> img) {grid-template-columns:1fr; text-align:center; gap:16px; margin-top:14px;}
+    & .pair-methods > img {width:min(100%, max(176px,30svh),228px); margin:auto;}
+    & .pair-alternative {margin-top:10px; padding-top:13px;}
+    & .seat-code {margin-top:10px;}
+  }
+  @media(min-width:581px) and (max-height:465px) {
+    padding:14px 22px;
+    & .pair-methods {margin-top:8px;}
+    & .pair-methods > img {width:min(100%,190px); margin:auto;}
+    & .pair-alternative {margin-top:8px; padding-top:8px;}
+  }
 }
 .phone-seats {
   display: grid;
