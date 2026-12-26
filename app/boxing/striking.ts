@@ -2,7 +2,7 @@ import { MathUtils, Quaternion, Vector3 } from "three";
 import { grip } from "../characters/pose";
 import type { Robot } from "../characters/robot";
 import { leg } from "./entry";
-import { moves, contactTime, punchHand, type Action } from "./combat";
+import { inLine, moves, contactTime, punchHand, type Action } from "./combat";
 import { relative } from "./footwork";
 import type { Match } from "./rules";
 
@@ -53,7 +53,14 @@ export function striking(
   const line = relative(p, other);
   const yaw = Math.atan2(line.x, line.z);
   const reach = a ? extension(a, p.elapsed) : 0;
-  const delta = Math.atan2(Math.sin(p.aim - yaw), Math.cos(p.aim - yaw));
+  // Follow through toward the chin inside the committed punch corridor.
+  // A slip outside it leaves the glove on its original line.
+  const difference = Math.atan2(Math.sin(p.aim - yaw), Math.cos(p.aim - yaw));
+  const tracking = a && punchHand(a) && (
+    p.connected || p.blocked ||
+    (p.elapsed < contactTime(a) && inLine(p.aim, other.x - p.x, other.z - p.z, a))
+  );
+  const delta = tracking ? 0 : difference;
   bot.root.rotation.y = yaw - index * Math.PI + delta * reach;
   if (a === "Kick" || a === "Slam" || a === "Dodge") {
     // Blend the full-body clips into the same stance used for boxing.
@@ -113,9 +120,11 @@ function stance(
     0.69,
   );
   const transfer = reach * span;
-  const shift = transfer * 0.4 - load * 0.055 - recoil * 0.07;
+  // Drive the hips behind the glove at full range. The IK arm cannot
+  // close this distance by itself without stretching the forearm.
+  const shift = transfer * (a === "Jab" ? 0.97 : 0.87) - load * 0.055 - recoil * 0.07;
   const turn =
-    lerp(-0.19, -hand * (rear ? 0.83 : 0.79), reach) + hand * load * 0.22;
+    lerp(-0.19, -hand * (rear ? 1.01 : 0.98), reach) + hand * load * 0.22;
   const dip = (upper ? 0.19 : 0.05) * load + (guard ? 0.05 : 0);
   athlete.position.y =
     1.045 +
@@ -150,7 +159,7 @@ function stance(
       0.083 + lift,
       side * 0.18 +
         stride * advance * 0.21 +
-        transfer * (side > 0 ? 0.36 : 0.23),
+        transfer * (side > 0 ? 0.97 : 0.58),
     );
     foot
       .sub(athlete.position)
@@ -177,14 +186,14 @@ function stance(
     if (active && a) {
       wrist.y -= load * (upper ? 0.34 : 0.045);
       wrist.z -= load * 0.08;
-      wrist.x = lerp(wrist.x, side * 0.17, extend);
-      wrist.y = lerp(wrist.y, upper ? 1.97 : 2.225, extend);
+      wrist.x = lerp(wrist.x, side * 0.09, extend);
+      wrist.y = lerp(wrist.y, upper ? 2.02 : 2.245, extend);
       wrist.z = lerp(
         wrist.z,
         Math.max(
           0.62,
           Math.min(line.d, moves[a][4]) -
-            (other.action === "Block" ? 1.22 : upper ? 0.67 : 0.8),
+            (other.action === "Block" ? 1.22 : upper ? 0.64 : 0.72),
         ),
         extend,
       );
