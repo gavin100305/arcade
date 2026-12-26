@@ -43,13 +43,13 @@ export function GamePicker({ game, host, solo, busy, select, rounds, setRounds }
   game: Game | null; host: boolean; solo: boolean; busy: boolean; select: (game: Game) => void;
   rounds: BoutLength; setRounds: (n: BoutLength) => void;
 }) {
-  const [open, setOpen] = useState<Panel | null>(null);
+  const [open, setOpen] = useState<Panel | null>(solo && !game ? "games" : null);
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const popup = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const length = useRef<HTMLButtonElement>(null);
-  const canSwitch = host && !solo;
+  const canSwitch = host;
   const card = game && cards[game];
 
   useEffect(() => {
@@ -115,11 +115,12 @@ export function GamePicker({ game, host, solo, busy, select, rounds, setRounds }
       </div>
       {open === "games" ? <div className="game-options">
         {(Object.keys(cards) as Game[]).map(key => {
+          if (solo && key === "Bowling") return null;
           const item = cards[key];
           return <button key={key} aria-pressed={game === key} disabled={busy}
             onClick={() => { close(); if (key !== game) select(key); }}>
             <Image src={`/previews/${item.clip}.jpg`} width={160} height={90} loading="eager" unoptimized alt=""/>
-            <span><b>{item.title}</b><small>{key !== "Bowling" && <Users size={13}/>}{item.detail}</small></span>
+            <span><b>{item.title}</b><small>{key !== "Bowling" && <Users size={13}/>}{solo ? key === "Racing" ? "Race three CPU drivers" : key === "Dodgeball" ? "Team up with a CPU" : "One-on-one vs CPU" : item.detail}</small></span>
             {game === key && <Check size={20} strokeWidth={3}/>}
           </button>;
         })}

@@ -423,24 +423,6 @@ body:has(> .couch-race, > .bout) .lobby-page > .playfield {
   .mode-list {grid-template-columns:repeat(4,minmax(0,1fr));}
   .mode-list strong {margin-top:16px;}
 }
-.solo-options {
-  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px;
-  margin:0 auto clamp(18px,3vh,32px);
-  & button {
-    display:flex; align-items:center; gap:9px; padding:6px 18px 6px 6px;
-    border:1px solid var(--border); background:var(--card); border-radius:34px;
-    font-weight:700; font-size:16px;
-  }
-  & img {width:38px; height:38px; border-radius:50%; background:#8882;}
-  & button[aria-pressed=true] {background:var(--foreground); color:var(--background);}
-  & button:hover {border-color:var(--foreground);}
-}
-@media(max-width:780px) {
-  .solo-options {display:grid; grid-template-columns:1fr 1fr; gap:7px;}
-  .solo-options button {font-size:14px; justify-content:flex-start; padding-right:6px; text-align:left;}
-  .solo-options img {width:29px; height:29px;}
-}
 @media(prefers-reduced-motion:no-preference) {
   .mode-list button:nth-child(4) {animation-delay:.24s;}
-  .solo-options {animation:setup-deal .32s var(--arrive);}
 }

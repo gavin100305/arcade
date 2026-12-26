@@ -1,5 +1,6 @@
 "use client";
 import { ArcadeLoader } from "../arcade-loader";
+import { soloHref } from "../games/solo";
 import { recordMatch } from "../games/history";
 
 import { useScreenAwake } from "../use-screen-awake";
@@ -174,7 +175,13 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
       if (action==="end") return exit(host ? "Room ended" : "Screen disconnected");
       const data = await res.json();
       if (success && action !== "add") { setPanel(undefined); notify(success); }
-      if (action==="manage") setRoom(data);
+      if (action==="manage") {
+        if (room.solo && patch?.game && data.game !== room.game) {
+          remember({...session,room:data});
+          window.history.replaceState(null, "", soloHref(data.game));
+        }
+        setRoom(data);
+      }
       else if (action === "add") {
         const { seatInvite, ...updatedRoom } = data;
         setRoom(updatedRoom);
@@ -326,7 +333,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
         <div><small><Crown size={16}/>Host</small><strong>{room.host.name}</strong></div>
       </div>
       <div className="room-info">
-        {room.solo ? <Dropdown label="CPU difficulty" caption="Solo difficulty" value={difficulty}
+        {room.solo ? room.game && <Dropdown label="CPU difficulty" caption="Solo difficulty" value={difficulty}
           options={levels.map(level => ({
             value: level,
             label: level,
@@ -413,22 +420,22 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
   </section>;
 }
 
-export function SoloRoom({game, difficulty}: {game: SoloGame; difficulty?: Difficulty}) {
+export function SoloRoom({game, difficulty}: {game?: SoloGame; difficulty?: Difficulty}) {
   const [session, setSession] = useState<Session>();
   const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const guest = loadGuest();
-    const pick = teams[game].find(id => id === params.get(game === "Racing" ? "kart" : game === "Dodgeball" || game === "Penalties" ? "bot" : "fighter"));
+    const pick = game && teams[game].find(id => id === params.get(game === "Racing" ? "kart" : game === "Dodgeball" || game === "Penalties" ? "bot" : "fighter"));
     const host = {
       username: guest?.username, avatar: guest?.avatar ?? "wave", expression: guest?.expression,
-      favourites: pick ? { [game]: pick } : guest?.favourites,
+      favourites: game && pick ? { ...guest?.favourites, [game]: pick } : guest?.favourites,
     };
     const abort = new AbortController();
     async function open() {
-      const saved = restore(game);
-      if (saved && (saved.room.expiresAt ?? 0) > Date.now() && saved.room.game === game && (!pick || saved.room.players[0]?.bot === pick) &&
+      const saved = restore(true);
+      if (saved && (saved.room.expiresAt ?? 0) > Date.now() && saved.room.game === (game ?? null) && (!pick || saved.room.players[0]?.bot === pick) &&
           (!params.has("track") || saved.room.track === params.get("track"))) {
         setSession(saved);
         return;
@@ -436,7 +443,7 @@ export function SoloRoom({game, difficulty}: {game: SoloGame; difficulty?: Diffi
       try {
         const response = await fetch(api, {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ solo: game, host, track: params.get("track") }),
+          body: JSON.stringify({ solo: game ?? true, host, track: params.get("track") }),
           signal: AbortSignal.any([abort.signal, AbortSignal.timeout(10000)]),
         });
         const data = await response.json();
@@ -456,7 +463,7 @@ export function SoloRoom({game, difficulty}: {game: SoloGame; difficulty?: Diffi
     <Playfield/>
     <main>
       {session ? <Room initial={session} initialDifficulty={difficulty} exit={() => {
-        remember(undefined, game);
+        remember(undefined, true);
         location.replace("/games");
       }}/> : <section className="setup-lobby">
         {error ? <p role="alert">{error}</p> : <ArcadeLoader variant="inline" label="Opening room…"/>}

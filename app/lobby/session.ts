@@ -1,4 +1,4 @@
-import type { Lobby, SoloGame } from "@/lib/pairing/lobby";
+import type { Lobby } from "@/lib/pairing/lobby";
 import { validId, validToken } from "../join/invite";
 
 type Invite = { laptopCode?: string; code: string; qrCode: string; joinUrl: string; expiresAt: number };
@@ -9,17 +9,16 @@ export type Session = { room: Lobby; invite: Invite } & (
 export const api = "/api/pairing/rooms";
 const key = "arcade.host.v1";
 
-export function restore(game?: SoloGame): Session | undefined {
+export function restore(solo = false): Session | undefined {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(game ? key + "." + game : key) ?? "null");
+    const saved = JSON.parse(sessionStorage.getItem(solo ? key + ".solo" : key) ?? "null");
     if (saved?.room?.host && Array.isArray(saved.room.screens) && validId(saved.room.id) && validToken(saved.hostToken ?? saved.displayToken)
       && saved.invite?.qrCode?.startsWith("data:image/png;")) return saved;
   } catch { /* No session to resume. */ }
 }
 
-export function remember(next?: Session, game?: SoloGame) {
-  const solo = next?.room.solo ? next.room.game : game;
-  const storageKey = solo ? key + "." + solo : key;
+export function remember(next?: Session, solo = false) {
+  const storageKey = next?.room.solo || solo ? key + ".solo" : key;
   try {
     if (next) sessionStorage.setItem(storageKey, JSON.stringify(next));
     else sessionStorage.removeItem(storageKey);
