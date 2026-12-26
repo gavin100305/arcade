@@ -11,7 +11,6 @@ import {
   avatarName, colours, createGuest, emptyDraft, faces, frames, games, loadGuest,
   nickname, ready, saveGuest, scenes, teams, titles, validName, type Avatar, type Draft, type Guest,
 } from "./guest";
-import { readRuns } from "./runs";
 import { Playfield } from "../playfield";
 import "../landing.css";
 import "./profile.css";
@@ -85,7 +84,6 @@ function Editor({ guest, back }: { guest: Guest | null; back: "/" | "/games" }) 
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [play] = useState(() => new URLSearchParams(location.search).get("play") === "1");
-  const [runs] = useState(() => original && readRuns(original.id));
   const stale = JSON.stringify(guest) !== JSON.stringify(original);
   const named = validName(draft.username);
   const complete = ready(draft);
@@ -130,11 +128,6 @@ function Editor({ guest, back }: { guest: Guest | null; back: "/" | "/games" }) 
           <p>{[draft.title, draft.avatar ? avatarName(draft.avatar) : "Choose a bot"].filter(Boolean).join(" · ")}</p>
           {original?.confirmed && <small>#{String(parseInt(original.id.slice(-6), 16) % 10000).padStart(4,"0")} · Joined {new Date(original.createdAt).toLocaleDateString(undefined,{month:"short",year:"numeric"})}</small>}
         </div>
-        {!!runs?.total && <details>
-          <summary>Lane dodge · {runs.total} {runs.total === 1 ? "run" : "runs"}</summary>
-          <p>Best {runs.best}/10 · Wins {runs.wins} · Streak {runs.streak}</p>
-          <small>Last scores · {runs.recent.join(" · ")}</small>
-        </details>}
       </aside>
       <section className="setup-form">
         <h1>{headings[step]}</h1>
