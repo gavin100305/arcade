@@ -260,35 +260,6 @@
   .lobby-pair-actions .add-local { font-size: 13px; padding-inline: 9px; }
 }
 
-.game-picker {
-  position:relative; width:min(100%,244px); min-width:0; color:white;
-  & .game-trigger, & .game-options button {
-    display:flex; align-items:center; justify-content:flex-start; gap:11px;
-    text-align:left; width:100%; padding:7px 16px 7px 8px; border-radius:28px;
-  }
-  & .game-trigger { background:var(--shell); box-shadow:var(--control-highlight); min-height:54px; }
-  & .game-art {
-    display:grid; place-items:center; flex:none; width:40px; aspect-ratio:1; overflow:hidden;
-    background:var(--lemon); color:#221e1b; border-radius:50%; box-shadow:var(--control-highlight);
-  }
-  & img { width:100%; transform:scale(1.22) translateY(6%); }
-  & svg { flex:none; }
-  & span + span { flex:1; }
-  & b { display:block; font:700 17px/1.15 var(--display); letter-spacing:-.025em; }
-  & small { display:block; color:var(--lemon); font-size:12px; font-weight:650; }
-  &[data-open=true] .game-trigger { border-radius:0 0 26px 26px; background:#211e1d; box-shadow:none; transform:none; }
-  & .game-options {
-    position:absolute; bottom:calc(100% - 1px); left:0; width:100%; padding:7px;
-    border-radius:26px 26px 0 0; background:linear-gradient(#393432,#211e1d);
-    box-shadow:0 -12px 32px #210c0026,inset 0 2px 2px #fff2;
-    max-height:calc(100dvh - 135px); overflow:auto;
-    & button { padding:8px; border-radius:19px; }
-    & small { color:#ded7ce; font-weight:500; margin-top:2px; }
-    & button:hover, & button:focus-visible { background:#ffffff18; transform:none; }
-    & button[aria-pressed=true] { background:var(--lemon); color:#221e1b; }
-    & button[aria-pressed=true] small { color:inherit; }
-  }
-}
 .arena .tags .seat-name {
   min-height:36px; gap:7px;
   & i { display:flex; align-items:center; gap:4px; font:700 12px var(--display); white-space:nowrap; background:#272321; color:#ffe350; padding:5px 9px; border-radius:18px; }
@@ -299,18 +270,10 @@
   & img { width:68px; margin:auto; }
 }
 @media(max-width:1000px) {
-  .game-picker { width:min(100%,210px); }
-  .game-picker b { font-size:14px; }
-  .game-picker .game-trigger { gap:6px; padding-inline:6px 12px; }
-  .game-picker .game-art { width:34px; }
   .arena .formation:is([data-size="3"],[data-size="4"]) .seat-name { flex-direction:column; gap:2px; }
 }
 @media(max-width:760px) {
   .arena-bottom { grid-template-columns:minmax(0,1fr) auto; }
-  .game-picker { width:100%; max-width:228px; }
-  .game-picker .game-options { width:min(86vw,244px); border-bottom-right-radius:22px; }
-  .game-picker .game-trigger { min-height:48px; }
-  .game-picker .game-trigger small { font-size:10px; }
   .arena .tags .seat-name i { font-size:10px; padding:3px 5px; }
   .arena .tags .seat-name { min-width:0; max-width:100%; }
   .arena .tags .seat-name span { max-width:100%; }
@@ -318,20 +281,11 @@
   .arena .formation:is([data-size="3"],[data-size="4"]) .tags b > button:not(.seat-name) { position:absolute; top:0; right:0; }
   .arena .formation:is([data-size="3"],[data-size="4"]) .tags b:has(button:not(.seat-name)) { padding-right:24px; }
 }
-@media(max-width:370px) {
-  .game-trigger > svg { display:none; }
-}
-@media(prefers-reduced-motion:no-preference) {
-  .game-options { animation:open-games .26s cubic-bezier(.2,.8,.25,1); }
-  @keyframes open-games { from { clip-path:inset(100% 0 0 round 24px); } to { clip-path:inset(0 round 0); } }
-}
 @media(max-width:550px) {
   .lobby-pair-actions .add-local { width:44px; gap:0; font-size:0; padding:0; }
   .arena-bottom .invite-open { padding-inline:10px; }
-  .game-picker .game-trigger { gap:5px; padding-inline:6px; }
 }
 @media(max-width:410px) {
-  .arena[data-hybrid] .game-trigger > svg { display:none; }
   .arena[data-hybrid] .invite-open { width:46px; padding:0; gap:0; font-size:0; }
 }
 
@@ -380,12 +334,6 @@
 body:has(> .couch-race, > .bout) .lobby-page > .playfield {
   display: none;
 }
-.arena-bottom .course-actions:has(.arcade-select) {
-  justify-content:center; flex-wrap:wrap;
-  & .arcade-select { width:auto; min-width:0; min-height:42px; font-size:15px; padding-inline:14px; }
-}
-.arena-bottom .party-count:has(.course-actions .arcade-select) { max-width:none; }
-
 .setup-lobby:has(.mode-list) {
   margin:clamp(8px,3svh,48px) auto 0;max-width:1100px;
   & h1 {font-size:clamp(36px,min(5.3vw,8vh),74px);}
