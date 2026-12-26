@@ -72,7 +72,7 @@ export function boutView(
     pending = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
   }
-  function render(m: Match, t: number, replay = false, intensity = 0) {
+  function render(m: Match, t: number, replayAge = -1, intensity = 0) {
     if (pending) {
       if (gl.clientWaitSync(pending, 0, 0) === gl.TIMEOUT_EXPIRED) return;
       gl.deleteSync(pending);
@@ -132,18 +132,38 @@ export function boutView(
       );
       camera.position.set(
         x + Math.sin(orbit) * (7.3 + pull),
-        4.25 + 3.1 * altitude + pull + (count ? 0.6 : 0),
+        4.25 + 3.1 * altitude + pull + (count ? 0.6 * T.MathUtils.smoothstep(m.age, 0, 1.1) : 0),
         z + Math.cos(orbit) * (7.3 + pull),
       );
       camera.lookAt(x, 1.18, z);
-      if (replay) {
-        const yaw = orbit - 0.28;
+      if (replayAge >= 0) {
+        // Dolly along the line of action, rack down to the mat on the
+        // follow-through and rise above the ropes near the apron.
+        const pass = T.MathUtils.smoothstep(replayAge, 0, 3.25);
+        const fall = count ? T.MathUtils.smoothstep(m.age, 0.08, 0.72) : 0;
+        const yaw = orbit - 0.52 + pass * 0.95;
+        const centerX = T.MathUtils.lerp(x, m.players[m.down].x, fall * 0.68);
+        const centerZ = T.MathUtils.lerp(z, m.players[m.down].z, fall * 0.68);
+        const radius = 5.05 + pull - Math.sin(pass * Math.PI) * 1.05;
         camera.position.set(
-          x + Math.sin(yaw) * 5.7,
-          3.4 + 2 * altitude,
-          z + Math.cos(yaw) * 5.7,
+          centerX + Math.sin(yaw) * radius,
+          2.15 + 3.8 * altitude + 1.7 * fall,
+          centerZ + Math.cos(yaw) * radius,
         );
-        camera.lookAt(x, 1.15, z);
+        camera.lookAt(centerX, 1.72 - 0.83 * fall, centerZ);
+        camera.rotateZ(0.038 * Math.sin(pass * Math.PI * 2));
+      } else if (count) {
+        const down = m.players[m.down];
+        const close = T.MathUtils.smoothstep(m.age, 0.52, 2.56) *
+          (down.downs === 1 ? 1 - T.MathUtils.smoothstep(m.age, 3.96, 5.65) : 1);
+        const yaw = orbit + close * 0.37;
+        camera.position.lerp(new T.Vector3(
+          down.x + Math.sin(yaw) * 5.2,
+          3.4 + altitude * 3.9,
+          down.z + Math.cos(yaw) * 5.2,
+        ), close);
+        camera.lookAt(T.MathUtils.lerp(x, down.x, close), 1.18 - 0.35 * close,
+          T.MathUtils.lerp(z, down.z, close));
       }
     }
     if (!live) {

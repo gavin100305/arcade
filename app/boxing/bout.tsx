@@ -201,7 +201,7 @@ export function Bout({
             lastDraw = clock;
             const slow = state.phase === "replay" ? clip(state) : undefined;
             if (now >= nextHud) setHasClip(!!slow);
-            view.render(slow ?? state, clock, !!slow, sound.intensity, contact);
+            view.render(slow ?? state, clock, slow ? state.age : -1, sound.intensity, contact);
             nextFrame = now + 500;
           }
           if (now >= nextHud) {
