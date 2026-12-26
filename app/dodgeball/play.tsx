@@ -14,6 +14,7 @@ import { avatarName, teams } from "../profile/guest";
 import { display } from "./display";
 import { clock, rally, step, carrying, type Rally } from "./rally";
 import { drill, keyboard, touchInput } from "./drill";
+import { Connection } from "../couch/connection";
 import { connect } from "./network";
 import { lineup } from "./wire";
 import { Controls } from "./controller";
@@ -43,6 +44,7 @@ export default function Play({
     link = useRef<ReturnType<typeof connect> | null>(null);
   const skip = useRef(false),
     replay = useRef(false);
+  const [linkStatus, showLink] = useState(network ? "Connecting" : "");
   const [shot, cut] = useState(network ? 0 : -1);
   const [finished, finish] = useState<Rally>();
   const [watching, watch] = useState(false);
@@ -85,7 +87,7 @@ export default function Play({
     let frame = 0,
       last = 0,
       done = 0,
-      waiting = "",
+      waiting = n ? "Connecting" : "",
       lastInfo = "",
       lastCatch = -100,
       tip = "";
@@ -98,7 +100,9 @@ export default function Play({
       last = now;
       advance(dt, (behind) => {
         const data = net?.inputs(now - behind);
-        waiting = data?.waiting ?? "";
+        const next = data?.waiting ?? "";
+        if (next !== waiting) showLink(next);
+        waiting = next;
         if (net?.remote || waiting) return;
         if (data?.inputs) {
           if (s.phase === "intro" && skip.current) {
@@ -243,9 +247,10 @@ export default function Play({
       <div ref={canvas} />
       <canvas ref={overlay} />
       {!network?.screen || network.screen === 1 ? <button onClick={exit}>Exit</button> : null}
-      <div className="db-score" ref={hud} />
+      <div className="db-score" ref={hud} hidden={!!linkStatus} />
+      {linkStatus && network && <Connection game="Dodgeball" players={network.players} reason={linkStatus}/>}
       {error && <small role="alert">{error}</small>}
-      {shot >= 0 ? (
+      {linkStatus ? null : shot >= 0 ? (
         <>
           <Entrance shot={shot} players={lineup(network?.players ?? []).map((a) => a.p)} />
           {network?.screen === 1 && (
