@@ -113,7 +113,7 @@ export default function Play({
             s,
             data.inputs.map((u, i) =>
               order[i].p.cpu
-                ? cpu(s, i, n.race.solo && i === 1 && difficulty === "Champion" ? "Pro" : difficulty, seed, !order[i ^ 1].p.cpu)
+                ? cpu(s, i, n?.race.solo && i === 1 && difficulty === "Champion" ? "Pro" : difficulty, seed, !order[i ^ 1].p.cpu)
                 : u,
             ),
           );
