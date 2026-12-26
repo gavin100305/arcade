@@ -1,15 +1,15 @@
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { ArrowLeft, ArrowRight, Check, Globe, Keyboard, Monitor, Network, Sofa } from "lucide-react";
+import { ModeArt } from "./mode-art";
+import { ArrowLeft, ArrowRight, Globe, Keyboard, Monitor, Network, Sofa } from "lucide-react";
 import { modes, trackNames, validTrack, type Mode } from "@/lib/pairing/lobby";
 import { loadGuest, teams } from "../profile/guest";
 import { api, type Session } from "./session";
 
 const setups = {
-  Couch: { icon: Sofa, bots: ["wave","lucky"], copy: "Share one laptop. Pair phones or play on one keyboard." },
-  Online: { icon: Globe, bots: ["dash","ember"], copy: "One laptop per player. Use a keyboard or pair a phone." },
-  Hybrid: { icon: Network, bots: ["pinny","king","orbit"], copy: "Mix groups in different places. Share each laptop with friends." },
+  Couch: { icon: Sofa, copy: "Share a screen. Use phones or a shared keyboard where supported." },
+  Online: { icon: Globe, copy: "One laptop per player. Use a keyboard or pair a phone." },
+  Hybrid: { icon: Network, copy: "Link two or more screens. Friends can share each one." },
 };
 
 export function Setup({ enter, local }: { enter: (session: Session) => void; local: (players: number) => void }) {
@@ -62,17 +62,14 @@ export function Setup({ enter, local }: { enter: (session: Session) => void; loc
   </form>;
 
   return <section className="setup-lobby">
-    <h1>How are you playing<span>?</span></h1>
-    <p>{initialGame==="Penalties"?"Penalty Shootout":initialGame ? initialGame + (track ? " · " + trackNames[track] : "") : "Choose a setup for your room."}</p>
+    <h1>How will you play<span>?</span></h1>
+    <p>{initialGame==="Penalties"?"Penalty Shootout":initialGame ? (initialGame === "Racing" ? "Car Racing" : initialGame) + (track ? " · " + trackNames[track] : "") : "Choose a setup for your group."}</p>
     <div className="mode-list" role="group" aria-label="Room setup">
       {modes.map(name => {
-        const {icon: Icon,bots,copy} = setups[name];
+        const {icon: Icon,copy} = setups[name];
         return <button key={name} data-mode={name} disabled={busy} aria-pressed={mode===name}
           onClick={() => { setMode(name); setError(""); }}>
-          <span className="mode-art" aria-hidden="true">
-            {bots.map(id => <Image key={id} src={`/players/${id}.webp`} width={260} height={260} unoptimized alt=""/>)}
-            <i>{mode === name && <Check size={18}/>}</i>
-          </span>
+          <ModeArt mode={name} chosen={mode===name}/>
           <strong><Icon />{name}</strong>
           <span>{initialGame==="Penalties" && name!=="Online" ? name==="Couch" ? "Share one screen. Each player needs a phone for private shots and saves." : "Use two laptops with a paired phone for each player." : copy}</span>
         </button>;
