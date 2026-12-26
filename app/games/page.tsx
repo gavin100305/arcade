@@ -4,7 +4,7 @@ import { InstallButton } from "../install";
 import { Monitor, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Heart, Pause, Play, Search, Smartphone, Users, X } from "lucide-react";
+import { ArrowUpRight, Heart, Search, Smartphone, Users, X } from "lucide-react";
 import { Preferences } from "../preferences";
 import { Playfield } from "../playfield";
 import { Portrait, Profile, useGuest } from "../profile/profile";
@@ -25,7 +25,6 @@ function Preview({ game, close }: { game: Game; close: () => void }) {
   const squad = squads[game.id];
   const [pick, setPick] = useState<Avatar>();
   const player = pick ?? guest?.favourites[squad] ?? game.athlete ?? "bolt";
-  const [running, setRunning] = useState(true);
   useEffect(() => {
     const modal = dialog.current!;
     modal.showModal();
@@ -35,11 +34,7 @@ function Preview({ game, close }: { game: Game; close: () => void }) {
     onClick={event => { if (event.target === event.currentTarget) close(); }}>
     <div className="preview-inner">
       <button className="close-game" aria-label="Close preview" onClick={close}><X /></button>
-      <div className={running ? "preview-running" : ""}>
-        <Scene game={game} player={player}/>
-        <button className="pause-preview" aria-label={running ? "Pause preview" : "Resume preview"}
-          onClick={() => setRunning(!running)}>{running ? <Pause size={17}/> : <Play size={17}/>}</button>
-      </div>
+      <Scene game={game} player={player}/>
       <div className="game-details">
         <h2 id="preview-title">{game.title}</h2>
         <small><Users size={16}/>{game.players} players · Multiplayer in development</small>
@@ -126,7 +121,7 @@ export default function Library() {
           const favourite = saved.includes(game.id);
           const cover = <>
               <span className="case-top" aria-hidden="true"><i/>ARCADE · 0{games.indexOf(game)+1}<b/></span>
-              <div className="screen"><Scene game={game}/></div>
+              <div className="screen"><Scene game={game} covered={!!selected}/></div>
               <span className="case-base">
                 <span><strong>{game.title}</strong>
                   <small><Users size={15}/>{game.players} players <i/> {game.id === "racing" ? "Solo or versus" : supportsSolo(game) ? "CPU or versus" : "Preview"}</small>
