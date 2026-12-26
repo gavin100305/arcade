@@ -117,11 +117,11 @@ export default function Library() {
         </div>
       </div>
       <div className="library-grid">
-        {results.map(game => {
+        {results.map((game, index) => {
           const favourite = saved.includes(game.id);
           const cover = <>
               <span className="case-top" aria-hidden="true"><i/>ARCADE · 0{games.indexOf(game)+1}<b/></span>
-              <div className="screen"><Scene game={game} covered={!!selected}/></div>
+              <div className="screen"><Scene game={game} covered={!!selected} priority={index < 3}/></div>
               <span className="case-base">
                 <span><strong>{game.title}</strong>
                   <small><Users size={15}/>{game.players} players <i/> {game.id === "racing" ? "Solo or versus" : supportsSolo(game) ? "CPU or versus" : "Preview"}</small>

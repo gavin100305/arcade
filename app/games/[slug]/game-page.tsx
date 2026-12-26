@@ -143,7 +143,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
                     aria-pressed={player === id}
                     onClick={() => setPick(id)}
                   >
-                    <Portrait id={id} face={player === id ? "Happy" : "Focused"} />
+                    <Portrait eager id={id} face={player === id ? "Happy" : "Focused"} />
                     {id === player && <Check size={16} />}
                   </button>
                 ))}

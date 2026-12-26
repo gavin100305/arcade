@@ -8,8 +8,8 @@ import { UserRound } from "lucide-react";
 import { loadGuest, storageKey, type Avatar, type Guest } from "./guest";
 import "./badge.css";
 
-export function Portrait({ id, face = "Calm" }: { id: Avatar; face?: Guest["expression"] }) {
-  return <Image unoptimized width={384} height={384} draggable={false} alt=""
+export function Portrait({ id, face = "Calm", eager }: { id: Avatar; face?: Guest["expression"]; eager?: boolean }) {
+  return <Image unoptimized loading={eager ? "eager" : "lazy"} width={384} height={384} draggable={false} alt=""
     src={`/avatars/${id}-${face.toLowerCase()}.webp`} />;
 }
 
