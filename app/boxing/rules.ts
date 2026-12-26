@@ -40,11 +40,15 @@ export function round(x = -1.01) {
 function totals() {
   return { thrown: 0, landed: 0, blocks: 0, downs: 0, counters: 0, best: 0 };
 }
-export function match() {
+export const formats = [1, 3, 5, 7, 9] as const;
+export type Format = (typeof formats)[number];
+
+export function match(bestOf: Format = 3) {
   return {
     phase: "intro" as Phase,
     age: 0,
     round: 1,
+    bestOf,
     seconds: 60,
     points: [0, 0],
     stats: [totals(), totals()],
@@ -66,7 +70,7 @@ export function knockdown(m: Match, side: Side) {
 export function award(m: Match, side: number) {
   m.winner = side;
   if (side !== -1) m.points[side]++;
-  m.phase = m.points[side] === 2 ? "winner" : "break";
+  m.phase = side !== -1 && m.points[side] > m.bestOf / 2 ? "winner" : "break";
   m.age = 0;
 }
 export function advance(m: Match, dt: number) {
