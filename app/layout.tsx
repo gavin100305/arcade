@@ -58,7 +58,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               root.removeAttribute("data-boot");
               events.abort();
             };
-            performance.mark("arcade-boot");
             root.setAttribute("data-boot", "");
             for (const type of ["pointerdown", "keydown", "scroll", "pagehide"]) {
               addEventListener(type, finish, { signal: events.signal, passive: true });
