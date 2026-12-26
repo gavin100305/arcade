@@ -1,0 +1,117 @@
+.library {
+  --sport: #ffcd18;
+  & .library-bar { padding-block:clamp(18px,3vh,34px); }
+  & .spotlight {
+    position:relative; isolation:isolate; min-height:clamp(495px,64svh,730px);
+    display:flex; align-items:center;
+    &[data-sport=boxing] { --sport:#ff5656; }
+    &[data-sport=football] { --sport:#33c991; }
+    &[data-sport=dodgeball] { --sport:#ff7949; }
+    &::before {
+      content:""; position:absolute; inset:-16% -10%; z-index:-2; pointer-events:none;
+      background:radial-gradient(ellipse at 62% 55%,color-mix(in srgb,var(--sport) 21%,transparent),transparent 66%);
+    }
+  }
+  & .spot-venue {
+    position:absolute; z-index:-1; inset:0 -6% 0 27%; background-size:cover; background-position:center;
+    mask-image:linear-gradient(90deg,transparent,black 32%),linear-gradient(0deg,transparent,black 19% 89%,transparent),linear-gradient(270deg,transparent,black 9%);
+    mask-composite:intersect;
+    & canvas { width:100%; height:100%; opacity:0; transition:opacity .55s; touch-action:pan-y; cursor:grab; }
+    & canvas[data-ready] { opacity:1; }
+    & canvas:active { cursor:grabbing; }
+  }
+  & .spot-copy { width:40%; padding-block:32px; pointer-events:none; }
+  & .spot-place {
+    display:flex; align-items:center; gap:10px; text-transform:uppercase;
+    font:800 13px var(--display); letter-spacing:.13em;
+    & svg { color:var(--signal); }
+  }
+  & .spot-copy h2 {
+    font:830 clamp(72px,min(8.7vw,14svh),146px)/.84 var(--display);
+    letter-spacing:-.078em; margin:26px 0; transform:skew(-7deg) rotate(-3deg); transform-origin:left bottom;
+    & em { display:block; font-style:normal; color:light-dark(color-mix(in srgb,var(--sport) 83%,#541a01),var(--sport)); }
+  }
+  & .spotlight[data-sport=football] h2 { font-size:clamp(50px,7.15vw,108px); }
+  & .spotlight[data-sport=racing] h2 em { color:light-dark(#ed402e,var(--sport)); }
+  & .spot-copy p { width:min(94%,365px); font-size:clamp(17px,1.4vw,21px); line-height:1.35; font-weight:550; text-wrap:pretty; }
+  & .spot-actions { display:flex; flex-wrap:wrap; gap:10px; margin:26px 0 14px; }
+  & .spot-actions a, & .spot-guide, & .spot-foot a {
+    display:inline-flex; align-items:center; gap:9px; font-weight:750; pointer-events:auto;
+  }
+  & .spot-actions a {
+    min-height:52px; padding:0 clamp(15px,1.7vw,26px); border-radius:32px; font-size:17px;
+    & svg { width:19px; }
+    &:nth-child(2) { background:var(--foreground); color:var(--background); }
+    &:hover { translate:0 -2px; }
+  }
+  & .spot-guide { padding:9px 4px; font-size:15px; }
+  & .spot-guide:hover svg { transform:translate(3px,-3px); }
+  & .spot-switch {
+    position:absolute; left:67%; bottom:0; transform:translateX(-50%);
+    display:flex; align-items:center; gap:7px; padding:7px; border-radius:42px;
+    background:linear-gradient(#383532,#171514); color:white; box-shadow:inset 0 2px 2px #fff4,0 6px 18px #0003;
+    & button { width:46px; aspect-ratio:1; display:grid; place-items:center; border-radius:50%; background:#ffffff15; }
+    & button:hover { transform:translateY(-4px); background:#ffffff35; }
+    & button[aria-pressed] { overflow:hidden; }
+    & button[aria-pressed=true] { background:var(--sport); outline:2px solid white; outline-offset:1px; }
+    & img { width:100%; scale:1.16; translate:0 5%; }
+  }
+  & .spot-foot, & .spot-recent { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  & .spot-foot { justify-content:space-between; padding:24px 0; border-bottom:1px solid var(--border); font-size:15px; }
+  & .spot-recent { color:var(--muted-foreground); font-size:14px; }
+  & .spot-recent a { color:var(--foreground); }
+  & .spot-foot a:hover { color:var(--signal); }
+  & #cartridges { scroll-margin-top:40px; }
+  & .cup-tease {
+    display:flex; align-items:center; gap:24px; padding:45px 0; margin:72px 0 0; border-block:1px solid var(--border);
+    & svg { width:clamp(48px,6vw,92px); height:auto; color:#e1a317; fill:#ffdf52; rotate:-10deg; }
+    & h2 { font:760 clamp(26px,3.2vw,52px)/1.05 var(--display); letter-spacing:-.055em; }
+    & small { color:var(--signal); font-weight:800; text-transform:uppercase; letter-spacing:.09em; }
+    & p { margin-left:auto; color:var(--muted-foreground); font-size:18px; max-width:21ch; }
+  }
+}
+@media(max-width:980px) {
+  .library .spot-copy { width:46%; }
+  .library .spot-venue { left:31%; }
+  .library .spot-switch button { width:40px; }
+  .library .spot-actions a { font-size:15px; min-height:47px; padding:0 13px; }
+}
+@media(max-width:760px) {
+  .library {
+    & .spotlight { display:block; padding-top:clamp(248px,42svh,400px); }
+    & .spot-venue { inset:0 -8% auto; height:clamp(260px,44svh,420px); mask-image:radial-gradient(ellipse 69% 63%,black 56%,transparent); }
+    & .spot-switch { top:clamp(199px,35svh,332px); bottom:auto; left:50%; gap:5px; }
+    & .spot-switch button { width:clamp(36px,10.6vw,46px); }
+    & .spot-copy { width:100%; text-align:center; padding:22px 0 0; }
+    & .spot-copy h2, & .spotlight[data-sport=football] h2 { font-size:clamp(45px,12.8vw,72px); margin:20px 0 14px; transform-origin:center; }
+    & .spot-copy h2 em { display:inline; }
+    & .spotlight:is([data-sport=football],[data-sport=racing]) h2 em { margin-left:.16em; }
+    & .spotlight[data-sport=football] h2 { font-size:clamp(32px,9.5vw,55px); }
+    & .spot-copy p { margin:auto; font-size:16px; }
+    & .spot-place, & .spot-actions, & .spot-foot { justify-content:center; }
+    & .spot-actions { margin:20px 0 8px; }
+    & .spot-foot { padding:14px 0; }
+    & .cup-tease { margin-top:44px; flex-wrap:wrap; gap:12px; }
+    & .cup-tease div { flex:1; }
+    & .cup-tease p { max-width:none; margin:0; font-size:16px; }
+  }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .spot-venue { animation:venue-in .8s cubic-bezier(.2,.8,.2,1) backwards; }
+  .spot-copy > * { animation:feature-in .6s cubic-bezier(.17,.76,.16,1) backwards; }
+  .spot-copy h2 { animation-delay:.06s; }
+  .spot-copy p { animation-delay:.14s; }
+  .spot-copy .spot-actions { animation-delay:.21s; }
+  .spot-copy .spot-guide { animation-delay:.27s; }
+  .spot-switch { animation:feature-in .6s .28s backwards; }
+  .spot-foot > a svg { animation:browse-down 1.8s infinite; }
+  .cup-tease svg { animation:cup-lift 3.4s ease-in-out infinite; }
+  @keyframes browse-down { 50% { translate:0 4px; } }
+  @keyframes cup-lift { 50% { translate:0 -7px; rotate:5deg; } }
+  @keyframes venue-in { from { opacity:0; scale:1.09; translate:4% 0; } }
+  @keyframes feature-in { from { opacity:0; translate:-24px 12px; } }
+  @supports (animation-timeline:view()) {
+    .spotlight .spot-copy { animation:shelf-exit linear both; animation-timeline:view(); animation-range:exit 0% exit 85%; }
+    @keyframes shelf-exit { to { translate:0 12%; opacity:0; } }
+  }
+}

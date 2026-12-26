@@ -1,0 +1,97 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, Flag, Play, QrCode, Trophy } from "lucide-react";
+import { games, playable, type Slug } from "./catalogue";
+import { Portrait, useGuest } from "../profile/profile";
+import { type Avatar } from "../profile/guest";
+import { restore } from "../lobby/session";
+import { visits } from "./history";
+import "./spotlight.css";
+
+const shows = {
+  racing: ["Car", "Racing", "Sunburst Keys", "Drift through coastal bends and steal the lead on the final straight.", "bolt"],
+  boxing: ["Box", "ing", "Fight night", "Read the feint, slip a punch and land the knockout before the bell.", "king"],
+  football: ["Penalty", "Shootout", "Aurora Park", "Curl it into the corner. Then put on the gloves and defend your lead.", "volley"],
+  dodgeball: ["Dodge", "ball", "Two vs two", "Time a catch to bring your teammate back. Clear the other side to win.", "ember"],
+} as const;
+const slugs = Object.keys(shows) as Slug[];
+const game = (slug:Slug) => games.find(g => g.id === slug)!;
+const hasRoom = () => !!restore();
+function subscribe(fn:()=>void) {
+  window.addEventListener("pageshow",fn);
+  return () => window.removeEventListener("pageshow",fn);
+}
+
+function Venue({ slug, player }: { slug:Slug; player:Avatar }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current!;
+    const abort = new AbortController();
+    const { signal } = abort;
+    const state = { player, view:0, aerial:false, paused:false };
+    const fallback = () => { abort.abort(); canvas.removeAttribute("data-ready"); };
+    canvas.addEventListener("webglcontextlost",fallback,{signal});
+    const timer = setTimeout(() => {
+      import("./[slug]/theatre").then(({mount}) => mount(canvas,slug,"keys",()=>state,signal)).catch(fallback);
+    },120);
+    return () => { clearTimeout(timer); abort.abort(); };
+  },[slug,player]);
+  return <div className="spot-venue" style={{backgroundImage:"url(/previews/"+slug+".jpg)"}}>
+    <canvas ref={ref} aria-hidden="true"/>
+  </div>;
+}
+
+export function Spotlight() {
+  const guest = useGuest();
+  const active = useSyncExternalStore(subscribe,hasRoom,()=>false);
+  const [slug,set] = useState<Slug>("racing");
+  const [recent,update] = useState<ReturnType<typeof visits>>([]);
+  const start = useRef(0);
+  useEffect(() => {
+    const sync = () => update(visits());
+    sync();
+    window.addEventListener("pageshow",sync);
+    return () => window.removeEventListener("pageshow",sync);
+  },[]);
+  const [first,second,place,copy,bot] = shows[slug];
+  const player = guest?.favourites[playable[slug]] ?? bot;
+  const step = (n:number) => set(slugs[(slugs.indexOf(slug)+n+slugs.length)%slugs.length]);
+  const solo = slug === "racing" ? "/track/solo?kart=" : slug === "boxing" ? "/boxing/solo?fighter=" :
+    slug === "football" ? "/penalties/solo?bot=" : "/dodgeball/solo?bot=";
+  return <>
+    <section className="spotlight" aria-label="Featured games" data-sport={slug}
+      onTouchStart={e=>{start.current=e.touches[0].clientX;}}
+      onTouchEnd={e=>{const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>70)step(dx<0?1:-1);}}>
+      <Venue key={slug+player} slug={slug} player={player}/>
+      <div className="spot-copy" key={slug} aria-live="polite">
+        <div className="spot-place"><Flag size={17} fill="currentColor"/>{place}</div>
+        <h2 aria-label={game(slug).title}>{first}<em>{second}</em></h2>
+        <p>{copy}</p>
+        <div className="spot-actions">
+          <Link className="play" href={solo+player} prefetch={false}><Play fill="currentColor"/>Play solo</Link>
+          <Link href={active?"/lobby":"/lobby?game="+playable[slug]+"&bot="+player} prefetch={false}><QrCode/>{active?"Return to room":"Host room"}</Link>
+        </div>
+        <Link className="spot-guide" href={"/games/"+slug}>Explore {game(slug).title} <ArrowUpRight size={18}/></Link>
+      </div>
+      <div className="spot-switch" role="group" aria-label="Featured game">
+        <button aria-label="Previous game" onClick={()=>step(-1)}><ChevronLeft/></button>
+        {slugs.map(id=><button key={id} aria-pressed={id===slug} aria-label={game(id).title} onClick={()=>set(id)}>
+          <Portrait eager id={guest?.favourites[playable[id]] ?? shows[id][4]} face={id===slug?"Happy":"Focused"}/>
+        </button>)}
+        <button aria-label="Next game" onClick={()=>step(1)}><ChevronRight/></button>
+      </div>
+    </section>
+    <div className="spot-foot">
+      <a href="#cartridges"><ArrowDown size={17}/> Browse all games</a>
+      {recent.length>0 && <div className="spot-recent">Recently played {recent.map(({slug:id,count})=>
+        <Link key={id} href={"/games/"+id} title={count+" starts on this device"}>{game(id).title}</Link>)}</div>}
+    </div>
+  </>;
+}
+
+export function Championship() {
+  return <section className="cup-tease" data-reveal>
+    <Trophy aria-hidden/><div><small>Coming soon</small><h2>Arcade Championship</h2></div>
+    <p>One room. Multiple games. One champion.</p>
+  </section>;
+}

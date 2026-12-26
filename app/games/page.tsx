@@ -9,6 +9,7 @@ import { Preferences } from "../preferences";
 import { Playfield } from "../playfield";
 import { Portrait, Profile, useGuest } from "../profile/profile";
 import { avatarName, teams, type Avatar } from "../profile/guest";
+import { Championship, Spotlight } from "./spotlight";
 import { Scene } from "./scene";
 import { controls, games, isPlayable, type Game } from "./catalogue";
 import { QrCode } from "lucide-react";
@@ -101,7 +102,8 @@ export default function Library() {
       </div>
     </header>
     <main>
-      <div className="shelf-heading">
+      <Spotlight/>
+      <div className="shelf-heading" id="cartridges">
         <h1>Game library<span>.</span></h1>
         <div className="library-filters">
           <label><Search size={20}/><input type="search" ref={search} aria-label="Search games or bots"
@@ -147,6 +149,7 @@ export default function Library() {
         <p>{onlySaved && !saved.length ? "Tap the heart on a game to keep it here." : "Try another game or bot name."}</p>
         <button className="play" onClick={() => {setQuery(""); setOnlySaved(false); setSolo(false);}}>Show all games</button>
       </div>}
+      <Championship/>
     </main>
     {selected && <Preview game={selected} close={() => setSelected(undefined)}/>}
 
