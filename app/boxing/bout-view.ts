@@ -1,3 +1,4 @@
+import { knockdownPose, withdraw } from "./knockdown";
 import { renderScale } from "../render-scale";
 import { relative, ringsideYaw } from "./footwork";
 import { tension } from "./ropes";
@@ -159,15 +160,6 @@ export function boutView(
     ref(m, t, orbit);
     show.corners.forEach(({ bot, shadows, coach }, i) => {
       const fallen = count && m.down === i;
-      const fall =
-        fallen && m.phase === "replay"
-          ? 1
-          : fallen
-            ? T.MathUtils.smoothstep(m.age, 0, 0.55) *
-              (m.players[i].downs === 1
-                ? 1 - T.MathUtils.smoothstep(m.age, 4.8, 5.7)
-                : 1)
-            : 0;
       const p = m.players[i],
         a = p.action;
       const progress = a ? strikePhase(a, p.elapsed) : 0;
@@ -180,7 +172,7 @@ export function boutView(
 
       const opts = settings[i];
       opts.motion = "Idle";
-      opts.face = "Focused";
+      opts.face = fallen && m.age < 0.4 ? "Surprised" : "Focused";
       if (a) {
         opts.motion = "Action";
         opts.move =
@@ -226,12 +218,12 @@ export function boutView(
           0,
           side * (p.z + shift * toward.z),
         );
-        if (!count || (m.age < 0.1 && !fallen))
-          striking(bot, p, m.players[1 - i], m.age, i);
-        else bot.root.rotation.y = Math.atan2(toward.x, toward.z) - i * Math.PI;
+        const other = m.players[1 - i];
+        const age = m.phase === "replay" ? 10.5 : m.age;
+        striking(bot, p, other, 60 - m.seconds + (count ? age : 0), i);
+        if (fallen) knockdownPose(bot, p, other, age);
+        else if (count) withdraw(bot, p, age, other.downs === 1);
       }
-      bot.athlete.rotation.x -= fall * 1.48;
-      bot.athlete.position.y -= fall * 0.65;
       if (final) {
         bot.root.position.set(
           won ? -0.85 * (1 - move) : -2.55,
