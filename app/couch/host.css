@@ -367,3 +367,18 @@
   & li[aria-current=true] { color:#ffe245; }
   & li[aria-current=false] b { color:#c9d2e4; font-size:.73em; }
 }
+
+.couch-race .race-cover {
+  padding:12px;
+  & > div {
+    width:min(94vw,540px);background:radial-gradient(ellipse at 50% -40%,#344565,transparent 64%),#101628f7;
+    border-radius:32px;box-shadow:0 20px 70px #03091777,inset 0 2px #ffffff12;
+    padding:clamp(18px,3.4vh,34px);
+  }
+  & h1 {font-size:clamp(26px,3.1vw,41px);}
+  & p {line-height:1.45;font-size:clamp(14px,1.15vw,17px);text-wrap:pretty;}
+  & .driver-check {display:flex;justify-content:space-between;margin:22px 4px 0;font-size:14px;color:#cdd6e9;}
+  & .driver-check b {color:white;font-variant-numeric:tabular-nums;}
+  & .link-rows {margin:10px 0 14px;}
+  & .race-back {background:#ffffff0c;border:1px solid #ffffff1f;}
+}

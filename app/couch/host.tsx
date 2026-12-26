@@ -1,3 +1,4 @@
+import { LinkRows } from "./connection";
 import { useResumeCountdown, ResumeCount } from "./resume";
 import { trackNames } from "@/lib/pairing/lobby";
 import type { Difficulty } from "../track/opponents";
@@ -7,7 +8,7 @@ import type { Feed } from "../track/snapshot";
 import { positions } from "../track/race-map";
 import { useState, useRef, useEffect, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { Activity, Pause, Play, Volume2, VolumeX, Flag, Wifi, Check } from "lucide-react";
+import { Activity, Pause, Play, Volume2, VolumeX, Flag } from "lucide-react";
 import type { Race, Seat } from "@/lib/pairing/lobby";
 import { teams } from "../profile/guest";
 import { idleDisplay, pad, paintwork, type Racer, type Readout } from "./shared";
@@ -400,7 +401,7 @@ export function CouchHost(props: Props) {
       )}
       {!!beat && racingReady && <ResumeCount beat={beat} />}
       {((!racingReady && !board?.finale) || (paused && !beat) || !board || board.done || failed) && (
-        <div className="race-cover">
+        <div className="race-cover" data-results={!!board?.done}>
           <div>
             <small>
               <Flag size={16} /> {course.toUpperCase()}
@@ -458,18 +459,11 @@ export function CouchHost(props: Props) {
                             ? "Keep Arcade open on each phone and check that the controller appears."
                             : "Keep the controllers open. If a phone stays offline, tap Retry on that phone."}
                     </p>
-                    <ol>
-                      {racers.map((r, i) => (
-                        <li key={r.id} style={paint(r)}>
-                          <i />
-                          <span className="link-name">{r.name}</span>
-                          <b>
-                            {online[i] === "Connected" || online[i] === "Via server" ? <Check /> : <Wifi />}
-                            {online[i]}
-                          </b>
-                        </li>
-                      ))}
-                    </ol>
+                    <div className="driver-check">
+                      <span>Controllers ready</span>
+                      <b>{online.filter(stage=>stage==="Connected" || stage==="Via server").length} / {racers.length}</b>
+                    </div>
+                    <LinkRows players={racers} stages={online}/>
                   </>
                 )}
                 {host && paused && <button onClick={() => setPaused(false)}>Resume race</button>}
