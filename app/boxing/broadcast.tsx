@@ -1,3 +1,5 @@
+import { Portrait } from "../profile/profile";
+import "./scorecard.css";
 import type { Match } from "./rules";
 import { duration } from "./timing";
 import { advice } from "./highlights";
@@ -39,7 +41,7 @@ export function Broadcast({
   if (m.phase === "replay")
     return (
       <div className="ko-flag">
-        {hasClip ? "KO replay · 0.45×" : "Knockout"}
+        {hasClip ? "KO replay" : "Knockout"}
       </div>
     );
   if (m.phase === "break")
@@ -59,8 +61,9 @@ export function Broadcast({
       {names.map((n, i) => {
         const s = m.stats[i];
         return (
-          <div key={i}>
-            <strong>{n}</strong>
+          <div key={i} data-won={i===m.winner}>
+            <strong><Portrait id={ids[i]}/><b>{n}</b></strong>
+            <span>Accuracy <b>{s.thrown ? Math.round(100*s.landed/s.thrown)+"%" : "—"}</b></span>
             <span>
               Landed{" "}
               <b>
