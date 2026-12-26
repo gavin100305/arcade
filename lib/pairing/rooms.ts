@@ -1,3 +1,4 @@
+import { courtReserves, cpuDifficulty } from "./dodgeball";
 import {startDuel,nextKick,submit,type Duel} from "./shootout";
 import type {Signal,Race,SoloGame} from "./lobby";
 import { teams, type Game, type Avatar } from "../../app/profile/guest";
@@ -22,7 +23,7 @@ type OpenRoom = Omit<ClosedRoom, "status"> & {
   status: "open";
   track?: Race["track"];
   laps?: number;
-  race?: {duel?:Duel;short?:boolean; votes?:string[];id:string;offers:Record<string,Signal>;answers:Record<string,Signal>};
+  race?: {cpuLevel?:Race["cpuLevel"];duel?:Duel;short?:boolean; votes?:string[];id:string;offers:Record<string,Signal>;answers:Record<string,Signal>};
   capacity: number;
   inviteHash: string;
   inviteExpiresAt: number;
@@ -192,8 +193,14 @@ function signal(data:Record<string,unknown>):Signal {
 function unlocked(room:OpenRoom){
   if(room.race)throw new PairingError(409,"race_active","Return to the lobby before editing players.");
 }
+function endMatch(room: OpenRoom) {
+  if (room.race?.cpuLevel && !room.solo) room.players = room.players.filter(p => !p.cpu);
+  delete room.race;
+}
+
 function roomView(room: OpenRoom, viewer?:string) {
   const race: Race | undefined = room.race && {id:room.race.id,...(room.race.short&&{short:true}), ...(room.track && {track:room.track}), laps:room.laps ?? 1};
+  if(race && room.race?.cpuLevel) race.cpuLevel=room.race.cpuLevel;
   if(race && room.race?.duel) race.shootout=room.race.duel.board;
   if (race && room.solo) race.solo = true;
   if (room.race && race && viewer) {
@@ -211,7 +218,7 @@ function roomView(room: OpenRoom, viewer?:string) {
       } else if (answers["~" + viewer]) race.localAnswer = answers["~" + viewer];
     }
   }
-  const assignedByLaptop = hybridTeamGame(room) && !room.mixedTeams ? teamsByLaptop(room.players) : undefined;
+  const assignedByLaptop = hybridTeamGame(room) && !room.mixedTeams ? teamsByLaptop(room.players.filter(p => !p.cpu)) : undefined;
   return {
     ...(race && {race}),
     ...(room.solo && {solo: true}),
@@ -236,7 +243,7 @@ function roomView(room: OpenRoom, viewer?:string) {
       ...(room.game === "Dodgeball" && player.keyboard && {keyboard:true}),
       ...(player.wave && { wave: player.wave }),
       ...(player.screen && player.screen !== 1 && { screen: player.screen }),
-      ...(player.bot && { bot: player.bot, ready: player.ready && (!usesSeatInvites(room) || !!player.paired || (room.game==="Dodgeball" && !!player.keyboard)) }),
+      ...(player.bot && { bot: player.bot, ready: player.ready && (!!player.cpu || !usesSeatInvites(room) || !!player.paired || (room.game==="Dodgeball" && !!player.keyboard)) }),
     })),
   };
 }
@@ -524,17 +531,30 @@ export class PairingRooms {
         if (body.action === "track" && validTrack(body.track)) open.track = body.track;
       } else if(body.action==="start"){
         unlocked(open);
+        let cpuLevel: Race["cpuLevel"];
         if(open.game==="Dodgeball"){
+          if (body.cpuLevel !== undefined) {
+            cpuLevel = cpuDifficulty(body.cpuLevel);
+            if (!cpuLevel) throw new PairingError(400,"invalid_level","Choose a CPU difficulty.");
+            const reserves = courtReserves(roomView(open).players);
+            if (!open.seated || open.solo || open.capacity !== 4 || !reserves.length || body.cpuCount !== reserves.length)
+              throw new PairingError(409,"invalid_roster","Check the current teams before adding CPUs.");
+            for (const reserve of reserves) {
+              const player = addSeat(open, 1, "guest");
+              delete player.seat;
+              Object.assign(player, reserve, { cpu: true, ready: true });
+            }
+          }
           const {players} = roomView(open);
           if (players.length===4 && players.filter(p=>p.team==="Gold").length!==2)
             throw new PairingError(409,"invalid_teams","Shuffle teams to split this group into two pairs.");
           if(players.length!==4||players.some(p=>!p.ready||!p.bot||!(p.cpu||p.paired||p.seat))||new Set(players.map(p=>p.bot)).size!==4)
-            throw new PairingError(409,"not_ready","Ready four players for Dodgeball.");
+            throw new PairingError(409,"not_ready","Ready all players or fill empty seats with CPUs.");
         }else if(((open.game==="Boxing"||open.game==="Penalties")?open.players.length!==2:open.game!=="Racing"||open.players.length<2||open.players.length>4)||
            !open.players.every(p=>p.ready && p.bot && (p.cpu || p.paired || (open.mode==="Online" && p.seat)))){
           throw new PairingError(409,"not_ready",open.game==="Penalties"?"Ready exactly two players first.":open.game==="Boxing"?"Ready exactly two boxers first.":"Ready two to four drivers first.");
         }
-        open.race={id:createId(),offers:{},answers:{}};
+        open.race={id:createId(),offers:{},answers:{},cpuLevel};
         if(open.game==="Penalties") open.race.duel=startDuel(!!open.solo,body.level);
       }else{
         const race=open.race;
@@ -545,10 +565,10 @@ export class PairingRooms {
           race.votes ??= open.players.filter(p => p.cpu).map(p => p.id);
         } else if(body.action==="rematch"){
           if (open.game === "Boxing") throw new PairingError(409,"votes_required","Both fighters must request a rematch.");
-          open.race={id:createId(),offers:{},answers:{},short:open.game==="Dodgeball"||!!race.duel};
+          open.race={id:createId(),offers:{},answers:{},cpuLevel:race.cpuLevel,short:open.game==="Dodgeball"||!!race.duel};
           if(race.duel)open.race.duel=startDuel(!!open.solo,race.duel.level);
         }else if(body.action==="finish"){
-          delete open.race;
+          endMatch(open);
           for(const p of open.players)p.ready=!!p.cpu;
         }else if(body.action==="answer"){
           const player=body.player;
@@ -830,7 +850,7 @@ export class PairingRooms {
       const open = requireOpen(room);
       const player = requirePlayer(open, playerId, tokenHash);
       if (player.seat) {
-        delete open.race;
+        endMatch(open);
         player.paired = false;
         delete player.phonePicks;
         if (usesSeatInvites(open)) {
