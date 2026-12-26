@@ -32,6 +32,7 @@ function Venue({ slug, player }: { slug:Slug; player:Avatar }) {
     const fallback = () => { abort.abort(); canvas.removeAttribute("data-ready"); };
     canvas.addEventListener("webglcontextlost",fallback,{signal});
     const timer = setTimeout(() => {
+      if (!canvas.getContext("webgl2",{antialias:true,alpha:false})) return;
       import("./[slug]/theatre").then(({mount}) => mount(canvas,slug,"keys",()=>state,signal)).catch(fallback);
     },120);
     return () => { clearTimeout(timer); abort.abort(); };
@@ -46,7 +47,7 @@ export function Spotlight() {
   const active = useSyncExternalStore(subscribe,hasRoom,()=>false);
   const [slug,set] = useState<Slug>("racing");
   const [recent,update] = useState<ReturnType<typeof visits>>([]);
-  const start = useRef(0);
+  const start = useRef<React.Touch | null>(null);
   useEffect(() => {
     const sync = () => update(visits());
     sync();
@@ -60,8 +61,16 @@ export function Spotlight() {
     slug === "football" ? "/penalties/solo?bot=" : "/dodgeball/solo?bot=";
   return <>
     <section className="spotlight" aria-label="Featured games" data-sport={slug}
-      onTouchStart={e=>{start.current=e.touches[0].clientX;}}
-      onTouchEnd={e=>{const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>70)step(dx<0?1:-1);}}>
+      onTouchStart={e=>{start.current=e.touches.length===1 ? e.touches[0] : null;}}
+      onTouchCancel={()=>{start.current=null;}}
+      onTouchEnd={e=>{
+        const from=start.current;
+        start.current=null;
+        if (!from) return;
+        const dx=e.changedTouches[0].clientX-from.clientX;
+        const dy=e.changedTouches[0].clientY-from.clientY;
+        if(Math.abs(dx)>Math.max(70,Math.abs(dy)*1.5)) step(dx<0?1:-1);
+      }}>
       <Venue key={slug+player} slug={slug} player={player}/>
       <div className="spot-copy" key={slug} aria-live="polite">
         <div className="spot-place"><Flag size={17} fill="currentColor"/>{place}</div>

@@ -126,3 +126,15 @@
   }
   .library .open-game:is(:hover,:focus-visible)::after { background-position:-5% 0; }
 }
+@property --sport {
+  syntax:"<color>";
+  inherits:true;
+  initial-value:#ffcd18;
+}
+@media(min-width:761px) {
+  .library .spotlight[data-sport=boxing] h2 { font-size:min(7.9vw,126px); }
+  .library .spotlight[data-sport=boxing] h2 em { display:inline; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .library .spotlight { transition:--sport .65s ease; }
+}
