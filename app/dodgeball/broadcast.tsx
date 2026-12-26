@@ -1,3 +1,4 @@
+import { Portrait } from "../profile/profile";
 import { RotateCcw, Play } from "lucide-react";
 import type { Seat } from "@/lib/pairing/lobby";
 import type { Rally } from "./rally";
@@ -49,9 +50,7 @@ export function Results({
     <section className="db-results" data-winner={s.winner}>
       <header>
         Final score{" "}
-        <b>
-          {s.score[0]} – {s.score[1]}
-        </b>
+        <b><span>Gold {s.score[0]}</span> · <span>Crimson {s.score[1]}</span></b>
       </header>
       <h1>{s.winner < 0 ? "Match drawn" : s.winner ? "Crimson win" : "Gold win"}</h1>
       <table>
@@ -66,9 +65,12 @@ export function Results({
         <tbody>
           {s.players.map((p, i) => (
             <tr key={i}>
-              <th>
-                <i>P{i + 1}</i>
-                {players[i]?.name ?? "Player " + (i + 1)}
+              <th scope="row">
+                <div className="db-athlete">
+                  <Portrait id={players[i]?.bot ?? "dodgeball"}/>
+                  <span title={players[i]?.name}>{players[i]?.name ?? "Player " + (i + 1)}</span>
+                  <i>{players[i]?.cpu ? "CPU" : "P"+(i+1)}</i>
+                </div>
               </th>
               <td>{p.hits}</td>
               <td>{p.catches}</td>

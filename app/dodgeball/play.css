@@ -355,3 +355,26 @@
   max-width: 76%;
   white-space: pre-wrap;
 }
+
+.db-results {
+  border:1px solid #ffffff26;box-shadow:0 18px 64px #0c06095e;
+  background:linear-gradient(145deg,#403335fa,#1c171cf7 46%);
+  max-height:92dvh;overflow:auto;
+  & header b {font-size:1.05em;line-height:2;}
+  & header span {display:inline-block;background:#ffda3d;color:#271917;border-radius:8px;padding:0 .65em;}
+  & header span+span {background:#ff7165;}
+  & table {table-layout:fixed;}
+  & thead th {font-weight:650;font-size:.94em;padding-inline:0;}
+  & th:first-child {width:46%;}
+  & td {font:770 1.08em var(--arcade-font-display);font-variant-numeric:tabular-nums;}
+  & tbody tr:nth-child(3) {border-top:2px solid #fffaef55;}
+  & .db-athlete {display:flex;align-items:center;gap:.55em;}
+  & .db-athlete img {width:2em;border-radius:30%;background:#ffda3d;}
+  & tr:nth-child(n+3) img {background:#ff7165;}
+  & .db-athlete span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  & .db-athlete i {font-size:.68em;font-style:normal;}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .db-results {animation:summary-in .45s cubic-bezier(.2,.88,.35,1) both;}
+  @keyframes summary-in {from {opacity:0;transform:translateY(20px);}}
+}
