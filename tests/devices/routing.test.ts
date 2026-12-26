@@ -6,7 +6,7 @@ import { proxy, config } from "../../proxy";
 import { playable } from "../../app/games/catalogue";
 
 const base = "https://arcade.example";
-const pages = ["/games", "/lobby?join=1", "/track", "/track/solo?kart=ghost", "/boxing?fighter=lucky",
+const pages = ["/games", "/lobby/solo", "/lobby?join=1", "/track", "/track/solo?kart=ghost", "/boxing?fighter=lucky",
   "/games/football", "/penalties", "/penalties/solo?bot=flare", "/dodgeball", "/dodgeball/solo?bot=ember", "/dodgeball/practice?bot=tank"];
 
 function visit(url: string, userAgent: string, mobile?: string, cookie?: string) {

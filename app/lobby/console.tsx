@@ -235,7 +235,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
   const duel = room.game === "Boxing" || room.game === "Penalties";
   const needsPair = duel && room.players.length !== 2;
   const capacity = duel && room.players.length <= 2 ? 2 : room.capacity;
-  const totals = <><Users size={17}/>{room.players.length}/{capacity} players · {count} ready</>;
+  const totals = room.solo && !room.game ? <><Gamepad2 size={18}/> Solo lobby</> : <><Users size={17}/>{room.players.length}/{capacity} players · {count} ready</>;
   const invitation = seconds>0 ? <Invitation host={room.host.name} game={gameLabel ?? ""} key={code} seconds={seconds} url={link.href}
     done={()=>{ close(); notify("Invitation link copied"); }}/> :
     <button disabled={busy} className="play" onClick={()=>change("renew")}>Refresh invitation</button>;
@@ -363,7 +363,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
         {compact && room.players.length > 1
           ? <button className="room-total" onClick={() => setPanel("players")}>{totals}</button>
           : <strong>{totals}</strong>}
-        {(offline || error || !(host && room.game==="Racing" && count===room.players.length && count>=2)) && <small>{offline ? "Reconnecting…" : error || (!room.game ? host ? "Choose a game to unlock character picks" : "Waiting for the host to choose a game" : needsPair ?
+        {(offline || error || !(host && room.game==="Racing" && count===room.players.length && count>=2)) && <small>{offline ? "Reconnecting…" : error || (!room.game ? room.solo ? "Choose a game to bring in your CPU opponents" : host ? "Choose a game to unlock character picks" : "Waiting for the host to choose a game" : needsPair ?
           (room.players.length<2 ? (room.game === "Boxing" ? "Add a second boxer to fight" : "Add a second player for the shootout") : gameLabel+" needs exactly two players") : waiting ? room.game==="Dodgeball" ? `${waiting} choosing controls` : `${waiting} waiting for a phone` :
           room.game==="Racing" && room.players.length<2 ? "Add a second driver to race" :
           count > 0 && count === room.players.length ? (!host && room.game==="Racing" ? "Waiting for host to start" : "Everyone is ready") :

@@ -100,8 +100,8 @@ export function Lineup({ room, focusId, invite, remove, screen, edit, canRemove 
         </b>
         {invite && p.id!=="host" && <small className="seat-detail">
           {p.team && <span className="team-marker" data-team={p.team}>{p.team}</span>}
-          {!grouped && !focusId && <>Screen {p.screen ?? 1}{p.bot && " · " + avatarName(p.bot)}</>}
-          {(grouped || focusId) && !p.team && p.bot && avatarName(p.bot)}
+          {!room.solo && !grouped && !focusId && <>Screen {p.screen ?? 1}{p.bot && " · " + avatarName(p.bot)}</>}
+          {(room.solo || grouped || focusId) && !p.team && p.bot && avatarName(p.bot)}
         </small>}
       </span>)}</div>
     </div>
