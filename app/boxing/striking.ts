@@ -102,7 +102,12 @@ function stance(
     rear || upper ? Math.sin(Math.PI * Math.min(progress, 1)) ** 2 : 0;
   const speed = Math.min(1, Math.hypot(p.vx, p.vz) / 2.8);
   const phase = p.travel * 5.6;
-  const breath = Math.sin(6 * time + index * 2);
+  const tempo = time * (index ? 6.8 : 6.2) + index * 2;
+  const breath = Math.sin(tempo);
+  const loose = (1 - reach) * (1 - speed * 0.7) * (guard ? 0.25 : 1) *
+    (1 - smoothstep(p.stun, 0, 0.08));
+  const bounce = loose * Math.sin(tempo * 1.84);
+  const weave = loose * Math.sin(tempo * 0.57);
   const incoming = other.action;
   const since = incoming ? other.elapsed - contactTime(incoming) : -1;
   const strikingNow = incoming && moves[incoming][2] && since >= -1e-8;
@@ -126,18 +131,20 @@ function stance(
   const turn =
     lerp(-0.19, -hand * (rear ? 1.01 : 0.98), reach) + hand * load * 0.22;
   const dip = (upper ? 0.19 : 0.05) * load + (guard ? 0.05 : 0);
+  // Keep the feet still while the hips and hands work independently.
+  athlete.position.x = 0.047 * weave;
   athlete.position.y =
     1.045 +
-    0.016 * breath -
+    0.016 * breath + 0.031 * bounce -
     dip -
     0.045 * speed * Math.abs(Math.sin(phase)) -
     transfer * 0.075;
-  athlete.position.z = shift;
+  athlete.position.z = shift + 0.028 * weave;
   athlete.rotation.y = turn * 0.27;
   body.rotation.set(
     0.055 + transfer * 0.24 + dip * 0.8 - recoil * 0.26,
-    turn * 0.73 + recoilSide * 0.16 * recoil,
-    0.03 * breath - hand * reach * 0.1 + recoilSide * 0.12 * recoil,
+    turn * 0.73 + 0.091 * weave + recoilSide * 0.16 * recoil,
+    0.03 * breath + 0.028 * weave - hand * reach * 0.1 + recoilSide * 0.12 * recoil,
   );
   head.rotation.set(
     0.025 - recoil * (incoming === "Uppercut" ? 0.47 : 0.26),
@@ -174,14 +181,14 @@ function stance(
     // Solve a wrist target rather than scaling the arms. Short-range punches
     // keep a bent elbow. The uppercut dips below the guard before rising.
     const wrist = new Vector3(
-      side * (guard ? 0.24 : 0.39),
+      side * (guard ? 0.24 : 0.39) + 0.055 * weave,
       1.76 +
         0.39 * high -
         dip +
-        breath * 0.024 +
+        breath * 0.024 + bounce * 0.031 + side * weave * 0.032 +
         (guard ? 0 : side * 0.05) -
         recoil * 0.13,
-      (side > 0 ? 0.64 : 0.55) + high * 0.06 - recoil * 0.16,
+      (side > 0 ? 0.64 : 0.55) + high * 0.06 + 0.04 * side * bounce - recoil * 0.16,
     );
     if (active && a) {
       wrist.y -= load * (upper ? 0.34 : 0.045);
