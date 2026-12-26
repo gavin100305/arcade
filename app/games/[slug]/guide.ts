@@ -48,7 +48,7 @@ export const guides = {
     rooms: "2 fighters",
     pitch:
       "Walk through the crowd, step into the ring and read your rival. Make them miss, then land the counter that wins the round.",
-    challenge: "Fight a CPU opponent over a best-of-three bout. Choose Rookie, Pro or Champion in the lobby.",
+    challenge: "Pick Rookie, Pro or Champion. Set the bout length in the lobby and win a majority of the rounds to take the belt.",
     heading: "Inside the arena",
     views: [
       [
@@ -111,11 +111,11 @@ export const guides = {
     role: "player",
     solo: "Solo match",
     headline: "Own the court",
-    rooms: "4 players · 2 vs 2",
+    rooms: "2–4 players · 2 vs 2",
     pitch:
       "Rush the centre line with your teammate. Dodge a throw, catch one to bring your partner back and win two rounds for your team.",
     challenge:
-      "Team up with a CPU partner against two rivals. Practise your timing in a solo drill before the match.",
+      "Play solo or bring friends. With two or three players, the host can choose Rookie, Pro or Champion for the CPU teammates who fill the open spots.",
     heading: "Read the court",
     views: [
       [

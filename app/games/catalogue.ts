@@ -1,9 +1,9 @@
 export const games = [
   { id: "racing", athlete: null, title: "Car Racing", players: "1–4", copy: "Race three computer drivers on your laptop or host a room for friends. Chase boosts and brake early for tight turns." },
-  { id: "boxing", athlete: "king", title: "Boxing", players: "1–2", copy: "Read the windup, slip past a punch and land your counter. Beat the computer or a friend in a best-of-three bout." },
+  { id: "boxing", athlete: "king", title: "Boxing", players: "1–2", copy: "Read the windup, slip past a punch and land your counter. Set the rounds and take on the computer or a friend." },
   { id: "football", athlete: "volley", title: "Penalty Shootout", players: "1–2", copy: "Pick a corner while the keeper chooses where to dive. Both choices stay secret until the kick." },
   { id: "bowling", athlete: "pinny", title: "Bowling", players: "2–4", copy: "Swipe to roll, curve your shot and watch the pins scatter. Everyone gets a lane on the same screen." },
-  { id: "dodgeball", athlete: "ember", title: "Dodgeball", players: "1 or 4", copy: "Race for the ball, duck a throw or catch it to bring your teammate back. Win two rounds with a CPU partner or play 2 vs 2 with friends." },
+  { id: "dodgeball", athlete: "ember", title: "Dodgeball", players: "1–4", copy: "Race for the ball, duck a throw or catch it to bring your teammate back. Win two rounds with a CPU partner or play 2 vs 2 with friends." },
 ] as const;
 
 export type Game = typeof games[number];
