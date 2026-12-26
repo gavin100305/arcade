@@ -18,7 +18,7 @@ export function RoomName({ name, busy, save, cancel }: {
     event.preventDefault();
     if (!busy && validName(draft) && (draft.trim()===name || await save(draft.trim()))) close();
   }}>
-    <label>Room name<input autoComplete="nickname" value={draft} maxLength={48} disabled={busy}
+    <label>Player name<input autoComplete="nickname" value={draft} maxLength={48} disabled={busy}
       onFocus={e=>e.target.select()} onChange={e=>setDraft(e.target.value)} aria-invalid={!validName(draft)}/></label>
     <p>{validName(draft) ? "Only changes your name in this room." : "Use 1–24 characters on one line."}</p>
     <div><button type="button" disabled={busy} onClick={close}>Cancel</button>

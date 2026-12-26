@@ -52,7 +52,7 @@ Win two rounds. Rush the center stripe to pick up a ball. Release a throw within
 
 ## Boxing
 
-Open [the arena](https://grabarcade.vercel.app/boxing) on a laptop. **Test controls** starts untimed practice against a moving partner. Choose **Rookie**, **Pro**, or **Champion**, then press **Fight CPU** for a best-of-three bout. Higher levels react faster and anticipate repeated attacks. Damage and stamina costs stay the same.
+Open [the arena](https://grabarcade.vercel.app/boxing) on a laptop. **Test controls** starts untimed practice against a moving partner. Choose **Rookie**, **Pro**, or **Champion**, then press **Fight CPU**. The host can set a single round or a best-of-three, five, seven or nine series in the lobby. The default is best of three. Drawn rounds are replayed. Rematches keep the same format. Higher levels react faster and anticipate repeated attacks. Damage and stamina costs stay the same.
 
 | Action | Keyboard |
 | --- | --- |

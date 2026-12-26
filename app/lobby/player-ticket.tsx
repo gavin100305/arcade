@@ -73,7 +73,7 @@ export function PlayerTicket({ player, invite, busy, error, renew, keyboard, clo
       {!busy && <button onClick={() => { setCopied(false); renew(); }}><RefreshCw size={16} /> {invite ? "New code" : "Generate code"}
         {seconds > 0 && ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}</button>}
       {error && <p role="alert">{error}</p>}
-      <div className="ticket-stub">Scan with your camera, or open <strong>{invite ? new URL(invite.joinUrl).host : "Arcade"}/join</strong> on the phone and choose Room code.</div>
+      <div className="ticket-stub">Scan with your camera, or open <strong>{invite ? new URL(invite.joinUrl).host : "Arcade"}/join</strong> on the phone and choose Enter phone code.</div>
     </>}
   </dialog>;
 }

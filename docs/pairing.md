@@ -4,7 +4,9 @@ From `/lobby`, choose **Couch** for one shared laptop, **Online** for one player
 
 In Online and Hybrid rooms, the host can use **Share room link** next to the room code. The URL carries the eight digits in a fragment. A friend opens the link on a laptop and confirms **Connect laptop** before pairing their phone. A link using a private network address only works on that network.
 
-In Couch and new Hybrid rooms, adding a player opens that seat’s QR and **Player code**. Use **Pair phone** on your laptop to pair an existing local player. In Online, **Pair phone** opens that laptop’s phone invite. On a phone, scan the QR or open `/join`, select **Room code**, and enter the digits shown below the QR. Confirm the assigned player to connect. Refreshing a seat’s code expires its old QR and code. It preserves the laptop room code and other players’ tickets.
+In Couch and new Hybrid rooms, adding a player opens that seat’s QR and **Player code**. Use **Pair phone** on your laptop to pair an existing local player. In Online, **Pair phone** opens that laptop’s phone invite. On a phone, scan the QR or open `/join`, select **Enter phone code**, and enter the digits shown below the QR. Confirm the assigned player to connect. Refreshing a seat’s code expires its old QR and code. It preserves the laptop room code and other players’ tickets.
+
+To change your display name in the lobby, tap the pencil next to your name on a paired phone. On a laptop, open the player menu and choose **Edit name**. Changes apply to the current room and preserve your character, pairing and ready status. Once play starts, return to the lobby to rename a player.
 
 A scan opens `/join#room=<id>&invite=<token>`. The phone reads the fragment locally and clears it after saving the membership in session storage. Opening `/join` again in that tab restores the player. Choosing **Leave room** on the phone disconnects the controller and keeps its seat in the lineup. Leaving a secondary laptop removes everyone in its group.
 
