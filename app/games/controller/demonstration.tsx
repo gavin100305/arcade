@@ -11,6 +11,7 @@ import type { Slug } from "../catalogue";
 import "../../couch/controller.css";
 import "../../boxing/boxing.css";
 import "../../boxing/controller.css";
+import "./demonstration.css";
 
 const players = ["Ember", "Dash", "Orbit", "Tank"].map((name, id) => ({ name, id: String(id), color: "" }));
 const ignore = () => {};

@@ -1,0 +1,67 @@
+/* The guide renders the real pads at phone resolution. Emphasise the
+   active control without dispatching presses or generating haptics. */
+.controller-demo {
+  & .boxing-pad [data-train=true],
+  & [data-throw=true] .db-fire,
+  & [data-catch=true] .db-defense button:first-child,
+  & [data-direction=right] [data-key=right],
+  & [data-pedal=gas] [data-key=gas],
+  & [data-pedal=drift] [data-key=drift],
+  & [data-pedal=brake] [data-key=brake] {
+    outline: 4px solid white;
+    outline-offset: 3px;
+    filter: brightness(1.15) drop-shadow(0 0 10px #fff6);
+  }
+  & .pk-touch > svg path { stroke-dasharray: 1 4; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .controller-demo {
+    & .db-stick i,
+    & .foot-stick span {
+      animation: guide-steer 6s ease-in-out infinite;
+    }
+    & .pk-touch > svg path {
+      stroke: #ffdf51;
+      stroke-width: 5px;
+      stroke-dasharray: 106;
+      animation: guide-swipe 3s ease-in-out both;
+    }
+    & .pk-touch::after {
+      content: "";
+      position: absolute;
+      width: 32px;
+      aspect-ratio: 1;
+      translate: -50% -50%;
+      border-radius: 50%;
+      border: 3px solid white;
+      background: #fff8;
+      box-shadow: 0 0 0 10px #fff3;
+      left: 50%;
+      animation: guide-thumb 3s ease-in-out both;
+    }
+    & .boxing-pad button[data-train=true],
+    & [data-throw=true] .db-fire,
+    & [data-catch=true] .db-defense button:first-child {
+      animation: guide-press .24s ease-out both;
+    }
+  }
+}
+@keyframes guide-press {
+  50% { scale: .92; }
+}
+@keyframes guide-steer {
+  0%, 27%, 72%, 100% { translate: 0; }
+  12%, 16% { translate: 32% -25%; }
+  52%, 58% { translate: -38% 12%; }
+}
+@keyframes guide-swipe {
+  0%, 24% { stroke-dashoffset: 105; }
+  53%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes guide-thumb {
+  0%, 12% { top: 86%; opacity: 0; }
+  24% { top: 86%; opacity: 1; }
+  50%, 62% { top: 40%; opacity: 1; }
+  75%, 100% { top: 40%; opacity: 0; }
+}
