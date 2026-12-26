@@ -103,7 +103,7 @@ export function BoxingController({
           ))}
         </div>
         <div className="pad-round">
-          <small>Round {info.rank || 1}</small>
+          <small>Round {info.rank || 1}/{race.boxingRounds ?? 3}</small>
           <b role="status" data-landed={landed}>
             {info.phase === "finished"
               ? "Final"

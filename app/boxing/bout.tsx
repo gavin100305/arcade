@@ -64,7 +64,7 @@ export function Bout({
     if (network) link.current?.sync(network.race);
   }, [network]);
   const canvas = useRef<HTMLDivElement>(null);
-  const [m, set] = useState(match),
+  const [m, set] = useState(() => match(initial?.race.boxingRounds)),
     [serial, replay] = useState(0);
   const input = useRef(latch());
   const heading = useRef(still);
@@ -106,7 +106,7 @@ export function Bout({
         const view = display;
         dispose = view.dispose;
         const think = partner(level),
-          state = match(),
+          state = match(initial?.race.boxingRounds),
           step = fixedClock();
         if (practice) state.phase = "fight";
         if (initial) state.phase = "walkout";
@@ -291,7 +291,7 @@ export function Bout({
             </div>
           ))}
           <time>
-            R{m.round} · {Math.ceil(m.seconds)}
+            R{m.round}/{m.bestOf} · {Math.ceil(m.seconds)}
           </time>
         </header>
       )}
