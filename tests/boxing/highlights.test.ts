@@ -66,3 +66,28 @@ test("the scorecard counts a full streak while damage stops scaling after four",
   assert.equal(m.stats[0].best, 5);
   assert.equal(m.players[1].hp, 100 - 4 - 5 - 6 - 7 - 7);
 });
+
+test("the replay advances between recorded ticks and slows into the contact frame", () => {
+  const clip = highlights();
+  const m = match();
+  advance(m, 3);
+  m.players[1].downs = 1;
+  m.players[1].hp = 4;
+  for (let n = 0; n < 66; n++) {
+    combat(m, [n === 60 ? "Jab" : null], 1 / 60);
+    clip(m);
+  }
+  for (let n = 0; n < 60; n++) {
+    combat(m, [], 1 / 60);
+    clip(m);
+  }
+  advance(m, 10);
+  assert.equal(m.phase, "replay");
+  m.age = 1.55;
+  assert.equal(clip(m)?.phase, "count");
+  assert.equal(clip(m)?.players[0].action, "Jab");
+  m.age += 1 / 60;
+  const next = clip(m)!;
+  assert.ok(next.age > 0 && next.age < 1 / 180);
+  assert.equal(m.phase, "replay");
+});
