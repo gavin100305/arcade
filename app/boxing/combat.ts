@@ -71,11 +71,19 @@ export function combat(
   if (m.phase !== "fight") {
     for (const p of m.players) {
       p.vx = p.vz = 0;
-      p.action = p.held = null;
+      p.held = null;
+      // Play out the decisive swing on the simulation clock, even if
+      // rendering missed its contact tick. No fresh attacks during a count.
+      if (m.phase === "count" && p.action && p.connected &&
+          p.elapsed + dt < moves[p.action][0]) {
+        p.elapsed += dt;
+        continue;
+      }
+      p.action = null;
       p.hand = p.fatigue = 0;
       p.queued = null;
       p.buffer = 0;
-      p.stun = 0;
+      p.stun = m.phase === "count" ? Math.max(0, p.stun - dt) : 0;
       p.combo = 0;
       p.chain = 0;
       p.blocked = p.connected = p.countering = false;

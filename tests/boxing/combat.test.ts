@@ -174,3 +174,17 @@ test("guard tapping cannot cancel a missed slam into another strike", () => {
   for (let i = 0; i < 51; i++) combat(m, [i === 47 ? "Block" : "Slam"], 1 / 60);
   assert.equal(m.stats[0].thrown, 1);
 });
+
+test("the decisive cross follows through during the count without a second hit", () => {
+  const m = match();
+  advance(m, 3);
+  m.players[1].hp = 7;
+  for (let n = 0; n < 9; n++) combat(m, ["Cross"], 1 / 60);
+  assert.equal(m.phase, "count");
+  for (let n = 0; n < 8; n++) combat(m, ["Jab", "Kick"], 1 / 60);
+  assert.equal(m.players[0].action, "Cross");
+  assert.ok(m.players[0].elapsed > 0.27);
+  for (let n = 0; n < 26; n++) combat(m, ["Jab", "Kick"], 1 / 60);
+  assert.equal(m.players[0].action, null);
+  assert.deepEqual(m.stats.map(s => s.thrown), [1, 0]);
+});
