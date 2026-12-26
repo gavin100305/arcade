@@ -52,7 +52,9 @@ test("pairing HTTP routes support create, scan, join, roster, reconnect, leave a
     const bootstrap = await request(scan.pathname, "GET");
     assert.equal(bootstrap.status, 200);
     assert.match(bootstrap.headers.get("content-type") ?? "", /^text\/html/);
-    assert.match(await bootstrap.text(), /Open camera/);
+    const joinPage = await bootstrap.text();
+    assert.match(joinPage, /Scan QR code/);
+    assert.match(joinPage, /Enter phone code/);
 
     const playerToken = randomBytes(32).toString("base64url");
     const otherToken = randomBytes(32).toString("base64url");
