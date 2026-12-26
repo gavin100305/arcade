@@ -21,7 +21,18 @@ const bodyFont = localFont({
 
 export const viewport: Viewport = { themeColor: "#191715" };
 
+const shareImage = {
+  url: "/arcade-game-night-light.jpg",
+  type: "image/jpeg",
+  width: 1200,
+  height: 630,
+  alt: "Arcade. Your phone is the controller. Wave greets you between a robot boxer and a footballer.",
+};
+
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.ARCADE_PAIRING_ORIGIN || "https://grabarcade.vercel.app"),
+  openGraph: { type: "website", siteName: "Arcade", images: [shareImage] },
+  twitter: { card: "summary_large_image", images: [shareImage] },
   title: "Arcade",
   appleWebApp: { capable: true, title: "Arcade" },
   description: "A browser-based arcade where phones become controllers.",
