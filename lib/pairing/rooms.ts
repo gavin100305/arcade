@@ -140,6 +140,21 @@ function addSeat(room: OpenRoom, screen: number, seat: NonNullable<StoredPlayer[
   return player;
 }
 
+// Keep the host seat (including its phone token) when changing sports.
+// Only CPU seats are disposable. No rivals exist until a game is chosen.
+function fillSoloSeats(room: OpenRoom) {
+  room.players = room.players.filter(player => !player.cpu);
+  room.capacity = !room.game ? 1 : room.game === "Boxing" || room.game === "Penalties" ? 2 : 4;
+  assignBots(room);
+  while (room.players.length < room.capacity) {
+    const rival = addSeat(room, 1, "guest");
+    delete rival.seat;
+    rival.name = "CPU " + (room.players.length - 1);
+    rival.cpu = true;
+    rival.ready = true;
+  }
+}
+
 function teamsByLaptop(players: StoredPlayer[]) {
   const groups = new Map<number, StoredPlayer[]>();
   for (const player of players) {
@@ -326,7 +341,7 @@ export class PairingRooms {
     throw new PairingError(503, "room_busy", "The room is busy. Try again.");
   }
 
-  async create(capacity: number, origin: string, mode: Mode = "Hybrid", host?: Host, seated = false, solo?: SoloGame, track?: Race["track"], initialGame?: SoloGame) {
+  async create(capacity: number, origin: string, mode: Mode = "Hybrid", host?: Host, seated = false, solo?: SoloGame | true, track?: Race["track"], initialGame?: SoloGame) {
     const hostToken = createToken();
     const hostHash = digest(hostToken);
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -336,7 +351,7 @@ export class PairingRooms {
       const laptop = !solo && seated && mode !== "Couch" ? await prepareCode(this.store,id,now + INVITE_TTL) : undefined;
       const room: OpenRoom = {
         ...(solo && { solo: true }),
-        game: solo ?? initialGame, track,
+        game: solo === true ? undefined : solo ?? initialGame, track,
         seated, ...(seated && mode === "Hybrid" && { hybridSeatPairing: true }), laptopHash: laptop && digest(laptop.token),
         id,
         hostHash,
@@ -350,15 +365,7 @@ export class PairingRooms {
         players: [],
       };
       if (seated) addSeat(room, 1, "host", host ?? hostProfile(null));
-      if (solo) {
-        while (room.players.length < capacity) {
-          const rival = addSeat(room, 1, "guest");
-          delete rival.seat;
-          rival.name = "CPU " + (room.players.length - 1);
-          rival.cpu = true;
-          rival.ready = true;
-        }
-      }
+      if (solo) fillSoloSeats(room);
       if (await this.store.write(id, null, JSON.stringify(room), room.expiresAt)) {
         return { room: roomView(room), hostToken, invite: { code, laptopCode:laptop?.code, joinUrl, qrCode, expiresAt: room.inviteExpiresAt } };
       }
@@ -672,11 +679,12 @@ export class PairingRooms {
         }
         next = { ...open, players: open.players.filter(p => p.id !== remove) };
         if (target && hybridTeamGame(next)) resetLineupTeams(next);
-      } else if (validGame(game) && !open.solo) {
+      } else if (validGame(game) && (!open.solo || game !== "Bowling")) {
         if (open.game === game) return { value: roomView(open) };
         next = { ...open, game, players: open.players.map(p => ({ ...p, bot: undefined, manual: false, ready: false })) };
-        assignBots(next);
         resetLineupTeams(next);
+        if (next.solo) fillSoloSeats(next);
+        else assignBots(next);
         for(const p of next.players) delete p.keyboard;
       } else throw new PairingError(400, "invalid_game", "Choose a game.");
       return { next, value: roomView(next) };

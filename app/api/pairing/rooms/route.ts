@@ -6,7 +6,7 @@ export function POST(request: Request) {
   return handlePairing(async () => {
     const body = await readJson(request);
     if (body.solo !== undefined) {
-      if (body.solo !== "Penalties" && body.solo !== "Racing" && body.solo !== "Boxing" && body.solo !== "Dodgeball")
+      if (body.solo !== true && body.solo !== "Penalties" && body.solo !== "Racing" && body.solo !== "Boxing" && body.solo !== "Dodgeball")
         throw new PairingError(400, "invalid_game", "Choose a supported solo game.");
       const track = body.solo === "Racing" && validTrack(body.track) ? body.track : undefined;
       const size = body.solo === "Boxing" || body.solo === "Penalties" ? 2 : 4;

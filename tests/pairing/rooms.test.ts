@@ -701,3 +701,33 @@ test("game pages seed the host pick and circuit without changing ordinary room c
     assert.ok(!room.solo && !room.race);
   }
 });
+
+test("Solo starts with a profile, keeps its phone and resizes the CPU roster in place", async () => {
+  const { rooms } = fixture();
+  const { room, hostToken, invite } = await rooms.create(4, origin, "Online", undefined, true, true);
+  const host = room.players[0];
+  assert.equal(room.game, null);
+  assert.equal(room.players.length, 1);
+  assert.equal(host.bot, undefined);
+  assert.equal(invite.laptopCode, undefined);
+  const phone = token();
+  const resolved = await rooms.resolveCode(invite.code, "solo");
+  await rooms.join(room.id, resolved.invite, phone, "Player");
+  const switchTo = (game: string) => rooms.manage(room.id,hostToken,game,undefined);
+  await assert.rejects(switchTo("Bowling"), {code:"invalid_game"});
+  await assert.rejects(rooms.race(room.id,hostToken,{action:"start"}), {code:"not_ready"});
+  for (const game of ["Racing","Boxing","Dodgeball","Penalties","Racing"]) {
+    const next = await switchTo(game);
+    assert.equal(next.players.length, game === "Racing" || game === "Dodgeball" ? 4 : 2);
+    assert.equal(next.capacity, next.players.length);
+    assert.equal(next.players[0].id,host.id);
+    assert.ok(next.players[0].paired && !next.players[0].ready);
+    assert.ok(next.players.slice(1).every(p => p.cpu && p.ready));
+    assert.equal(new Set(next.players.map(p=>p.bot)).size,next.capacity);
+    const view = await rooms.playerLobby(room.id,host.id,phone,{game,bot:next.players[0].bot,ready:true});
+    assert.equal(view.game,game);
+    assert.ok(view.players.every(p=>p.ready));
+  }
+  await rooms.race(room.id,hostToken,{action:"start"});
+  await assert.rejects(switchTo("Boxing"),{code:"race_active"});
+});
