@@ -115,3 +115,14 @@
     @keyframes shelf-exit { to { translate:0 12%; opacity:0; } }
   }
 }
+@media(prefers-reduced-motion:no-preference) {
+  .cup-tease[data-arrive] { animation:feature-in .75s var(--arrive) backwards; }
+  .library .cartridge[data-arrive] { --deal:calc(35ms + var(--slot) * 48ms); }
+  .library .open-game { position:relative; }
+  .library .open-game::after {
+    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    background:linear-gradient(113deg,transparent 37%,#ffffff45 49%,transparent 60%) 105% 0/300% 100% no-repeat;
+    transition:background-position .7s cubic-bezier(.24,.7,.22,1);
+  }
+  .library .open-game:is(:hover,:focus-visible)::after { background-position:-5% 0; }
+}

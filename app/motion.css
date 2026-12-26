@@ -126,10 +126,10 @@
     --entry-y: -14px;
     animation: arcade-dock 330ms var(--arrive) backwards;
   }
-  .shelf-heading h1, .setup-lobby h1, .join-intro h1, .setup-form > h1 {
+  .shelf-heading[data-arrive] h1, .setup-lobby h1, .join-intro h1, .setup-form > h1 {
     animation: arcade-title 420ms var(--arrive) 35ms backwards;
   }
-  .library-filters, .setup-lobby > p, .setup-steps, .join-intro > p, .screen-entry,
+  .shelf-heading[data-arrive] .library-filters, .setup-lobby > p, .setup-steps, .join-intro > p, .screen-entry,
   .setup-form > :is(.name-field, .style-row, .scene-choices, .game-pick),
   .game-details, .start-panel, .join-code, .join-member, .pair-targets, .local-actions {
     animation: arcade-dock 330ms var(--arrive) 65ms backwards;
@@ -144,11 +144,11 @@
     &:nth-child(n+5) { --slot: 4; }
     &:nth-child(even) { --tilt: 3deg; }
   }
-  .library-grid .cartridge, .mode-list > button {
+  .library-grid .cartridge[data-arrive], .mode-list > button {
     --deal: calc(75ms + var(--slot) * 52ms);
     animation: arcade-deal 470ms var(--settle) var(--deal) backwards;
   }
-  .library-grid .screen .game-scene {
+  .library-grid [data-arrive] .screen .game-scene {
     animation: arcade-screen 335ms var(--arrive) calc(var(--deal) + 140ms) backwards;
   }
   .mode-art img { animation: arcade-peek 440ms var(--settle) calc(var(--deal) + 75ms) backwards; }

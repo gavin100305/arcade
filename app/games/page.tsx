@@ -87,6 +87,20 @@ export default function Library() {
   const results = games.filter(game => (!solo || supportsSolo(game)) && (!onlySaved || saved.includes(game.id)) &&
     [game.title, game.id, squads[game.id], ...teams[squads[game.id]].map(avatarName)]
       .some(text => text.toLowerCase().includes(query.trim().toLowerCase())));
+  const shelf = useRef<HTMLElement>(null);
+  const visibleGames = results.map(game => game.id).join(",");
+  useEffect(() => {
+    if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        if (entry.boundingClientRect.top > innerHeight * .15) entry.target.setAttribute("data-arrive", "");
+      }
+    }, {rootMargin:"0px 0px 32px"});
+    shelf.current!.querySelectorAll(".cartridge, .shelf-heading, [data-reveal]").forEach(node => observer.observe(node));
+    return () => observer.disconnect();
+  },[visibleGames]);
   return <div className="landing library">
     <Playfield/>
     <header className="library-bar">
@@ -101,7 +115,7 @@ export default function Library() {
         </div>
       </div>
     </header>
-    <main>
+    <main ref={shelf}>
       <Spotlight/>
       <div className="shelf-heading" id="cartridges">
         <h1>Game library<span>.</span></h1>
