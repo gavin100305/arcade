@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { UserRound } from "lucide-react";
@@ -55,7 +56,8 @@ export function useGuest() {
 
 export function Profile() {
   const guest = useGuest();
-  return <Link className="guest-trigger" href="/profile" aria-label="Player profile"
+  const library = usePathname() === "/games";
+  return <Link className="guest-trigger" href={library ? "/profile?from=games" : "/profile"} aria-label="Player profile"
     title={guest?.confirmed ? guest.username : "Create your profile"}>
     {guest?.confirmed ? <Badge guest={guest} /> : <UserRound />}
   </Link>;

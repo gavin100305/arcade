@@ -77,7 +77,7 @@ function AvatarPicker({ selected, choose }: { selected?: Avatar; choose: (id: Av
   );
 }
 
-function Editor({ guest }: { guest: Guest | null }) {
+function Editor({ guest, back }: { guest: Guest | null; back: "/" | "/games" }) {
   const router = useRouter();
   const [original] = useState(guest);
   const [draft, setDraft] = useState<Draft>(() => original?.confirmed ? original : emptyDraft());
@@ -103,7 +103,7 @@ function Editor({ guest }: { guest: Guest | null }) {
       setError("Couldn’t save on this browser. Allow local storage and try again.");
       return;
     }
-    router.replace(play ? "/games" : "/");
+    router.replace(play ? "/games" : back);
   }
   function roster(ids: readonly Avatar[], selected: Avatar | undefined, choose: (id: Avatar) => void) {
     return <div className="bot-picker">
@@ -204,7 +204,7 @@ function Editor({ guest }: { guest: Guest | null }) {
         </>}
         {(error || stale) && <p role="alert">{stale ? "Profile changed in another tab. Reload to continue." : error}</p>}
         <div className="setup-actions">
-          {step > 0 ? <button onClick={() => go(step - 1)}><ArrowLeft size={17} /> Back</button> : <Link href="/">Cancel</Link>}
+          {step > 0 ? <button onClick={() => go(step - 1)}><ArrowLeft size={17} /> Back</button> : <Link href={back} replace>Cancel</Link>}
           {!complete && <small>{named ? "Choose a bot" : "Enter a name"}</small>}
           {complete && step < 2 && <button disabled={stale} onClick={save}>{play ? "Save & play" : "Save profile"}</button>}
           {step < 2 ? <button className="play" disabled={!complete} onClick={() => go(step + 1)}>
@@ -220,12 +220,13 @@ function Editor({ guest }: { guest: Guest | null }) {
 
 export default function ProfilePage() {
   const guest = useGuest();
+  const back = guest !== undefined && new URLSearchParams(location.search).get("from") === "games" ? "/games" : "/";
   return <div className="landing setup">
     <Playfield />
     <header className="setup-header">
       <Link href="/" className="wordmark"><span className="bot-mark" aria-hidden><i /></span>Arcade</Link>
-      <Link href="/"><ArrowLeft size={17} /> Back home</Link>
+      <Link href={back} replace><ArrowLeft size={17} /> {back === "/games" ? "Game library" : "Back home"}</Link>
     </header>
-    {guest !== undefined && <Editor guest={guest} />}
+    {guest !== undefined && <Editor guest={guest} back={back} />}
   </div>;
 }
