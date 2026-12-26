@@ -21,6 +21,7 @@ import { Playfield } from "../playfield";
 import { RoadDemo } from "../road-demo";
 import { copyText } from "./clipboard";
 import { Invitation } from "./invitation";
+import { RoomName } from "./room-name";
 import { Setup } from "./setup";
 import { Modal, NewPlayer, Toast } from "./feedback";
 import type { Seat } from "@/lib/pairing/lobby";
@@ -255,6 +256,8 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
       }:undefined}
       renew={() => change("pair", { seatId: pairingPlayer.id })} close={() => { setSeatPair(undefined); setError(""); }}/>}
     {active && (!individualTickets || active.paired || active.keyboard) && <Modal title={active.name} busy={busy} close={close}>
+      <RoomName key={active.id} name={active.name} busy={busy}
+        save={name=>change("manage",{seatId:active.id,action:"rename",name})}/>
       {room.game ? <>
       <p>{gameLabel} · {active.bot ? avatarName(active.bot) : "Choose a character"}{active.team && ` · Team ${active.team}`}</p>
       <div className="local-picks">
@@ -286,7 +289,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
           <span>{player.name}</span>
           {player.seat && (player.screen ?? 1) === here &&
             <button disabled={busy} onClick={() => editPlayer(player)}>
-              {individualTickets && !player.paired && !player.keyboard ? "Pair" : room.game ? "Edit" : "Wave"}
+              {individualTickets && !player.paired && !player.keyboard ? "Pair" : "Edit"}
             </button>}
           {canRemove(player) && <button disabled={busy} aria-label={"Remove "+player.name} onClick={() => setPanel(player)}><X size={16}/></button>}
         </div>)}
