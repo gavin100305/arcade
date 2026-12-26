@@ -97,3 +97,12 @@ test("game previews show their pad under a phone identity without a pairing redi
     assert.ok(!html.includes("Scan QR code"), slug);
   }
 });
+
+test("unknown pages return the Arcade 404 with both recovery paths", { skip: !origin }, async () => {
+  const response = await fetch(new URL("/missing-arcade-page", origin), { redirect: "manual" });
+  assert.equal(response.status, 404);
+  const html = await response.text();
+  assert.ok(html.includes("Page not found"));
+  assert.ok(html.includes('href="/games?console=1"'));
+  assert.ok(html.includes('href="/join"'));
+});
