@@ -30,3 +30,24 @@ test("phone and laptop can rename their seat, but not an opponent or the stored 
   assert.equal(view.players[0].name, "Nova");
   assert.equal(host.name, "Ari");
 });
+
+test("boxing length is host-only, survives a rematch, and freezes at start", async () => {
+  const service = fixture();
+  const { room, hostToken } = await service.create(2, origin, "Online", undefined, true, "Boxing");
+  const format = (rounds:unknown, auth=hostToken) => service.race(room.id, auth, {action:"rounds",rounds});
+  assert.equal(room.boxingRounds,3);
+  await assert.rejects(format(5,"guest"));
+  for (const invalid of [0,2,4,10,11,3.5,"5",null])
+    await assert.rejects(format(invalid), {code:"invalid_rounds"});
+  for (const rounds of [1,3,5,7,9]) assert.equal((await format(rounds)).boxingRounds,rounds);
+  const [player] = room.players;
+  await service.playerLobby(room.id,player.id,hostToken,{game:"Boxing",bot:player.bot,ready:true},true);
+  const race = (await service.race(room.id,hostToken,{action:"start"})).race!;
+  assert.equal(race.boxingRounds,9);
+  await assert.rejects(format(3), {code:"race_active"});
+  await assert.rejects(service.playerLobby(room.id,player.id,hostToken,{action:"rename",name:"New"},true),{code:"race_active"});
+  await service.race(room.id,hostToken,{action:"decision",race:race.id});
+  const next=await service.playerLobby(room.id,player.id,hostToken,{action:"vote",yes:true,race:race.id},true);
+  assert.equal(next.race?.boxingRounds,9);
+  assert.notEqual(next.race?.id,race.id);
+});
