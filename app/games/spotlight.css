@@ -90,7 +90,7 @@
     & .spot-switch button { width:clamp(36px,10.6vw,46px); }
     & .spot-copy { width:100%; text-align:center; padding:22px 0 0; }
     & .spot-copy h2, & .spotlight[data-sport=football] h2 { font-size:clamp(45px,12.8vw,72px); margin:20px 0 14px; transform-origin:center; }
-    & .spot-copy h2 em { display:inline; }
+    & .spot-copy h2 em { display:inline-block; }
     & .spotlight:is([data-sport=football],[data-sport=racing]) h2 em { margin-left:.16em; }
     & .spotlight[data-sport=football] h2 { font-size:clamp(32px,9.5vw,55px); }
     & .spot-copy p { margin:auto; font-size:16px; }
@@ -111,7 +111,7 @@
     border-radius:7cqw 7cqw 12cqw 7cqw;
     box-shadow:inset 0 .6cqw .7cqw #fff9,0 1.7cqw #c99c30,0 4cqw 7cqw #30160530;
     color:#211b19; padding-inline:4cqw; pointer-events:none;
-    animation:case-away 920ms ease-in both;
+    animation:case-away 795ms ease-out both;
     &::after {
       content:""; position:absolute; inset:8.4cqw 2.4cqw 4.4cqw;
       background:#201e1e; border-radius:5cqw; box-shadow:0 .5cqw #fff9;
@@ -120,8 +120,8 @@
   .spot-stage { animation:case-deal 1.08s backwards, screen-mask 1.08s backwards; }
   .spot-stage .spot-venue { border-radius:inherit; mask-size:var(--opening-mask,100%) var(--opening-mask,100%); }
   @keyframes screen-mask {
-    0%, 61% { --opening-mask:300%; border-radius:4%; }
-    100% { --opening-mask:100%; border-radius:0; }
+    0%, 58% { --opening-mask:300%; border-radius:4%; }
+    81%, 100% { --opening-mask:100%; border-radius:0; }
   }
   @keyframes case-deal {
     0% { transform:translate(-19%,31%) rotate(-19deg) scale(.14); opacity:0; animation-timing-function:var(--arrive); }
@@ -130,7 +130,7 @@
     100% { transform:none; }
   }
   @keyframes case-away {
-    0%, 68% { opacity:1; }
+    0%, 78% { opacity:1; }
     100% { opacity:0; visibility:hidden; }
   }
   .spot-screen {
@@ -172,7 +172,7 @@
 }
 @media(min-width:761px) {
   .library .spotlight[data-sport=boxing] h2 { font-size:min(7.9vw,126px); }
-  .library .spotlight[data-sport=boxing] h2 em { display:inline; }
+  .library .spotlight[data-sport=boxing] h2 em { display:inline-block; }
 }
 @media(prefers-reduced-motion:no-preference) {
   .library .spotlight { transition:--sport .65s ease; }
@@ -181,4 +181,44 @@
   syntax:"<percentage>";
   inherits:true;
   initial-value:100%;
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  .spot-copy {
+    --beat: .5s;
+    & .spot-place { animation:feature-in .4s var(--arrive) var(--beat) backwards; }
+    & h2 > * {
+      display:inline-block;
+      transform-origin:left bottom;
+      animation:title-drive .62s var(--arrive) calc(var(--beat) + 45ms) backwards;
+    }
+    & h2 em { animation-delay:calc(var(--beat) + 125ms); }
+    & p { animation:feature-in .48s var(--arrive) calc(var(--beat) + 230ms) backwards; }
+    & .spot-actions a { animation:arcade-deal .45s var(--settle) calc(var(--beat) + 300ms) backwards; }
+    & .spot-actions a + a { --tilt:4deg; animation-delay:calc(var(--beat) + 375ms); }
+    & .spot-guide { animation:feature-in .45s var(--arrive) calc(var(--beat) + 430ms) backwards; }
+  }
+  .spotlight[data-switched] .spot-copy { --beat:-.09s; }
+  .spot-switch {
+    animation:dock-expand .5s var(--arrive) .71s backwards;
+    & button { animation:dock-pop .4s var(--settle) calc(.78s + var(--step,0) * 48ms) backwards; }
+    & button:nth-child(2), & button:nth-child(5) { --step:1; }
+    & button:first-child, & button:last-child { --step:2; }
+  }
+  .spot-foot { animation:arcade-dock .46s var(--arrive) .91s backwards; }
+  .library .shelf-heading:not(:target,:focus-within) { animation:arcade-dock .46s var(--arrive) 1s backwards; }
+  .spotlight:focus-within :is(.spot-switch,button,a), .spot-foot:focus-within { animation-delay:-2s; }
+  @keyframes title-drive {
+    from { opacity:0; translate:-.75em .32em; transform:skewX(-24deg) scaleX(1.18); clip-path:inset(-15% 100% -22% -20%); }
+    58% { opacity:1; translate:.06em 0; transform:skewX(4deg) scaleX(.97); clip-path:inset(-15% -20% -22% -20%); }
+    to { clip-path:inset(-15% -20% -22% -20%); }
+  }
+  @keyframes dock-expand {
+    from { opacity:0; scale:.18 .65; translate:0 26px; }
+    74% { opacity:1; scale:1.055 .96; translate:0 -4px; }
+  }
+  @keyframes dock-pop {
+    from { opacity:0; scale:.25; translate:0 20px; }
+    72% { opacity:1; scale:1.1; translate:0 -4px; }
+  }
 }
