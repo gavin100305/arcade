@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, Flag, Pause, Play, QrCode, Trophy } from "lucide-react";
+import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, Flag, Play, QrCode, Trophy } from "lucide-react";
 import { games, playable, type Slug } from "./catalogue";
 import { Portrait, useGuest } from "../profile/profile";
 import { type Avatar } from "../profile/guest";
@@ -57,7 +57,6 @@ export function Spotlight() {
   const [slug,select] = useState<Slug>("racing");
   const [switched,markSwitched] = useState(false);
   const section = useRef<HTMLElement>(null);
-  const [paused, setPaused] = useState(false);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     let onScreen = false;
@@ -90,7 +89,7 @@ export function Spotlight() {
   const step = (n:number) => set(slugs[(slugs.indexOf(slug)+n+slugs.length)%slugs.length]);
   return <>
     <section ref={section} className="spotlight" aria-label="Featured games" aria-roledescription="carousel"
-      data-rotating={visible && !paused} data-sport={slug} data-switched={switched || undefined}
+      data-rotating={visible} data-sport={slug} data-switched={switched || undefined}
       onTouchStart={e=>{start.current=e.touches.length===1 ? e.touches[0] : null;}}
       onTouchCancel={()=>{start.current=null;}}
       onTouchEnd={e=>{
@@ -107,7 +106,7 @@ export function Spotlight() {
         </div>
         <div className="spot-screen"><Venue key={slug+player} slug={slug} player={player}/></div>
       </div>
-      <div className="spot-copy" key={slug} aria-live={paused ? "polite" : "off"}>
+      <div className="spot-copy" key={slug} aria-live="off">
         <div className="spot-place"><Flag size={17} fill="currentColor"/>{place}</div>
         <h2 aria-label={game(slug).title}><span>{first}</span><em>{second}</em></h2>
         <p>{copy}</p>
@@ -124,15 +123,11 @@ export function Spotlight() {
           {id===slug && <svg aria-hidden="true" className="spot-clock" viewBox="0 0 48 48">
             <circle cx="24" cy="24" r="22" pathLength="1"
               onAnimationEnd={event=>{
-                if (event.animationName==="next-sport" && !paused && visible) step(1);
+                if (event.animationName==="next-sport" && visible) step(1);
               }}/>
           </svg>}
         </button>)}
         <button aria-label="Next game" onClick={()=>step(1)}><ChevronRight/></button>
-        <button className="spot-autoplay" aria-label={paused ? "Resume game rotation" : "Pause game rotation"}
-          onClick={()=>setPaused(value=>!value)}>
-          {paused ? <Play size={16} fill="currentColor"/> : <Pause size={16} fill="currentColor"/>}
-        </button>
       </div>
     </section>
     <div className="spot-foot">

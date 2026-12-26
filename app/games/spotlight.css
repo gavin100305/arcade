@@ -223,11 +223,9 @@
   }
 }
 
-.library .spot-switch .spot-autoplay, .spot-clock { display:none; }
+.spot-clock { display:none; }
 @media(prefers-reduced-motion:no-preference) {
   .library .spot-switch {
-    & .spot-autoplay { display:grid; background:transparent; width:34px; }
-    & .spot-autoplay:hover { background:#ffffff20; }
     & button[aria-pressed=true] { position:relative; outline:1px solid #ffffff60; }
   }
   .spot-clock {
