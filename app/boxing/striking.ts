@@ -195,15 +195,14 @@ function stance(
       wrist.z -= load * 0.08;
       wrist.x = lerp(wrist.x, side * 0.09, extend);
       wrist.y = lerp(wrist.y, upper ? 2.02 : 2.245, extend);
-      wrist.z = lerp(
-        wrist.z,
-        Math.max(
-          0.62,
-          Math.min(line.d, moves[a][4]) -
-            (other.action === "Block" ? 1.22 : upper ? 0.64 : 0.72),
-        ),
-        extend,
-      );
+      // The leading glove sits closer than the rear glove. Let the
+      // elbow fold at close range instead of punching through a block.
+      const blocked = other.action === "Block";
+      const offset = blocked
+        ? upper ? 1.17 : rear ? 1.3 : 1.24
+        : upper ? 0.64 : 0.72;
+      const depth = Math.min(line.d, moves[a][4]) - offset;
+      wrist.z = lerp(wrist.z, Math.max(blocked ? 0.32 : 0.62, depth), extend);
     }
     wrist
       .sub(athlete.position)
