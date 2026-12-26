@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, Flag, Play, QrCode, Trophy } from "lucide-react";
+import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, Flag, Pause, Play, QrCode, Trophy } from "lucide-react";
 import { games, playable, type Slug } from "./catalogue";
 import { Portrait, useGuest } from "../profile/profile";
 import { type Avatar } from "../profile/guest";
@@ -35,7 +35,15 @@ function Venue({ slug, player }: { slug:Slug; player:Avatar }) {
       if (!canvas.getContext("webgl2",{antialias:true,alpha:false})) return;
       import("./[slug]/theatre").then(({mount}) => mount(canvas,slug,"keys",()=>state,signal)).catch(fallback);
     },120);
-    return () => { clearTimeout(timer); abort.abort(); };
+    return () => {
+      clearTimeout(timer);
+      abort.abort();
+      // The next sport owns a different canvas. Release this one's GPU
+      // context promptly, even if its scene was still being imported.
+      if (!canvas.isConnected && canvas.hasAttribute("data-ready")) {
+        canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
+      }
+    };
   },[slug,player]);
   return <div className="spot-venue" style={{backgroundImage:"url(/previews/"+slug+".jpg)"}}>
     <canvas ref={ref} aria-hidden="true"/>
@@ -47,6 +55,23 @@ export function Spotlight() {
   const active = useSyncExternalStore(subscribe,hasRoom,()=>false);
   const [slug,select] = useState<Slug>("racing");
   const [switched,markSwitched] = useState(false);
+  const section = useRef<HTMLElement>(null);
+  const [paused, setPaused] = useState(false);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    let onScreen = false;
+    const sync = () => setVisible(onScreen && !document.hidden);
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.intersectionRatio >= .4;
+      sync();
+    }, {threshold:.4});
+    observer.observe(section.current!);
+    document.addEventListener("visibilitychange",sync);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange",sync);
+    };
+  },[]);
   function set(next:Slug) {
     markSwitched(true);
     select(next);
@@ -65,7 +90,8 @@ export function Spotlight() {
   const solo = slug === "racing" ? "/track/solo?kart=" : slug === "boxing" ? "/boxing/solo?fighter=" :
     slug === "football" ? "/penalties/solo?bot=" : "/dodgeball/solo?bot=";
   return <>
-    <section className="spotlight" aria-label="Featured games" data-sport={slug} data-switched={switched || undefined}
+    <section ref={section} className="spotlight" aria-label="Featured games" aria-roledescription="carousel"
+      data-rotating={visible && !paused} data-sport={slug} data-switched={switched || undefined}
       onTouchStart={e=>{start.current=e.touches.length===1 ? e.touches[0] : null;}}
       onTouchCancel={()=>{start.current=null;}}
       onTouchEnd={e=>{
@@ -82,7 +108,7 @@ export function Spotlight() {
         </div>
         <div className="spot-screen"><Venue key={slug+player} slug={slug} player={player}/></div>
       </div>
-      <div className="spot-copy" key={slug} aria-live="polite">
+      <div className="spot-copy" key={slug} aria-live={paused ? "polite" : "off"}>
         <div className="spot-place"><Flag size={17} fill="currentColor"/>{place}</div>
         <h2 aria-label={game(slug).title}><span>{first}</span><em>{second}</em></h2>
         <p>{copy}</p>
@@ -96,8 +122,18 @@ export function Spotlight() {
         <button aria-label="Previous game" onClick={()=>step(-1)}><ChevronLeft/></button>
         {slugs.map(id=><button key={id} aria-pressed={id===slug} aria-label={game(id).title} onClick={()=>set(id)}>
           <Portrait eager id={guest?.favourites[playable[id]] ?? shows[id][4]} face={id===slug?"Happy":"Focused"}/>
+          {id===slug && <svg aria-hidden="true" className="spot-clock" viewBox="0 0 48 48">
+            <circle cx="24" cy="24" r="22" pathLength="1"
+              onAnimationEnd={event=>{
+                if (event.animationName==="next-sport" && !paused && visible) step(1);
+              }}/>
+          </svg>}
         </button>)}
         <button aria-label="Next game" onClick={()=>step(1)}><ChevronRight/></button>
+        <button className="spot-autoplay" aria-label={paused ? "Resume game rotation" : "Pause game rotation"}
+          onClick={()=>setPaused(value=>!value)}>
+          {paused ? <Play size={16} fill="currentColor"/> : <Pause size={16} fill="currentColor"/>}
+        </button>
       </div>
     </section>
     <div className="spot-foot">

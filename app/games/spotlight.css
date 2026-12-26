@@ -222,3 +222,40 @@
     72% { opacity:1; scale:1.1; translate:0 -4px; }
   }
 }
+
+.library .spot-switch .spot-autoplay, .spot-clock { display:none; }
+@media(prefers-reduced-motion:no-preference) {
+  .library .spot-switch {
+    & .spot-autoplay { display:grid; background:transparent; width:34px; }
+    & .spot-autoplay:hover { background:#ffffff20; }
+    & button[aria-pressed=true] { position:relative; outline:1px solid #ffffff60; }
+  }
+  .spot-clock {
+    display:block;
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    pointer-events:none;
+    rotate:-90deg;
+    fill:none;
+    stroke:white;
+    filter:drop-shadow(0 0 1px #26180a);
+    & circle {
+      stroke-dasharray:1;
+      stroke-width:3;
+      animation:next-sport 7s linear both paused;
+    }
+  }
+  /* The ring itself is the clock. Pausing it keeps the remaining time,
+     and selecting another portrait starts a fresh lap. */
+  .spotlight[data-rotating=true]:not(:active,:has(a:focus,button:focus-visible)) .spot-clock circle {
+    animation-play-state:running;
+  }
+  @media(hover:hover) {
+    .spotlight[data-rotating=true]:has(a:hover,.spot-switch:hover) .spot-clock circle {
+      animation-play-state:paused;
+    }
+  }
+  @keyframes next-sport { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+}
