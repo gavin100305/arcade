@@ -1,5 +1,6 @@
 "use client";
 
+import { StartChallenge } from "./start-challenge";
 import { ArcadeLoader } from "./arcade-loader";
 import { InstallButton } from "./install";
 import { Preferences } from "./preferences";
@@ -12,7 +13,7 @@ import { KartPreview } from "./cockpit";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Gamepad2, Play, ScanLine } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Gamepad2, ScanLine } from "lucide-react";
 import type { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useRouter } from "next/navigation";
 import { loadGuest } from "./profile/guest";
@@ -285,17 +286,11 @@ export function Landing({ phone = false }: { phone?: boolean }) {
         </section>
         <HowToPlay phone={phone} />
         <section className="closing" aria-labelledby="race-title">
-          <div className="wrap">
-            {phone ? <>
-              <h2 id="race-title">Ready to join?</h2>
-              <p>Have your QR or 8-digit phone code handy.</p>
-              <Link className="play" href="/join"><ScanLine aria-hidden />Join room</Link>
-            </> : <>
-            <h2 id="race-title">Ready to race?</h2>
-            <p>Take on three CPU drivers or race your friends.</p>
-            <Link className="play" href="/games/racing"><Play fill="currentColor" aria-hidden />Explore Car Racing</Link>
-            </>}
-          </div>
+          {phone ? <div className="wrap">
+            <h2 id="race-title">Ready to join?</h2>
+            <p>Have your QR or 8-digit phone code handy.</p>
+            <Link className="play" href="/join"><ScanLine aria-hidden />Join room</Link>
+          </div> : <StartChallenge/>}
         </section>
       </main>
       <Footer phone={phone} />
