@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  ArrowDown,
+  QrCode,
   Check,
   Flag,
   Globe,
@@ -71,8 +71,12 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
     : boxing
       ? "/boxing?fighter=" + player
       : football ? "/penalties?bot=" + player : "/dodgeball/practice?bot=" + player;
-  const room = (mode: Mode) =>
-    `/lobby?game=${game}&bot=${player}&mode=${mode}` + (racing ? "&track=" + track : "");
+  const room = (mode?: Mode) => {
+    const query = new URLSearchParams({ game, bot: player });
+    if (mode) query.set("mode", mode);
+    if (racing) query.set("track", track);
+    return "/lobby?" + query;
+  };
   useEffect(() => {
     const root = page.current!;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -153,9 +157,9 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
                   <Play size={18} fill="currentColor" />
                   {data.solo}
                 </Link>
-                <a href="#modes">
-                  {active ? "Current room" : "Play with friends"} <ArrowDown size={18} />
-                </a>
+                <Link prefetch={false} href={active ? "/lobby" : room()}>
+                  <QrCode size={18} /> {active ? "Return to room" : "Host room"}
+                </Link>
               </div>
               <a href="#venue" className="hub-location">
                 <Flag size={17} />
