@@ -12,6 +12,7 @@ const PenaltyMatch=dynamic(()=>import("../penalties/match"),{ssr:false});
 const Court=dynamic(()=>import("../dodgeball/play"),{ssr:false});
 import { Bout } from "../boxing/bout";
 import { CouchHost } from "../couch/host";
+import { CourtStart } from "./court-start";
 import { CircuitPicker } from "../track/circuit-picker";
 import { GamePicker } from "./game-picker";
 import { teams, avatarName, loadGuest } from "../profile/guest";
@@ -88,7 +89,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
   const count = room.players.filter(p => p.ready && (!individualTickets || p.paired || p.keyboard)).length;
   const waiting = individualTickets ? room.players.filter(p => !p.paired && !p.keyboard).length : 0;
   const teamGame = hybrid && room.game === "Dodgeball";
-  const uneven = teamGame && room.players.length===4 && room.players.filter(p=>p.team==="Gold").length!==2;
+  const uneven = teamGame && room.players.some(player => room.players.filter(p => p.team === player.team).length > 2);
 
   useEffect(() => {
     if (playing) return;
@@ -355,14 +356,16 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
           laps={room.laps ?? 1} busy={busy} offline={offline} error={error}
           onSelect={(track,laps)=>change("manage",{action:"track",track,laps},trackNames[track]+" · "+laps+(laps===1?" lap":" laps"))}/>}
         {room.game==="Racing" && !host && <small>{trackNames[room.track ?? "keys"]} · {room.laps ?? 1} {(room.laps ?? 1)===1?"lap":"laps"}</small>}
-        {room.game==="Dodgeball"&&host&&!uneven&&count===4&&<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start match</button>}
+        {room.game==="Dodgeball"&&host&&!uneven&&<CourtStart key={room.players.length}
+          players={room.players} ready={count} busy={busy} offline={offline} error={error}
+          start={(cpuLevel,cpuCount)=>void change("manage",{action:"start",cpuLevel,cpuCount})}/>}
         {room.game==="Penalties" && (room.players.length!==2?<small>Penalty Shootout needs exactly two players</small>:host&&count===2?<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start",level:difficulty})}>Start shootout</button>:null)}
         {room.game==="Boxing" && (room.players.length!==2?<small>Boxing needs exactly two players</small>:host&&count===2?<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start bout</button>:null)}
         {host && room.game==="Racing" && count===room.players.length && count>=2 &&
           <button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start race</button>}
         </div>
         {teamGame && <div className="hybrid-teams">
-          <span>{uneven ? "3 vs 1 · Shuffle to play" : room.mixedTeams ? "Mixed teams" : "Teams by laptop"}</span>
+          <span>{uneven ? "Uneven teams · Shuffle to play" : room.mixedTeams ? "Mixed teams" : "Teams by laptop"}</span>
           {host && <>
             <button disabled={busy || room.players.length < 3} onClick={() => change("manage", { teamLayout: "mixed" })}>
               <Shuffle size={14} /> Shuffle teams
