@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Vector3 } from "three";
+import { Box3, Vector3 } from "three";
 import { buildRobot } from "../../app/characters/robot";
 import { defaults, pose } from "../../app/characters/pose";
 import { contactTime, moves } from "../../app/boxing/combat";
 import { match } from "../../app/boxing/rules";
 import { striking } from "../../app/boxing/striking";
+import { knockdownPose } from "../../app/boxing/knockdown";
+import { boundary } from "../../app/boxing/footwork";
 
 // Only the jersey artwork needs a canvas. Keep actual joint transforms.
 if (typeof OffscreenCanvas === "undefined") {
@@ -45,6 +47,31 @@ test("all punch types reach the opponent's rounded helmet on the damage tick", (
         const gap = (center.distanceTo(closest) - 0.198) * defender.head.scale.x - 0.23;
         assert.ok(gap <= 0 && gap > -0.18, `${action} at ${range} has gap ${gap}`);
       }
+    }
+  }
+});
+
+test("knockdowns stay above the mat and sit up before the ropes", () => {
+  const bot = buildRobot("lucky");
+  const [p, q] = match().players;
+  p.downs = 1;
+  for (const x of [1, 2.2, 2.5, 2.9, 3.45, 3.95, 4.12]) {
+    p.x = x;
+    q.x = x - 2;
+    bot.root.position.x = x;
+    for (const age of [0, 0.27, 0.52, 0.65, 0.75, 1.2, 3, 4.4, 5.68]) {
+      pose(bot, { ...defaults("lucky"), motion: "Idle" }, age);
+      striking(bot, p, q, age, 0);
+      knockdownPose(bot, p, q, age);
+      bot.root.updateMatrixWorld();
+      const bounds = new Box3().setFromObject(bot.head, true);
+      assert.ok(bounds.min.y >= -0.01, `head at ${bounds.min.y}`);
+      if (age === 0.75) {
+        assert.ok(bounds.max.x < boundary, `head at ${bounds.max.x} near x=${x}`);
+        if (x === 1) assert.ok(bounds.min.y < 0.08);
+        if (x > 3.9) assert.ok(bounds.min.y > 0.85);
+      }
+      if (age === 5.68) assert.ok(bounds.min.y > 1.8);
     }
   }
 });

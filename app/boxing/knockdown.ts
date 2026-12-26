@@ -13,7 +13,7 @@ function roomBehind(p: Fighter, other: Fighter) {
   const { x, z } = relative(p, other);
   const edge = (pos: number, dir: number) =>
     Math.abs(dir) < 0.001 ? Infinity : (boundary + pos * Math.sign(dir)) / Math.abs(dir);
-  return smoothstep(Math.min(edge(p.x, x), edge(p.z, z)), 0.45, 2.18);
+  return smoothstep(Math.min(edge(p.x, x), edge(p.z, z)), 0.82, 2.88);
 }
 
 // This is a function of count time, including on replay. The hips hit the
@@ -38,9 +38,9 @@ export function knockdownPose(bot: Robot, p: Fighter, other: Fighter, age: numbe
   const rotate = (node: Object3D, x: number, y: number, z: number) => {
     node.quaternion.slerp(new Quaternion().setFromEuler(new Euler(x, y, z)), weight);
   };
-  const recline = roll * lerp(0.32, 1.394, behind);
+  const recline = roll * lerp(0.12, 1.394, behind);
   const height = 1.045 - 0.74 * drop + 0.06 * Math.max(0, rebound) + 0.054 * snap + 0.062 * push;
-  const slide = -behind * (0.15 * snap + 0.43 * drop) + (1 - behind) * drop * 0.13;
+  const slide = -behind * (0.15 * snap + 0.43 * drop) + (1 - behind) * drop * 0.29;
   hips.position.lerp(new Vector3(side * 0.055 * drop, height, slide), weight);
   rotate(hips, -recline - 0.18 * snap + 0.21 * push, 0, 0);
   rotate(bot.body, -0.23 * snap + 0.12 * rebound + 0.18 * push + 0.012 * sway,
