@@ -62,6 +62,8 @@ export default function Play({
   useEffect(() => {
     const n = initial.current;
     const order = lineup(n?.players ?? []);
+    // A multiplayer teammate should have the same skill as a rival, even after a host reload.
+    const difficulty = n?.race.cpuLevel ?? level;
     const seed = Array.from(n?.race.id ?? "").reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0), 1);
     const view = display(
       canvas.current!,
@@ -111,7 +113,7 @@ export default function Play({
             s,
             data.inputs.map((u, i) =>
               order[i].p.cpu
-                ? cpu(s, i, i === 1 && level === "Champion" ? "Pro" : level, seed, !order[i ^ 1].p.cpu)
+                ? cpu(s, i, n.race.solo && i === 1 && difficulty === "Champion" ? "Pro" : difficulty, seed, !order[i ^ 1].p.cpu)
                 : u,
             ),
           );
