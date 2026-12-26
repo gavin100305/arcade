@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { NextRequest } from "next/server";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { proxy, config } from "../../proxy";
+import { playable } from "../../app/games/catalogue";
 
 const base = "https://arcade.example";
 const pages = ["/games", "/lobby?join=1", "/track", "/track/solo?kart=ghost", "/boxing?fighter=lucky",
@@ -72,4 +73,27 @@ test("an explicit library choice survives navigation when a browser presents a p
   }
   assert.equal(visit("/games", agent, "?1").status, 307);
   assert.equal(visit("/games?console=1", "Macintosh Safari").headers.has("set-cookie"), false);
+});
+
+test("embedded pads bypass phone routing while their game guides still use it", () => {
+  for (const slug of Object.keys(playable)) {
+    assert.ok(unstable_doesMiddlewareMatch({ config, url: "/games/" + slug }));
+    assert.equal(unstable_doesMiddlewareMatch({ config, url: "/games/controller/" + slug }), false);
+  }
+});
+
+const origin = process.env.ARCADE_PAIRING_TEST_ORIGIN;
+test("game previews show their pad under a phone identity without a pairing redirect", { skip: !origin }, async () => {
+  for (const [slug, pad] of Object.entries({
+    racing: "race-pad", boxing: "boxing-pad", football: "pk-phone", dodgeball: "db-stick",
+  })) {
+    const response = await fetch(new URL("/games/controller/" + slug, origin), {
+      headers: { "user-agent": "iPhone Mobile Safari", "sec-ch-ua-mobile": "?1", "sec-fetch-dest": "iframe" },
+      redirect: "manual",
+    });
+    assert.equal(response.status, 200, slug);
+    const html = await response.text();
+    assert.ok(html.includes("controller-demo") && html.includes(pad), slug);
+    assert.ok(!html.includes("Scan QR code"), slug);
+  }
 });

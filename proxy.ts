@@ -29,4 +29,11 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/", "/phone", "/games/:path*", "/profile/:path*", "/lobby/:path*", "/track/:path*", "/boxing/:path*", "/dodgeball/:path*", "/penalties/:path*"] };
+// Only top-level guides are console pages. /games/controller/[game] is
+// embedded display content and must never turn into the phone pairing UI.
+export const config = {
+  matcher: [
+    "/", "/phone", "/games", "/games/:slug", "/profile/:path*", "/lobby/:path*",
+    "/track/:path*", "/boxing/:path*", "/dodgeball/:path*", "/penalties/:path*",
+  ],
+};
