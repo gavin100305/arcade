@@ -60,3 +60,38 @@ test("Dodgeball keeps human relay slots, avatar picks and teams through CPU star
     assert.ok(!reset.race);
   }
 });
+
+test("hosting CPUs requires consent, valid difficulty, and two or three ready humans", async () => {
+  const single = await fixture("Online",[1]);
+  await single.ready();
+  await assert.rejects(single.start("Pro"),{code:"invalid_roster"});
+  const {start,ready,read,keys,service,id,hostToken} = await fixture("Online",[1,1]);
+  await assert.rejects(start("Pro"),{code:"not_ready"});
+  await ready();
+  await assert.rejects(service.race(id,hostToken,{action:"start"}),{code:"not_ready"});
+  await assert.rejects(start("Unfair"),{code:"invalid_level"});
+  await assert.rejects(start("Rookie",1),{code:"invalid_roster"});
+  await assert.rejects(service.race(id,keys[1],{action:"start",cpuLevel:"Pro",cpuCount:2}));
+  assert.equal((await read()).players.length,2);
+  const results = await Promise.allSettled([start("Champion"),start("Rookie")]);
+  assert.equal(results.filter(r => r.status === "fulfilled").length,1);
+  assert.equal((await read()).players.filter(p => p.cpu).length,2);
+});
+
+test("one phone plus two keyboard players can field a CPU without keeping it after a disconnect", async () => {
+  const {service,id,read,hostToken,start,ready} = await fixture("Couch",[3]);
+  const id3 = (await read()).players[2].id;
+  const ticket = await service.renewSeatInvite(id,hostToken,id3,origin);
+  const code = new URLSearchParams(new URL(ticket.joinUrl).hash.slice(1)).get("invite")!;
+  const token = "a".repeat(43);
+  await service.join(id,code,token,"Guest");
+  await ready();
+  const view = await start("Champion");
+  assert.deepEqual((await service.playerLobby(id,id3,token)).players,view.players);
+  assert.equal((await service.relayGrant(id,view.race!.id,id3,token)).role,"p2");
+  await service.leave(id,id3,token);
+  const room = await read();
+  assert.equal(room.players.length,3);
+  assert.ok(!room.race && !room.players.some(p => p.cpu));
+  assert.ok(!(await service.addGuest(id,hostToken,profile)).room.players.some(p => p.cpu));
+});
