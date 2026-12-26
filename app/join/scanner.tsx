@@ -123,7 +123,7 @@ export function Scanner({ accept }: { accept: (raw: string) => boolean }) {
   return <>
     {manual ? <form className="join-code" onSubmit={event => { event.preventDefault(); void resolveCode(); }}>
       <label htmlFor="room-code">Enter your 8-digit phone code</label>
-      <input id="room-code" type="text" inputMode="numeric" autoComplete="one-time-code"
+      <input id="room-code" type="text" inputMode="numeric" autoComplete="one-time-code" autoFocus
         placeholder="0000 0000" required value={code.replace(/^(\d{4})(\d+)/, "$1 $2")}
         disabled={checking} onChange={event => {
           setNotice("");
@@ -135,7 +135,13 @@ export function Scanner({ accept }: { accept: (raw: string) => boolean }) {
       <button type="button" className="join-alternate" disabled={checking} onClick={()=>{setManual(false);setNotice("");}}><ScanLine size={19}/>Scan QR instead</button>
     </form> : <>
     <div className="join-viewfinder" data-active={running || undefined}>
-      <Image src="/avatars/wave-focused.webp" alt="" width={320} height={320} loading="eager" />
+      {!running && <div className="pair-demo" aria-hidden="true">
+        <div className="pair-demo-screen">
+          <Image src="/players/wave.webp" alt="" width={256} height={256} loading="eager" unoptimized/>
+          <ScanLine/>
+        </div>
+        <div className="pair-demo-phone"><span className="join-logo"><i/></span></div>
+      </div>}
       <video ref={video} muted playsInline autoPlay className={live ? "is-live" : ""} />
       <div className="join-corners" aria-hidden="true"><i/><i/><i/><i/></div>
       {running && <span className="join-lens" role="status"><ScanLine size={14} /> {live ? "SCANNING" : "OPENING CAMERA"}</span>}
@@ -145,10 +151,10 @@ export function Scanner({ accept }: { accept: (raw: string) => boolean }) {
       if (running) { setLive(false); setRunning(false); }
       else if (!navigator.mediaDevices?.getUserMedia) setNotice("Use your phone’s Camera app to scan the QR, or paste the invite below. In-browser scanning needs HTTPS.");
       else setRunning(true);
-    }}>{running ? <X/> : <Camera/>}{running ? "Stop camera" : "Open camera"}</button>
+    }}>{running ? <X/> : <Camera/>}{running ? "Stop camera" : "Scan QR code"}</button>
     <button className="join-alternate" onClick={() => {
       setRunning(false); setLive(false); setManual(true); setNotice("");
-    }}><Hash size={19}/>Enter room code</button>
+    }}><Hash size={19}/>Enter phone code</button>
     <details onToggle={event => {
       if (event.currentTarget.open) { setRunning(false); setLive(false); }
     }}>
