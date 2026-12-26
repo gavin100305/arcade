@@ -1,0 +1,124 @@
+.lost-arcade {
+  --key-face: light-dark(#282325,#fff9ee);
+  --key-edge: light-dark(#423c3d,#fff);
+  --key-shadow: light-dark(#0d090b,#bba585);
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: radial-gradient(ellipse at 48% 40%,light-dark(#fff4c8,#372b18) 0%, transparent 53%),
+    radial-gradient(ellipse at 20% 90%,light-dark(#ffe5e4,#271717),transparent 50%),var(--background);
+  &::before {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    background: url(/controls.svg) center / 290px repeat;
+    mask-image: radial-gradient(ellipse, transparent 22%, black 86%);
+    opacity: .26;
+  }
+  & header, & header div, & a, & nav { display: flex; align-items: center; gap: 10px; }
+  & header {
+    width: min(90%,1360px); margin: 0 auto;
+    height: clamp(70px,11svh,112px); justify-content: space-between;
+    & a { font: 780 clamp(24px,2.3vw,35px)/1 var(--arcade-font-display); letter-spacing: -.05em; }
+    & i {
+      display: flex; align-items: center; justify-content: center; gap: .19em;
+      width: 1.31em; height: 1.07em; border-radius: .34em;
+      background: #191518; border: .14em solid #ffce27; box-shadow: 0 4px 14px #e1991e30;
+      &::before,&::after {content: ""; width: .13em; height: .35em; background: white; border-radius: 2px;}
+    }
+    & button {
+      cursor: pointer; display: grid; place-items: center; width: 46px; height: 46px;
+      border-radius: 50%; background: var(--card); border: 1px solid var(--border);
+      & svg { width: 20px; }
+      &:hover { color: #231d1a; background: var(--brand-lemon); }
+    }
+  }
+  & main { text-align: center; align-self: center; padding-block: 14px clamp(40px,11svh,110px); }
+  & h1 { font: 780 clamp(36px, min(5.4vw, 8svh),85px)/1.04 var(--arcade-font-display); letter-spacing: -.065em; }
+  & h1 span:last-child { color: var(--brand-signal-red); }
+  & p { font-size: clamp(17px,1.55vw,24px); margin: 14px 18px 0; color: var(--muted-foreground); text-wrap: balance; }
+  & nav {
+    justify-content: center; margin: clamp(21px,4svh,38px) auto 0; gap: 14px;
+    & a {
+      font-size: clamp(16px,1.25vw,19px); font-weight: 730; border-radius: 60px;
+      min-height: 56px; padding: 0 clamp(18px,2vw,32px);
+      border: 1px solid var(--border); background: var(--card); justify-content: center;
+      & svg { width: 1.25em; }
+    }
+    & a:first-child {
+      background: linear-gradient(#ffef95,#ffe04b 65%,#ffcf23);
+      color: #211b14; border-color: #ffd336;
+      box-shadow: inset 0 2px 2px #fffa, 0 4px 0 #ce8613, 0 12px 22px #db940823;
+    }
+  }
+}
+.lost-stage {
+  position: relative;
+  width: min(93vw, 890px, 104svh);
+  margin: 0 auto clamp(8px,2vh,24px);
+  & svg { display: block; width: 100%; overflow: visible; }
+  & button { position: absolute; inset: 20% 33% 20%; cursor: pointer; border-radius: 34%; }
+  & button:focus-visible { outline-offset: 12px; }
+}
+.lost-hearts { opacity: 0; }
+@media(max-width: 530px) {
+  .lost-arcade main { padding-bottom: 8svh; }
+  .lost-stage { width: 98vw; margin-bottom: 24px; }
+  .lost-arcade nav { width: min(88%,315px); flex-direction: column; margin-top: 28px; }
+  .lost-arcade nav a { width: 100%; min-height: 52px; }
+}
+@media(max-height: 500px) and (orientation:landscape) {
+  .lost-arcade header { height: 58px; }
+  .lost-arcade main { padding: 0 0 22px; }
+  .lost-stage { width: 85svh; margin-bottom: 0; }
+  .lost-arcade h1 { font-size: 30px; }
+  .lost-arcade p { margin-top: 5px; }
+  .lost-arcade nav { margin-top: 14px; }
+  .lost-arcade nav a { min-height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lost-arcade nav a { transition: transform .2s ease; }
+  .lost-arcade nav a:hover { transform: translateY(-3px); }
+  .lost-arcade nav a:active { transform: translateY(2px); }
+  .lost-arcade :is(h1,p,nav) { animation: lost-rise .55s .32s both; }
+  .lost-arcade p { animation-delay: .39s; }
+  .lost-arcade nav { animation-delay: .46s; }
+  .lost-stage {
+    & .lost-digit { transform-origin: 106px 234px; animation: lost-drop .72s both; }
+    & .lost-digit.last { animation-delay: .14s; }
+    & .lost-float { transform-origin: 450px 180px; animation: lost-float 4s ease-in-out infinite; }
+    & .lost-shadow { transform-origin: 450px 325px; animation: lost-shadow 4s ease-in-out infinite; }
+    & .lost-arrival { transform-origin: 450px 180px; animation: lost-arrive .85s .16s both; }
+    & .lost-antenna { transform-origin: 448px 92px; animation: lost-wobble 4s infinite; }
+    & .lost-wire { transform-origin: 100px 240px; animation: lost-dangle 3s ease-in-out infinite; }
+    & .lost-look { transition: transform .13s ease-out; }
+    & .lost-blink { transform-origin: 450px 180px; animation: lost-blink 4s infinite; }
+    & .lost-stars use { transform-box: fill-box; transform-origin: center; animation: lost-spark 2.7s ease-in-out infinite; }
+    & .lost-stars use:nth-child(even) { animation-delay: -1.3s; }
+    & .lost-reboot { transform-origin: 450px 180px; animation: lost-hop .7s ease-out; }
+    & .lost-reboot .lost-look { animation: lost-hide 1.3s; }
+    & .lost-hearts { transform-origin: 450px 180px; animation: lost-love 1.3s both; }
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .lost-stage .lost-reboot .lost-look { animation: lost-hide 1.3s step-end; }
+  .lost-stage .lost-hearts { animation: lost-reply 1.3s step-end; }
+}
+@keyframes lost-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes lost-arrive { from { opacity: 0; transform: translateY(-110px) rotate(23deg) scale(.42); } 65% { transform: translateY(12px) rotate(-8deg); } }
+@keyframes lost-drop {
+  0% { opacity: 0; transform: translateY(-100px) rotate(-12deg); }
+  52% { opacity: 1; transform: scale(1.06,.9); }
+  73% { transform: translateY(-12px) scale(.97,1.02); }
+}
+@keyframes lost-float { 0%,100% { transform: translateY(-7px) rotate(-5deg); } 50% { transform: translateY(7px) rotate(4deg); } }
+@keyframes lost-shadow { 0%,100% { transform: scale(.76); opacity: .5; } 50% { transform: scale(1); opacity: .95; } }
+@keyframes lost-dangle { 0%,100% { transform: rotate(1deg); } 50% { transform: rotate(5deg); } }
+@keyframes lost-wobble { 0%,67%,100% { rotate: 0deg; } 74% { rotate: 18deg; } 82% { rotate: -10deg; } 90% { rotate: 4deg; } }
+@keyframes lost-blink { 0%,42%,46%,91%,95%,100% { scale: 1; } 44%,93% { scale: 1 .08; } }
+@keyframes lost-spark { 0%,85%,100% { transform: scale(.1) rotate(-25deg); opacity: 0; } 43% { transform: scale(1) rotate(15deg); opacity: 1; } }
+@keyframes lost-hop { 25% { transform: translateY(-24px) rotate(10deg); } 62% { transform: translateY(10px) rotate(-6deg); } }
+@keyframes lost-hide { 0%,94% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes lost-reply { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes lost-love { 0%,100% { opacity: 0; scale: .4; } 18%,85% { opacity: 1; scale: 1; } 34%,62% { scale: 1.12; } }
