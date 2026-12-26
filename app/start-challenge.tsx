@@ -17,10 +17,19 @@ export function StartChallenge() {
   const running = phase === "waiting" || phase === "go";
 
   useEffect(() => {
-    try {
-      const value = Number(localStorage.getItem(recordKey));
-      if (Number.isSafeInteger(value) && value > 0 && value <= 5000) setBest(value);
-    } catch { /* Private browsing can block storage. */ }
+    const sync = () => {
+      try {
+        const value = Number(localStorage.getItem(recordKey));
+        if (Number.isSafeInteger(value) && value > 0 && value <= 5000) setBest(value);
+      } catch { /* Private browsing can block storage. */ }
+    };
+    sync();
+    window.addEventListener("pageshow", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("pageshow", sync);
+      window.removeEventListener("storage", sync);
+    };
   }, []);
 
   useLayoutEffect(() => {
