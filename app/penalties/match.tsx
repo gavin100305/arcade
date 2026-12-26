@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { ArrowLeft, FastForward, RotateCcw, Play, Pause, Shield, Trophy } from "lucide-react";
 import type { Seat } from "@/lib/pairing/lobby";
+import { Portrait } from "../profile/profile";
 import { arenaSound } from "../arena-sound";
 import { Preferences } from "../preferences";
 import { score, simulate, type Aim, type Shootout } from "./kick";
@@ -201,7 +202,8 @@ function Playback(props: Props & { pending?: boolean; advance?: () => void }) {
               <div className="pk-score" aria-live="polite">
                 {players.map((p, i) => (
                   <div key={p.id}>
-                    <strong>{p.name}</strong>
+                    <Portrait id={p.bot ?? "football"}/>
+                    <strong title={p.name}>{p.name}</strong>
                     <b>{goals[i]}</b>
                     <div>
                       {Array.from({ length: 5 }, (_, j) => {
@@ -210,6 +212,7 @@ function Playback(props: Props & { pending?: boolean; advance?: () => void }) {
                           <i
                             key={j}
                             title={value}
+                            aria-label={`Kick ${j+first+1} · ${value ?? "Pending"}`}
                             data-current={!value && 2 * (j + first) + i === turn}
                             data-goal={value ? (value === "Goal" ? "yes" : "no") : undefined}
                           />
@@ -276,6 +279,9 @@ function Playback(props: Props & { pending?: boolean; advance?: () => void }) {
                     )}
                   </small>
                   <h1>{winner !== undefined ? players[winner].name : board.last?.result}</h1>
+                  {winner !== undefined && <p className="pk-tally">
+                    {goals[winner]} – {goals[1-winner]} · {turn >= 10 ? "Sudden death" : "Final score"}
+                  </p>}
                   <div>
                     <button onClick={() => cut("replay")}>
                       <RotateCcw size={17} /> Replay
