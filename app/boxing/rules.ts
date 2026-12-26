@@ -92,7 +92,7 @@ export function advance(m: Match, dt: number) {
   } else if (m.phase === "count") {
     const p = m.players[m.down];
     if (p.downs === 1 && m.age >= 5.75) {
-      p.hp = 42;
+      p.hp = 52;
       p.energy = 70;
       m.phase = "fight";
       m.age = 0;

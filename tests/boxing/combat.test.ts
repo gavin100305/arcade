@@ -16,7 +16,7 @@ function exchange(guard: Action | null = null, move: Action = "Jab") {
 test("jabs land once, cost energy and interrupt a slower strike", () => {
   const [a, b] = exchange("Uppercut");
   assert.equal(a.hp, 100);
-  assert.equal(b.hp, 91);
+  assert.equal(b.hp, 96);
   assert.equal(a.energy, 91);
   assert.equal(b.action, null);
 });
@@ -40,11 +40,11 @@ test("synchronized jabs trade and a double knockout replays the round", () => {
   const players = exchange("Jab");
   assert.deepEqual(
     players.map((p) => p.hp),
-    [91, 91],
+    [96, 96],
   );
   const m = match();
   advance(m, 3);
-  m.players.forEach((p) => (p.hp = 5));
+  m.players.forEach((p) => (p.hp = 4));
   for (let i = 0; i < 12; i++) combat(m, ["Jab", "Jab"], 1 / 60);
   assert.equal(m.phase, "break");
   assert.equal(m.winner, -1);
@@ -85,7 +85,7 @@ test("a clean block earns one timed counter, then expires", () => {
     for (let i = 0; i < 12; i++) combat(m, ["Jab", "Block"], 1 / 60);
     for (let i = 0; i < delay; i++) combat(m, [], 1 / 60);
     for (let i = 0; i < 18; i++) combat(m, [null, "Cross"], 1 / 60);
-    assert.equal(m.players[0].hp, delay ? 85 : 81);
+    assert.equal(m.players[0].hp, delay ? 93 : 91);
     assert.equal(m.stats[1].counters, delay ? 0 : 1);
     assert.equal(m.players[1].counterWindow, 0);
   }

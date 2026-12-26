@@ -123,7 +123,7 @@ export function partner(level: Level, random = Math.random) {
       if (attack === "Block" && rival.energy > 32 && random() < 0.8)
         return null;
       if (bot.energy < 28) return "Jab";
-      if (rival.energy < 12 || rival.hp <= 9) return "Jab";
+      if (rival.energy < 12 || rival.hp <= 4) return "Jab";
       if (d < 2.05 && rival.stun) return "Cross";
       if (d < 2 && random() < 0.24) return "Uppercut";
       return random() < 0.68 ? "Jab" : "Cross";

@@ -19,7 +19,7 @@ export const actions = [
 export type Action = (typeof actions)[number];
 export const keys = ["j", "k", "l", "f", "d", "u", "i"];
 // Recovery included. Contact is scheduled on the same 60 Hz clock as the rig.
-// Duration, stamina, damage, contact tick, reach, hit stun.
+// Duration, stamina, impact force, contact tick, reach, hit stun.
 export const moves = {
   Jab: [0.35, 9, 9, 6, 2.15, 0.17],
   Cross: [0.47, 15, 15, 9, 2.25, 0.19],
@@ -29,6 +29,12 @@ export const moves = {
   Kick: [0.7, 24, 23, 17, 2.46, 0.25],
   Slam: [0.85, 33, 32, 23, 2.11, 0.32],
 } as const;
+// Preserve the force that drives guard pressure, knockback and CPU reads.
+// A full four-hit sequence takes less than half a fresh health bar.
+export function healthLoss(force: number, combo: number, counter: boolean) {
+  return Math.round(force * 0.46) + (counter ? 2 : 0) + Math.min(3, combo - 1);
+}
+
 export const contactTime = (a: Action) => moves[a][3] / 60;
 export const linkTime = (a: Action) =>
   contactTime(a) + (a === "Jab" ? 0.11 : 0.15);
@@ -81,7 +87,7 @@ export function combat(
   const impacts: {
     side: number;
     at: number;
-    damage: number;
+    force: number;
     move: Action;
     counter: boolean;
   }[] = [];
@@ -166,10 +172,10 @@ export function combat(
       }
       return;
     }
-    const [len, , damage] = moves[p.action];
+    const [len, , force] = moves[p.action];
     const contact = contactTime(p.action);
     if (
-      damage &&
+      force &&
       p.elapsed < contact - 1e-8 &&
       p.elapsed + dt >= contact - 1e-8
     )
@@ -177,7 +183,7 @@ export function combat(
         side: i,
         counter: p.countering,
         at: contact - p.elapsed,
-        damage,
+        force,
         move: p.action,
       });
     p.elapsed += dt;
@@ -187,7 +193,7 @@ export function combat(
   // knockout replays the round without awarding a point.
   impacts.sort((a, b) => a.at - b.at);
   let hits = 0;
-  for (const { side: i, at, damage, move, counter } of impacts) {
+  for (const { side: i, at, force, move, counter } of impacts) {
     const p = m.players[i],
       target = m.players[1 - i];
     if (relative(p, target).d > moves[move][4]) continue;
@@ -203,7 +209,7 @@ export function combat(
     }
     if (!inLine(p.aim, target.x - p.x, target.z - p.z, move)) continue;
     if (target.action === "Block") {
-      target.energy = Math.max(0, target.energy - damage);
+      target.energy = Math.max(0, target.energy - force);
       if (target.energy > 0) {
         p.blocked = true;
         m.stats[1 - i].blocks++;
@@ -220,7 +226,7 @@ export function combat(
     p.chain = 1.2;
     target.hp = Math.max(
       0,
-      target.hp - damage - (counter ? 4 : 0) - 2 * Math.min(3, p.combo - 1),
+      target.hp - healthLoss(force, p.combo, counter),
     );
     hits++;
     target.action = null;
@@ -230,7 +236,7 @@ export function combat(
     // knockback short enough to follow a jab with a cross at opening range.
     const toward = relative(p, target);
     const drive = Math.max(-1, Math.min(1, p.vx * toward.x + p.vz * toward.z));
-    pushAway(target, p, (damage * 0.09 + 0.18) * (1 + drive * 0.22));
+    pushAway(target, p, (force * 0.09 + 0.18) * (1 + drive * 0.22));
   }
   if (hits === 2)
     for (const hit of impacts) m.players[hit.side].action = hit.move;

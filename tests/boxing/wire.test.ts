@@ -114,7 +114,7 @@ test("a legacy strike restored during its windup still faces the opponent", () =
     waiting: "",
   })!.boxing;
   for (let t = 0; t < 9; t++) combat(restored, [], 1 / 60);
-  assert.equal(restored.players[1].hp, 91);
+  assert.equal(restored.players[1].hp, 96);
 });
 
 import { cornerCue } from "../../app/boxing/network";
@@ -178,7 +178,7 @@ test("both gloves and corner cues reflect trades and a guard differs from a whif
       }
       for (let n = 0; n < 5; n++) combat(m, [], 1 / 60);
       assert.equal(a.action, null);
-      assert.equal(a.hp, 91);
+      assert.equal(a.hp, 96);
     } else assert.equal(cornerCue(a), "Blocked");
   }
 });

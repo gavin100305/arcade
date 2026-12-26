@@ -43,7 +43,7 @@ export function calls() {
     if (damage.every((d) => d > 0)) return "trade";
     if (counter) return "counter";
     if (m.players.some((p) => p.combo >= 3)) return "combo";
-    if (hit >= 21) return "heavy";
+    if (hit >= 10) return "heavy";
     return "hit";
   };
 }

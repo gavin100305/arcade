@@ -64,5 +64,5 @@ test("the scorecard counts a full streak while damage stops scaling after four",
     combat(m, ["Jab", null], 1 / 60, [{ x: 1, z: 0 }]);
   assert.equal(m.stats[0].landed, 5);
   assert.equal(m.stats[0].best, 5);
-  assert.equal(m.players[1].hp, 100 - 9 - 11 - 13 - 15 - 15);
+  assert.equal(m.players[1].hp, 100 - 4 - 5 - 6 - 7 - 7);
 });
