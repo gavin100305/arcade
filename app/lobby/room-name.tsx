@@ -4,7 +4,7 @@ import { validName } from "../profile/guest";
 import "./room-name.css";
 
 export function RoomName({ name, busy, save, cancel }: {
-  name:string; busy:boolean; save:(value:string)=>Promise<boolean | undefined>; cancel?:()=>void;
+  name:string; busy:boolean; save:(value:string)=>Promise<boolean | void>; cancel?:()=>void;
 }) {
   const [editing, edit] = useState(!!cancel);
   const [draft, setDraft] = useState(name);

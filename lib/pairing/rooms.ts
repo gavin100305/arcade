@@ -730,7 +730,7 @@ export class PairingRooms {
         if (typeof patch.name !== "string" || !validName(patch.name))
           throw new PairingError(400, "invalid_name", "Use 1–24 characters on one line.");
         player.name = patch.name.trim();
-        if (player.seat === "host" && open.host) open.host.name = player.name;
+        if (player.seat === "host") open.host = { ...(open.host ?? hostProfile(null)), name: player.name };
         return { next: open, value: roomView(open) };
       }
       if (fromLaptop && open.game==="Dodgeball" && usesSeatInvites(open) && patch.action==="keyboard" && !player.paired) {
