@@ -5,6 +5,7 @@ import { soundEnabled, subscribeToSound, setSoundEnabled } from "../ui-sound";
 import { partner, type Level } from "./partner";
 import { Vote } from "./rematch";
 import { score } from "./score";
+import { Connection } from "../couch/connection";
 import { Broadcast } from "./broadcast";
 import { highlights } from "./highlights";
 import { ringside } from "./ringside";
@@ -296,7 +297,7 @@ export function Bout({
         </header>
       )}
       {waiting && !error ? (
-        <output>{waiting}</output>
+        <Connection game="Boxing" players={initial?.players ?? []} reason={waiting}/>
       ) : (
         cue(m) && <output key={cue(m)}>{cue(m)}</output>
       )}
