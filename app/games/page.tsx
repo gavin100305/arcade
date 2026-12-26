@@ -1,7 +1,7 @@
 "use client";
 
 import { InstallButton } from "../install";
-import { Monitor, UserRound } from "lucide-react";
+import { Monitor, Play, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Heart, Search, Smartphone, Users, X } from "lucide-react";
@@ -11,7 +11,8 @@ import { Portrait, Profile, useGuest } from "../profile/profile";
 import { avatarName, teams, type Avatar } from "../profile/guest";
 import { Championship, Spotlight } from "./spotlight";
 import { Scene } from "./scene";
-import { controls, games, isPlayable, type Game } from "./catalogue";
+import { soloHref } from "./solo";
+import { controls, games, isPlayable, playable, type Game } from "./catalogue";
 import { QrCode } from "lucide-react";
 import "../landing.css";
 import "./games.css";
@@ -52,6 +53,7 @@ function Preview({ game, close }: { game: Game; close: () => void }) {
 }
 
 export default function Library() {
+  const guest = useGuest();
   const [selected, setSelected] = useState<Game>();
 
   const [query, setQuery] = useState("");
@@ -135,6 +137,8 @@ export default function Library() {
       <div className="library-grid">
         {results.map((game, index) => {
           const favourite = saved.includes(game.id);
+          const soloLink = isPlayable(game.id) ? soloHref(playable[game.id],
+            guest?.favourites[playable[game.id]] ?? game.athlete ?? "bolt") : undefined;
           const cover = <>
               <span className="case-top" aria-hidden="true"><i/>ARCADE · 0{games.indexOf(game)+1}<b/></span>
               <div className="screen"><Scene game={game} covered={!!selected} priority={index < 3}/></div>
@@ -142,15 +146,20 @@ export default function Library() {
                 <span><strong>{game.title}</strong>
                   <small><Users size={15}/>{game.players} players <i/> {game.id === "racing" ? "Solo or versus" : supportsSolo(game) ? "CPU or versus" : "Preview"}</small>
                 </span>
-                <span className="launch"><ArrowUpRight/></span>
+                <span className="launch">{solo ? <Play fill="currentColor"/> : <ArrowUpRight/>}</span>
               </span>
           </>;
           return <article key={game.id} className="cartridge" data-game={game.id}>
             {isPlayable(game.id) ? (
-              <Link className="open-game" href={"/games/" + game.id} aria-label={"Explore " + game.title}>{cover}</Link>
+              <Link className="open-game" href={solo && soloLink ? soloLink : "/games/" + game.id} prefetch={false}
+                aria-label={solo ? "Play " + game.title + " solo" : "Explore " + game.title}>{cover}</Link>
             ) : (
               <button className="open-game" onClick={() => setSelected(game)} aria-label={"Preview " + game.title}>{cover}</button>
             )}
+            {soloLink && <Link className="cart-solo" href={solo ? "/games/" + game.id : soloLink} prefetch={false}
+              aria-label={solo ? "Explore " + game.title : "Play " + game.title + " solo"}>
+              {solo ? <><ArrowUpRight/>Guide</> : <><Play fill="currentColor"/>Solo</>}
+            </Link>}
             <button className="save-game" aria-label={`Save ${game.title}`} aria-pressed={favourite} onClick={() => toggle(game.id)}>
               <Heart size={20} fill={favourite ? "currentColor" : "none"}/>
             </button>

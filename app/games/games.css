@@ -151,3 +151,12 @@ body:has(.game-dialog[open]) { overflow: hidden; }
   .library .join-link, .library .tools .host-button { order: 2; width: 100%; padding: 0; font-size: 14px; }
   .library .join-link { background: var(--card); border: 1px solid var(--border); }
 }
+
+.cart-solo {
+  display:flex; align-items:center; gap:6px; position:absolute; top:13cqw; left:8cqw;
+  padding:0 clamp(10px,3cqw,15px); height:clamp(36px,10cqw,46px);
+  background:#160e0dd9; border:1px solid #fff4; border-radius:40px; color:white;
+  font:740 clamp(13px,3.6cqw,17px) var(--display);
+  & svg {width:1em; height:1em;}
+  &:is(:hover,:focus-visible) {background:var(--lemon);color:var(--ink);}
+}
