@@ -472,3 +472,10 @@ footer a:hover { color: var(--primary); }
   .hero-actions:has(a.play) { gap: 12px; font-size: 14px; flex-wrap: wrap; }
   .hero-actions a.play { padding-inline: 14px; }
 }
+
+.hero-actions .library-shortcut:hover svg { transform: translate(3px,-3px); }
+.hero-actions .console-switch { display: none; }
+@media (any-pointer: fine), (min-width: 960px) {
+  .hero-actions .controller-help { display: none; }
+  .hero-actions .console-switch { display: flex; }
+}

@@ -183,6 +183,7 @@ export function Join() {
       <div className="join-intro">
         <h1 id="join-title">{player ? <>You’re <em>in.</em></> : <>Join the <em>room.</em></>}</h1>
         <p>{player ? "Pick your bot and ready up. Keep this tab open for your controls." : reconnect ? "Reconnect to the room on the host’s screen." : invite ? seats?.length === 1 ? "Confirm the player shown on this phone." : seats ? "Choose your player on this laptop." : "Check your player name before joining the room." : "Use the QR or 8-digit code under Pair phone on your laptop."}</p>
+        {!identified && <Link prefetch={false} className="join-library" href="/games?console=1"><Gamepad2 aria-hidden size={21}/> Game library <ArrowRight aria-hidden size={18}/></Link>}
       </div>
       <section className="join-panel" aria-labelledby="join-panel-title">
         <div className="join-panelhead" aria-live="polite">{player ? <Check/> : identified ? <Gamepad2/> : <ScanLine/>}

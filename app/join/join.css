@@ -456,3 +456,20 @@
   @keyframes pair-beam {0%,32%,74%,100%{opacity:0;top:18%;}38%{opacity:1;}68%{top:84%;opacity:1;}}
   @keyframes pair-entry {from{opacity:0;translate:0 10px;}}
 }
+
+.join-library { display: none; }
+@media (any-pointer: fine), (min-width: 960px) {
+  .join-library {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    margin-top: 22px;
+    padding: 0 20px;
+    border-radius: 32px;
+    background: var(--brand-lemon);
+    color: var(--ink);
+    font-weight: 750;
+  }
+  .join-library:hover { background: #ffea80; }
+}

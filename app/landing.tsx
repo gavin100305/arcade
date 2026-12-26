@@ -229,10 +229,11 @@ export function Landing({ phone = false }: { phone?: boolean }) {
               <div className="hero-actions">
                 {phone ? <>
                   <Link className="play" href="/join"><ScanLine aria-hidden />Join room</Link>
-                  <a href="#how">How to play <ArrowDown aria-hidden /></a>
+                  <a className="controller-help" href="#how">How to play <ArrowDown aria-hidden /></a>
+                  <Link prefetch={false} className="library-shortcut console-switch" href="/games?console=1">Game library <ArrowUpRight aria-hidden /></Link>
                 </> : <>
                   <button className="play" onClick={startPlaying}><Gamepad2 aria-hidden />Let’s play</button>
-                  <a href="#games">See the games <ArrowDown aria-hidden /></a>
+                  <Link className="library-shortcut" href="/games">Game library <ArrowUpRight aria-hidden /></Link>
                 </>}
               </div>
             </div>
