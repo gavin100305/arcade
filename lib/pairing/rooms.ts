@@ -1,7 +1,7 @@
 import { courtReserves, cpuDifficulty } from "./dodgeball";
 import {startDuel,nextKick,submit,type Duel} from "./shootout";
 import type {Signal,Race,SoloGame} from "./lobby";
-import { teams, type Game, type Avatar } from "../../app/profile/guest";
+import { validName, teams, type Game, type Avatar } from "../../app/profile/guest";
 import { boutLengths, hostProfile, teamNames, validGame, validTrack, type Team, type Identity, type Host, type Mode } from "./lobby";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { arcadeQR } from "./qr";
@@ -725,6 +725,14 @@ export class PairingRooms {
         return {next:open,value:roomView(open,playerId)};
       }
       unlocked(open);
+      if (patch.action === "rename") {
+        if (player.cpu) throw new PairingError(403, "cpu_seat", "Choose your own player.");
+        if (typeof patch.name !== "string" || !validName(patch.name))
+          throw new PairingError(400, "invalid_name", "Use 1–24 characters on one line.");
+        player.name = patch.name.trim();
+        if (player.seat === "host" && open.host) open.host.name = player.name;
+        return { next: open, value: roomView(open) };
+      }
       if (fromLaptop && open.game==="Dodgeball" && usesSeatInvites(open) && patch.action==="keyboard" && !player.paired) {
         if(open.players.filter(p=>p.screen===player.screen && p.keyboard && p!==player).length>=2)
           throw new PairingError(409,"keyboard_full","Two people already share this keyboard. Pair a phone instead.");
