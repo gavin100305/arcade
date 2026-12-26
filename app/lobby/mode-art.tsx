@@ -33,17 +33,21 @@ function Pad({x,y,tilt,color}:{x:number;y:number;tilt:number;color:string}) {
   </g>;
 }
 
-export function ModeArt({mode,chosen}:{mode:Mode;chosen:boolean}) {
-  const couch=mode==="Couch", hybrid=mode==="Hybrid";
+export function ModeArt({mode,chosen}:{mode:Mode | "Solo";chosen:boolean}) {
+  const solo=mode==="Solo", couch=mode==="Couch", hybrid=mode==="Hybrid";
   return <span className="mode-art" aria-hidden="true">
     <svg viewBox="0 0 360 208" fill="none" className="mode-scene">
       <circle cx="180" cy="105" r="125" fill="#ffffff20"/>
       <circle cx="180" cy="105" r="94" stroke="#ffffff68" strokeWidth="2" strokeDasharray="4 9"/>
       <path d="M20 159Q180 127 340 159M45 182Q180 149 315 182" stroke="#fff5" strokeWidth="2"/>
-      {couch ? <g transform="translate(-45 -31) scale(1.25)"><Console x={180} double color="#ffda29"/></g> : <>
+      {solo || couch ? <g transform="translate(-45 -31) scale(1.25)"><Console x={180} double={couch} color="#ffda29"/></g> : <>
         <path className="mode-signal" d="M130 52Q180 -5 230 52" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeDasharray="3 12"/>
         <Console x={95} double={hybrid} color="#ffda29"/>
         <Console x={265} double={hybrid} color="#ff7463"/>
+      </>}
+      {solo && <>
+        <Pad x={235} y={152} tilt={-12} color="#70ffce"/>
+        <path className="mode-face" d="M69 51v30M54 66h30M288 94v17m-9-9h18" stroke="#fff" strokeWidth="6" strokeLinecap="round"/>
       </>}
       {(couch || hybrid) && <>
         <Pad x={couch?91:65} y={152} tilt={-13} color="#ffdb2a"/>

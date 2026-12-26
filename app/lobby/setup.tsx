@@ -1,12 +1,16 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ModeArt } from "./mode-art";
-import { ArrowLeft, ArrowRight, Globe, Keyboard, Monitor, Network, Sofa } from "lucide-react";
-import { modes, trackNames, validTrack, type Mode } from "@/lib/pairing/lobby";
+import { ArrowLeft, ArrowRight, Globe, Monitor, Network, Sofa, UserRound } from "lucide-react";
+import { modes, trackNames, validTrack, type Mode, type SoloGame } from "@/lib/pairing/lobby";
 import { loadGuest, teams } from "../profile/guest";
+import { Portrait, useGuest } from "../profile/profile";
+import { soloGames, soloHref } from "../games/solo";
 import { api, type Session } from "./session";
 
+const choices = ["Solo", ...modes] as const;
 const setups = {
+  Solo: { icon: UserRound, copy: "Play against the CPU. Pick a game and set your difficulty." },
   Couch: { icon: Sofa, copy: "Share a screen. Use phones or a shared keyboard where supported." },
   Online: { icon: Globe, copy: "One laptop per player. Use a keyboard or pair a phone." },
   Hybrid: { icon: Network, copy: "Link two or more screens. Friends can share each one." },
@@ -18,7 +22,9 @@ export function Setup({ enter }: { enter: (session: Session) => void }) {
   const initialGame = game === "Penalties" || game === "Racing" || game === "Boxing" || game === "Dodgeball" ? game : undefined;
   const circuit = params.get("track");
   const track = initialGame === "Racing" && validTrack(circuit) ? circuit : undefined;
-  const [mode, setMode] = useState<Mode | undefined>(() => modes.find(m => m === params.get("mode")));
+  const guest = useGuest();
+  const [single, choose] = useState<SoloGame | undefined>(initialGame);
+  const [mode, setMode] = useState<Mode | "Solo" | undefined>(() => choices.find(m => m === params.get("mode")));
   const [invitation] = useState(() => /^#join=([0-9]{8})$/.exec(location.hash)?.[1] ?? "");
   const [joining, setJoining] = useState(() => !!invitation || new URLSearchParams(location.search).get("join") === "1");
   const [digits,setDigits] = useState(invitation);
@@ -29,7 +35,7 @@ export function Setup({ enter }: { enter: (session: Session) => void }) {
   const [error,setError] = useState("");
 
   async function connect() {
-    if (busy || (joining ? digits.length !== 8 : !mode)) return;
+    if (busy || (joining ? digits.length !== 8 : !mode || mode === "Solo")) return;
     setBusy(true);
     setError("");
     try {
@@ -61,25 +67,40 @@ export function Setup({ enter }: { enter: (session: Session) => void }) {
     <button type="button" disabled={busy} onClick={() => {clearInvitation();setJoining(false);setDigits("");setError("");}}><ArrowLeft size={17}/>Back to setup</button>
   </form>;
 
+  const solo = mode === "Solo";
+  const selected = soloGames.find(item=>item.game===single);
+  function character(id:SoloGame) {
+    const fromGuide = id === initialGame && teams[id].find(bot => bot === params.get("bot"));
+    return fromGuide || guest?.favourites[id] || soloGames.find(item=>item.game===id)!.avatar;
+  }
   return <section className="setup-lobby">
     <h1>How will you play<span>?</span></h1>
-    <p>{initialGame==="Penalties"?"Penalty Shootout":initialGame ? (initialGame === "Racing" ? "Car Racing" : initialGame) + (track ? " · " + trackNames[track] : "") : "Choose a setup for your group."}</p>
+    <p>{solo ? "Choose your solo game." : initialGame==="Penalties"?"Penalty Shootout":initialGame ? (initialGame === "Racing" ? "Car Racing" : initialGame) + (track ? " · " + trackNames[track] : "") : "Play on your own or bring friends."}</p>
     <div className="mode-list" role="group" aria-label="Room setup">
-      {modes.map(name => {
+      {choices.map(name => {
         const {icon: Icon,copy} = setups[name];
         return <button key={name} data-mode={name} disabled={busy} aria-pressed={mode===name}
           onClick={() => { setMode(name); setError(""); }}>
           <ModeArt mode={name} chosen={mode===name}/>
           <strong><Icon />{name}</strong>
-          <span>{initialGame==="Penalties" && name!=="Online" ? name==="Couch" ? "Share one screen. Each player needs a phone for private shots and saves." : "Use two laptops with a paired phone for each player." : copy}</span>
+          <span>{initialGame==="Penalties" && (name==="Couch" || name==="Hybrid") ? name==="Couch" ? "Share one screen. Each player needs a phone for private shots and saves." : "Use two laptops with a paired phone for each player." : copy}</span>
         </button>;
       })}
     </div>
     {error && <p role="alert">{error}</p>}
+    {solo && <div className="solo-options" role="group" aria-label="Solo game">
+      {soloGames.map(({game:id,title}) => <button key={id} aria-pressed={single===id} onClick={()=>choose(id)}>
+        <Portrait id={character(id)} face={single===id?"Happy":"Focused"}/>{title}
+      </button>)}
+    </div>}
     <div className="mode-actions">
-      <button className="play" disabled={busy || !mode} onClick={connect}>{busy ? "Opening…" : mode === "Couch" ? "Open phone lobby" : "Create room"}<ArrowRight/></button>
-      {mode === "Couch" && !initialGame ? <div className="local-actions"><Keyboard/>{!busy && <Link href="/track/solo">Race vs CPU</Link>}      </div> : <button disabled={busy} onClick={() => {setJoining(true);setError("");}}><Monitor size={19}/>Join as a laptop</button>}
+      {solo ? selected ?
+        <Link className="play" prefetch={false} href={soloHref(selected.game, character(selected.game), track)}>
+          Play {selected.title}<ArrowRight/>
+        </Link> : <button className="play" disabled>Play solo<ArrowRight/></button>
+        : <button className="play" disabled={busy || !mode} onClick={connect}>{busy ? "Opening…" : mode === "Couch" ? "Open phone lobby" : "Create room"}<ArrowRight/></button>}
+      <button disabled={busy} onClick={() => {setJoining(true);setError("");}}><Monitor size={19}/>Join as a laptop</button>
     </div>
-    <small>You can change the game and pair controllers in the lobby.</small>
+    <small>{solo ? single==="Racing" && track ? trackNames[track] : "You can use your keyboard or pair a phone." : "You can change the game and pair controllers in the lobby."}</small>
   </section>;
 }
