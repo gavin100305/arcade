@@ -222,3 +222,13 @@ test("an opening jab and cross in one phone update land once each", () => {
   controls.baseline();
   assert.equal(controls.inputs()[0], null);
 });
+
+test("restore boxing format and reject invalid extended series", () => {
+  const packet = { boxing: match(7), seq: 3, waiting: "", epoch: 3 };
+  packet.boxing.round = 6;
+  assert.equal(readBout(packet)?.boxing.bestOf, 7);
+  assert.equal(readBout({ ...packet, boxing: { ...packet.boxing, bestOf: 4 } }), null);
+  assert.equal(readBout({ ...packet, boxing: { ...packet.boxing, bestOf: 5 } }), null);
+  const legacy = { ...match(), bestOf: undefined };
+  assert.equal(readBout({ ...packet, boxing: legacy })?.boxing.bestOf, 3);
+});

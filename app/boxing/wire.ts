@@ -1,6 +1,6 @@
 import { still, type Direction } from "./footwork";
 import { actions, contactTime, moves, type Action } from "./combat";
-import { match, type Match } from "./rules";
+import { formats, match, type Match } from "./rules";
 import { pad } from "../couch/shared";
 
 const frameScale = 67108864;
@@ -137,6 +137,7 @@ export function readBout(data: unknown): Packet | null {
     return null;
   let packet: unknown = data;
   if (
+    boxing.bestOf === undefined ||
     boxing.stats === undefined ||
     boxing.players.some(
       (p) =>
@@ -155,6 +156,7 @@ export function readBout(data: unknown): Packet | null {
       ...data,
       boxing: {
         ...boxing,
+        bestOf: boxing.bestOf === undefined ? 3 : boxing.bestOf,
         stats: boxing.stats === undefined ? match().stats : boxing.stats,
         players: boxing.players.map((p, i) =>
           Object.assign(
@@ -209,6 +211,8 @@ function isPacket(data: unknown): data is Packet {
       "winner",
     ].includes(m.phase) &&
     [m.age, m.seconds, m.round].every(Number.isFinite) &&
+    formats.includes(m.bestOf) &&
+    Number.isInteger(m.round) && m.round >= 1 && m.round <= m.bestOf &&
     [0, 1].includes(m.down) &&
     [-1, 0, 1].includes(m.winner) &&
     Array.isArray(m.stats) &&
