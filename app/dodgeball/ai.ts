@@ -51,7 +51,13 @@ export function cpu(s: Rally, i: number, level: Difficulty, seed: number, humanM
       if (low || Math.abs(miss) > 0.3) u.z = Math.abs(p.z) > 3 ? -Math.sign(p.z) : miss < 0 ? 1 : -1;
       return u;
     }
-  const lane = i % 2 ? 1 : -1;
+  // Cover the unoccupied wing when a human crosses the court. In the
+  // center band, keep the current wing instead of switching on every step.
+  const supporting = humanMate && !mate.out;
+  const mateZ = mate.z + 0.18 * mate.vz;
+  const lane = supporting && Math.abs(mateZ) > 1
+    ? -Math.sign(mateZ)
+    : supporting && Math.abs(p.z) > 0.5 ? Math.sign(p.z) : i % 2 ? 1 : -1;
   if (held) {
     const k = key + held.deadline * 31 + held.id;
     const age = s.tick + 300 - held.deadline;
@@ -60,6 +66,7 @@ export function cpu(s: Rally, i: number, level: Difficulty, seed: number, humanM
     if (
       age < 80 &&
       !mate.out &&
+      (!humanMate || (!mate.left && !mate.recovery && Math.hypot(mate.vx, mate.vz) > 1)) &&
       !carrying(s, mate.i) &&
       distance(mate, t) + 1 < distance(p, t) &&
       roll(k) < 0.35
@@ -75,6 +82,9 @@ export function cpu(s: Rally, i: number, level: Difficulty, seed: number, humanM
     );
     u.fire = p.power > 0.18 + roll(k + 4) * 0.78 || age >= 270;
     u.charge = !u.fire;
+    // Keep edging into space during the wind-up. The normal movement
+    // integrator caps speed while charging, just as it does for humans.
+    if (supporting && u.charge) return run(dir * (2.7 + roll(k + 5)), laneZ);
     return u;
   }
   const loose = s.balls

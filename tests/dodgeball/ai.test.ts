@@ -46,3 +46,16 @@ test("a stationary human does not reserve a loose ball outside pickup range", ()
   }
   assert.fail("CPU did not collect the abandoned ball");
 });
+
+test("a reserve covers the free wing when a human crosses lanes", () => {
+  for (const index of [1, 3]) {
+    const s = rally();
+    s.balls.forEach(b => b.dead = 1);
+    const mate = s.players[index ^ 1];
+    s.players[index].z = 0;
+    mate.z = 2;
+    assert.ok(cpu(s, index, "Pro", 7, true).z < 0);
+    mate.z = -2;
+    assert.ok(cpu(s, index, "Pro", 7, true).z > 0);
+  }
+});
