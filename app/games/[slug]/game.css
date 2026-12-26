@@ -114,7 +114,7 @@
   }
   & .hub-orbit {
     position: absolute;
-    right: calc(var(--edge) + 50px);
+    right: var(--edge);
     bottom: 32px;
     height: 44px;
     display: flex;
@@ -133,17 +133,6 @@
   }
   & .hub-live canvas[data-ready] + .loading {
     display: none;
-  }
-  & .hub-live button {
-    position: absolute;
-    right: var(--edge);
-    bottom: 32px;
-    pointer-events: auto;
-    border-radius: 50%;
-    width: 44px;
-    height: 44px;
-    background: var(--background);
-    box-shadow: 0 2px 8px #0002;
   }
   & main,
   & footer {
@@ -603,10 +592,6 @@
     & .hub-orbit {
       display: none;
     }
-    & .hub-live button {
-      bottom: 14%;
-      right: 4vw;
-    }
     & .hub-bar {
       position: absolute;
       top: 0;
@@ -672,12 +657,6 @@
 @media (prefers-reduced-motion: reduce) {
   .game-hub .hub-live canvas {
     transition: none;
-  }
-  .game-hub .hub-orbit {
-    right: var(--edge);
-  }
-  .game-hub .hub-live button {
-    display: none;
   }
 }
 

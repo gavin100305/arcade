@@ -47,7 +47,6 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
   const [pick, setPick] = useState<Avatar>();
   const [view, setView] = useState(0);
   const [phone, setPhone] = useState(false);
-  const [paused, setPaused] = useState(false);
   const [aerial, setAerial] = useState(false);
   const [demo, setDemo] = useState(false);
   const game = playable[slug];
@@ -101,8 +100,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
         player={player}
         view={view}
         aerial={aerial}
-        paused={paused || demo}
-        setPaused={setPaused}
+        paused={demo}
       />
       <main>
         <section className="hub-stage" aria-labelledby="game-title">

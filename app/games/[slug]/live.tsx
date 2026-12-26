@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
 import type { Selection } from "./theatre";
 import type { TrackId } from "@/lib/pairing/lobby";
 import type { Slug } from "../catalogue";
@@ -11,8 +10,7 @@ export function Live({
   view,
   aerial,
   paused,
-  setPaused,
-}: { slug: Slug; track: TrackId; setPaused: (next: boolean) => void } & Selection) {
+}: { slug: Slug; track: TrackId } & Selection) {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   const [failed, setFailed] = useState(false);
@@ -52,12 +50,6 @@ export function Live({
             Preparing {slug === "racing" ? "the circuit" : slug === "boxing" ? "the ring" : slug === "football" ? "the pitch" : "the court"}…
           </span>
           <div className="hub-orbit">Drag to look around</div>
-          <button
-            onClick={() => setPaused(!paused)}
-            aria-label={paused ? "Play 3D preview" : "Pause 3D preview"}
-          >
-            {paused ? <Play size={19} /> : <Pause size={19} />}
-          </button>
         </>
       )}
     </div>
