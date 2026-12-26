@@ -72,9 +72,11 @@ export function boutView(
     pending = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
   }
-  function render(m: Match, t: number, replayAge = -1, intensity = 0) {
+  function render(m: Match, t: number, replayAge = -1, intensity = 0, contact = false) {
     if (pending) {
-      if (gl.clientWaitSync(pending, 0, 0) === gl.TIMEOUT_EXPIRED) return;
+      // One contact frame may bypass a busy fence. The next normal
+      // frame still waits for the new fence, bounding the GPU queue.
+      if (!contact && gl.clientWaitSync(pending, 0, 0) === gl.TIMEOUT_EXPIRED) return;
       gl.deleteSync(pending);
       pending = null;
     }

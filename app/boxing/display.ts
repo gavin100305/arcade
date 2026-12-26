@@ -3,7 +3,7 @@ import type { DisplayMessage } from "./display.worker";
 import type { Boxer } from "./walkout";
 type View = ReturnType<typeof boutView>;
 type Frame = Parameters<View["render"]>;
-type Display = Omit<View, "render"> & { render: (...args: [...Frame, contact?: boolean]) => void };
+type Display = View;
 
 // Render away from controller and relay events. Only one scene can be in
 // flight, so a slow GPU never builds a queue of obsolete fighter positions.
@@ -53,7 +53,7 @@ function threaded(
           return yaw;
         },
         render(state, time, replay, crowd, contact = false) {
-          const frame: Frame = [state, time, replay, crowd];
+          const frame: Frame = [state, time, replay, crowd, contact];
           if (!busy) draw(frame);
           // Keep one contact pose across a busy draw. The simulation mutates
           // its match in place, so snapshot the pose at the actual hit.
