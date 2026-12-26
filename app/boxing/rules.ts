@@ -40,8 +40,8 @@ export function round(x = -1.01) {
 function totals() {
   return { thrown: 0, landed: 0, blocks: 0, downs: 0, counters: 0, best: 0 };
 }
-export const formats = [1, 3, 5, 7, 9] as const;
-export type Format = (typeof formats)[number];
+export { boutLengths as formats } from "../../lib/pairing/lobby";
+export type Format = import("../../lib/pairing/lobby").BoutLength;
 
 export function match(bestOf: Format = 3) {
   return {

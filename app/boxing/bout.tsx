@@ -271,15 +271,15 @@ export function Bout({
         />
       )}
       {!practice && !["walkout", "replay", "winner"].includes(m.phase) && (
-        <header>
+        <header className="round-strip">
           {ids.map((id, i) => (
             <div key={i}>
               <strong>
                 {initial?.players[i].name ?? (id === "boxing" ? "Boxer" : id)}
               </strong>
-              <b>{m.points[i]}</b>
+              <b aria-label={m.points[i]+" rounds won"}>{m.points[i]}</b>
               <label>
-                HP <meter max={100} value={m.players[i].hp} />
+                HP <meter max={100} value={m.players[i].hp} /><span>{Math.ceil(m.players[i].hp)}</span>
               </label>
               <label>
                 STA{" "}
@@ -292,7 +292,8 @@ export function Bout({
             </div>
           ))}
           <time>
-            R{m.round}/{m.bestOf} · {Math.ceil(m.seconds)}
+            <span>Round {m.round} / {m.bestOf}</span>
+            <b>{Math.floor(Math.ceil(m.seconds)/60)}:{String(Math.ceil(m.seconds)%60).padStart(2,"0")}</b>
           </time>
         </header>
       )}

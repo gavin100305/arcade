@@ -27,3 +27,28 @@
 @media(max-height:530px) {
   .bout .fight-card {inset:30% 3% auto; & > div{width:29%;padding:.6em .8em;font-size:11px;} & span{padding:.15em 0;}}
 }
+
+.bout header.round-strip {
+  padding:2.5vh max(7vw,62px) 4vh;font-variant-numeric:tabular-nums;
+  & > div {
+    --corner:#ff6574;
+    width:39%;grid-template-columns:minmax(0,1fr) auto;
+    border-inline-start:4px solid var(--corner);background:#0c1024ef;
+    padding:.35em .5em;border-radius:14px;gap:4px;
+    font-size:clamp(14px,1.7vw,26px);box-shadow:0 12px 30px #050a2440;
+  }
+  & > div+div {--corner:#71bcff;}
+  & strong {color:var(--corner);text-transform:none;font-style:normal;letter-spacing:-.025em;}
+  & div b {color:white;}
+  & label {padding:0;letter-spacing:.035em;color:#cbcfe0;background:none;}
+  & label span {min-width:2em;text-align:center;color:white;}
+  & meter,& progress {min-width:0;flex:1;}
+  & meter {height:12px;}
+  & progress {height:5px;border-radius:5px;overflow:hidden;}
+  & time {display:grid;text-align:center;border-radius:14px;padding:.36em .68em;gap:.15em;background:#111325f5;}
+  & time span {font:800 clamp(10px,1vw,15px) var(--arcade-font-body);color:#ffdc54;text-transform:uppercase;}
+  & time b {color:white;letter-spacing:.01em;}
+}
+@media(max-width:760px){
+  .bout header.round-strip {padding-inline:2%; & > div {width:36%;} & time {padding:.4em;}}
+}
