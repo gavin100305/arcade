@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
     return [
       "/avatars/:path*", "/players/:path*", "/karts/:path*", "/circuits/:path*",
       "/previews/:path*", "/controls.svg", "/arcade-192.png", "/arcade-512.png", "/arcade-invite.png",
+      "/arcade-game-night-light.jpg",
     ].map(source => ({
       source,
       headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
