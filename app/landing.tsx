@@ -1,5 +1,6 @@
 "use client";
 
+import { ArcadeLoader } from "./arcade-loader";
 import { InstallButton } from "./install";
 import { Preferences } from "./preferences";
 import { games, isPlayable } from "./games/catalogue";
@@ -125,6 +126,19 @@ export function Landing({ phone = false }: { phone?: boolean }) {
   const carousel = useRef<ScrollTrigger | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const game = games[index];
+  useEffect(() => {
+    const node = root.current;
+    if (!node || !document.documentElement.hasAttribute("data-boot")) return;
+    // Use the existing entrance window. The head script still dismisses on
+    // input or timeout if assets or hydration stall.
+    let cancelled = false;
+    const crew = Array.from(node.querySelectorAll<HTMLImageElement>(".crew img"));
+    const timer = window.setTimeout(async () => {
+      await Promise.allSettled([document.fonts.ready, ...crew.map(img => img.decode())]);
+      if (!cancelled) node.classList.add("boot-release");
+    }, Math.max(0, 850 - (performance.now() - (performance.getEntriesByName("arcade-boot")[0]?.startTime ?? performance.now()))));
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, []);
 
   useEffect(() => {
     if (!phone && new URLSearchParams(location.search).get("play") === "1" && loadGuest()?.confirmed) {
@@ -195,6 +209,7 @@ export function Landing({ phone = false }: { phone?: boolean }) {
 
   return (
     <div className="landing" ref={root} id="home">
+      <ArcadeLoader variant="boot"/>
       <Playfield />
       <div className="guide" aria-hidden="true">
         <span className="bot-mark"><i /></span>

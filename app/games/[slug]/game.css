@@ -125,13 +125,13 @@
     border-radius: 30px;
     background: var(--background);
   }
-  & .hub-live span {
+  & .hub-live :is(span,.arcade-load) {
     position: absolute;
     inset: 50% auto auto 50%;
     translate: -50%;
     font-weight: 750;
   }
-  & .hub-live canvas[data-ready] ~ .loading {
+  & .hub-live canvas[data-ready] ~ .arcade-load {
     display: none;
   }
   & main,
@@ -687,27 +687,8 @@
   .game-hub .hub-live canvas[data-ready] {
     animation: open-court 0.55s var(--arrive) backwards;
   }
-  .game-hub .hub-live .loading::before {
-    content: "";
-    display: block;
-    width: 66px;
-    height: 34px;
-    margin: 0 auto 14px;
-    border: 5px solid var(--lemon);
-    border-radius: 14px;
-    background:
-      linear-gradient(white, white) 30% center/5px 12px no-repeat,
-      linear-gradient(white, white) 70% center/5px 12px no-repeat,
-      #181616;
-    animation: console-pulse 0.85s ease-in-out infinite alternate;
-  }
 }
-@keyframes console-pulse {
-  to {
-    translate: 0 -7px;
-    rotate: -6deg;
-  }
-}
+.game-hub .hub-live .arcade-load { translate:-50% -50%; }
 @keyframes open-court {
   from {
     clip-path: inset(42% 0 round 26px);

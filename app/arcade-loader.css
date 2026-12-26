@@ -1,0 +1,114 @@
+.arcade-load {
+  display:grid; place-items:center; pointer-events:none; text-align:center;
+  color:var(--foreground); font:700 clamp(14px,1.3vw,17px)/1.3 var(--arcade-font-body);
+  &[data-variant=page], &[data-variant=boot] {
+    min-height:100svh; width:100%; position:relative; isolation:isolate;
+    background:radial-gradient(ellipse at 50% 43%,light-dark(#fff4cb,#302617),transparent 55%),
+      radial-gradient(ellipse at 0 100%,light-dark(#ffe7e4,#241616),transparent 52%),var(--background);
+    &::before {
+      content:""; position:absolute; inset:0; z-index:-1; background:url(/controls.svg) center / 280px repeat;
+      opacity:.23; mask-image:radial-gradient(ellipse,transparent 20%,black 86%);
+    }
+  }
+  &[data-variant=boot] { display:none; position:fixed; inset:0; z-index:100; }
+  & .charge { width:min(84vw,420px,65svh); container-type:inline-size; }
+  &[data-variant=inline] .charge { width:min(260px,70vw,46svh); }
+  & .charge-stage { position:relative; width:100%; aspect-ratio:5/3; }
+  & .charge-shadow {
+    position:absolute; inset:84% 31% 5%;
+    background:radial-gradient(ellipse,#36180038,transparent 70%);
+  }
+  & .charge-bot {
+    position:absolute; inset:25% 31% 27%; transform-origin:center 80%; rotate:-6deg;
+    filter:drop-shadow(0 2cqw 2cqw #8e51042b);
+    &::before {
+      content:""; position:absolute; inset:33% -6% 29%; border-radius:3cqw;
+      background:linear-gradient(#ffec78,#ffa907); box-shadow:inset 0 -.9cqw #bf6805;
+    }
+  }
+  & .charge-aerial {
+    position:absolute; left:48%; bottom:97%; width:1.6cqw; height:5cqw;
+    background:linear-gradient(90deg,#181317,#605752,#191516); transform-origin:bottom;
+    &::before {
+      content:""; position:absolute; top:-3cqw; left:-1.8cqw; width:5.2cqw; aspect-ratio:1;
+      border-radius:50%; background:radial-gradient(circle at 36% 23%,#ffc8b1,#ff5144 35%,#af1523 80%);
+      box-shadow:0 0 4cqw #ff564674;
+    }
+  }
+  & .charge-shell {
+    position:absolute; inset:0; border-radius:9cqw;
+    background:linear-gradient(#fff6ad,#ffe347 18%,#ffc515 70%,#f39b00);
+    box-shadow:inset 0 .6cqw .5cqw #fff8,inset 0 -1.3cqw .5cqw #ce7303,0 .3cqw #994500;
+    &::after { content:""; position:absolute; inset:87% 44% 10%; background:#a86906; border-radius:1cqw; }
+  }
+  & .charge-glass {
+    position:absolute; inset:16% 7% 17%; display:flex; align-items:center; justify-content:space-evenly;
+    background:linear-gradient(147deg,#524a47,#211f21 43%,#100e0f 44%,#282426);
+    border-radius:5.5cqw;
+    box-shadow:0 .5cqw .3cqw #ffe374,inset 0 0 0 1.25cqw #1c1716,inset 0 0 0 1.55cqw #625851;
+    &::before { content:""; position:absolute; inset:-3% 32% 96%; background:#fff7e2; border-radius:1cqw; }
+    & i { display:block; width:3.5cqw; height:43%; background:#fff; border-radius:1.5cqw; box-shadow:0 0 2cqw #fff4; }
+  }
+  & .charge-orbit {
+    position:absolute; inset:27% 11% 29%; rotate:-16deg; border:1px solid light-dark(#b686413b,#ffdd8054);
+    border-radius:50%; clip-path:inset(-30% -10% 50%);
+    &::after {
+      content:""; position:absolute; inset:0; border-radius:50%; padding:1cqw;
+      background:conic-gradient(from var(--charge-angle),transparent 0 20%,#ff514b 28% 31%, transparent 32% 60%,#ffb916 74% 81%,transparent 82%);
+      mask:linear-gradient(white 0 0) content-box,linear-gradient(white 0 0); mask-composite:exclude;
+    }
+  }
+  & .charge-front { clip-path:inset(50% -10% -30%); }
+  & svg { position:absolute; inset:0; width:100%; height:100%; }
+  & svg > * { transform-box:fill-box; transform-origin:center; }
+  & .charge-brand {
+    font:790 14cqw/1 var(--arcade-font-display); letter-spacing:-.065em;
+    & i { display:inline-block; width:.14em; height:.14em; margin-left:.04em; background:var(--brand-signal-red); }
+  }
+  & .charge-meter {
+    display:flex; gap:1cqw; justify-content:center; margin:5cqw auto 0;
+    & i { width:3.4cqw; height:1.65cqw; border-radius:1cqw; background:var(--border); }
+  }
+  &[data-variant=inline] .charge-meter { margin-top:0; }
+  & .charge-label { margin-top:12px; }
+}
+@property --charge-angle { syntax:"<angle>"; inherits:false; initial-value:0deg; }
+@media (prefers-reduced-motion:no-preference) {
+  :root[data-boot] .arcade-load[data-variant=boot] { display:grid; }
+  :root[data-boot] .boot-release .arcade-load {
+    animation:charge-reveal .38s cubic-bezier(.65,0,.28,1) forwards;
+    & .charge { animation:charge-launch .28s ease-in forwards; }
+  }
+  .arcade-load {
+    &:not([data-variant=boot]) .charge { animation:charge-arrive .3s .15s backwards; }
+    & .charge-bot { animation:charge-hop 1.05s ease-in-out infinite; }
+    & .charge-shadow { animation:charge-ground 1.05s ease-in-out infinite; }
+    & .charge-aerial { animation:charge-spring 1.05s infinite; }
+    & .charge-orbit::after { animation:charge-spin 1.35s linear infinite; }
+    & .charge-glass i { animation:charge-blink 2.1s infinite; }
+    & svg > * { animation:charge-glints 2.1s ease-in-out infinite; }
+    & svg > :nth-child(even) { animation-delay:-1.05s; }
+    & .charge-meter i { animation:charge-chase 1.05s infinite; }
+    & .charge-meter i:nth-child(2) { animation-delay:.09s; }
+    & .charge-meter i:nth-child(3) { animation-delay:.18s; }
+    & .charge-meter i:nth-child(4) { animation-delay:.27s; }
+    & .charge-meter i:nth-child(5) { animation-delay:.36s; }
+    & .charge-meter i:nth-child(6) { animation-delay:.45s; }
+    & .charge-meter i:nth-child(7) { animation-delay:.54s; }
+  }
+}
+@keyframes charge-spin { to { --charge-angle:360deg; } }
+@keyframes charge-hop {
+  0%,100% { translate:0 9%; scale:1.06 .92; rotate:-6deg; }
+  22% { scale:.97 1.05; }
+  48% { translate:0 -12%; rotate:6deg; scale:1; }
+  87% { scale:.98 1.03; }
+}
+@keyframes charge-ground { 50% { scale:.64; opacity:.4; } }
+@keyframes charge-spring { 0%,100% { rotate:-12deg; } 22% { rotate:17deg; } 44% { rotate:-7deg; } 69% { rotate:5deg; } }
+@keyframes charge-blink { 0%,39%,47%,100% { translate:-40%; scale:1; } 43% { scale:1 .08; } 52%,94% { translate:40%; scale:1; } }
+@keyframes charge-glints { 0%,100% { translate:0 20%; rotate:-12deg; } 50% { translate:0 -45%; rotate:18deg; } }
+@keyframes charge-chase { 0%,65%,100% { background:var(--border); } 24% { background:#ffca16; scale:1 1.5; } }
+@keyframes charge-arrive { from { opacity:0; translate:0 10px; } }
+@keyframes charge-reveal { to { clip-path:inset(50% 0 round 30px); visibility:hidden; } from { clip-path:inset(0 round 0); } }
+@keyframes charge-launch { to { scale:.78; opacity:0; } }

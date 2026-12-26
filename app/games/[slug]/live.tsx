@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ArcadeLoader } from "../../arcade-loader";
 import { Handset } from "./handset";
 import type { Selection } from "./theatre";
 import type { TrackId } from "@/lib/pairing/lobby";
@@ -49,9 +50,7 @@ export function Live({
         <span role="status">3D preview unavailable</span>
       ) : (
         <>
-          <span className="loading">
-            Preparing {slug === "racing" ? "the circuit" : slug === "boxing" ? "the ring" : slug === "football" ? "the pitch" : "the court"}…
-          </span>
+          <ArcadeLoader variant="inline" label={"Preparing the " + ({ racing:"circuit", boxing:"ring", football:"pitch", dodgeball:"court" })[slug] + "…"}/>
           <div className="hub-orbit">Drag to look around</div>
         </>
       )}

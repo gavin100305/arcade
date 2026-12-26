@@ -1,10 +1,11 @@
 "use client";
+import { ArcadeLoader } from "../arcade-loader";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { teams } from "../profile/guest";
 import { victor, opponent, simulate, type Shootout } from "./kick";
-const Match = dynamic(() => import("./match"), { ssr: false });
+const Match = dynamic(() => import("./match"), { ssr: false, loading: () => <ArcadeLoader/> });
 export default function Practice() {
   const router = useRouter();
   const [board, setBoard] = useState<Shootout>({ turn: 0, locked: [false, true], results: [] });

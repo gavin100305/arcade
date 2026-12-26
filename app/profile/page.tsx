@@ -1,4 +1,5 @@
 "use client";
+import { ArcadeLoader } from "../arcade-loader";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -227,6 +228,6 @@ export default function ProfilePage() {
       <Link href="/" className="wordmark"><span className="bot-mark" aria-hidden><i /></span>Arcade</Link>
       <Link href={back} replace><ArrowLeft size={17} /> {back === "/games" ? "Game library" : "Back home"}</Link>
     </header>
-    {guest !== undefined && <Editor guest={guest} back={back} />}
+    {guest === undefined ? <ArcadeLoader variant="inline" label="Loading profile…"/> : <Editor guest={guest} back={back} />}
   </div>;
 }

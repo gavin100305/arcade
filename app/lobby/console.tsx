@@ -1,4 +1,5 @@
 "use client";
+import { ArcadeLoader } from "../arcade-loader";
 
 import { useScreenAwake } from "../use-screen-awake";
 import { trackNames, type SoloGame } from "@/lib/pairing/lobby";
@@ -8,8 +9,8 @@ import Link from "next/link";
 import { ArrowLeft, Share2, Copy, Check, Smartphone, Users, Crown, Monitor, RefreshCw, Shuffle, Gamepad2, Zap, Trophy, UserPlus, X, type LucideIcon } from "lucide-react";
 import { Dropdown } from "../dropdown";
 import dynamic from "next/dynamic";
-const PenaltyMatch=dynamic(()=>import("../penalties/match"),{ssr:false});
-const Court=dynamic(()=>import("../dodgeball/play"),{ssr:false});
+const PenaltyMatch=dynamic(()=>import("../penalties/match"),{ssr:false,loading:()=> <ArcadeLoader label="Opening the pitch…"/>});
+const Court=dynamic(()=>import("../dodgeball/play"),{ssr:false,loading:()=> <ArcadeLoader label="Opening the court…"/>});
 import { Bout } from "../boxing/bout";
 import { CouchHost } from "../couch/host";
 import { CourtStart } from "./court-start";
@@ -458,7 +459,7 @@ export function SoloRoom({game, difficulty}: {game: SoloGame; difficulty?: Diffi
         remember(undefined, game);
         location.replace("/games");
       }}/> : <section className="setup-lobby">
-        <p role="status">{error || "Opening room…"}</p>
+        {error ? <p role="alert">{error}</p> : <ArcadeLoader variant="inline" label="Opening room…"/>}
         {error && <button className="play" onClick={() => { setError(""); retry(n => n + 1); }}>Try again</button>}
         <Link href="/games">Game library</Link>
       </section>}
@@ -484,7 +485,7 @@ export default function LobbyPage() {
     </header>}
     <main>
       {notice && <Toast message={notice}/>}
-      {session ? <Room initial={session} exit={exit}/> : session === null &&
+      {session ? <Room initial={session} exit={exit}/> : session === undefined ? <ArcadeLoader variant="inline" label="Restoring lobby…"/> :
         <Setup enter={next => { remember(next); setSession(next); setNotice(""); }} local={setLocal}/>}
     </main>
     {local===1 && <RoadDemo onClose={() => setLocal(0)}/>}
