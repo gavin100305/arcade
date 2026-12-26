@@ -45,7 +45,12 @@ function Venue({ slug, player }: { slug:Slug; player:Avatar }) {
 export function Spotlight() {
   const guest = useGuest();
   const active = useSyncExternalStore(subscribe,hasRoom,()=>false);
-  const [slug,set] = useState<Slug>("racing");
+  const [slug,select] = useState<Slug>("racing");
+  const [switched,markSwitched] = useState(false);
+  function set(next:Slug) {
+    markSwitched(true);
+    select(next);
+  }
   const [recent,update] = useState<ReturnType<typeof visits>>([]);
   const start = useRef<React.Touch | null>(null);
   useEffect(() => {
@@ -60,7 +65,7 @@ export function Spotlight() {
   const solo = slug === "racing" ? "/track/solo?kart=" : slug === "boxing" ? "/boxing/solo?fighter=" :
     slug === "football" ? "/penalties/solo?bot=" : "/dodgeball/solo?bot=";
   return <>
-    <section className="spotlight" aria-label="Featured games" data-sport={slug}
+    <section className="spotlight" aria-label="Featured games" data-sport={slug} data-switched={switched || undefined}
       onTouchStart={e=>{start.current=e.touches.length===1 ? e.touches[0] : null;}}
       onTouchCancel={()=>{start.current=null;}}
       onTouchEnd={e=>{
@@ -71,10 +76,15 @@ export function Spotlight() {
         const dy=e.changedTouches[0].clientY-from.clientY;
         if(Math.abs(dx)>Math.max(70,Math.abs(dy)*1.5)) step(dx<0?1:-1);
       }}>
-      <Venue key={slug+player} slug={slug} player={player}/>
+      <div className="spot-stage">
+        <div className="spot-shell" aria-hidden="true">
+          <div className="case-top"><i/>ARCADE · 01<b/></div>
+        </div>
+        <div className="spot-screen"><Venue key={slug+player} slug={slug} player={player}/></div>
+      </div>
       <div className="spot-copy" key={slug} aria-live="polite">
         <div className="spot-place"><Flag size={17} fill="currentColor"/>{place}</div>
-        <h2 aria-label={game(slug).title}>{first}<em>{second}</em></h2>
+        <h2 aria-label={game(slug).title}><span>{first}</span><em>{second}</em></h2>
         <p>{copy}</p>
         <div className="spot-actions">
           <Link className="play" href={solo+player} prefetch={false}><Play fill="currentColor"/>Play solo</Link>
