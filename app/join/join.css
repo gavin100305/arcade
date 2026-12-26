@@ -409,3 +409,17 @@
   & svg { flex: none; color: var(--brand-lemon); }
   & .lucide-check { color: #65edb4; }
 }
+.join-shell .phone-rename {
+  max-width:100%;min-height:44px;margin:0;font-size:inherit;gap:6px;
+  & span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;}
+  & svg {flex:none;}
+}
+.phone-name-dialog {
+  margin:auto;width:min(92vw,370px);max-height:94dvh;padding:20px;
+  background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:24px;
+  &::backdrop {background:#090b18ad;backdrop-filter:blur(7px);}
+  & .room-name label {margin-top:0;}
+  & .room-name p {margin:12px auto;font-size:14px;}
+  & .room-name > div {margin:0;}
+  & .room-name input {text-align:left;letter-spacing:normal;font-size:18px;padding:12px;margin-top:6px;}
+}

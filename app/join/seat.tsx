@@ -1,3 +1,5 @@
+import { RoomName } from "../lobby/room-name";
+import { Pencil } from "lucide-react";
 import {PhonePenalties} from "../penalties/pad";
 import { progressKey, type Game } from "../training/lessons";
 import {PhoneCourt} from "../dodgeball/controller";
@@ -32,6 +34,7 @@ function TrainingButton({ game, start }: { game: Game; start: () => void }) {
 
 export function Seat({ membership, disconnected, initial }: { initial?: Lobby; membership: Membership; disconnected: () => void }) {
   useLandscapeController();
+  const [renaming, rename] = useState(false);
   const [testing,setTesting]=useState<Lobby["game"]>(null);
   const [room, setRoom] = useState<Lobby | undefined>(initial);
   const [error, setError] = useState("");
@@ -50,6 +53,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
           pending.current = null;
           setBusy(false);
         }
+        rename(false);
         setTesting(null);
         setError("");
       } else setTesting(prev=>prev===data.game?prev:null);
@@ -64,7 +68,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
     };
   }, [disconnected, endpoint, membership.bearer]);
 
-  async function choose(bot?: Avatar, ready?: boolean) {
+  async function choose(bot?: Avatar, ready?: boolean, name?: string) {
     if (busy || pending.current || !room) return;
     const request = pending.current = new AbortController();
     const timeout = window.setTimeout(() => request.abort(), 6000);
@@ -73,11 +77,11 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
     try {
       const response = await fetch(endpoint, {
         method: "POST", signal: request.signal, headers: { Authorization: "Bearer " + membership.bearer, "Content-Type": "application/json" },
-        body: JSON.stringify(bot ? { game: room.game, bot, ready } : { action: "wave" }),
+        body: JSON.stringify(name ? { action:"rename", name } : bot ? { game: room.game, bot, ready } : { action: "wave" }),
       });
       const data = await response.json();
       if (request !== pending.current) return;
-      if (response.ok) setRoom(data);
+      if (response.ok) { setRoom(data); return true; }
       else setError(data.error.message);
     } catch {
       if (request === pending.current) setError("Reconnecting…");
@@ -100,7 +104,12 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
   const kart=teams.Racing.find(bot=>bot===me?.bot);
   if(room?.game==="Racing"&&(room.race||testing==="Racing")&&me&&(kart||!room.race))return <Controller mirror={(me.screen ?? 1)>1} key={room.race?.id??"demo"} close={()=>setTesting(null)} endpoint={endpoint} bearer={membership.bearer} race={room.race} index={room.players.indexOf(me)} racer={{id:me.id,name:me.name,bot:kart ?? teams.Racing[0]}}/>;
   const gameName = room?.game==="Racing" ? "Car Racing" : room?.game==="Penalties" ? "Penalty Shootout" : room?.game;
-  return <div className="seat">
+  return <>
+    {me && <strong><button className="phone-rename" aria-label={"Edit name for "+me.name} onClick={()=>rename(true)}>
+      <span>{me.name}</span><Pencil size={14}/></button></strong>}
+    {me && renaming && <NameDialog name={me.name} busy={busy} error={error}
+      save={name=>choose(undefined,undefined,name)} cancel={()=>rename(false)}/>}
+    <div className="seat">
     {!room && <p className="seat-pending" role="status"><Gamepad2 size={22}/>{error || "Connecting to the lobby…"}</p>}
     {room && <>
       <div className="controller-game">
@@ -124,6 +133,20 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
         {room.game==="Penalties"?<button className="join-back training-start" onClick={()=>setTesting("Penalties")}><Gamepad2 size={18}/> Tutorial</button>:room.game==="Racing"||room.game==="Boxing"||room.game==="Dodgeball" ? <TrainingButton key={room.game} game={room.game} start={()=>setTesting(room.game)}/> : <button className="join-back" aria-label="Wave to everyone" disabled={busy} onClick={() => choose()}><Hand size={18}/>Wave<span> to everyone</span></button>}
       </div>
     </>}
-    {room && error && <p role="alert">{error}</p>}
-  </div>;
+    {room && !renaming && error && <p role="alert">{error}</p>}
+  </div></>;
+}
+
+function NameDialog({error, ...props}: React.ComponentProps<typeof RoomName> & {error:string}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(()=>{
+    const node=ref.current!;
+    node.showModal();
+    return ()=>node.close();
+  },[]);
+  return <dialog ref={ref} className="phone-name-dialog" aria-label="Edit player name"
+    onCancel={event=>{event.preventDefault(); if (!props.busy) props.cancel?.();}}>
+    <RoomName {...props}/>
+    {error && <p role="alert">{error}</p>}
+  </dialog>;
 }

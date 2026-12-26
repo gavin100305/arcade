@@ -190,7 +190,7 @@ export function Join() {
         </div>
         {identified ? <>
           {!player && (!invite || seats===null) && <div className="join-portrait"><Image src={`/avatars/${avatar}-${guest?.expression.toLowerCase() ?? "focused"}.webp`} alt="" width={280} height={280}/></div>}
-          {player ? <div className="join-member"><strong>{player.name}</strong><p><span className={'join-dot dot-' + player.color}/> {player.color} player</p>
+          {player ? <div className="join-member"><p><span className={'join-dot dot-' + player.color}/> {player.color} player</p>
             {membership && <Seat key={membership.playerId} initial={initialLobby} membership={membership} disconnected={disconnected}/>}
             <button className="join-back" disabled={busy} onClick={leave}>{busy ? "Leaving…" : "Leave room"}</button></div>
           : reconnect ? <><button className="join-primary" disabled={busy} onClick={() => setRetry(n => n + 1)}>{busy ? "Reconnecting…" : "Reconnect"}</button>
