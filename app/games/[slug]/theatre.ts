@@ -208,7 +208,8 @@ export async function mount(
   }
   let id = read().player,
     hero = actor(scene, id);
-  const root = canvas.closest(".game-hub")!;
+  const feature = canvas.closest(".spotlight");
+  const root = feature ?? canvas.closest(".game-hub")!;
   const sections = Array.from(root.querySelectorAll("main > section"));
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let pan = 0,
@@ -245,6 +246,12 @@ export async function mount(
     scroll();
   }
   function scroll() {
+    if (feature) {
+      const rect = feature.getBoundingClientRect();
+      goal = motion.matches ? 0 : T.MathUtils.smoothstep(-rect.top, 0, rect.height);
+      invalidate();
+      return;
+    }
     const mid = innerHeight * (innerWidth <= 820 ? 0.68 : 0.5);
     const centers = sections.map((el) => {
       const rect = el.getBoundingClientRect();
@@ -289,6 +296,12 @@ export async function mount(
   function move(e: PointerEvent) {
     pointer = (e.clientX / innerWidth) * 2 - 1;
   }
+  let visible = true;
+  const visibility = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) { last = 0; invalidate(); }
+  });
+  visibility.observe(canvas);
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   const layoutObserver = new ResizeObserver(scroll);
@@ -344,23 +357,24 @@ export async function mount(
     position = still ? goal : T.MathUtils.damp(position, goal, 12, dt);
     const target = slug === "racing" ? Number(state.aerial) : state.view / 2;
     aerial = still ? target : T.MathUtils.damp(aerial, target, 6, dt);
-    const venue = Math.max(0, 1 - Math.abs(position - 1)),
+    const venue = feature ? 0 : Math.max(0, 1 - Math.abs(position - 1)),
       play = Math.max(0, 1 - Math.abs(position - 2)),
       lesson = Math.max(0, position - 2);
-    world.draw({ camera, hero, t, dt, venue, play, lesson, pan, orbit, entry: entry ** 3, aerial });
+    world.draw({ camera, hero, t, dt, venue, play, lesson, pan, orbit: orbit + (feature ? position * .85 : 0), entry: entry ** 3, aerial });
     if (!hero.bot.kart) pose(hero.bot, hero.settings, t);
     renderer.render(scene, camera);
     if (!canvas.dataset.ready) canvas.dataset.ready = "true";
   }
   function loop(now: number) {
     raf = 0;
-    if (document.hidden || signal.aborted) return;
+    if (!visible || document.hidden || signal.aborted) return;
     draw(now);
     if (!raf && !motion.matches && !read().paused) raf = requestAnimationFrame(loop);
   }
   signal.addEventListener(
     "abort",
     () => {
+      visibility.disconnect();
       observer.disconnect();
       layoutObserver.disconnect();
       cancelAnimationFrame(raf);
