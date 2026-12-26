@@ -46,7 +46,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
   const guest = useGuest();
   const [pick, setPick] = useState<Avatar>();
   const [view, setView] = useState(0);
-  const [phone, setPhone] = useState(false);
+  const [phone, setPhone] = useState(true);
   const [aerial, setAerial] = useState(false);
   const [demo, setDemo] = useState(false);
   const game = playable[slug];
@@ -100,6 +100,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
         player={player}
         view={view}
         aerial={aerial}
+        phone={phone}
         paused={demo}
       />
       <main>
@@ -257,17 +258,17 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
             </div>
           </div>
         </section>
-        <section className="hub-width hub-section hub-columns hub-controls">
+        <section className="hub-width hub-section hub-columns hub-controls" id="controls">
           <div data-reveal>
             <h2>
               Controls<em>.</em>
             </h2>
             <div role="group" aria-label="Control device">
-              <button aria-pressed={!phone} onClick={() => setPhone(false)}>
-                <Keyboard size={19} /> Keyboard
-              </button>
               <button aria-pressed={phone} onClick={() => setPhone(true)}>
                 <Smartphone size={18} /> Phone
+              </button>
+              <button aria-pressed={!phone} onClick={() => setPhone(false)}>
+                <Keyboard size={19} /> Keyboard
               </button>
             </div>
             <p>

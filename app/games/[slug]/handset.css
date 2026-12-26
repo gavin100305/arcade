@@ -1,0 +1,74 @@
+.game-hub .hub-live {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: radial-gradient(ellipse at 60% 50%, #080716a6 10%, #08071655 55%, transparent 78%);
+    opacity: 0;
+    pointer-events: none;
+  }
+  &[data-handset]::before { opacity: 1; }
+  &[data-handset] .hub-orbit { opacity: 0; }
+  & .hub-handset {
+    position: absolute;
+    top: 50%;
+    left: 57%;
+    z-index: 2;
+    width: min(76%, 790px, 140svh);
+    padding: clamp(6px, 0.8vw, 14px);
+    border-radius: clamp(28px, 4vw, 64px);
+    background: linear-gradient(135deg, #242629, #030303 72%);
+    box-shadow:
+      inset 0 0 0 1px #fff6,
+      0 0 0 2px #121217,
+      0 0 0 4px #959298,
+      0 5px 0 4px #37333f,
+      0 36px 65px -10px #07041382;
+    opacity: 0;
+    translate: -50% -50%;
+    pointer-events: none;
+    visibility: hidden;
+  }
+  & .hub-glass {
+    width: 100%;
+    aspect-ratio: 844 / 390;
+    border-radius: clamp(22px, 3.2vw, 50px);
+    background: #101116;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  & iframe {
+    display: block;
+    width: 844px;
+    max-width: none;
+    height: 390px;
+    border: 0;
+    transform-origin: top left;
+    transform: scale(var(--scale, 0));
+  }
+  &[data-handset] .hub-handset {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+@media (max-width: 820px) {
+  .game-hub .hub-live .hub-handset {
+    width: min(86%, 64svh);
+    left: 50%;
+    top: 47%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .game-hub .hub-live {
+    &::before, & .hub-orbit { transition: opacity .48s; }
+    & .hub-handset {
+      transform: perspective(1050px) translateY(46%) rotateX(35deg) rotateZ(-12deg) scale(.77);
+      transition: transform .68s var(--arrive), opacity .32s ease, visibility 0s .68s;
+    }
+    &[data-handset] .hub-handset {
+      transform: perspective(1050px) translateY(0) rotateX(0) rotateZ(0) scale(1);
+      transition-delay: 0s;
+    }
+  }
+}

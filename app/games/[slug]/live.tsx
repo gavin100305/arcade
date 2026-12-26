@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Handset } from "./handset";
 import type { Selection } from "./theatre";
 import type { TrackId } from "@/lib/pairing/lobby";
 import type { Slug } from "../catalogue";
@@ -10,7 +11,8 @@ export function Live({
   view,
   aerial,
   paused,
-}: { slug: Slug; track: TrackId } & Selection) {
+  phone,
+}: { phone: boolean; slug: Slug; track: TrackId } & Selection) {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   const [failed, setFailed] = useState(false);
@@ -42,6 +44,7 @@ export function Live({
         tabIndex={failed ? -1 : 0}
         aria-label="3D preview. Drag or use the arrow keys to orbit. Home resets the camera."
       />
+      {phone && <Handset slug={slug} />}
       {failed ? (
         <span role="status">3D preview unavailable</span>
       ) : (

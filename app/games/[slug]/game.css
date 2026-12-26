@@ -131,7 +131,7 @@
     translate: -50%;
     font-weight: 750;
   }
-  & .hub-live canvas[data-ready] + .loading {
+  & .hub-live canvas[data-ready] ~ .loading {
     display: none;
   }
   & main,
