@@ -385,3 +385,39 @@ body:has(> .couch-race, > .bout) .lobby-page > .playfield {
   & .arcade-select { width:auto; min-width:0; min-height:42px; font-size:15px; padding-inline:14px; }
 }
 .arena-bottom .party-count:has(.course-actions .arcade-select) { max-width:none; }
+
+.setup-lobby:has(.mode-list) {
+  margin:clamp(8px,3svh,48px) auto 0;max-width:1100px;
+  & h1 {font-size:clamp(36px,min(5.3vw,8vh),74px);}
+  & .mode-list {gap:clamp(14px,1.6vw,24px);margin-block:clamp(20px,4svh,42px);}
+  & .mode-list button {box-shadow:0 4px 0 var(--border),0 10px 24px #28100008;}
+  & .mode-list button[aria-pressed=true] {box-shadow:0 4px 0 var(--foreground),inset 0 0 0 2px var(--foreground);}
+  & .mode-list button:focus-visible {outline:3px solid var(--primary);outline-offset:5px;}
+  & .mode-list strong {font-weight:790;}
+  & .mode-list button > span:last-child {font-size:clamp(14px,1.17vw,17px);text-wrap:pretty;}
+}
+@media(min-width:781px) {
+  .setup-lobby .mode-list button {display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:0;}
+  .mode-art {width:100%;}
+}
+@media(max-height:750px) and (min-width:781px) {
+  .setup-lobby:has(.mode-list) {max-width:970px;}
+  .mode-list strong {margin-top:12px;}
+  .mode-list .mode-art {aspect-ratio:2.2;}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .mode-list button {transition:transform .24s,box-shadow .24s;animation:setup-deal .52s cubic-bezier(.2,.85,.22,1) backwards;}
+  .mode-list button:nth-child(2) {animation-delay:.08s;}
+  .mode-list button:nth-child(3) {animation-delay:.16s;}
+  .mode-list button:is(:hover,[aria-pressed=true]) {transform:translateY(-5px);}
+  .mode-face {animation:mode-bob 3.2s ease-in-out infinite;}
+  .mode-eyes {animation:mode-blink 4.3s infinite;}
+  [data-mode=Online] .mode-eyes,.mode-pad {animation-delay:-1s;}
+  .mode-signal {animation:mode-stream 2s linear infinite;}
+  .mode-pad {animation:mode-bob 2.7s ease-in-out infinite reverse;}
+  .mode-art i svg {animation:setup-deal .25s ease-out;}
+  @keyframes mode-bob {50%{translate:0 -6px;}}
+  @keyframes mode-stream {to{stroke-dashoffset:-60;}}
+  @keyframes mode-blink {0%,90%,96%,100%{scale:1;}93%{scale:1 .09;}}
+  @keyframes setup-deal {from{opacity:0;translate:0 20px;scale:.97;}}
+}
