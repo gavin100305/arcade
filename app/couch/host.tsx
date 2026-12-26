@@ -1,3 +1,4 @@
+import { Portrait } from "../profile/profile";
 import { LinkRows } from "./connection";
 import { useResumeCountdown, ResumeCount } from "./resume";
 import { trackNames } from "@/lib/pairing/lobby";
@@ -53,11 +54,11 @@ function CircuitMap({ board, racers }: { board: Board; racers: Racer[] }) {
 }
 function Standings({ racers, board, solo }: { racers: Racer[]; board: Board; solo?: Difficulty }) {
   return (
-    <ol>
-      {board.order.map((i) => (
-        <li key={i} style={paint(racers[i])}>
-          <i />
-          {racers[i].name}
+    <ol className="driver-order" aria-label={board.done ? "Final standings" : "Race order"}>
+      {board.order.map((i, rank) => (
+        <li key={i} style={paint(racers[i])} data-rank={rank+1}>
+          <i><Portrait id={racers[i].bot}/></i>
+          <span title={racers[i].name}>{racers[i].name}</span>
           <b className={board.done ? "result-time" : undefined}>
             {board.done && board.rows[i].finish !== null && i !== board.order[0] && (
               <small>+{(board.rows[i].finish! - board.rows[board.order[0]].finish!).toFixed(2)}s</small>
@@ -336,7 +337,7 @@ export function CouchHost(props: Props) {
                   <ol className="solo-order" aria-label="Race order">
                     {board.order.map((id) => (
                       <li key={id} style={paint(racers[id])} aria-current={id === 0}>
-                        <i />{racers[id].name}
+                        <i /><span>{racers[id].name}</span>
                         <b>{board.rows[id].finish !== null ? <Flag size={13} /> : id === 0 ? clock(Math.max(0, board.time - green)) : "CPU"}</b>
                       </li>
                     ))}
