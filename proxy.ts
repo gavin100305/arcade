@@ -1,20 +1,32 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-// Send phones to pairing before the console, game library and 3D previews load.
-// Tablets and laptops can still host. QR links already point directly at /join.
+// The mobile hint describes a browser preference. Only a phone user agent
+// should switch the whole site to controller mode.
 export function proxy(request: NextRequest) {
   const agent = request.headers.get("user-agent") ?? "";
-  // Some tablet browsers send the mobile client hint even on large displays.
-  const tablet = /iPad/i.test(agent) || (/Android/i.test(agent) && !/Mobile/i.test(agent));
-  const phone = !tablet && (request.headers.get("sec-ch-ua-mobile") === "?1" ||
-    /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(agent));
-  if (!phone) return NextResponse.next();
-  const response = request.nextUrl.pathname === "/"
-    ? NextResponse.rewrite(new URL("/phone",request.url))
-    : NextResponse.redirect(new URL("/join#",request.url));
-  response.headers.set("Cache-Control","private, no-store");
-  response.headers.set("Vary","User-Agent, Sec-CH-UA-Mobile");
+  const phone = !/iPad|Tablet/i.test(agent) && /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(agent);
+  const { pathname, searchParams } = request.nextUrl;
+  const controller = phone && request.cookies.get("arcade-console")?.value !== "1";
+
+  let response: NextResponse;
+  if (pathname === "/games" && searchParams.get("console") === "1") {
+    // Explicitly choosing the library also works on a desktop reporting a
+    // phone user agent. Keep subsequent game, lobby and profile links usable.
+    response = NextResponse.redirect(new URL("/games", request.url));
+    if (controller) response.cookies.set("arcade-console", "1", { path: "/", httpOnly: true, sameSite: "lax" });
+  } else if (!controller) {
+    if (pathname !== "/phone") return NextResponse.next();
+    response = NextResponse.redirect(new URL("/", request.url));
+  } else if (pathname === "/phone") {
+    return NextResponse.next();
+  } else {
+    response = pathname === "/"
+      ? NextResponse.rewrite(new URL("/phone", request.url))
+      : NextResponse.redirect(new URL("/join#", request.url));
+  }
+  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("Vary", "User-Agent, Cookie");
   return response;
 }
 
-export const config = { matcher: ["/", "/games/:path*", "/profile/:path*", "/lobby/:path*", "/track/:path*", "/boxing/:path*", "/dodgeball/:path*", "/penalties/:path*"] };
+export const config = { matcher: ["/", "/phone", "/games/:path*", "/profile/:path*", "/lobby/:path*", "/track/:path*", "/boxing/:path*", "/dodgeball/:path*", "/penalties/:path*"] };
