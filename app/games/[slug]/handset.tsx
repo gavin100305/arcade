@@ -19,8 +19,8 @@ export function Handset({ slug }: { slug: Slug }) {
       rootMargin: "0px 0px 65% 0px",
     });
     const reveal = new IntersectionObserver(([entry]) => {
-      panel.toggleAttribute("data-handset", entry.isIntersecting);
-    }, { rootMargin: "0px 0px -30% 0px" });
+      panel.toggleAttribute("data-handset", entry.intersectionRatio >= 0.15);
+    }, { threshold: 0.15 });
     preload.observe(controls);
     reveal.observe(controls);
     return () => {

@@ -8,6 +8,10 @@
     opacity: 0;
     pointer-events: none;
   }
+  &[data-handset] canvas[data-ready] {
+    filter: blur(5px) saturate(.85);
+    pointer-events: none;
+  }
   &[data-handset]::before { opacity: 1; }
   &[data-handset] .hub-orbit { opacity: 0; }
   & .hub-handset {
@@ -61,6 +65,9 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .game-hub .hub-live {
+    & canvas {
+      transition: opacity .55s, filter .52s;
+    }
     &::before, & .hub-orbit { transition: opacity .48s; }
     & .hub-handset {
       transform: perspective(1050px) translateY(46%) rotateX(35deg) rotateZ(-12deg) scale(.77);
