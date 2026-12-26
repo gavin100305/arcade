@@ -2,7 +2,8 @@
 import { createPortal } from "react-dom";
 import { useRef, useEffect, useState } from "react";
 import type { Network } from "../boxing/network";
-import { Results, lastPlay } from "./broadcast";
+import { lastPlay } from "./last-play";
+import { Results } from "./broadcast";
 import { courtSound } from "./audio";
 import { Entrance } from "./lineup";
 import { introTime, shotAt } from "./intro";
@@ -193,7 +194,7 @@ export default function Play({
           : n
             ? waiting || live
             : caption;
-      let note = !n || s.phase === "intro" ? "" : (s.tick - s.at < 40 ? s.event + "  " : "") + count;
+      let note = !n || s.phase !== "play" ? "" : (s.tick - s.at < 40 ? s.event + "  " : "") + count;
 
       if (n) {
         const live = String(s.phase !== "intro");

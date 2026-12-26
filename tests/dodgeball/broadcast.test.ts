@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lastPlay } from "../../app/dodgeball/broadcast";
+import { lastPlay } from "../../app/dodgeball/last-play";
 import { rally } from "../../app/dodgeball/rally";
 test("no replay before whistle, after a gap or on a late restore", () => {
   for (const gap of [0, 24, 300]) {

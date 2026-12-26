@@ -356,7 +356,7 @@
   position:absolute;
   left:2.5%;
   top:calc(5% + clamp(39px,3.5vw,60px));
-  width:13em;
+  width:15em;
   padding:0 .85em;
   font-size:clamp(12px,1.1vw,17px);
   font-variant-numeric:tabular-nums;
