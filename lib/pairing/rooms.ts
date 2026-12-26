@@ -2,7 +2,7 @@ import { courtReserves, cpuDifficulty } from "./dodgeball";
 import {startDuel,nextKick,submit,type Duel} from "./shootout";
 import type {Signal,Race,SoloGame} from "./lobby";
 import { teams, type Game, type Avatar } from "../../app/profile/guest";
-import { hostProfile, teamNames, validGame, validTrack, type Team, type Identity, type Host, type Mode } from "./lobby";
+import { boutLengths, hostProfile, teamNames, validGame, validTrack, type Team, type Identity, type Host, type Mode } from "./lobby";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { arcadeQR } from "./qr";
 import { PairingError } from "./errors";
@@ -23,6 +23,7 @@ type OpenRoom = Omit<ClosedRoom, "status"> & {
   status: "open";
   track?: Race["track"];
   laps?: number;
+  boxingRounds?: Race["boxingRounds"];
   race?: {cpuLevel?:Race["cpuLevel"];duel?:Duel;short?:boolean; votes?:string[];id:string;offers:Record<string,Signal>;answers:Record<string,Signal>};
   capacity: number;
   inviteHash: string;
@@ -200,6 +201,7 @@ function endMatch(room: OpenRoom) {
 
 function roomView(room: OpenRoom, viewer?:string) {
   const race: Race | undefined = room.race && {id:room.race.id,...(room.race.short&&{short:true}), ...(room.track && {track:room.track}), laps:room.laps ?? 1};
+  if (race && room.game === "Boxing") race.boxingRounds = room.boxingRounds ?? 3;
   if(race && room.race?.cpuLevel) race.cpuLevel=room.race.cpuLevel;
   if(race && room.race?.duel) race.shootout=room.race.duel.board;
   if (race && room.solo) race.solo = true;
@@ -232,6 +234,7 @@ function roomView(room: OpenRoom, viewer?:string) {
     game: room.game ?? null,
     ...(room.track && {track:room.track}),
     laps: room.laps ?? 1,
+    ...(room.game === "Boxing" && { boxingRounds: room.boxingRounds ?? 3 }),
     seatPairing: usesSeatInvites(room),
     mixedTeams: !!room.mixedTeams,
     players: room.players.map((player,index) => ({
@@ -515,7 +518,13 @@ export class PairingRooms {
     return this.update(id,room=>{
       requireHost(room,digest(token));
       const open=requireOpen(room);
-      if (body.action === "track" || body.action === "laps") {
+      if (body.action === "rounds") {
+        unlocked(open);
+        const rounds = boutLengths.find(n => n === body.rounds);
+        if (open.game !== "Boxing" || !rounds)
+          throw new PairingError(400, "invalid_rounds", "Choose an odd number of rounds from 1 to 9.");
+        open.boxingRounds = rounds;
+      } else if (body.action === "track" || body.action === "laps") {
         unlocked(open);
         // A single host update keeps all screens on the same course and distance.
         // Older clients may still update just one of the two.

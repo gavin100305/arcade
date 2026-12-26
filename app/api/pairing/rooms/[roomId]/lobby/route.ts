@@ -11,7 +11,7 @@ export function PATCH(request: Request, { params }: Context) {
       return json(await rooms().localAnswer(requireId((await params).roomId), bearerToken(request), body));
     if (body.action === "screenOffer")
       return json(await rooms().screenOffer(requireId((await params).roomId), bearerToken(request), body));
-    if (body.action === "nextKick" || body.action === "decision" || body.action === "track" || body.action === "laps" || body.action === "start" || body.action === "rematch" || body.action === "finish" || body.action === "answer")
+    if (body.action === "rounds" || body.action === "nextKick" || body.action === "decision" || body.action === "track" || body.action === "laps" || body.action === "start" || body.action === "rematch" || body.action === "finish" || body.action === "answer")
       return json(await rooms().race(requireId((await params).roomId), bearerToken(request), body));
     if (typeof seatId === "string") return json(await rooms().playerLobby(
       requireId((await params).roomId), requireId(seatId), bearerToken(request), body, true,
