@@ -1,0 +1,70 @@
+.library .championship {
+  --plastic:#393064;
+  --label:#fff7d8;
+  --lip:#211938;
+  & .open-game {
+    background:linear-gradient(125deg,#7160be 0%,#413673 34%,#362c62 77%,#544883);
+    box-shadow:inset 0 0 0 .5cqw #ffda75,inset 0 1cqw #fff9,0 1.55cqw var(--lip),0 3cqw 4cqw -1cqw #30160533;
+  }
+  & .case-top, & small {color:#ffe38a;}
+  & .case-top i {background:#ffe451; box-shadow:0 0 2cqw #ffbd29;}
+  & .case-top b {opacity:1;}
+  & .cup-lock {
+    width:12cqw; aspect-ratio:1; display:grid; place-items:center;
+    background:#201a3d; border-radius:50%; color:#ffe694; border:.5cqw solid #ffda75;
+    & svg {width:50%;height:auto;}
+  }
+}
+.cup-arena {
+  position:relative; aspect-ratio:16/9; border-radius:3cqw; overflow:hidden;
+  background:radial-gradient(ellipse at 50% 80%,#fffba2 0%,#ec8461 19%,#9042a7 41%,#3a2472 65%,#14112d 95%);
+  & .cup-lights {
+    position:absolute; inset:0;
+    background:conic-gradient(from 132deg at 12% 0%,#fff5,transparent 23deg,transparent 358deg,#fff5),
+      conic-gradient(from 206deg at 88% 0%,#fff5,transparent 22deg,transparent 358deg,#fff5);
+    mix-blend-mode:screen;
+    &::before, &::after {
+      content:""; position:absolute; top:10%; left:1%; width:24%; height:10%; rotate:-16deg;
+      background:radial-gradient(circle,#fff 42%,transparent 51%) 0 0/14.28% 50%;
+      filter:drop-shadow(0 0 1cqw #fff);
+    }
+    &::after {left:auto; right:1%; rotate:16deg;}
+  }
+  & .cup-crowd {
+    position:absolute; inset:38% -8% -10%;
+    background:radial-gradient(circle,#ffc982 17%,transparent 23%) 0 0/3.1cqw 3.2cqw,
+      radial-gradient(circle,#cac5fd 16%,transparent 22%) 2cqw 2cqw/4.2cqw 3.4cqw,#291948;
+    border-top:1cqw solid #f0ae48; border-radius:50% 50% 0 0; opacity:.63;
+  }
+  & .cup-stage {
+    position:absolute; inset:83% -10% -20%; border-radius:50%; background:#211942;
+    box-shadow:0 -1cqw #ffb725,0 -1.6cqw #fff2ad;
+    &::before {
+      content:"";position:absolute; inset:3% 32% 0; border-radius:50%; background:linear-gradient(#fffccc,#ffb712 48%,#c36c18 50%);
+      box-shadow:0 0 4cqw #ffe65c88;
+    }
+  }
+  & .cup-left, & .cup-right {position:absolute; top:23%; width:35%; height:90%; filter:drop-shadow(0 2cqw 1.5cqw #16094380);}
+  & img {object-fit:contain;}
+  & .cup-left {left:-1%;rotate:-9deg;}
+  & .cup-right {right:-1%;rotate:8deg;}
+  & .cup-award {position:absolute; width:57%; left:21.5%; bottom:8%; filter:drop-shadow(0 2cqw 1cqw #40162975); transform-origin:50% 92%;}
+  & .cup-glint, & .cup-eyes {transform-box:fill-box;transform-origin:center;}
+  & .cup-rain i {position:absolute; top:-12%; width:1cqw; height:2.6cqw; background:#ffce36;}
+  & .cup-rain i:nth-child(3n) {background:#ff6763;}
+  & .cup-rain i:nth-child(3n+1) {background:#fff;}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .championship[data-arrive] {
+    & .cup-award {animation:cup-rise .8s .28s var(--settle) backwards;}
+    & .cup-rain i {animation:cup-fall linear infinite;}
+    & .cup-glint {animation:cup-flash 3.2s ease-in-out infinite;}
+    & .cup-eyes {animation:blink 4.8s infinite;}
+    & .cup-left, & .cup-right {animation:cup-cheer 2.4s ease-in-out infinite;}
+    & .cup-right {animation-delay:-1.2s;}
+  }
+  @keyframes cup-rise {from{scale:.55; translate:0 110%;} 65%{scale:1.1; translate:0 -4%;}}
+  @keyframes cup-fall {to{transform:translate(6cqw,63cqw) rotate(460deg) rotateX(500deg);}}
+  @keyframes cup-flash {0%,45%,100%{scale:0;rotate:-60deg;} 57%{scale:1.15;rotate:12deg;} 76%{scale:0;rotate:90deg;}}
+  @keyframes cup-cheer {50%{translate:0 -6%;}}
+}

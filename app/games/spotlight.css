@@ -67,13 +67,7 @@
   & .spot-recent a { color:var(--foreground); }
   & .spot-foot a:hover { color:var(--signal); }
   & #cartridges { scroll-margin-top:40px; }
-  & .cup-tease {
-    display:flex; align-items:center; gap:24px; padding:45px 0; margin:72px 0 0; border-block:1px solid var(--border);
-    & svg { width:clamp(48px,6vw,92px); height:auto; color:#e1a317; fill:#ffdf52; rotate:-10deg; }
-    & h2 { font:760 clamp(26px,3.2vw,52px)/1.05 var(--display); letter-spacing:-.055em; }
-    & small { color:var(--signal); font-weight:800; text-transform:uppercase; letter-spacing:.09em; }
-    & p { margin-left:auto; color:var(--muted-foreground); font-size:18px; max-width:21ch; }
-  }
+
 }
 @media(max-width:980px) {
   .library .spot-copy { width:46%; }
@@ -97,9 +91,6 @@
     & .spot-place, & .spot-actions, & .spot-foot { justify-content:center; }
     & .spot-actions { margin:20px 0 8px; }
     & .spot-foot { padding:14px 0; }
-    & .cup-tease { margin-top:44px; flex-wrap:wrap; gap:12px; }
-    & .cup-tease div { flex:1; }
-    & .cup-tease p { max-width:none; margin:0; font-size:16px; }
   }
 }
 @media(prefers-reduced-motion:no-preference) {
@@ -144,9 +135,7 @@
   }
   @keyframes swap-game { from { opacity:.25; translate:4% 0; scale:1.05; } }
   .spot-foot > a svg { animation:browse-down 1.8s infinite; }
-  .cup-tease svg { animation:cup-lift 3.4s ease-in-out infinite; }
   @keyframes browse-down { 50% { translate:0 4px; } }
-  @keyframes cup-lift { 50% { translate:0 -7px; rotate:5deg; } }
 
   @keyframes feature-in { from { opacity:0; translate:-24px 12px; } }
   @supports (animation-timeline:view()) {
@@ -155,7 +144,6 @@
   }
 }
 @media(prefers-reduced-motion:no-preference) {
-  .cup-tease[data-arrive] { animation:feature-in .75s var(--arrive) backwards; }
   .library .cartridge[data-arrive] { --deal:calc(35ms + var(--slot) * 48ms); }
   .library .open-game { position:relative; }
   .library .open-game::after {

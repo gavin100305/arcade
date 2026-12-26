@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, Flag, Play, QrCode, Trophy } from "lucide-react";
+import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, Flag, Play, QrCode } from "lucide-react";
 import { games, playable, type Slug } from "./catalogue";
 import { Portrait, useGuest } from "../profile/profile";
 import { type Avatar } from "../profile/guest";
@@ -136,11 +136,4 @@ export function Spotlight() {
         <Link key={id} href={"/games/"+id} title={count+" starts on this device"}>{game(id).title}</Link>)}</div>}
     </div>
   </>;
-}
-
-export function Championship() {
-  return <section className="cup-tease" data-reveal>
-    <Trophy aria-hidden/><div><small>Coming soon</small><h2>Arcade Championship</h2></div>
-    <p>One room. Multiple games. One champion.</p>
-  </section>;
 }

@@ -9,7 +9,8 @@ import { Preferences } from "../preferences";
 import { Playfield } from "../playfield";
 import { Portrait, Profile, useGuest } from "../profile/profile";
 import { avatarName, teams, type Avatar } from "../profile/guest";
-import { Championship, Spotlight } from "./spotlight";
+import { Championship } from "./championship";
+import { Spotlight } from "./spotlight";
 import { Scene } from "./scene";
 import { soloHref } from "./solo";
 import { controls, games, isPlayable, playable, type Game } from "./catalogue";
@@ -89,6 +90,7 @@ export default function Library() {
   const results = games.filter(game => (!solo || supportsSolo(game)) && (!onlySaved || saved.includes(game.id)) &&
     [game.title, game.id, squads[game.id], ...teams[squads[game.id]].map(avatarName)]
       .some(text => text.toLowerCase().includes(query.trim().toLowerCase())));
+  const championship = !solo && !onlySaved && "arcade championship".includes(query.trim().toLowerCase());
   const shelf = useRef<HTMLElement>(null);
   const visibleGames = results.map(game => game.id).join(",");
   useEffect(() => {
@@ -102,7 +104,7 @@ export default function Library() {
     }, {rootMargin:"0px 0px 32px"});
     shelf.current!.querySelectorAll(".cartridge, .shelf-heading, [data-reveal]").forEach(node => observer.observe(node));
     return () => observer.disconnect();
-  },[visibleGames]);
+  },[visibleGames,championship]);
   return <div className="landing library">
     <Playfield/>
     <header className="library-bar">
@@ -165,14 +167,14 @@ export default function Library() {
             </button>
           </article>;
         })}
+        {championship && <Championship/>}
       </div>
-      {!results.length && <div className="empty-shelf" role="status">
+      {!results.length && !championship && <div className="empty-shelf" role="status">
         <span className="bot-mark"><i/></span>
         <h2>{onlySaved && !saved.length ? "No saved games yet" : "No matches"}</h2>
         <p>{onlySaved && !saved.length ? "Tap the heart on a game to keep it here." : "Try another game or bot name."}</p>
         <button className="play" onClick={() => {setQuery(""); setOnlySaved(false); setSolo(false);}}>Show all games</button>
       </div>}
-      <Championship/>
     </main>
     {selected && <Preview game={selected} close={() => setSelected(undefined)}/>}
 
