@@ -388,3 +388,8 @@
 body:has(> .couch-race, > .bout) .lobby-page > .playfield {
   display: none;
 }
+.arena-bottom .course-actions:has(.arcade-select) {
+  justify-content:center; flex-wrap:wrap;
+  & .arcade-select { width:auto; min-width:0; min-height:42px; font-size:15px; padding-inline:14px; }
+}
+.arena-bottom .party-count:has(.course-actions .arcade-select) { max-width:none; }

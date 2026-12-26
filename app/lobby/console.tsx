@@ -1,7 +1,7 @@
 "use client";
 
 import { useScreenAwake } from "../use-screen-awake";
-import { trackNames, type SoloGame } from "@/lib/pairing/lobby";
+import { boutLengths, trackNames, type SoloGame } from "@/lib/pairing/lobby";
 import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -162,7 +162,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
       const path = editingRoom ? "/lobby" : action === "pair" ? `/players/${patch?.seatId}/invite` : action === "renew" && host ? "/invite" : "";
       const roomPath = editingRoom || action === "pair" ? url.replace(/\/display$/, "") : url;
       const res = await fetch(roomPath + path, { method: editingRoom ? "PATCH" : action==="end" ? "DELETE" : "POST",
-        signal: patch?.action === "track" || room.game === "Penalties" ? AbortSignal.timeout(8000) : undefined,
+        signal: patch?.action === "track" || patch?.action === "rounds" || patch?.action === "rename" || room.game === "Penalties" ? AbortSignal.timeout(8000) : undefined,
         headers: { ...auth(session), "Content-Type":"application/json" }, body:action === "pair" ? undefined : JSON.stringify(patch) });
       if (!res.ok) {
         const result = await res.json();
@@ -360,6 +360,10 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
           players={room.players} ready={count} busy={busy} offline={offline} error={error}
           start={(cpuLevel,cpuCount)=>void change("manage",{action:"start",cpuLevel,cpuCount})}/>}
         {room.game==="Penalties" && (room.players.length!==2?<small>Penalty Shootout needs exactly two players</small>:host&&count===2?<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start",level:difficulty})}>Start shootout</button>:null)}
+        {room.game==="Boxing" && (host ? <Dropdown label="Boxing rounds" value={String(room.boxingRounds ?? 3)}
+          options={boutLengths.map(n=>({value:String(n), label:n===1 ? "1 round" : "Best of "+n}))}
+          disabled={busy || offline} onChange={n=>void change("manage",{action:"rounds", rounds:Number(n)})}/>
+          : <small>{room.boxingRounds===1 ? "1 round" : "Best of "+(room.boxingRounds ?? 3)}</small>)}
         {room.game==="Boxing" && (room.players.length!==2?<small>Boxing needs exactly two players</small>:host&&count===2?<button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start bout</button>:null)}
         {host && room.game==="Racing" && count===room.players.length && count>=2 &&
           <button className="start-race" disabled={busy||offline} onClick={()=>change("manage",{action:"start"})}>Start race</button>}

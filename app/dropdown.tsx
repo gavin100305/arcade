@@ -10,12 +10,13 @@ type DropdownProps<T extends string> = {
   label: string;
   value?: T;
   caption?: string;
+  disabled?: boolean;
   placeholder?: string;
   options: readonly { value: T; label: string; icon?: LucideIcon; description?: string }[];
   onChange: (value: T) => void;
 };
 
-export function Dropdown<T extends string>({ label, value, caption, placeholder, options, onChange }: DropdownProps<T>) {
+export function Dropdown<T extends string>({ label, value, caption, disabled, placeholder, options, onChange }: DropdownProps<T>) {
   const id = useId();
   const selected = options.find(option => option.value === value);
   const SelectedIcon = selected?.icon;
@@ -27,7 +28,7 @@ export function Dropdown<T extends string>({ label, value, caption, placeholder,
         onChange(option.value);
       }
     }}>
-      <Select.Trigger className="arcade-select" data-captioned={caption ? "" : undefined} data-sound="manual" aria-label={label} disabled={!options.length}>
+      <Select.Trigger className="arcade-select" data-captioned={caption ? "" : undefined} data-sound="manual" aria-label={label} disabled={disabled || !options.length}>
         {caption && SelectedIcon && <span className="arcade-level-icon" aria-hidden="true"><SelectedIcon size={18} /></span>}
         {caption ? <span className="arcade-select-label">
           <span className="arcade-select-caption" aria-hidden="true">{caption}</span>
