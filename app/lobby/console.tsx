@@ -1,5 +1,6 @@
 "use client";
 import { ArcadeLoader } from "../arcade-loader";
+import { recordMatch } from "../games/history";
 
 import { useScreenAwake } from "../use-screen-awake";
 import { trackNames, type SoloGame } from "@/lib/pairing/lobby";
@@ -47,6 +48,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
   const [difficulty, setDifficulty] = useState<Difficulty>(initialDifficulty);
   const [room,setRoom] = useState(initial.room);
   const playing = !!room.race;
+  useEffect(() => { if (room.race?.id) recordMatch(room.game, room.race.id); }, [room.game, room.race?.id]);
   useScreenAwake(playing);
   const [seconds,setSeconds] = useState(0);
   const [busy,setBusy] = useState(false);
