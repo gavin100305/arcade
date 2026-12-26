@@ -352,7 +352,9 @@ export async function mount(
     }
     const dt = still ? 0 : delta;
     t += dt;
-    entry = still ? 0 : Math.max(0, entry - dt * 1.15);
+    // Let the library camera follow the expanding cartridge. The shorter
+    // entrance in each guide still responds immediately to a player swap.
+    entry = still ? 0 : Math.max(0, entry - dt * (feature ? .67 : 1.15));
     if (!still) pan = T.MathUtils.damp(pan, pointer, 6, dt);
     position = still ? goal : T.MathUtils.damp(position, goal, 12, dt);
     const target = slug === "racing" ? Number(state.aerial) : state.view / 2;
@@ -360,7 +362,7 @@ export async function mount(
     const venue = feature ? 0 : Math.max(0, 1 - Math.abs(position - 1)),
       play = Math.max(0, 1 - Math.abs(position - 2)),
       lesson = Math.max(0, position - 2);
-    world.draw({ camera, hero, t, dt, venue, play, lesson, pan, orbit: orbit + (feature ? position * .85 : 0), entry: entry ** 3, aerial });
+    world.draw({ camera, hero, t, dt, venue, play, lesson, pan, orbit: orbit + (feature ? position * .85 : 0), entry: feature ? T.MathUtils.smoothstep(entry, 0, 1) : entry ** 3, aerial });
     if (!hero.bot.kart) pose(hero.bot, hero.settings, t);
     renderer.render(scene, camera);
     if (!canvas.dataset.ready) canvas.dataset.ready = "true";
