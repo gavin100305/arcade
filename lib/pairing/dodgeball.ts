@@ -19,3 +19,10 @@ export function courtReserves(players: readonly Seat[]) {
     team: (index < 2 - gold ? "Gold" : "Crimson") as Team,
   }));
 }
+
+// Preview-only IDs never become controller or relay credentials.
+export function previewCourt(players: Seat[]): Seat[] {
+  return [...players, ...courtReserves(players).map(p => ({
+    ...p, id: "preview-" + p.bot, color: "", cpu: true,
+  }))];
+}

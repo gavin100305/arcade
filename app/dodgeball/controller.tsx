@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { CircleDot, Move, Shield, Undo2, ArrowRightLeft, Target } from "lucide-react";
 import { phoneLink } from "../couch/link";
 import { idleDisplay, type Readout } from "../couch/shared";
+import { previewCourt } from "@/lib/pairing/dodgeball";
 import type { Race, Seat } from "@/lib/pairing/lobby";
 import { encoder, lineup } from "./wire";
 import { input, clamp, type Input } from "./rally";
@@ -256,7 +257,7 @@ export function PhoneCourt({
     window.addEventListener("pagehide", remember);
     return () => window.removeEventListener("pagehide", remember);
   }, [race?.id]);
-  const order = lineup(players),
+  const order = lineup(race ? players : previewCourt(players)),
     index = order.findIndex((a) => a.p.id === id),
     remote = (order[index]?.p.screen ?? 1) > 1;
   const rid = race?.id;

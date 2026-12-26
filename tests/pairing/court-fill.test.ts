@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { courtReserves } from "../../lib/pairing/dodgeball";
+import { courtReserves, previewCourt } from "../../lib/pairing/dodgeball";
 import { PairingRooms } from "../../lib/pairing/rooms";
 import { MemoryRoomStore } from "../../lib/pairing/storage";
 import { lineup } from "../../app/dodgeball/wire";
@@ -41,6 +41,8 @@ test("Dodgeball keeps human relay slots, avatar picks and teams through CPU star
     const view = await start(level);
     const { players, race } = view;
     assert.equal(race?.cpuLevel, level);
+    // Phone tutorials must aim at the same opposing pair as the live match.
+    assert.deepEqual(lineup(previewCourt(before)).map(({ p }) => p.bot), lineup(players).map(({ p }) => p.bot));
     assert.deepEqual(players.map(p => p.id).slice(0, before.length), before.map(p => p.id));
     assert.deepEqual(players.map(p => p.bot), [...before, ...courtReserves(before)].map(p => p.bot));
     assert.deepEqual(players.map(p => p.team), [...before, ...courtReserves(before)].map(p => p.team));

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Bot, Check, Gamepad2, Trophy, Zap } from "lucide-react";
-import { courtReserves } from "@/lib/pairing/dodgeball";
+import { previewCourt } from "@/lib/pairing/dodgeball";
 import { teamNames, type Seat } from "@/lib/pairing/lobby";
 import { Portrait } from "../profile/profile";
 import { levels, type Difficulty } from "../track/opponents";
@@ -30,13 +30,13 @@ export function CourtStart({ players, ready, busy, offline, error, start }: Prop
     <button className="start-race" disabled={busy || offline} onClick={() => start()}>Start match</button>
   ) : null;
 
-  const reserves = courtReserves(players);
-  if (!reserves.length) return null;
-  const lineup: Seat[] = [...players, ...reserves.map(p => ({...p, id: p.bot, color: "", cpu: true}))];
+  const lineup = previewCourt(players);
+  const cpuCount = lineup.length - players.length;
+  if (!cpuCount) return null;
   const missing = players.length - ready;
   return <>
     <button className="start-race" disabled={busy || offline} aria-haspopup="dialog" onClick={() => setShow(true)}>
-      <Bot size={18}/> Play with {reserves.length === 1 ? "1 CPU" : "2 CPUs"}
+      <Bot size={18}/> Play with {cpuCount === 1 ? "1 CPU" : "2 CPUs"}
     </button>
     {show && <Modal title="Complete the teams" busy={busy} close={() => setShow(false)}>
       <div className="court-reserves">
@@ -60,7 +60,7 @@ export function CourtStart({ players, ready, busy, offline, error, start }: Prop
           })}
         </fieldset>
         <p>{styles[level].text}</p>
-        <button className="play" disabled={busy || offline || missing > 0} onClick={() => start(level, reserves.length)}>
+        <button className="play" disabled={busy || offline || missing > 0} onClick={() => start(level, cpuCount)}>
           {offline ? "Reconnecting…" : missing ? `Waiting for ${missing} to ready up` : "Start match"}
         </button>
         {error && <p role="alert">{error}</p>}
