@@ -5,6 +5,7 @@ import { games, playable, type Slug } from "./catalogue";
 import { Portrait, useGuest } from "../profile/profile";
 import { type Avatar } from "../profile/guest";
 import { restore } from "../lobby/session";
+import { soloHref } from "./solo";
 import { visits } from "./history";
 import "./spotlight.css";
 
@@ -87,8 +88,6 @@ export function Spotlight() {
   const [first,second,place,copy,bot] = shows[slug];
   const player = guest?.favourites[playable[slug]] ?? bot;
   const step = (n:number) => set(slugs[(slugs.indexOf(slug)+n+slugs.length)%slugs.length]);
-  const solo = slug === "racing" ? "/track/solo?kart=" : slug === "boxing" ? "/boxing/solo?fighter=" :
-    slug === "football" ? "/penalties/solo?bot=" : "/dodgeball/solo?bot=";
   return <>
     <section ref={section} className="spotlight" aria-label="Featured games" aria-roledescription="carousel"
       data-rotating={visible && !paused} data-sport={slug} data-switched={switched || undefined}
@@ -113,7 +112,7 @@ export function Spotlight() {
         <h2 aria-label={game(slug).title}><span>{first}</span><em>{second}</em></h2>
         <p>{copy}</p>
         <div className="spot-actions">
-          <Link className="play" href={solo+player} prefetch={false}><Play fill="currentColor"/>Play solo</Link>
+          <Link className="play" href={soloHref(playable[slug],player)} prefetch={false}><Play fill="currentColor"/>Play solo</Link>
           <Link href={active?"/lobby":"/lobby?game="+playable[slug]+"&bot="+player} prefetch={false}><QrCode/>{active?"Return to room":"Host room"}</Link>
         </div>
         <Link className="spot-guide" href={"/games/"+slug}>Explore {game(slug).title} <ArrowUpRight size={18}/></Link>

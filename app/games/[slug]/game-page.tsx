@@ -24,6 +24,7 @@ import { Portrait, useGuest } from "../../profile/profile";
 import { teams, avatarName, type Avatar } from "../../profile/guest";
 import { revealSections } from "../../reveals";
 import { games, playable, type Slug } from "../catalogue";
+import { soloHref } from "../solo";
 import { guides, circuits } from "./guide";
 
 const rooms = {
@@ -58,11 +59,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
   const track = circuits[view];
   const route = routes?.[view];
   const [place, description] = data.views[view];
-  const solo = racing
-    ? `/track/solo?kart=${player}&track=${track}`
-    : boxing
-      ? `/boxing/solo?fighter=${player}`
-      : football ? `/penalties/solo?bot=${player}` : `/dodgeball/solo?bot=${player}`;
+  const solo = soloHref(game, player, track);
   const practice = racing
     ? "/track?track=" + track
     : boxing
