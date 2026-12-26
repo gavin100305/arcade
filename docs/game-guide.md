@@ -28,7 +28,11 @@ Players alternate shooting and saving. Both see the goal from the penalty spot. 
 
 ## Dodgeball
 
-Choose **Solo match** to play with a CPU teammate against two opponents. For multiplayer, ready four people in Couch, Online or Hybrid. Up to two players can share each keyboard. Pair a phone for each additional seat. Hybrid keeps groups together when possible. For a group of three, use **Shuffle teams** to form two pairs.
+Choose **Solo match** to play with a CPU teammate against two opponents. In Couch, Online or Hybrid, bring two to four people for a 2 vs 2 match. Up to two players can share each keyboard. Pair a phone for each additional player on that screen.
+
+With two or three people, the host can select **Play with CPUs**, check the pairs and choose **Rookie**, **Pro** or **Champion**. Everyone in the lobby must still ready up. CPUs fill empty spots for the match and its rematches. Returning to the lobby frees those spots for friends.
+
+Hybrid keeps laptop groups together when possible. If three people share one laptop, choose **Shuffle teams** before filling the court.
 
 Win two rounds. Rush the center stripe to pick up a ball. Release a throw within five seconds or concede possession. Catch a live throw to eliminate the thrower and return a teammate. Blocking drops both balls. A tied round goes to sudden death with no returns.
 
