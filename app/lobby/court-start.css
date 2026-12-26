@@ -1,0 +1,66 @@
+.lobby-page .room-modal:has(.court-reserves) {
+  width:min(94vw,464px);
+  padding-inline:clamp(12px,4vw,24px);
+}
+.room-modal .court-reserves {
+  & .court-pairs {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+    margin:20px auto;
+  }
+  & section {
+    --team:#ffdd41;
+    padding:9px;
+    border:1px solid color-mix(in srgb,var(--team) 40%,var(--border));
+    border-radius:18px;
+    background:linear-gradient(140deg,color-mix(in srgb,var(--team) 16%,var(--background)),var(--background));
+  }
+  & section[data-team="Crimson"] { --team:#ff655e; }
+  & h3 {
+    font:750 14px/1 var(--display);
+    background:var(--team);
+    color:#211817;
+    border-radius:14px;
+    padding:6px;
+  }
+  & section div {
+    display:flex;
+    gap:6px;
+    align-items:center;
+    margin-top:10px;
+    font-weight:700;
+    font-size:14px;
+  }
+  & section img { background:var(--team); width:32px; margin:0; }
+  & section span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  & section svg { margin-left:auto; width:16px; flex:none; }
+  & fieldset {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:5px;
+    min-width:0;
+  }
+  & legend { margin:0 auto 9px; font:700 17px var(--display); }
+  & fieldset button {
+    border-radius:15px;
+    border:1px solid var(--border);
+    min-height:62px;
+    flex-direction:column;
+    gap:3px;
+    font-size:14px;
+  }
+  & [aria-pressed=true] {
+    color:var(--ink);
+    background:var(--lemon);
+    box-shadow:var(--control-highlight);
+  }
+  & p { margin:10px auto 0; }
+}
+@media(max-width:390px) {
+  .room-modal .court-reserves section {
+    padding:6px;
+    & div { font-size:12px; gap:4px; }
+    & img { width:25px; }
+  }
+}
