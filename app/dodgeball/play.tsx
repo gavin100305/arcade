@@ -191,7 +191,7 @@ export default function Play({
         s.phase === "intro"
           ? waiting
           : n
-            ? waiting || "Gold " + s.score[0] + "   " + live + "   " + s.score[1] + " Crimson"
+            ? waiting || live
             : caption;
       let note = !n || s.phase === "intro" ? "" : (s.tick - s.at < 40 ? s.event + "  " : "") + count;
 
@@ -212,7 +212,14 @@ export default function Play({
           note = [...aims, note, ...safe, dead].filter(Boolean).join("   ");
         }
       }
-      if (panel.textContent !== title) panel.textContent = title;
+      const scores = n && !waiting && s.phase !== "intro" && s.phase !== "finished";
+      const middle = panel.children[1];
+      const left = scores ? "Gold  " + s.score[0] : "";
+      const right = scores ? s.score[1] + "  Crimson" : "";
+      if (panel.children[0].textContent !== left) panel.children[0].textContent = left;
+      if (middle.textContent !== title) middle.textContent = title;
+      if (panel.children[2].textContent !== right) panel.children[2].textContent = right;
+      panel.hidden = !title || !!waiting;
       if (panel.dataset.note !== note) panel.dataset.note = note;
       const target = String(s.players[0].target);
       if (panel.dataset.target !== target) panel.dataset.target = target;
@@ -247,7 +254,7 @@ export default function Play({
       <div ref={canvas} />
       <canvas ref={overlay} />
       {!network?.screen || network.screen === 1 ? <button onClick={exit}>Exit</button> : null}
-      <div className="db-score" ref={hud} hidden={!!linkStatus} />
+      <div className="db-score" ref={hud} aria-label="Match score"><b/><span/><b/></div>
       {linkStatus && network && <Connection game="Dodgeball" players={network.players} reason={linkStatus}/>}
       {error && <small role="alert">{error}</small>}
       {linkStatus ? null : shot >= 0 ? (
