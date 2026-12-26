@@ -12,7 +12,7 @@ const setups = {
   Hybrid: { icon: Network, copy: "Link two or more screens. Friends can share each one." },
 };
 
-export function Setup({ enter, local }: { enter: (session: Session) => void; local: (players: number) => void }) {
+export function Setup({ enter }: { enter: (session: Session) => void }) {
   const [params] = useState(() => new URLSearchParams(location.search));
   const game = params.get("game");
   const initialGame = game === "Penalties" || game === "Racing" || game === "Boxing" || game === "Dodgeball" ? game : undefined;
@@ -78,10 +78,7 @@ export function Setup({ enter, local }: { enter: (session: Session) => void; loc
     {error && <p role="alert">{error}</p>}
     <div className="mode-actions">
       <button className="play" disabled={busy || !mode} onClick={connect}>{busy ? "Opening…" : mode === "Couch" ? "Open phone lobby" : "Create room"}<ArrowRight/></button>
-      {mode === "Couch" && !initialGame ? <div className="local-actions"><Keyboard/>{!busy && <Link href="/track/solo">Race vs CPU</Link>} Lane Dodge
-        <button disabled={busy} onClick={() => local(1)}>Solo</button>
-        <button disabled={busy} onClick={() => local(2)}>2 players</button>
-      </div> : <button disabled={busy} onClick={() => {setJoining(true);setError("");}}><Monitor size={19}/>Join as a laptop</button>}
+      {mode === "Couch" && !initialGame ? <div className="local-actions"><Keyboard/>{!busy && <Link href="/track/solo">Race vs CPU</Link>}      </div> : <button disabled={busy} onClick={() => {setJoining(true);setError("");}}><Monitor size={19}/>Join as a laptop</button>}
     </div>
     <small>You can change the game and pair controllers in the lobby.</small>
   </section>;

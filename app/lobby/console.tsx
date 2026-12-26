@@ -20,7 +20,6 @@ import { GamePicker } from "./game-picker";
 import { teams, avatarName, loadGuest } from "../profile/guest";
 import { Portrait } from "../profile/profile";
 import { Playfield } from "../playfield";
-import { RoadDemo } from "../road-demo";
 import { copyText } from "./clipboard";
 import { Invitation } from "./invitation";
 import { RoomName } from "./room-name";
@@ -28,7 +27,6 @@ import { Setup } from "./setup";
 import { Modal, NewPlayer, Toast } from "./feedback";
 import type { Seat } from "@/lib/pairing/lobby";
 import { PlayerTicket } from "./player-ticket";
-import { Duel } from "./duel";
 import { Lineup } from "./lineup";
 import { api, auth, endpoint, remember, restore, type SeatInvite, type Session } from "./session";
 import "../landing.css";
@@ -471,7 +469,6 @@ export function SoloRoom({game, difficulty}: {game: SoloGame; difficulty?: Diffi
 
 export default function LobbyPage() {
   const [session,setSession] = useState<Session | null>();
-  const [local,setLocal] = useState(0);
   const [notice,setNotice] = useState("");
   useEffect(() => {
     function resume() { setSession(restore() ?? null); }
@@ -488,9 +485,7 @@ export default function LobbyPage() {
     <main>
       {notice && <Toast message={notice}/>}
       {session ? <Room initial={session} exit={exit}/> : session === undefined ? <ArcadeLoader variant="inline" label="Restoring lobby…"/> :
-        <Setup enter={next => { remember(next); setSession(next); setNotice(""); }} local={setLocal}/>}
+        <Setup enter={next => { remember(next); setSession(next); setNotice(""); }}/>}
     </main>
-    {local===1 && <RoadDemo onClose={() => setLocal(0)}/>}
-    {local===2 && <Duel close={() => setLocal(0)}/>}
   </div>;
 }

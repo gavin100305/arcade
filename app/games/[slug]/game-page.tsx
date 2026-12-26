@@ -22,7 +22,6 @@ import { modes, type Mode } from "@/lib/pairing/lobby";
 import { restore } from "../../lobby/session";
 import { Portrait, useGuest } from "../../profile/profile";
 import { teams, avatarName, type Avatar } from "../../profile/guest";
-import { RoadDemo } from "../../road-demo";
 import { revealSections } from "../../reveals";
 import { games, playable, type Slug } from "../catalogue";
 import { guides, circuits } from "./guide";
@@ -48,7 +47,6 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
   const [view, setView] = useState(0);
   const [phone, setPhone] = useState(true);
   const [aerial, setAerial] = useState(false);
-  const [demo, setDemo] = useState(false);
   const game = playable[slug];
   const data = guides[slug];
   const entry = games.find((g) => g.id === slug)!;
@@ -101,7 +99,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
         view={view}
         aerial={aerial}
         phone={phone}
-        paused={demo}
+        paused={false}
       />
       <main>
         <section className="hub-stage" aria-labelledby="game-title">
@@ -214,11 +212,6 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
                 <Play size={18} fill="currentColor" />
                 {data.solo} with {name}
               </Link>
-              {racing && (
-                <button className="hub-text-link" onClick={() => setDemo(true)}>
-                  Play Lane Dodge <ArrowRight size={17} />
-                </button>
-              )}
             </div>
             <div data-reveal>
               {active ? (
@@ -293,7 +286,6 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
         </Link>
         <a href="#top">Back to {entry.title} ↑</a>
       </footer>
-      {demo && <RoadDemo onClose={() => setDemo(false)} />}
     </div>
   );
 }

@@ -14,7 +14,6 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Gamepad2, Play, ScanLine } from "lucide-react";
 import type { ScrollTrigger } from "gsap/ScrollTrigger";
-import { RoadDemo } from "./road-demo";
 import { useRouter } from "next/navigation";
 import { loadGuest } from "./profile/guest";
 import { Profile } from "./profile/profile";
@@ -121,7 +120,6 @@ function HowToPlay({ phone }: { phone: boolean }) {
 export function Landing({ phone = false }: { phone?: boolean }) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
-  const [demo, setDemo] = useState(false);
   const swipe = useRef<Pick<Touch, "clientX" | "clientY"> | null>(null);
   const carousel = useRef<ScrollTrigger | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -139,16 +137,6 @@ export function Landing({ phone = false }: { phone?: boolean }) {
     }, Math.max(0, 850 - (performance.now() - (performance.getEntriesByName("arcade-boot")[0]?.startTime ?? performance.now()))));
     return () => { cancelled = true; clearTimeout(timer); };
   }, []);
-
-  useEffect(() => {
-    if (!phone && new URLSearchParams(location.search).get("play") === "1" && loadGuest()?.confirmed) {
-      const frame = requestAnimationFrame(() => {
-        setDemo(true);
-        window.history.replaceState(null, "", "/");
-      });
-      return () => cancelAnimationFrame(frame);
-    }
-  }, [phone]);
 
   function pick(next: number) {
     const selected = (next + games.length) % games.length;
@@ -201,10 +189,6 @@ export function Landing({ phone = false }: { phone?: boolean }) {
   function startPlaying() {
     if (loadGuest()?.confirmed) router.push("/games");
     else router.push("/profile?play=1");
-  }
-
-  function playDemo() {
-    setDemo(true);
   }
 
   return (
@@ -307,17 +291,14 @@ export function Landing({ phone = false }: { phone?: boolean }) {
               <p>Have your QR or 8-digit phone code handy.</p>
               <Link className="play" href="/join"><ScanLine aria-hidden />Join room</Link>
             </> : <>
-            <h2 id="race-title">Ready to steer?</h2>
-            <p>One solo run. Ten barriers to dodge.</p>
-            <button className="play" onClick={playDemo}>
-              <Play fill="currentColor" aria-hidden />Try the racing demo
-            </button>
+            <h2 id="race-title">Ready to race?</h2>
+            <p>Take on three CPU drivers or race your friends.</p>
+            <Link className="play" href="/games/racing"><Play fill="currentColor" aria-hidden />Explore Car Racing</Link>
             </>}
           </div>
         </section>
       </main>
       <Footer phone={phone} />
-      {demo && <RoadDemo onClose={() => setDemo(false)} />}
     </div>
   );
 }

@@ -6,7 +6,7 @@
 
 Open **Car Racing → Solo race** in the game library. Choose a kart, circuit, one to five laps and a difficulty. Drive with WASD or the arrow keys, drift with Space and recover with R. Rookie drivers brake early, Pro drivers compete for boosts and Champion drivers carry more speed through corners. All four karts use the same physics. The race ends when you cross the finish line. Drivers still racing are ranked by distance.
 
-Choose **Practice** to explore the circuits or **Lane Dodge** for the short obstacle game.
+Choose **Practice** to explore the circuits.
 
 | Circuit | Lap length | Driving tip |
 | --- | --- | --- |
