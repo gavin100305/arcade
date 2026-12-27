@@ -22,7 +22,7 @@ function printPortrait(canvas: HTMLCanvasElement, portrait: HTMLImageElement) {
     const y = (Math.floor(i / 4 / cells) + .5) * step;
     ctx.fillStyle = `rgb(${r} ${g} ${b})`;
     ctx.beginPath();
-    ctx.arc(x, y, step * (.31 + brightness * .18) * alpha, 0, 2 * Math.PI);
+    ctx.arc(x, y, step * (.38 + brightness * .115) * alpha, 0, 2 * Math.PI);
     ctx.fill();
   }
 }
@@ -45,9 +45,14 @@ export function FooterArt() {
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  return <div className="footer-art" ref={art} aria-hidden="true">
+  return <div className="footer-art" data-reveal ref={art} aria-hidden="true"
+    onPointerMove={event => {
+      if (event.pointerType === "touch") return;
+      const bounds = event.currentTarget.getBoundingClientRect();
+      event.currentTarget.style.setProperty("--spot", `${event.clientX - bounds.left}px ${event.clientY - bounds.top}px`);
+    }}>
     <canvas width={760} height={760} data-portrait="wave-happy" />
-    <span>Arcade</span>
+    <span data-label="Arcade">Arcade</span>
     <canvas width={760} height={760} data-portrait="inferno-focused" />
   </div>;
 }
