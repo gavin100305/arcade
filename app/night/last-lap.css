@@ -1,0 +1,29 @@
+.last-lap {
+  position: relative;
+  height: 1em;
+  font-size: clamp(32px, 3.9vw, 60px);
+  pointer-events: none;
+}
+.last-lap svg { position: absolute; bottom: 0; height: 100%; shape-rendering: crispEdges; }
+.lap-palms { left: 0; }
+.lap-flag { right: 0; }
+.lap-straight {
+  position: absolute;
+  inset: 0 1.15em 0 1.7em;
+  container-type: inline-size;
+  overflow: hidden;
+}
+.lap-straight svg { right: 0; }
+.lap-straight .gold { color: #ffca12; }
+.lap-straight .red { color: #ff5249; right: 1.94em; }
+@media (prefers-reduced-motion: no-preference) {
+  .arrived .lap-straight svg { animation: last-lap 2.4s cubic-bezier(.25,.45,.35,1) backwards; }
+  .arrived .red { animation-duration: 2.65s; }
+  .arrived .lap-driver { animation: lap-bounce .2s steps(2) 12; }
+}
+@keyframes last-lap {
+  from { translate: -100cqw 0; }
+  93% { translate: .1em 0; }
+  to { translate: 0 0; }
+}
+@keyframes lap-bounce { 50% { transform: translateY(1px); } }

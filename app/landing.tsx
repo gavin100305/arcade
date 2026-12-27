@@ -1,5 +1,6 @@
 "use client";
 
+import { LastLap } from "./night/last-lap";
 import { Night } from "./night/night";
 import { InstallButton } from "./install";
 import { Preferences } from "./preferences";
@@ -23,6 +24,7 @@ function Footer({ phone }: { phone: boolean }) {
   return (
     <footer>
       <div className="footer-content wrap">
+        <LastLap />
         <div className="footer-main">
           <Wordmark />
           <nav className="footer-links" aria-label="Footer">
