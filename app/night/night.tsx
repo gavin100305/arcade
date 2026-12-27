@@ -1,3 +1,4 @@
+import { Locker } from "./locker";
 import { Reel } from "./reel";
 import { Rooms } from "./rooms";
 import "./night.css";
@@ -8,5 +9,6 @@ export function Night({ phone }: { phone: boolean }) {
     <Pocket phone={phone} />
     <Rooms />
     <Reel phone={phone} />
+    <Locker phone={phone} />
   </div>;
 }
