@@ -18,6 +18,10 @@ import "./profile.css";
 const titleIcons = { Rookie: Star, Speedster: Zap, Hotshot: Flame, Wildcard: Dices, Captain: Crown };
 const titleOptions = titles.map(value => ({ value, label: value, icon: titleIcons[value] }));
 
+const backgroundNames = {
+  "Finish line": "Honey", Spotlight: "Lilac", Sunset: "Peach",
+  Hardcourt: "Sky", Lanes: "Mint", Classic: "Sand",
+} as const;
 const steps = ["Player", "Style", "Game picks"];
 const headings = ["Who’s playing?", "Make it yours.", "Pick your team."];
 
@@ -151,8 +155,10 @@ function Editor({ guest, back }: { guest: Guest | null; back: "/" | "/games" }) 
           <div className="scene-choices">
             {scenes.map(background => <button key={background} aria-pressed={background === draft.background}
               onClick={() => change({ background })}>
-              <span data-scene={background}>{draft.avatar && <Portrait id={draft.avatar} face={draft.expression} />}</span>
-              {background}
+              <span data-scene={background}>{draft.avatar && <Portrait id={draft.avatar} face={draft.expression} />}
+                {draft.background === background && <Check aria-hidden />}
+              </span>
+              {backgroundNames[background]}
             </button>)}
           </div>
           <div className="style-row">

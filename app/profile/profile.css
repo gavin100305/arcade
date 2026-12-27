@@ -129,7 +129,8 @@
   & [aria-pressed=true] > :first-child { outline: 3px solid var(--foreground); outline-offset: 3px; }
 }
 .scene-choices {
-  & button > span { display: flex; justify-content: center; align-items: flex-end; width: 100%; height: clamp(68px,10vh,104px); border-radius: 18px; overflow: hidden; }
+  & button > span { position: relative; display: flex; justify-content: center; align-items: flex-end; width: 100%; height: clamp(68px,10vh,104px); border-radius: 18px; overflow: hidden; }
+  & svg { position: absolute; right: 6%; top: 10%; width: clamp(16px,1.6vw,24px); height: auto; padding: 3px; border-radius: 50%; background: #211e1b; color: white; }
   & img { height: 94%; width: auto; filter: drop-shadow(0 3px 6px #321b1644); }
 }
 .style-row {
