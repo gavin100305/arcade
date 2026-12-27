@@ -1,5 +1,6 @@
 "use client";
 
+import { FooterArt } from "./night/footer-art";
 import { Night } from "./night/night";
 import { InstallButton } from "./install";
 import { Preferences } from "./preferences";
@@ -21,9 +22,13 @@ function Wordmark() {
 
 function Footer({ phone }: { phone: boolean }) {
   return (
-    <footer>
+    <footer className="arcade-footer">
       <div className="footer-content wrap">
         <div className="footer-main">
+          <div className="footer-brand">
+            <Wordmark />
+            <p>Play together on your laptop.<br />Use your phones as controllers.</p>
+          </div>
           <nav className="footer-links" aria-label="Footer">
             {phone ? <Link href="/join">Join room</Link> : <Link href="/games">Game library</Link>}
             <a href="#how">How to play</a>
@@ -37,6 +42,7 @@ function Footer({ phone }: { phone: boolean }) {
             </a>
           </div>
         </div>
+        <FooterArt />
         <div className="footer-credits">
           <p>Built by{" "}
             <a href="https://github.com/gavin100305" target="_blank" rel="noopener noreferrer" aria-label="Gavin Soares on GitHub">
