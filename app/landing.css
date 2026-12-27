@@ -259,7 +259,7 @@
   line-height: 1;
 }
 .travelling .guide { display: grid; }
-.travelling .dock { visibility: hidden; }
+.travelling .story .dock { visibility: hidden; }
 .guide .bot-mark { position: relative; z-index: 1; }
 .guide .bot-mark i { animation: blink 4.5s infinite; }
 .fins, .antenna { position: absolute; opacity: var(--flight); }

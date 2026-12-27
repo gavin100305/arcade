@@ -8,19 +8,10 @@ export function followPage(page: HTMLElement) {
   const room = find(".lobby .dock");
   const player = find(".player-1 .dock");
   const race = find(".race-dock");
-  const game = find(".game-dock");
-  const how = find(".how-dock");
-  const footer = find("footer .dock");
-
   function measure() {
-    const top = (element: HTMLElement) => element.getBoundingClientRect().top + scrollY;
     const story = find(".story");
-    const games = find(".games");
     const limit = ScrollTrigger.maxScroll(window);
     const storyLength = Math.max(0, story.offsetHeight - find(".hero").offsetHeight);
-    const galleryEnd = top(games) + games.offsetHeight - find(".showcase").offsetHeight;
-    const instructions = Math.min(top(how) - innerHeight * .32, limit - innerHeight * .17);
-
     // The first stops follow the same time scale as the scrubbed hero.
     const chapter = (time: number, target: HTMLElement) => ({ at: storyLength * time / 3.42, target });
     return [
@@ -30,11 +21,6 @@ export function followPage(page: HTMLElement) {
         chapter(1.83, player), chapter(2.13, player), chapter(2.81, race),
         chapter(3.42, race),
       ] : []),
-      { at: top(games) - innerHeight * .18, target: game },
-      { at: Math.max(top(games), galleryEnd), target: game },
-      { at: instructions, target: how },
-      { at: limit - innerHeight * .12, target: how },
-      { at: limit, target: footer },
     ].filter(stop => stop.at >= 0 && stop.at <= limit).sort((a,b) => a.at - b.at);
   }
 
@@ -42,7 +28,7 @@ export function followPage(page: HTMLElement) {
   function draw() {
     const y = Math.max(0, scrollY);
     const next = stops.findIndex(stop => stop.at >= y);
-    const b = stops[next] ?? stops[stops.length - 1];
+    const b = next < 0 ? stops[stops.length - 1] : stops[next];
     const a = next > 0 ? stops[next - 1] : b;
     const t = (y - a.at) / (b.at - a.at || 1);
     const progress = t * t * (3 - 2 * t);

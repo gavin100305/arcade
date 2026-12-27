@@ -3,7 +3,7 @@
 export function followPhone(page: HTMLElement) {
   const guide = page.querySelector<HTMLElement>(".guide")!;
   const docks = Array.from(page.querySelectorAll<HTMLElement>(
-    "header .dock, .phone-games .dock, .how-dock, footer .dock",
+    "header .dock",
   ));
   function measure() {
     const origin = page.getBoundingClientRect();

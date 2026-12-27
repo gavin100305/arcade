@@ -1,35 +1,20 @@
 "use client";
 
-import { StartChallenge } from "./start-challenge";
+import { Night } from "./night/night";
 import { InstallButton } from "./install";
 import { Preferences } from "./preferences";
-import { games, isPlayable } from "./games/catalogue";
-import { Athlete, Crew } from "./crew";
+import { Crew } from "./crew";
 import { Playfield } from "./playfield";
 import { revealSections } from "./reveals";
 import { followPhone } from "./phone-motion";
 import { KartPreview } from "./cockpit";
-import Image from "next/image";
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Gamepad2, ScanLine } from "lucide-react";
-import type { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useLayoutEffect, useRef } from "react";
+import { ArrowDown, ArrowUp, ArrowUpRight, Gamepad2, ScanLine } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { loadGuest } from "./profile/guest";
 import { Profile } from "./profile/profile";
 import "./landing.css";
-
-const steps = [
-  ["Open a room", "One player opens Arcade on a laptop. Everyone gathers around that screen."],
-  ["Scan to join", "Each friend scans the room code with their phone camera and picks a robot in the browser."],
-  ["Pick a game", "The laptop shows the action. Every phone gets controls for the game you picked."],
-];
-
-const phoneSteps = [
-  ["Find your code", "Ask the host to open Pair phone on the laptop and choose your player."],
-  ["Join the room", "Tap Join room, then scan your QR or enter the 8-digit phone code."],
-  ["Ready up", "Pick your character and tap Ready up. When the host starts, your controls appear here."],
-];
 
 function Wordmark() {
   return <a className="wordmark" href="#home" aria-label="Arcade home"><span className="bot-mark dock" aria-hidden="true"><i /></span>Arcade</a>;
@@ -38,17 +23,12 @@ function Wordmark() {
 function Footer({ phone }: { phone: boolean }) {
   return (
     <footer>
-      <div className="miniatures wrap" aria-hidden="true">
-        {["tank", "orbit", "dash"].map(id => (
-          <span key={id}><Athlete id={id} /></span>
-        ))}
-      </div>
       <div className="footer-content wrap">
         <div className="footer-main">
           <Wordmark />
           <nav className="footer-links" aria-label="Footer">
             {phone ? <Link href="/join">Join room</Link> : <Link href="/games">Games</Link>}
-            <a href="#how">How to play</a>
+            <a href="#how">Try the controls</a>
             <InstallButton />
             <a href="https://github.com/gavin100305" target="_blank" rel="noopener noreferrer">
               GitHub <ArrowUpRight aria-hidden />
@@ -90,51 +70,9 @@ function StoryStage() {
   );
 }
 
-function HowToPlay({ phone }: { phone: boolean }) {
-  const [lane, setLane] = useState(1);
-  return (
-    <section className="how wrap" id="how">
-      <div className="instructions">
-        <h2><span className="bot-mark dock how-dock" aria-hidden="true"><i /></span>How to play</h2>
-        <ol>
-          {(phone ? phoneSteps : steps).map(([title, copy], i) => (
-            <li key={title}>
-              <span>{i + 1}</span>
-              <div><h3>{title}</h3><p>{copy}</p></div>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div className="practice" id="practice">
-        <KartPreview lane={lane} />
-        <div className="practice-controls">
-          <button aria-label="Practice steering left" disabled={lane === 0} onClick={() => setLane(lane - 1)}><ArrowLeft /></button>
-          <span aria-live="polite">{["Left lane", "Try steering", "Right lane"][lane]}</span>
-          <button aria-label="Practice steering right" disabled={lane === 2} onClick={() => setLane(lane + 1)}><ArrowRight /></button>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 export function Landing({ phone = false }: { phone?: boolean }) {
   const router = useRouter();
-  const [index, setIndex] = useState(0);
-  const swipe = useRef<Pick<Touch, "clientX" | "clientY"> | null>(null);
-  const carousel = useRef<ScrollTrigger | null>(null);
   const root = useRef<HTMLDivElement>(null);
-  const game = games[index];
-
-  function pick(next: number) {
-    const selected = (next + games.length) % games.length;
-    const cycle = carousel.current;
-    if (cycle) {
-      const top = cycle.start + (cycle.end - cycle.start) * selected / (games.length - 1);
-      window.scrollTo({ top, behavior: "instant" });
-    }
-    setIndex(selected);
-  }
-
   useLayoutEffect(() => {
     const desktop = matchMedia("(min-width: 761px) and (min-height: 540px), (min-width: 761px) and (pointer: fine)");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -157,7 +95,7 @@ export function Landing({ phone = false }: { phone?: boolean }) {
         return;
       }
       void import("./desktop-motion").then(({ desktopMotion }) => {
-        if (revision === current) cleanup = desktopMotion(root, carousel, setIndex, games.length);
+        if (revision === current) cleanup = desktopMotion(root);
       });
     }
     setup();
@@ -225,58 +163,7 @@ export function Landing({ phone = false }: { phone?: boolean }) {
 
           </div>
         </section>
-        <section className="games" id="games" aria-label="Games">
-          <div className="showcase">
-            <div className="phone-games wrap">
-              <h2><span className="bot-mark dock" aria-hidden="true"><i /></span>Games</h2>
-              <span className="game-position" aria-hidden="true">
-                {games.map((item, i) => <i key={item.id} data-current={i === index} />)}
-              </span>
-            </div>
-            <div className="arena-number" aria-hidden="true" key={game.id}>0{index+1}</div>
-            <div className="deck" role="group" aria-label="Choose a game"
-              onTouchStart={event => { swipe.current = event.touches.length === 1 ? event.touches[0] : null; }}
-              onTouchCancel={() => { swipe.current = null; }}
-              onTouchEnd={event => {
-                if (swipe.current === null) return;
-                const distance = swipe.current.clientX - event.changedTouches[0].clientX;
-                const vertical = swipe.current.clientY - event.changedTouches[0].clientY;
-                if (Math.abs(distance) > Math.max(42, Math.abs(vertical) * 1.4)) pick(index + Math.sign(distance));
-                swipe.current = null;
-              }}>
-              {games.map((item, i) => {
-                const slot = (i - index + games.length + 2) % games.length - 2;
-                return (
-                  <button className={`cover ${item.id}`} key={item.id} data-slot={slot}
-                    aria-label={item.title} aria-pressed={i === index} onClick={() => pick(i)}>
-                    {item.athlete ? <Athlete id={item.athlete} /> : (
-                      <Image unoptimized src="/karts/bolt.webp" width={320} height={282} alt="" draggable={false} />
-                    )}
-                    <span>{item.title}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="game-copy">
-              <div className="arrows">
-                <button aria-label="Previous game" onClick={() => pick(index - 1)}><ArrowLeft /></button>
-                <h2 aria-live="polite">{game.title}</h2>
-                <button aria-label="Next game" onClick={() => pick(index + 1)}><ArrowRight /></button>
-              </div>
-              <div className="availability"><span className="bot-mark dock game-dock" aria-hidden="true"><i /></span> {game.players} players <span>{isPlayable(game.id) ? "Solo or multiplayer" : "In development"}</span></div>
-              <p key={game.id}>{game.copy}</p>
-              <Link className="browse-library" href={phone ? "/join" : isPlayable(game.id) ? "/games/" + game.id : "/games"}>{phone ? "Join a room" : isPlayable(game.id) ? "Explore " + game.title : "Open game library"} <ArrowRight size={19}/></Link>
-            </div>
-          </div>
-        </section>
-        <HowToPlay phone={phone} />
-        <section className="closing" aria-labelledby="race-title">
-          {phone ? <div className="wrap">
-            <h2 id="race-title">Ready to join?</h2>
-            <p>Have your QR or 8-digit phone code handy.</p>
-            <Link className="play" href="/join"><ScanLine aria-hidden />Join room</Link>
-          </div> : <StartChallenge/>}
-        </section>
+        <Night phone={phone} />
       </main>
       <Footer phone={phone} />
     </div>

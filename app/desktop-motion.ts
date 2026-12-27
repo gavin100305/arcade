@@ -5,9 +5,6 @@ import type { RefObject } from "react";
 
 export function desktopMotion(
   root: RefObject<HTMLDivElement | null>,
-  carousel: RefObject<ScrollTrigger | null>,
-  setIndex: (index: number) => void,
-  gameCount: number,
 ) {
   gsap.registerPlugin(ScrollTrigger);
   const motion = gsap.matchMedia();
@@ -45,12 +42,5 @@ export function desktopMotion(
       .to(".play-line", { opacity: 1, duration: .32 }, 2.48);
   }, root);
 
-  motion.add("(min-width: 761px) and (min-height: 660px) and (prefers-reduced-motion: no-preference)", () => {
-    carousel.current = ScrollTrigger.create({
-      trigger: ".games", start: "top top", end: "bottom bottom",
-      onUpdate: ({ progress }) => setIndex(Math.round(progress * (gameCount - 1))),
-    });
-    return () => { carousel.current = null; };
-  }, root);
   return () => motion.revert();
 }
