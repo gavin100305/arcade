@@ -16,6 +16,7 @@ export function Finish({ phone }: { phone: boolean }) {
   return <section className="night-finish wrap" onPointerMove={e => {
     canvas.current?.setAttribute("data-look", String(2 * e.clientX / innerWidth - 1));
   }}>
+    <canvas ref={canvas} aria-hidden data-look="0" />
     <div className="night-machine">
       <h2 data-reveal>Who’s <em>in?</em></h2>
       <div className="night-actions">
@@ -30,10 +31,6 @@ export function Finish({ phone }: { phone: boolean }) {
           }}>{phone ? "Join a room" : "Host a room"} <ArrowRight aria-hidden /></Link>
         {!phone && <Link href="/lobby?join=1" className="night-invite">Join a room</Link>}
       </div>
-    </div>
-    <div className="night-signature">
-      <a href="#home" aria-label="Arcade · Back to top">Arcade</a>
-      <canvas ref={canvas} aria-hidden data-look="0" />
     </div>
   </section>;
 }

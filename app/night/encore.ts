@@ -14,15 +14,11 @@ export function create(canvas: HTMLCanvasElement) {
       settings.face = "Happy";
       bot.root.scale.setScalar(i === 1 ? 1.87 : 1.62);
       scene.add(bot.root);
-      // The canvas spans the last three letters on desktop and the whole name on phones.
-      const desktopX = [-3.18, -.36, 3.16][i];
-      const mobileX = [-3.53, -.42, 4.55][i];
-      const z = 1;
+      const x = (i-1)*3.05;
+      const z = i === 1 ? -1 : 1;
 
-      const contact = shadow(scene,0,-2.97,z,3.1,2.1,.5);
+      shadow(scene,x,-2.97,z,3.8,3.2,.62);
       return (time: number, look: number, jump: number) => {
-        const x = camera.right / camera.top > 1.5 ? mobileX : desktopX;
-        contact.position.x = x;
         pose(bot, settings, time+i);
         const side = 1-i;
         bot.root.rotation.y = .28*side;
