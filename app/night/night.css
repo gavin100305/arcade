@@ -1,0 +1,36 @@
+.night { --accent: light-dark(#bc2026, #ff7066); }
+.night h2 {
+  font: 800 clamp(54px,6.7vw,116px)/.92 var(--display);
+  letter-spacing: -.068em;
+  text-wrap: balance;
+}
+.night h2 em { color: var(--accent); font-style: normal; }
+.night p { font: 530 clamp(17px,1.52vw,24px)/1.45 var(--arcade-font-body,sans-serif); text-wrap: pretty; }
+.night-beat { --arrival: 0; --progress: 0; height: 240svh; }
+.night-frame {
+  position: sticky; top: 0; height: 100svh;
+  display: grid; align-items: center;
+}
+.night-switch { display: flex; flex-wrap: wrap; gap: 0 clamp(15px,1.7vw,26px); }
+.night-switch button {
+  position: relative; color: var(--muted-foreground); padding: 12px 0;
+  font-size: clamp(16px,1.3vw,20px); font-weight: 750;
+}
+.night-switch button::after {
+  content: ""; position: absolute; bottom: 3px; left: 0; right: 0;
+  height: 5px; border-radius: 80% 20% 50% 20%; background: var(--accent);
+  transform: scaleX(0) rotate(-2deg); transition: transform .32s;
+  transform-origin: left;
+}
+.night-switch button[aria-pressed=true], .night-switch button:hover { color: var(--foreground); }
+.night-switch button[aria-pressed=true]::after { transform: scaleX(1) rotate(-2deg); }
+@keyframes night-in { from { opacity: 0; translate: 0 16px; } }
+@media (max-width: 760px) {
+  .night h2 { font-size: clamp(41px,10.5vw,70px); }
+  .night-switch { justify-content: center; }
+  .night-switch button { font-size: clamp(14px,3.75vw,18px); }
+}
+@media (prefers-reduced-motion: reduce), (max-height: 580px), (max-width: 760px) and (max-height: 710px) {
+  .night-beat { height: auto !important; }
+  .night-frame { position: relative; height: auto !important; padding-block: 64px; }
+}
