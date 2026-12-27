@@ -1,0 +1,42 @@
+.night-reel { height: 290svh; }
+.night-reel .night-frame { isolation: isolate; min-height: 560px; }
+.night-film {
+  position: absolute; inset: 0; z-index: -1; overflow: hidden; background: #110c13;
+  mask-image: linear-gradient(transparent,black 13% 87%,transparent);
+}
+.night-film::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, #1009148a, transparent 64%), linear-gradient(0deg,#0e0913 8%,#0e0913eb 16%,transparent 63%);
+}
+.night-film video { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; opacity: 0; transition: opacity .95s; }
+.night-film video[data-on=true] { opacity: 1; z-index: 1; animation: night-iris .85s cubic-bezier(.24,.66,.24,1) both; }
+.night-film::after { z-index: 2; }
+.night-film i {
+  position: absolute; z-index: 3; width: 180vmax; aspect-ratio: 1; top: 45%; left: 63%;
+  translate: -50% -50%; border: 1.4vmax solid var(--lemon); border-radius: 50%;
+  animation: night-wipe .85s cubic-bezier(.24,.66,.24,1) both; opacity: 0;
+}
+.night-film i[data-wipe=boxing] { border: 3vmax dashed var(--red); }
+.night-film i[data-wipe=football] { border-color: white; }
+@keyframes night-iris { from { clip-path: circle(0 at 63% 45%); } to { clip-path: circle(90vmax at 63% 45%); } }
+@keyframes night-wipe { 0% { scale: 0; opacity: 1; } 100% { scale: 1; rotate: 48deg; opacity: .1; } }
+.night-broadcast { align-self: end; padding-bottom: 16svh; color: white; }
+.night-question { margin-bottom: .8em; font-weight: 720; font-size: clamp(18px,1.55vw,26px); text-shadow: 0 1px 7px #171117; }
+.night-call { animation: night-in .42s both; }
+.night-call h2 { max-width: 10ch; font-size: min(7.4vw,11svh); transform: skewX(-7deg); text-shadow: 0 4px 22px #10091466; }
+.night-call em { color: var(--lemon)!important; }
+.night-choices { margin-top: 4svh; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.night-choices > div { display: flex; flex: 1; max-width: 770px; gap: 1vw; }
+.night-choices button { border-top: 4px solid #ffffff69; padding: 14px 0; flex: auto; text-align: left; font-weight: 700; font-size: clamp(15px,1.35vw,22px); }
+.night-choices button[aria-pressed=true] { border-color: var(--lemon); color: var(--lemon); }
+@media(max-width:760px) {
+  .night-call h2 { font-size: 12vw; }
+  .night-choices { flex-direction: column; align-items: start; gap: 12px; margin-top: 22px; }
+  .night-choices > div { width: 100%; gap: 8px; }
+  .night-choices button { font-size: clamp(12px,3.6vw,17px); }
+  .night-film video { height: 70%; }
+  .night-film::after { background: linear-gradient(#10091400 20%,#10091466 40%,#100914 69%); }
+}
+@media(max-height:580px), (prefers-reduced-motion: reduce) {
+  .night-broadcast { padding-bottom: 32px; }
+}
