@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -15,10 +16,10 @@ export function Finish({ phone }: { phone: boolean }) {
   return <section className="night-finish" onPointerMove={e => {
     canvas.current?.setAttribute("data-look", String(2 * e.clientX / innerWidth - 1));
   }}>
-    <h2 data-reveal>One more game<em>?</em></h2>
+    <h2 data-reveal>Who’s <em>in?</em></h2>
     <div className="night-machine">
       <canvas ref={canvas} aria-hidden data-look="0" />
-      <Link href={href} aria-label={phone ? "Join room" : "Start a room"}
+      <Link href={href}
         onNavigate={event => {
           if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
           event.preventDefault();
@@ -26,8 +27,8 @@ export function Finish({ phone }: { phone: boolean }) {
           canvas.current.setAttribute("data-go", "1");
           canvas.current.parentElement!.classList.add("night-go");
           timer.current = window.setTimeout(() => router.push(href), 570);
-        }}>{phone ? "JOIN" : "START"}</Link>
+        }}>{phone ? "Join a room" : "Host a room"} <ArrowRight aria-hidden /></Link>
     </div>
-    <p>{phone ? "Have your phone code ready." : "Open a room and pick the first game."}</p>
+    {!phone && <Link href="/lobby?join=1" className="night-invite">Already have a code? <b>Join a room</b></Link>}
   </section>;
 }

@@ -1,6 +1,6 @@
 import { buildRobot } from "../characters/robot";
 import { defaults, pose } from "../characters/pose";
-import { mount, shadow } from "./stage";
+import { mount } from "./stage";
 
 export function create(canvas: HTMLCanvasElement) {
   return mount(canvas, (scene, camera) => {
@@ -12,22 +12,22 @@ export function create(canvas: HTMLCanvasElement) {
       settings.gear = "none";
       settings.motion = i === 1 ? "Wave" : "Idle";
       settings.face = "Happy";
-      bot.root.scale.setScalar(i === 1 ? 2.06 : 1.68);
+      bot.root.scale.setScalar(i === 1 ? 1.87 : 1.62);
       scene.add(bot.root);
-      const x = (i-1)*5.25;
+      const x = (i-1)*2.96;
       const z = i === 1 ? -1 : 1;
-      shadow(scene,x,-1.85,z,4.6,3);
+
       return (time: number, look: number, jump: number) => {
         pose(bot, settings, time+i);
         const side = 1-i;
-        bot.root.rotation.y = .4*side;
-        bot.root.position.set(x,-1.85+jump,z);
+        bot.root.rotation.y = .28*side;
+        bot.root.position.set(x,-2.52+jump,z);
         bot.head.rotation.y += look*.45;
         bot.head.rotation.x = .18 - jump*.28;
-        bot.body.rotation.z = -.09*side + look*.09;
+        bot.body.rotation.z = -.21*side + look*.09;
         if (side !== 0) {
           for (const limb of [bot.left,bot.right]) {
-            limb.shoulder.rotation.z = limb.side * (.28 + jump * 1.6);
+            limb.shoulder.rotation.z = limb.side * (.46 + jump * 1.6);
             limb.elbow.rotation.x = -.76;
           }
         }
