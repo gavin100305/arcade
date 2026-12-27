@@ -6,34 +6,25 @@ import "./pocket.css";
 
 const pads = [
   { name: "Racing", player: "bolt", hint: "Tap Gas, then steer through the bend.", buttons: ["Left", "Right", "Brake", "Gas"] },
-  { name: "Boxing", player: "king", hint: "Try a quick Jab followed by a Cross.", buttons: ["Block", "Dodge", "Jab", "Cross"] },
   { name: "Penalties", player: "volley", hint: "Swipe at the goal or tap a corner to aim.", buttons: [] },
-  { name: "Dodgeball", player: "ember", hint: "Catch the ball, then throw it back.", buttons: ["Dodge", "Pass", "Catch", "Throw"] },
 ];
 
 function Sample({ index }: { index: number }) {
   const pad = pads[index];
   const [speed, setSpeed] = useState(0);
-  const [action, setAction] = useState("");
-  const [ball, setBall] = useState(false);
   const [turn, setTurn] = useState(0);
   const [shot, setShot] = useState({ x: 50, y: 50, n: 0 });
   const face = useRef<HTMLDivElement>(null);
   function press(key: string) {
-    if (index === 0) {
-      if (key === "Gas" || key === "Brake") setSpeed(v => Math.max(0, Math.min(220, v + (key === "Gas" ? 32 : -45))));
-      else setTurn(key === "Left" ? -1 : 1);
-    }
-    if (key === "Catch") setBall(true);
-    if (key === "Throw" || key === "Pass") setBall(false);
-    setAction(key === "Cross" && action === "Jab" ? "1–2!" : (key === "Throw" || key === "Pass") && !ball ? "Catch first" : key);
+    if (key === "Gas" || key === "Brake") setSpeed(v => Math.max(0, Math.min(220, v + (key === "Gas" ? 32 : -45))));
+    else setTurn(key === "Left" ? -1 : 1);
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      face.current?.animate([{ scale: .85, rotate: key === "Jab" ? "-12deg" : "12deg" }, { scale: 1, rotate: "0deg" }], { duration: 250 });
+      face.current?.animate([{ scale: .85, rotate: turn * 12 + "deg" }, { scale: 1, rotate: "0deg" }], { duration: 250 });
     }
   }
   return <div className="sample-screen" data-game={index}>
     <div className="sample-name"><i style={{ backgroundImage: `url(/avatars/${pad.player}-happy.webp)` }} />{pad.name}<Wifi /></div>
-    {index === 2 ? <button className="sample-net" aria-label="Aim at the goal"
+    {index === 1 ? <button className="sample-net" aria-label="Aim at the goal"
       onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
       onPointerUp={e => {
         const box = e.currentTarget.getBoundingClientRect();
@@ -44,8 +35,7 @@ function Sample({ index }: { index: number }) {
       <i key={shot.n} style={{ left: shot.x + "%", top: shot.y + "%" }} />
     </button> : <>
       <div className="sample-readout" ref={face} style={{ rotate: turn * 12 + "deg" }}>
-        {index === 0 ? <><strong>{speed}</strong><span>km/h</span></> :
-          <><strong>{action || (index === 1 ? "Fight!" : "Ready")}</strong><span>{index === 1 ? "ROUND 01" : ball ? "GOT IT!" : "COURT 01"}</span></>}
+        <strong>{speed}</strong><span>km/h</span>
       </div>
       <div className="sample-keys">
         {pad.buttons.map(key => <button key={key} aria-label={key} onClick={() => press(key)}>
@@ -64,7 +54,7 @@ export function Pocket({ phone }: { phone: boolean }) {
         <h2>Your phone’s<br />second <em>life.</em></h2>
         <p>{phone ? "Scan your player QR or enter the phone code to join. Your controls change with each game." :
           "Open a room on your laptop. Each friend scans their own QR code and gets a controller built for the game."}</p>
-        <Switch label="Try a controller" items={pads.map(p => p.name)} index={index} select={select} />
+        <Switch label="Try a controller" items={["Tap to drive", "Swipe to shoot"]} index={index} select={select} />
       </div>
       <div className="pocket-demo">
         <div className="sample-body"><Sample key={index} index={index} /></div>

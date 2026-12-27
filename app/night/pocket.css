@@ -1,3 +1,4 @@
+.pocket { height: 168svh; }
 .pocket .night-frame { grid-template-columns: 47% 53%; }
 .pocket h2 { font-size: min(6.35vw,104px); }
 .pocket p { margin: 1.4em 0 1em; max-width: 34ch; }
@@ -20,9 +21,7 @@
   overflow: hidden; color: white; background: radial-gradient(ellipse at 50% 150%,#726023,#1b1924 62%,#100e15);
   animation: night-in .36s both;
 }
-.sample-screen[data-game="1"] { --key: #ff5f54; background: radial-gradient(ellipse at 50% 100%,#aa1e20,#2e111b 65%); }
-.sample-screen[data-game="2"] { background: repeating-linear-gradient(90deg,#087459 0 9cqw,#096852 9cqw 18cqw); }
-.sample-screen[data-game="3"] { --key: #7fd8ff; background: radial-gradient(ellipse at 50% 100%,#005697,#101b39 70%); }
+.sample-screen[data-game="1"] { background: repeating-linear-gradient(90deg,#087459 0 9cqw,#096852 9cqw 18cqw); }
 .sample-name { position: absolute; inset: 2cqw 5cqw auto; display: flex; gap: 1.5cqw; align-items: center; font-weight: 800; font-size: 3cqw; }
 .sample-name i { width: 6cqw; height: 6cqw; border-radius: 50%; background: var(--key) center/cover; }
 .sample-name svg { margin-left: auto; width: 4cqw; height: 4cqw; }
