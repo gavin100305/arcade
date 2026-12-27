@@ -3,7 +3,7 @@
 .pocket h2 { font-size: min(6.35vw,104px); }
 .pocket p { margin: 1.4em 0 1em; max-width: 34ch; }
 .pocket-demo { perspective: 1100px; container-type: inline-size; position: relative; text-align: center; }
-.pocket-demo::before {
+.pocket-demo::before { pointer-events: none;
   content: ""; position: absolute; inset: -50%; z-index: -1;
   background: radial-gradient(ellipse, #ffcd42 0%, #ffcf4240 35%, transparent 67%);
 }
