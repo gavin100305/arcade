@@ -9,13 +9,17 @@
 .lap-flag { right: 0; }
 .lap-straight {
   position: absolute;
-  inset: 0 1.15em 0 1.7em;
+  inset: 0 .95em 0 1.7em;
   container-type: inline-size;
   overflow: hidden;
 }
-.lap-straight svg { right: 0; }
+.lap-straight svg, .lap-flag {
+  --edge: light-dark(transparent, #fff3db99);
+  filter: drop-shadow(1px 0 var(--edge)) drop-shadow(-1px 0 var(--edge)) drop-shadow(0 -1px var(--edge));
+}
+.lap-straight svg { right: .2em; }
 .lap-straight .gold { color: #ffca12; }
-.lap-straight .red { color: #ff5249; right: 1.94em; }
+.lap-straight .red { color: #ff5249; right: 2.14em; }
 @media (prefers-reduced-motion: no-preference) {
   .arrived .lap-straight svg { animation: last-lap 2.4s cubic-bezier(.25,.45,.35,1) backwards; }
   .arrived .red { animation-duration: 2.65s; }

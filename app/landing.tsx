@@ -32,11 +32,13 @@ function Footer({ phone }: { phone: boolean }) {
             <a href="#how">How to play</a>
             <a href="#games">Highlights</a>
             {phone ? <a href="#players">Meet the bots</a> : <Link href="/profile">My profile</Link>}
-            <InstallButton />
           </nav>
-          <a className="return-home" href="#home" aria-label="Back to top" title="Back to top">
-            <ArrowUp aria-hidden />
-          </a>
+          <div className="footer-tools">
+            <InstallButton />
+            <a className="return-home" href="#home" aria-label="Back to top" title="Back to top">
+              <ArrowUp aria-hidden />
+            </a>
+          </div>
         </div>
         <div className="footer-credits">
           <p>Built by{" "}
