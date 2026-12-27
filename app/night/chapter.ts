@@ -18,9 +18,10 @@ export function useChapter(count: number) {
         return;
       }
       if (travel < 2) return;
-      const p = Math.max(0, Math.min(1, -top / travel));
+      const offset = (innerHeight - section.firstElementChild!.clientHeight) / 2;
+      const p = Math.max(0, Math.min(1, (offset-top) / travel));
       section.style.setProperty("--progress", String(p));
-      section.style.setProperty("--arrival", String(Math.max(0, Math.min(1, top / innerHeight))));
+      section.style.setProperty("--arrival", String(Math.max(0, Math.min(1, (top-offset) / innerHeight))));
       if (!manual.current) setIndex(Math.min(count - 1, Math.floor(p * count)));
     }
     function schedule() {

@@ -34,3 +34,19 @@
   .night-beat { height: auto !important; }
   .night-frame { position: relative; height: auto !important; padding-block: 64px; }
 }
+
+/* Size each beat to its artwork. The extra distance is for switching scenes. */
+@media (min-width:761px) and (min-height:581px) and (prefers-reduced-motion:no-preference) {
+  .night-beat { --frame: min(88svh,59vw,920px); height: calc(var(--frame) + 62svh); }
+  .night-beat.night-rooms { height: calc(var(--frame) + 85svh); }
+  .night-beat.night-reel { --frame: min(98svh,71vw,1080px); height: calc(var(--frame) + 74svh); }
+  .night-beat .night-frame { top: calc((100svh - var(--frame)) / 2); height: var(--frame); }
+  .night-beat .night-model { max-height: min(81svh,55vw); }
+}
+.night .night-locker { min-height: 0; padding-block: clamp(28px,4vw,74px); }
+@media(max-width:760px) {
+  .night .night-beat { height: auto; }
+  .night .night-frame { position: relative; height: auto; min-height: 0; padding-block: 34px; }
+  .night-reel .night-frame { gap: 24px; }
+  .night-rooms .night-frame { padding-bottom: 0; }
+}
