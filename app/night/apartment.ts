@@ -89,6 +89,8 @@ export function apartment(remote: boolean) {
   tv.rotation.y = sign * Math.PI/2;
   tv.position.set(-2.7*sign,1.94,-.12);
   home.add(tv);
+  shadow(home, 2.92*sign, .02, .84, 1.22, 1.18);
+  shadow(home, .42, .702, 1.53, 1.12, 1.06);
   // Reading lamp and rubber tree.
   round(dark,[3*sign,1.4,-1.48],.033,2.8);
   round(dark,[3*sign,.08,-1.48],.3,.12);
@@ -108,9 +110,12 @@ export function apartment(remote: boolean) {
     settings.motion = "Idle";
     settings.face = "Happy";
     home.add(bot.root);
-    bot.root.rotation.y = -.44 * sign;
+    const seat = shadow(home, 0, .997, -.74, 1.54, 1.12, .68);
+    bot.root.rotation.y = -.23 * sign;
     return (t: number, joined: number, cheer: number) => {
       const amount = side === 1 ? joined : 1;
+      seat.position.x = (.48 + side*.8*joined)*sign;
+      seat.material.opacity = amount * .68;
       bot.root.visible = amount > .01;
       if (!bot.root.visible) return;
       const hop = Math.max(0, Math.sin(cheer*Math.PI*3 + side*.18)) * Math.sin(cheer*Math.PI);
@@ -118,7 +123,7 @@ export function apartment(remote: boolean) {
       bot.root.position.set((.48 + side*.8*joined)*sign,1+hop*.49,-.65);
       pose(bot,settings,t);
       bot.athlete.position.y = .19;
-      bot.head.rotation.y -= sign * (.45 - .65*hop);
+      bot.head.rotation.y -= sign * (.18 + .36*Math.cos(t*1.4) - .68*hop);
       bot.body.rotation.x = .12 - hop*.41;
       for (const arm of [bot.left,bot.right]) {
         arm.upper.rotation.set(-1.46,0,arm.side*.15);

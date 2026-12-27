@@ -1,0 +1,18 @@
+.night-rooms { height: 210svh; }
+.night-rooms .night-frame { grid-template-columns: 39% 61%; }
+.night-caption { z-index: 1; }
+.night-caption > div:first-child { animation: night-in .45s both; }
+.night-caption h2 { font-size: clamp(47px,5.9vw,95px); }
+.night-caption p { margin: 1.3em 0 .8em; max-width: 33ch; }
+.night-model { width: 116%; margin-left: -5%; position: relative; aspect-ratio: 5/4; max-height: 94svh; }
+.night-model canvas { width: 100%; height: 100%; position: absolute; inset: 0; opacity: 0; transition: opacity .32s; }
+.night-model canvas[data-ready] { opacity: 1; }
+.night-model span { position: absolute; inset: 15% 0; transition: opacity .4s; pointer-events: none; }
+.night-model span img { object-fit: contain; translate: -17% 0; }
+.night-model span img + img { translate: 17% 0; }
+.night-model canvas[data-ready] + span { opacity: 0; }
+@media (max-width: 760px) {
+  .night-rooms .night-frame { grid-template-columns: 100%; align-content: center; text-align: center; }
+  .night-caption p { margin-inline: auto; }
+  .night-model { width: min(116%, 520px); margin-left: 50%; translate: -50% 0; max-height: 50svh; }
+}
