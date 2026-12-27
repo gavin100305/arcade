@@ -21,12 +21,14 @@ export function mount(canvas: HTMLCanvasElement, build: (scene: T.Scene, camera:
   function render(now: number) {
     frame = 0;
     if (!visible || document.hidden) return;
+    // The final hero beat is stacked behind the opening characters.
+    if (canvas.hasAttribute("data-hero") && getComputedStyle(canvas.parentElement!).opacity === "0") return;
     const delta = Math.min(.05, (now - previous) / 1000);
     previous = now;
     time += delta;
     stage.frame(time, delta, reduced.matches);
     renderer.render(scene, camera);
-    canvas.dataset.ready = "true";
+    if (!canvas.dataset.ready) canvas.dataset.ready = "true";
     if (!reduced.matches) draw();
   }
   function draw() {

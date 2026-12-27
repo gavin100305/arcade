@@ -6,7 +6,7 @@ import { Preferences } from "./preferences";
 import { Crew } from "./crew";
 import { Playfield } from "./playfield";
 import { revealSections } from "./reveals";
-import { KartPreview } from "./cockpit";
+import { GridView } from "./night/grid-view";
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
 import { ArrowDown, ArrowUp, ArrowUpRight, Gamepad2, ScanLine } from "lucide-react";
@@ -56,10 +56,7 @@ function StoryStage() {
       <div className="lobby"><span className="bot-mark dock"><i /></span>Room 07</div>
       <b className="versus">VS</b>
       <Crew />
-      <div className="race">
-        <KartPreview story />
-        <span className="bot-mark dock race-dock"><i /></span>
-      </div>
+      <GridView />
       {[1, 2].map(player => (
         <div className={`controller player-${player}`} key={player}>
           <span className={player === 1 ? "bot-mark dock" : "bot-mark"}><i /></span><b>Player {player}</b>

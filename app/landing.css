@@ -101,8 +101,13 @@
 .player-1 { left: 0; }
 .player-2 { right: 0; }
 .player-2 .bot-mark { background: var(--red); }
-.race { opacity: 0; transform: scale(.6); inset: 7% 0 auto; border-radius: 6cqw; overflow: hidden; box-shadow: 0 20px 40px #44290021; }
-.race canvas { width: 100%; display: block; }
+.race { opacity: 0; transform: scale(.6); inset: 0 -10%; pointer-events: none; }
+.race canvas { width: 100%; height: 100%; display: block; }
+.race .race-dock { left: 52%; top: 7%; font-size: 5.5cqw; }
+.grid-fallback { position: absolute; inset: 0; display: flex; }
+.grid-fallback i { flex: 1; background: center / contain no-repeat url(/karts/bolt.webp); }
+.grid-fallback i + i { background-image: url(/karts/inferno.webp); }
+.race canvas[data-ready] + .grid-fallback { display: none; }
 .story-foot { margin-top: 6svh; }
 .intro { color: var(--muted-foreground); font-size: clamp(17px,1.55vw,24px); line-height: 1.36; }
 .hero-actions { gap: 30px; justify-content: center; margin-top: 2.5svh; }

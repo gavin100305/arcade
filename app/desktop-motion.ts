@@ -13,6 +13,7 @@ export function desktopMotion(
   }, root);
 
   motion.add("(min-height: 540px) and (prefers-reduced-motion: no-preference)", () => {
+    const grid = root.current!.querySelector(".race canvas");
     const story = gsap.timeline({ defaults: { ease: "power2.inOut" }, scrollTrigger: {
       trigger: ".story", start: "top top", end: "bottom bottom", scrub: true,
     } });
@@ -31,7 +32,9 @@ export function desktopMotion(
       .fromTo(".player-2", { xPercent: 160, rotation: 42 }, { xPercent: 0, rotation: 10, opacity: 1, duration: .72 }, 1.2)
       .to(".chapter-two", { opacity: 0, y: -24, duration: .32 }, 2.18)
       .to(".crew", { scale: .25, opacity: 0, duration: .45 }, 2.1)
-      .to(".race", { opacity: 1, scale: 1, duration: .42 }, 2.36)
+      .to(".race", { opacity: 1, scale: 1, duration: .42,
+        onUpdate: () => { grid?.dispatchEvent(new Event("redraw")); },
+      }, 2.36)
       .to(".chapter-three", { opacity: 1, y: 0, duration: .38 }, 2.48)
       .to(".race", { scale: 1.08, duration: .74 }, 2.68);
     story.to(".first-line", { opacity: 0, duration: .24 }, .09)
