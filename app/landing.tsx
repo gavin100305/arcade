@@ -1,6 +1,5 @@
 "use client";
 
-import { LastLap } from "./night/last-lap";
 import { Night } from "./night/night";
 import { InstallButton } from "./install";
 import { Preferences } from "./preferences";
@@ -24,9 +23,7 @@ function Footer({ phone }: { phone: boolean }) {
   return (
     <footer>
       <div className="footer-content wrap">
-        <LastLap />
         <div className="footer-main">
-          <Wordmark />
           <nav className="footer-links" aria-label="Footer">
             {phone ? <Link href="/join">Join room</Link> : <Link href="/games">Game library</Link>}
             <a href="#how">How to play</a>
