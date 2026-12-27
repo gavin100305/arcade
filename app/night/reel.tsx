@@ -47,22 +47,22 @@ export function Reel({ phone }: { phone: boolean }) {
       <h2 data-reveal>What’s on <em>tonight?</em></h2>
       <div className="night-tv">
         <div className="tv-shell">
-          <div className="tv-bezel">
-            <div className="night-film">
-              {highlights.map((game, i) => <Film key={game.id} id={game.id} active={i === index} />)}
-              <span className="tv-id" key={index}>CH 0{index+1} · {highlights[index].title}</span>
-            </div>
+          <div className="night-film">
+            {highlights.map((game, i) => <Film key={game.id} id={game.id} active={i === index} />)}
+            <span className="tv-id" key={index}><small>CH 0{index+1}</small>{highlights[index].title}</span>
           </div>
           <div className="tv-panel">
-            <div className="tv-badge"><i /> Arcade</div>
-            <button className="tv-dial" aria-label="Tune to the next game" onClick={() => select((index+1)%highlights.length)}>
-              <i style={{transform: "rotate(" + (index-1)*65 + "deg)"}} />
-            </button>
+            <div className="tv-badge"><i />Arcade</div>
             <div role="group" aria-label="TV channels" className="tv-buttons">
               {highlights.map((game,i) => <button key={game.id} aria-label={game.title} title={game.title}
                 aria-pressed={index === i} onClick={() => select(i)}>0{i+1}</button>)}
             </div>
-            <div className="tv-speaker" />
+            <div className="tv-tuner">
+              <div className="tv-speaker" />
+              <button className="tv-dial" aria-label="Tune to the next game" onClick={() => select((index+1)%highlights.length)}>
+                <i style={{transform: "rotate(" + (index-1)*65 + "deg)"}} />
+              </button>
+            </div>
           </div>
         </div>
       </div>
