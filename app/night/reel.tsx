@@ -2,11 +2,15 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useChapter } from "./chapter";
-import { games, isPlayable } from "../games/catalogue";
+import type { Slug } from "../games/catalogue";
 import "./reel.css";
 
-const highlights = games.filter(g => isPlayable(g.id));
-const calls = ["Take the inside line", "Beat the bell", "Pick your corner", "Catch or duck"];
+// A short programme, independent of the order and size of the game library.
+const highlights = [
+  { id: "boxing", title: "Boxing" },
+  { id: "dodgeball", title: "Dodgeball" },
+  { id: "racing", title: "Car Racing" },
+] as const satisfies readonly { id: Slug; title: string }[];
 
 function Film({ id, active }: { id: string; active: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -40,24 +44,29 @@ export function Reel({ phone }: { phone: boolean }) {
   const { ref, index, select } = useChapter(highlights.length);
   return <section id="games" ref={ref} className="night-beat night-reel" aria-label="Game highlights">
     <div className="night-frame">
-      <div className="night-film">
-        {highlights.map((game, i) => <Film key={game.id} id={game.id} active={i === index} />)}
-        <i key={index} data-wipe={highlights[index].id} />
-      </div>
-      <div className="wrap night-broadcast">
-        <div className="night-question">What are we playing tonight?</div>
-        <div className="night-call" key={index}>
-          <h2>{calls[index]}<em>.</em></h2>
-        </div>
-        <div className="night-choices">
-          <div role="group" aria-label="Select highlight">
-            {highlights.map((game, i) => <button key={game.id} aria-pressed={index === i} onClick={() => select(i)}>
-              {game.title}
-            </button>)}
+      <h2 data-reveal>What’s on <em>tonight?</em></h2>
+      <div className="night-tv">
+        <div className="tv-shell">
+          <div className="tv-bezel">
+            <div className="night-film">
+              {highlights.map((game, i) => <Film key={game.id} id={game.id} active={i === index} />)}
+              <span className="tv-id" key={index}>CH 0{index+1} · {highlights[index].title}</span>
+            </div>
           </div>
-          <Link className="play" href={phone ? "/join" : "/games"}>{phone ? "Join room" : "Explore games"}<ArrowUpRight /></Link>
+          <div className="tv-panel">
+            <div className="tv-badge"><i /> Arcade</div>
+            <button className="tv-dial" aria-label="Tune to the next game" onClick={() => select((index+1)%highlights.length)}>
+              <i style={{transform: "rotate(" + (index-1)*65 + "deg)"}} />
+            </button>
+            <div role="group" aria-label="TV channels" className="tv-buttons">
+              {highlights.map((game,i) => <button key={game.id} aria-label={game.title} title={game.title}
+                aria-pressed={index === i} onClick={() => select(i)}>0{i+1}</button>)}
+            </div>
+            <div className="tv-speaker" />
+          </div>
         </div>
       </div>
+      <Link className="tv-link" href={phone ? "/join" : "/games"}>{phone ? "Join room" : "Explore all games"} <ArrowUpRight /></Link>
     </div>
   </section>;
 }
