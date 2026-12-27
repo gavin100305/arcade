@@ -8,17 +8,34 @@ export function create(canvas: HTMLCanvasElement) {
     camera.lookAt(0, 0, 0);
     const local = apartment(false), remote = apartment(true);
     scene.add(local.home, remote.home);
-    const cable = new T.CatmullRomCurve3([
-      new T.Vector3(-2.7,-.38,1), new T.Vector3(-1,1.8,1),
-      new T.Vector3(.2,1.08,1), new T.Vector3(1.2,.88,1), new T.Vector3(2.55,1.46,.85),
-    ]);
-    const wire = new T.Mesh(new T.TubeGeometry(cable,72,.047,8,false),new T.MeshStandardMaterial({color:0xffae0a}));
-    scene.add(wire);
-    const signals = [0xff4240,0xffc220,0xff4240].map(color => {
-      const dot = new T.Mesh(new T.SphereGeometry(.13,16,12),new T.MeshStandardMaterial({color}));
-      wire.add(dot);
-      return dot;
-    });
+    // Sample the two moving roof fixtures in world space. The signal
+    // travels in the open space above the walls, clear of both players.
+    const arc = new T.CubicBezierCurve3();
+    const dots = new T.InstancedMesh(new T.SphereGeometry(1,10,8),new T.MeshBasicMaterial(),28);
+    const resting = new T.Color(0xe39122), pulse = new T.Color(0xff4937);
+    const matrix = new T.Matrix4(), point = new T.Vector3(), color = new T.Color();
+    dots.frustumCulled = false;
+    scene.add(dots);
+    function connect(t: number, split: number) {
+      dots.visible = split > .92;
+      local.aerial.visible = remote.aerial.visible = split > .8;
+      if (!dots.visible) return;
+      local.beacon.getWorldPosition(arc.v0);
+      remote.beacon.getWorldPosition(arc.v3);
+      arc.v1.copy(arc.v0).add(new T.Vector3(.02,1.9,0));
+      arc.v2.copy(arc.v3).add(new T.Vector3(-1.1,1,0));
+      arc.updateArcLengths();
+      for (let i=0;i<dots.count;i++) {
+        const u = (i+1)/(dots.count+1);
+        const intensity = Math.max(0,1-Math.abs(u-(.5-.5*Math.cos(t*1.9)))*9);
+        const size = (.029+.029*intensity)*Math.min(1,(split-.92)*13);
+        arc.getPointAt(u,point);
+        dots.setMatrixAt(i,matrix.makeScale(size,size,size).setPosition(point));
+        dots.setColorAt(i,color.copy(resting).lerp(pulse,intensity));
+      }
+      dots.instanceMatrix.needsUpdate = true;
+      dots.instanceColor!.needsUpdate = true;
+    }
     let split = 0, joined = 1, elapsed = 5;
     function cheer() { elapsed = 0; }
     canvas.addEventListener("cheer", cheer);
@@ -39,13 +56,11 @@ export function create(canvas: HTMLCanvasElement) {
         remote.home.scale.setScalar(.6*split);
         remote.home.position.set(2.24, .27+3*(1-split), 0);
         remote.home.rotation.y = .52 + .052*Math.cos(t*.65);
-        wire.visible = split > .6;
-        wire.scale.setScalar(Math.max(.01, (split-.6)*2.5));
-        signals.forEach((dot,i) => dot.position.copy(cable.getPointAt((t*.4+i/3)%1)));
+        connect(t,split);
         local.update(t,joined,cheer);
         if (remote.home.visible) remote.update(t+.7,joined,cheer);
       },
-      dispose() { canvas.removeEventListener("cheer", cheer); },
+      dispose() { canvas.removeEventListener("cheer", cheer); dots.dispose(); },
     };
   });
 }

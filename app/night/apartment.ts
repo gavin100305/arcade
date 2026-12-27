@@ -1,7 +1,7 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { buildRobot, type Sport } from "../characters/robot";
-import { defaults, pose } from "../characters/pose";
+import { defaults, grip, pose } from "../characters/pose";
 import { shadow } from "./stage";
 
 type Position = [number, number, number];
@@ -36,6 +36,23 @@ export function apartment(remote: boolean) {
   box(wall, [-3.34 * sign, 1.96, -.46], [.26, 4.1, 4.35], .1);
   box(white, [0, .16, -2.39], [6.85, .3, .13]);
   box(white, [-3.17 * sign, .16, -.43], [.13, .3, 4.2]);
+  const aerial = new T.Group();
+  const mast = remote ? -2.78 : -1.88;
+  aerial.position.set(mast, 4, -2.54);
+  home.add(aerial);
+  const beacon = orb(0xff4030,[0,.43,0],.135);
+  aerial.add(box(dark,[0,.04,0],[.52,.14,.32]),round(white,[0,.23,0],.055,.34),beacon);
+  // Window trim, console power lights and a pair of small stereo speakers.
+  for (const side of [-1,1]) {
+    box(white, [(-1.65 + side*1.03)*sign,2.6,-2.18], [.07,2.16,.1]);
+    box(dark, [-2.48*sign,1.07,1.41*side-.12], [.36,.54,.3]);
+    for (const dy of [-.1,.1]) {
+      round(dy < 0 ? 0x6b6263 : 0xb8aca3,[-2.29*sign,1.07+dy,1.41*side-.12],dy<0?.095:.06,.025).rotation.z=Math.PI/2;
+    }
+  }
+  box(white, [-1.65*sign,3.68,-2.18], [2.26,.12,.18]);
+  box(0x41ffa3, [-2.11*sign,.43,.54], [.03,.05,.11]);
+  for (let n=0;n<7;n++) box([0xdd3028,gold,0xf6e7d0,0x335890][n%4],[-2.18*sign,.43,-1.31+.118*n],[.06,.32,.09]);
   // A sunset in one window and a moonlit skyline in the other.
   box(white, [-1.65 * sign, 2.61, -2.38], [2.24, 2.22, .13]);
   box(remote ? 0x343979 : 0xff8654, [-1.65 * sign, 2.61, -2.3], [2.04, 2.01, .05]);
@@ -112,6 +129,12 @@ export function apartment(remote: boolean) {
     home.add(bot.root);
     const seat = shadow(home, 0, .997, -.74, 1.54, 1.12, .68);
     bot.root.rotation.y = -.23 * sign;
+    const handset = new T.Group();
+    handset.add(box(0x191825,[0,0,0],[.65,.33,.08],.036),
+      box(0x55556a,[0,0,.04],[.26,.035,.02]),
+      box(0xffb72e,[.2,.07,.045],[.12,.1,.02]),
+      box(0x497edb,[0,0,-.044],[.56,.26,.02]));
+    bot.body.add(handset);
     return (t: number, joined: number, cheer: number) => {
       const amount = side === 1 ? joined : 1;
       seat.position.x = (.48 + side*.8*joined)*sign;
@@ -125,16 +148,19 @@ export function apartment(remote: boolean) {
       bot.athlete.position.y = .19;
       bot.head.rotation.y -= sign * (.18 + .36*Math.cos(t*1.4) - .68*hop);
       bot.body.rotation.x = .12 - hop*.41;
+      handset.position.set(0, -.075+hop*.74+.028*Math.sin(t*3), .61-hop*.19);
+      handset.rotation.set(.62-hop*.52,0,.13*Math.sin(t*2+side));
+      handset.updateMatrix();
       for (const arm of [bot.left,bot.right]) {
         arm.upper.rotation.set(-1.46,0,arm.side*.15);
         arm.lower.rotation.x = 1.35 + .14*Math.sin(t*4+side);
-        arm.shoulder.rotation.set(-.6-hop*1.7,0,arm.side*(.22+.44*hop));
-        arm.elbow.rotation.x = -.84;
+        grip(arm, new T.Vector3(arm.side*.34,0,0).applyMatrix4(handset.matrix),
+          new T.Vector3(arm.side*.7,-1,0));
       }
     };
   }
   const a = friend(remote ? "ember" : "wave",-1), b = friend(remote ? "orbit" : "flare",1);
-  return { home, update(t: number, joined: number, cheer: number) {
+  return { home, aerial, beacon, update(t: number, joined: number, cheer: number) {
     a(t,joined,cheer);
     b(t+.6,joined,cheer);
     lamp.material.emissive.setRGB(.4+.5*cheer,.18,.01);
