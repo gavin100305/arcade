@@ -6,7 +6,6 @@ import { Preferences } from "./preferences";
 import { Crew } from "./crew";
 import { Playfield } from "./playfield";
 import { revealSections } from "./reveals";
-import { followPhone } from "./phone-motion";
 import { KartPreview } from "./cockpit";
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
@@ -89,11 +88,7 @@ export function Landing({ phone = false }: { phone?: boolean }) {
       const current = ++revision;
       cleanup?.();
       cleanup = undefined;
-      if (reduced.matches) return;
-      if (!desktop.matches) {
-        cleanup = followPhone(root.current!);
-        return;
-      }
+      if (reduced.matches || !desktop.matches) return;
       void import("./desktop-motion").then(({ desktopMotion }) => {
         if (revision === current) cleanup = desktopMotion(root);
       });

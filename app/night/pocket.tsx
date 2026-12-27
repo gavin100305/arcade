@@ -8,7 +8,7 @@ const pads = [
   { name: "Racing", player: "bolt", hint: "Tap Gas, then steer through the bend.", buttons: ["Left", "Right", "Brake", "Gas"] },
   { name: "Boxing", player: "king", hint: "Try a quick Jab followed by a Cross.", buttons: ["Block", "Dodge", "Jab", "Cross"] },
   { name: "Penalties", player: "volley", hint: "Swipe at the goal or tap a corner to aim.", buttons: [] },
-  { name: "Dodgeball", player: "ember", hint: "Catch the ball, then throw it back.", buttons: ["Dodge", "Jump", "Catch", "Throw"] },
+  { name: "Dodgeball", player: "ember", hint: "Catch the ball, then throw it back.", buttons: ["Dodge", "Pass", "Catch", "Throw"] },
 ];
 
 function Sample({ index }: { index: number }) {
@@ -25,8 +25,8 @@ function Sample({ index }: { index: number }) {
       else setTurn(key === "Left" ? -1 : 1);
     }
     if (key === "Catch") setBall(true);
-    if (key === "Throw") setBall(false);
-    setAction(key === "Cross" && action === "Jab" ? "1–2!" : key === "Throw" && !ball ? "Catch first" : key);
+    if (key === "Throw" || key === "Pass") setBall(false);
+    setAction(key === "Cross" && action === "Jab" ? "1–2!" : (key === "Throw" || key === "Pass") && !ball ? "Catch first" : key);
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       face.current?.animate([{ scale: .85, rotate: key === "Jab" ? "-12deg" : "12deg" }, { scale: 1, rotate: "0deg" }], { duration: 250 });
     }
