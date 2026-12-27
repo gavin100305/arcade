@@ -21,17 +21,41 @@ function Wordmark() {
 
 function Footer({ phone }: { phone: boolean }) {
   return (
-    <footer>
+    <footer
+      onPointerMove={event => {
+        if (event.pointerType === "touch") return;
+        const footer = event.currentTarget;
+        const face = footer.querySelector(".bot-mark")?.getBoundingClientRect();
+        if (!face) return;
+        const dx = event.clientX - face.left - face.width / 2;
+        const dy = event.clientY - face.top - face.height / 2;
+        const radius = Math.max(100, Math.hypot(dx, dy));
+        footer.style.setProperty("--look-x", (dx / radius) * 95 + "%");
+        footer.style.setProperty("--look-y", (dy / radius) * 33 + "%");
+      }}
+      onPointerLeave={event => {
+        event.currentTarget.style.removeProperty("--look-x");
+        event.currentTarget.style.removeProperty("--look-y");
+      }}
+    >
       <div className="footer-content wrap">
         <div className="footer-main">
           <Wordmark />
           <nav className="footer-links" aria-label="Footer">
-            {phone ? <Link href="/join">Join room</Link> : <Link href="/games">Games</Link>}
-            <a href="#how">Try the controls</a>
-            <InstallButton />
-            <a href="https://github.com/gavin100305" target="_blank" rel="noopener noreferrer">
-              GitHub <ArrowUpRight aria-hidden />
-            </a>
+            <div>
+              <h3>Play</h3>
+              {phone ? <Link href="/join">Join room</Link> : <Link href="/games">Game library</Link>}
+              <a href="#how">Try the controls</a>
+              <a href="#games">Game highlights</a>
+            </div>
+            <div>
+              <h3>Arcade</h3>
+              {phone ? <a href="#players">Meet the bots</a> : <Link href="/profile">My profile</Link>}
+              <InstallButton />
+              <a href="https://github.com/gavin100305" target="_blank" rel="noopener noreferrer">
+                GitHub <ArrowUpRight aria-hidden />
+              </a>
+            </div>
           </nav>
           <a className="return-home" href="#home" aria-label="Back to top" title="Back to top">
             <ArrowUp aria-hidden />

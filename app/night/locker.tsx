@@ -30,7 +30,7 @@ export function Locker({ phone }: { phone: boolean }) {
     canvas.current?.setAttribute("data-yaw", "0");
   }
 
-  return <section className="night-locker wrap" aria-label="Meet the players">
+  return <section id="players" className="night-locker wrap" aria-label="Meet the players">
     <h2 data-reveal>Pick your <em>player.</em></h2>
     <div className="bot-lineup" role="group" aria-label="Choose a bot">
       <canvas ref={canvas} aria-hidden data-index={index} data-player={player}
