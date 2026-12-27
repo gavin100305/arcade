@@ -1,21 +1,40 @@
-.night-finish {
-  position: relative; display: grid; align-items: center; grid-template-columns: 48% 52%;
-  padding: 0 0 clamp(12px,1.5vw,24px);
+.night-finish { position: relative; container-type: inline-size; }
+.night-machine {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  display: grid;
+  align-content: center;
+  height: 32cqw;
 }
-.night-finish canvas { width: 122%; margin-left: -11%; aspect-ratio: 1.42; grid-area: 1 / 2; }
-.night-machine { grid-area: 1 / 1; justify-self: center; z-index: 1; }
+.night .night-machine h2 { font-size: 7.65cqw; }
+.night-signature { position: relative; }
+.night-signature a {
+  display: block;
+  font: 750 25.9cqw/.84 var(--display);
+  letter-spacing: -.048em;
+  text-indent: -.022em;
+}
+.night-signature canvas {
+  position: absolute;
+  pointer-events: none;
+  width: 60%;
+  aspect-ratio: 1.42;
+  left: 43%;
+  bottom: 64%;
+}
 .night-actions { display: flex; align-items: center; gap: clamp(14px,2vw,32px); margin-top: clamp(18px,2vw,30px); }
 .night-actions .play { font-size: clamp(16px,1.4vw,21px); padding: .84em 1.3em; }
 .night-invite { font-size: clamp(16px,1.3vw,21px); font-weight: 700; padding-block: 12px; }
 .night-invite:hover { text-decoration: underline; text-underline-offset: 4px; }
 .night-actions .play:hover svg { transform: translateX(.12em); }
 @media(max-width:760px) {
-  .night-finish { grid-template-columns: 100%; padding: 8px 0 30px; justify-items: center; }
-  .night-machine { display: contents; }
-  .night-machine h2 { grid-area: 1/1; }
-  .night-finish canvas { grid-area: 2/1; margin: -1.5% 0 -3%; width: min(104%,420px); }
-  .night-actions { grid-area: 3/1; margin-top: 0; gap: 20px; z-index: 1; }
+  .night-machine { height: auto; padding-block: 22px 14px; width: 100%; justify-items: center; }
+  .night .night-machine h2 { font-size: clamp(42px,12cqw,76px); }
+  .night-actions { gap: 20px; }
   .night-actions .play { padding: .86em 1.15em; }
+  .night-signature { margin-top: 48cqw; }
+  .night-signature canvas { width: 100%; left: 0; bottom: 50%; aspect-ratio: 1.55; }
 }
 .night-go::after { content: ""; position: absolute; top: 61%; left: 26%; translate: -50% -50%; width: 230vmax; aspect-ratio: 1; border-radius: 50%; background: var(--lemon); animation: night-launch .42s .22s both; }
 @keyframes night-launch { from { scale: 0; } to { scale: 1; } }
