@@ -5,7 +5,7 @@
 }
 .night .night-reel h2 { font-size: min(5.7vw, 9svh); text-align: center; }
 .night-tv {
-  width: min(76vw, 123svh, 1170px);
+  width: min(76vw, 130svh, 1360px);
   container-type: inline-size;
   perspective: 1300px;
   isolation: isolate;
@@ -131,6 +131,10 @@
 .tv-dial i::before { content: ""; display: block; margin: 4% auto; height: 30%; width: 9%; border-radius: 4px; background: var(--lemon); }
 .tv-link { display: flex; gap: .44em; align-items: center; padding: 12px; font-size: clamp(17px,1.42vw,23px); font-weight: 720; }
 .tv-link:hover svg { transform: translate(3px,-3px); }
+/* Short windows use a scrolling layout, so height needn't constrain the TV. */
+@media (max-height:580px) {
+  .night-tv { width: min(76vw, 1360px); }
+}
 @media (max-width:760px) {
   .night .night-reel h2 { font-size: 8.3vw; }
   .night-tv { width: 91vw; }
