@@ -1,6 +1,7 @@
 import * as T from "three";
 import { buildRobot } from "../characters/robot";
 import { defaults, pose } from "../characters/pose";
+import { marshal } from "./marshal";
 import { mount, shadow } from "./stage";
 
 // A short arc of road. The surface moves in the tracking camera's frame,
@@ -9,6 +10,7 @@ export function create(canvas: HTMLCanvasElement) {
   return mount(canvas, (scene, camera) => {
     camera.position.set(-7,7,14);
     camera.lookAt(0,0,0);
+    const referee = marshal(scene,camera);
     const track = new T.Group();
     scene.add(track);
     track.position.y = -1.45;
@@ -86,6 +88,7 @@ export function create(canvas: HTMLCanvasElement) {
       };
     });
     return { frame(t) {
+      referee(t,Number(canvas.dataset.arrival || 0));
       road.offset.y=-t*.77;
       track.rotation.y = .08*Math.sin(t*1.6);
       drivers.forEach(drive => drive(t));

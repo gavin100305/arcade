@@ -103,7 +103,7 @@
 .player-2 .bot-mark { background: var(--red); }
 .race { opacity: 0; transform: scale(.6); inset: 0 -10%; pointer-events: none; }
 .race canvas { width: 100%; height: 100%; display: block; }
-.race .race-dock { left: 45%; top: 7%; font-size: 5.5cqw; }
+.race-dock { position: absolute; left: 48%; top: 17%; translate: -50% -50%; font-size: 5.5cqw; }
 .grid-fallback { position: absolute; inset: 0; display: flex; }
 .grid-fallback i { flex: 1; background: center / contain no-repeat url(/karts/bolt.webp); }
 .grid-fallback i + i { background-image: url(/karts/inferno.webp); }
@@ -179,7 +179,7 @@
   .playfield .symbols { background: url("/controls.svg") repeat; opacity: .38; }
 }
 .control { position: absolute; background-image: url("/controls.svg"); opacity: .42; }
-.race-dock { position: absolute; top: 7%; left: 5%; font-size: 4cqw; }
+.travelling:has(.race canvas[data-ready]) .guide { opacity: var(--guide-opacity, 1); }
 
 @media (min-width: 1101px) {
   .scene { width: min(69vw,87svh); }

@@ -8,6 +8,7 @@ export function followPage(page: HTMLElement) {
   const room = find(".lobby .dock");
   const player = find(".player-1 .dock");
   const race = find(".race-dock");
+  const grid = find(".race canvas");
   function measure() {
     const story = find(".story");
     const limit = ScrollTrigger.maxScroll(window);
@@ -37,7 +38,10 @@ export function followPage(page: HTMLElement) {
     const mix = (start: number, end: number) => start + (end - start) * progress;
     const flight = a.target === b.target ? 0 : Math.sin(progress * Math.PI);
     const width = mix(from.width, to.width) + flight * Math.min(28, innerWidth * .038);
+    const handoff = b.target === race ? (a.target === race ? 1 : Math.max(0, (progress - .87) / .13)) : 0;
+    grid.dataset.arrival = String(handoff);
     gsap.set(mascot, {
+      "--guide-opacity": 1 - handoff,
       x: mix(from.left + from.width / 2, to.left + to.width / 2),
       y: mix(from.top + from.height / 2, to.top + to.height / 2) - flight * 38,
       xPercent: -50, yPercent: -50, rotation: flight * (to.left > from.left ? 12 : -12),
