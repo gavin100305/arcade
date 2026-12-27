@@ -1,0 +1,57 @@
+.pocket .night-frame { grid-template-columns: 47% 53%; }
+.pocket h2 { font-size: min(6.35vw,104px); }
+.pocket p { margin: 1.4em 0 1em; max-width: 34ch; }
+.pocket-demo { perspective: 1100px; container-type: inline-size; position: relative; text-align: center; }
+.pocket-demo::before {
+  content: ""; position: absolute; inset: -50%; z-index: -1;
+  background: radial-gradient(ellipse, #ffcd42 0%, #ffcf4240 35%, transparent 67%);
+}
+.pocket-demo p { margin: 14cqw auto 0; font-size: clamp(16px,1.3vw,21px); font-weight: 680; animation: night-in .4s both; }
+.sample-body {
+  margin-top: 10cqw; aspect-ratio: 2.09; position: relative;
+  padding: 2cqw; border-radius: 8cqw;
+  background: #100f12; border: .55cqw solid #4b4744;
+  box-shadow: inset 0 0 0 .15cqw #bbb, 0 .5cqw .2cqw #302928, 0 1.1cqw #9c8b78, 0 1.3cqw #453e34, 0 5cqw 4cqw -2cqw #53280570;
+  transform: rotateZ(calc(-85deg * var(--arrival) - 6deg + 9deg * var(--progress))) rotateY(calc(28deg * var(--arrival) - 8deg + 12deg * var(--progress))) rotateX(6deg);
+}
+.sample-body::after { content: ""; position: absolute; bottom: 3cqw; left: 36%; width: 28%; height: .65cqw; background: white; border-radius: 2cqw; }
+.sample-screen {
+  --key: #ffe041; position: relative; height: 100%; border-radius: 5.7cqw;
+  overflow: hidden; color: white; background: radial-gradient(ellipse at 50% 150%,#726023,#1b1924 62%,#100e15);
+  animation: night-in .36s both;
+}
+.sample-screen[data-game="1"] { --key: #ff5f54; background: radial-gradient(ellipse at 50% 100%,#aa1e20,#2e111b 65%); }
+.sample-screen[data-game="2"] { background: repeating-linear-gradient(90deg,#087459 0 9cqw,#096852 9cqw 18cqw); }
+.sample-screen[data-game="3"] { --key: #7fd8ff; background: radial-gradient(ellipse at 50% 100%,#005697,#101b39 70%); }
+.sample-name { position: absolute; inset: 2cqw 5cqw auto; display: flex; gap: 1.5cqw; align-items: center; font-weight: 800; font-size: 3cqw; }
+.sample-name i { width: 6cqw; height: 6cqw; border-radius: 50%; background: var(--key) center/cover; }
+.sample-name svg { margin-left: auto; width: 4cqw; height: 4cqw; }
+.sample-readout {
+  display: grid; place-content: center; position: absolute; width: 29cqw; height: 29cqw;
+  left: calc(50% - 14.5cqw); top: 8cqw;
+  font: 790 4.8cqw/.97 var(--display); letter-spacing: -.05em;
+  border-radius: 50%; border: .6cqw solid #fff3; border-top-color: var(--key); transition: rotate .24s;
+}
+.sample-screen[data-game="0"] strong { font-size: 10cqw; }
+.sample-readout span { font: 750 2.2cqw/1.2 var(--font-sans); letter-spacing: .08em; color: var(--key); }
+.sample-keys { position: absolute; inset: auto 3cqw 6cqw; display: flex; gap: 1.4cqw; }
+.sample-keys button {
+  width: 14cqw; height: 18cqw; border-radius: 4cqw; display: grid; place-items: center; background: #373442;
+  box-shadow: inset 0 .5cqw .65cqw #fff4, 0 1cqw #121018; font: 740 3cqw/1 var(--font-sans);
+}
+.sample-keys svg { width: 7cqw; height: 7cqw; }
+.sample-keys button:nth-child(3) { margin-left: auto; }
+.sample-keys button:last-child { background: var(--key); color: #191414; height: 23cqw; margin-top: -5cqw; }
+.sample-keys button:active { transform: translateY(.9cqw); filter: brightness(1.35); }
+.night .sample-net {
+  touch-action: none; position: absolute; inset: 10cqw 16cqw 6cqw; border: .8cqw solid white;
+  background: repeating-linear-gradient(90deg,#fff3 0 .22cqw,transparent .22cqw 3cqw),repeating-linear-gradient(#fff3 0 .22cqw,transparent .22cqw 3cqw),#0916256b;
+}
+.sample-net i { position: absolute; width: 6cqw; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 38% 35%,#111 19%,white 20%,#bbb 68%); box-shadow: 0 .8cqw #0004; animation: goal-shot .48s ease-out both; }
+@keyframes goal-shot { from { scale: 2; left: 50%; top: 110%; } }
+@media (max-width: 760px) {
+  .pocket .night-frame { grid-template-columns: 100%; align-content: center; text-align: center; gap: 22px; }
+  .pocket p { margin-inline: auto; }
+  .pocket-demo { width: min(100%,480px); margin: auto; }
+  .sample-body { margin-top: 4cqw; }
+}
