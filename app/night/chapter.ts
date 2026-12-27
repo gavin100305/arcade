@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 // when the page is in its shorter, non-sticky reduced-motion layout.
 export function useChapter(count: number) {
   const ref = useRef<HTMLElement>(null);
+  const manual = useRef(false);
   const [index, setIndex] = useState(0);
   useEffect(() => {
     const section = ref.current!;
@@ -12,11 +13,15 @@ export function useChapter(count: number) {
       frame = 0;
       const { top, height } = section.getBoundingClientRect();
       const travel = height - section.firstElementChild!.clientHeight;
-      if (travel < 2 || top > innerHeight || top < -height) return;
+      if (top > innerHeight || top < -height) {
+        manual.current = false;
+        return;
+      }
+      if (travel < 2) return;
       const p = Math.max(0, Math.min(1, -top / travel));
       section.style.setProperty("--progress", String(p));
       section.style.setProperty("--arrival", String(Math.max(0, Math.min(1, top / innerHeight))));
-      setIndex(Math.min(count - 1, Math.floor(p * count)));
+      if (!manual.current) setIndex(Math.min(count - 1, Math.floor(p * count)));
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(measure);
@@ -33,12 +38,9 @@ export function useChapter(count: number) {
   }, [count]);
 
   function select(next: number) {
-    const section = ref.current!;
-    const { top, height } = section.getBoundingClientRect();
-    const travel = height - section.firstElementChild!.clientHeight;
-    if (travel >= 2) {
-      window.scrollTo({ top: scrollY + top + travel * (next + .5) / count, behavior: "instant" });
-    }
+    // Let people use the controls without moving the page under their
+    // pointer. Resume automatic cycling on the next visit to this scene.
+    manual.current = true;
     setIndex(next);
   }
   return { ref, index, select };
