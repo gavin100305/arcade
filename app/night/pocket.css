@@ -3,16 +3,12 @@
 .pocket h2 { font-size: min(6.35vw,104px); }
 .pocket p { margin: 1.4em 0 1em; max-width: 34ch; }
 .pocket-demo { perspective: 1100px; container-type: inline-size; position: relative; text-align: center; }
-.pocket-demo::before { pointer-events: none;
-  content: ""; position: absolute; inset: -50%; z-index: -1;
-  background: radial-gradient(ellipse, #ffcd42 0%, #ffcf4240 35%, transparent 67%);
-}
 .pocket-demo p { margin: 14cqw auto 0; font-size: clamp(16px,1.3vw,21px); font-weight: 680; animation: night-in .4s both; }
 .sample-body {
   margin-top: 10cqw; aspect-ratio: 2.09; position: relative;
   padding: 2cqw; border-radius: 8cqw;
   background: #100f12; border: .55cqw solid #4b4744;
-  box-shadow: inset 0 0 0 .15cqw #bbb, 0 .5cqw .2cqw #302928, 0 1.1cqw #9c8b78, 0 1.3cqw #453e34, 0 5cqw 4cqw -2cqw #53280570;
+  box-shadow: inset 0 0 0 .15cqw #bbb, 0 .5cqw .2cqw #302928, 0 1.1cqw #9c8b78, 0 1.3cqw #453e34, 0 4cqw 4cqw -2cqw #130e1738;
   transform: rotateZ(calc(-85deg * var(--arrival) - 6deg + 9deg * var(--progress))) rotateY(calc(28deg * var(--arrival) - 8deg + 12deg * var(--progress))) rotateX(6deg);
 }
 .sample-body::after { content: ""; position: absolute; bottom: 3cqw; left: 36%; width: 28%; height: .65cqw; background: white; border-radius: 2cqw; }
