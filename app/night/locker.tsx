@@ -33,7 +33,7 @@ export function Locker({ phone }: { phone: boolean }) {
           }} />)}
       </div>
       <Switch label="Pick a celebration" items={moves} index={move} select={setMove} />
-      <Link href={phone ? "/join" : "/profile"}>{phone ? "Join a room" : "Set up your profile"} <ArrowUpRight /></Link>
+      {!phone && <Link href="/profile">Set up your profile <ArrowUpRight /></Link>}
     </div>
     <div className="night-toy">
       <div className="night-model">

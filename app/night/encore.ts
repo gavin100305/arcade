@@ -1,6 +1,6 @@
 import { buildRobot } from "../characters/robot";
 import { defaults, pose } from "../characters/pose";
-import { mount } from "./stage";
+import { mount, shadow } from "./stage";
 
 export function create(canvas: HTMLCanvasElement) {
   return mount(canvas, (scene, camera) => {
@@ -14,14 +14,15 @@ export function create(canvas: HTMLCanvasElement) {
       settings.face = "Happy";
       bot.root.scale.setScalar(i === 1 ? 1.87 : 1.62);
       scene.add(bot.root);
-      const x = (i-1)*2.96;
+      const x = (i-1)*3.05;
       const z = i === 1 ? -1 : 1;
 
+      shadow(scene,x,-2.97,z,3.8,3.2,.62);
       return (time: number, look: number, jump: number) => {
         pose(bot, settings, time+i);
         const side = 1-i;
         bot.root.rotation.y = .28*side;
-        bot.root.position.set(x,-2.52+jump,z);
+        bot.root.position.set(x,-2.95+jump*.68,z);
         bot.head.rotation.y += look*.45;
         bot.head.rotation.x = .18 - jump*.28;
         bot.body.rotation.z = -.21*side + look*.09;

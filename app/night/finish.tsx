@@ -13,22 +13,24 @@ export function Finish({ phone }: { phone: boolean }) {
   const timer = useRef<number | null>(null);
   const href = phone ? "/join" : "/lobby";
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-  return <section className="night-finish" onPointerMove={e => {
+  return <section className="night-finish wrap" onPointerMove={e => {
     canvas.current?.setAttribute("data-look", String(2 * e.clientX / innerWidth - 1));
   }}>
-    <h2 data-reveal>Who’s <em>in?</em></h2>
+    <canvas ref={canvas} aria-hidden data-look="0" />
     <div className="night-machine">
-      <canvas ref={canvas} aria-hidden data-look="0" />
-      <Link href={href}
-        onNavigate={event => {
-          if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-          event.preventDefault();
-          if (!canvas.current || timer.current) return;
-          canvas.current.setAttribute("data-go", "1");
-          canvas.current.parentElement!.classList.add("night-go");
-          timer.current = window.setTimeout(() => router.push(href), 570);
-        }}>{phone ? "Join a room" : "Host a room"} <ArrowRight aria-hidden /></Link>
+      <h2 data-reveal>Who’s <em>in?</em></h2>
+      <div className="night-actions">
+        <Link className="play" href={href}
+          onNavigate={event => {
+            if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            event.preventDefault();
+            if (!canvas.current || timer.current) return;
+            canvas.current.setAttribute("data-go", "1");
+            canvas.current.parentElement!.classList.add("night-go");
+            timer.current = window.setTimeout(() => router.push(href), 570);
+          }}>{phone ? "Join a room" : "Host a room"} <ArrowRight aria-hidden /></Link>
+        {!phone && <Link href="/lobby?join=1" className="night-invite">Join a room</Link>}
+      </div>
     </div>
-    {!phone && <Link href="/lobby?join=1" className="night-invite">Already have a code? <b>Join a room</b></Link>}
   </section>;
 }
