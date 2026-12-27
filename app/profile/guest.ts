@@ -58,6 +58,14 @@ export function emptyDraft(): Draft {
   return { username: "", favourites: {}, ...defaultStyle };
 }
 
+// The landing lineup can preselect an avatar. Keep the change in the
+// editor until the player explicitly saves it.
+export function profileDraft(guest: Guest | null, requested: string | null): Draft {
+  const draft = guest?.confirmed ? guest : emptyDraft();
+  const avatar = avatars.find(id => id === requested);
+  return avatar ? { ...draft, avatar } : draft;
+}
+
 export function ready(draft: Draft): draft is Draft & { avatar: Avatar } {
   return validName(draft.username) && !!draft.avatar;
 }

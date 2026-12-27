@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { avatars, createGuest, emptyDraft, faces, parseGuest, validName } from "../../app/profile/guest";
+import { avatars, createGuest, emptyDraft, faces, parseGuest, profileDraft, validName } from "../../app/profile/guest";
 
 const draft = { username: "Mango", avatar: "orbit", background: "Sunset", color: "yellow",
   expression: "Happy", title: "Rookie", frame: "Simple", favourites: {} } as const;
@@ -56,4 +56,13 @@ test("style and game picks can be skipped or partially customized", () => {
   const custom = createGuest({ ...minimal, expression: "Happy" });
   assert.equal(custom.expression, "Happy");
   assert.equal(custom.background, "Classic");
+});
+
+test("lineup picks prefill the editor without editing a saved profile", () => {
+  const guest = createGuest(draft);
+  assert.deepEqual(profileDraft(guest, "king"), { ...guest, avatar: "king" });
+  assert.equal(guest.avatar, "orbit");
+  assert.deepEqual(profileDraft(guest, "unknown"), guest);
+  assert.deepEqual(profileDraft(null, null), emptyDraft());
+  assert.deepEqual(profileDraft(null, "ember"), { ...emptyDraft(), avatar: "ember" });
 });

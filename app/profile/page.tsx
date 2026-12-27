@@ -8,7 +8,7 @@ import { ArrowLeft, ArrowRight, Check, Crown, Dices, Flame, Gamepad2, Star, Zap 
 import { Dropdown } from "../dropdown";
 import { Badge, Portrait, useGuest } from "./profile";
 import {
-  avatarName, colours, createGuest, emptyDraft, faces, frames, games, loadGuest,
+  avatarName, colours, createGuest, profileDraft, faces, frames, games, loadGuest,
   nickname, ready, saveGuest, scenes, teams, titles, validName, type Avatar, type Draft, type Guest,
 } from "./guest";
 import { Playfield } from "../playfield";
@@ -84,7 +84,7 @@ function AvatarPicker({ selected, choose }: { selected?: Avatar; choose: (id: Av
 function Editor({ guest, back }: { guest: Guest | null; back: "/" | "/games" }) {
   const router = useRouter();
   const [original] = useState(guest);
-  const [draft, setDraft] = useState<Draft>(() => original?.confirmed ? original : emptyDraft());
+  const [draft, setDraft] = useState<Draft>(() => profileDraft(original, new URLSearchParams(location.search).get("avatar")));
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [play] = useState(() => new URLSearchParams(location.search).get("play") === "1");
