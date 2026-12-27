@@ -21,48 +21,27 @@ function Wordmark() {
 
 function Footer({ phone }: { phone: boolean }) {
   return (
-    <footer
-      onPointerMove={event => {
-        if (event.pointerType === "touch") return;
-        const footer = event.currentTarget;
-        const face = footer.querySelector(".bot-mark")?.getBoundingClientRect();
-        if (!face) return;
-        const dx = event.clientX - face.left - face.width / 2;
-        const dy = event.clientY - face.top - face.height / 2;
-        const radius = Math.max(100, Math.hypot(dx, dy));
-        footer.style.setProperty("--look-x", (dx / radius) * 95 + "%");
-        footer.style.setProperty("--look-y", (dy / radius) * 33 + "%");
-      }}
-      onPointerLeave={event => {
-        event.currentTarget.style.removeProperty("--look-x");
-        event.currentTarget.style.removeProperty("--look-y");
-      }}
-    >
+    <footer>
       <div className="footer-content wrap">
         <div className="footer-main">
           <Wordmark />
           <nav className="footer-links" aria-label="Footer">
-            <div>
-              <h3>Play</h3>
-              {phone ? <Link href="/join">Join room</Link> : <Link href="/games">Game library</Link>}
-              <a href="#how">Try the controls</a>
-              <a href="#games">Game highlights</a>
-            </div>
-            <div>
-              <h3>Arcade</h3>
-              {phone ? <a href="#players">Meet the bots</a> : <Link href="/profile">My profile</Link>}
-              <InstallButton />
-              <a href="https://github.com/gavin100305" target="_blank" rel="noopener noreferrer">
-                GitHub <ArrowUpRight aria-hidden />
-              </a>
-            </div>
+            {phone ? <Link href="/join">Join room</Link> : <Link href="/games">Game library</Link>}
+            <a href="#how">How to play</a>
+            <a href="#games">Highlights</a>
+            {phone ? <a href="#players">Meet the bots</a> : <Link href="/profile">My profile</Link>}
+            <InstallButton />
           </nav>
           <a className="return-home" href="#home" aria-label="Back to top" title="Back to top">
             <ArrowUp aria-hidden />
           </a>
         </div>
         <div className="footer-credits">
-          <p>Built by Gavin Soares</p>
+          <p>Built by{" "}
+            <a href="https://github.com/gavin100305" target="_blank" rel="noopener noreferrer" aria-label="Gavin Soares on GitHub">
+              Gavin Soares <ArrowUpRight aria-hidden />
+            </a>
+          </p>
           <p>Phone controls inspired by{" "}
             <a href="https://codex-24-tt.vercel.app/" target="_blank" rel="noopener noreferrer">
               SPIN Tennis <ArrowUpRight aria-hidden />
