@@ -1,30 +1,46 @@
-.night-locker { display: grid; grid-template-columns: 53% 47%; align-items: center; min-height: 100svh; padding-block: 8svh; }
-.night-dressing { grid-area: 1 / 2; }
-.night-dressing p { max-width: 32ch; margin: 1.1em 0; }
-.night-dressing > a { display: inline-flex; align-items: center; gap: .4em; font-size: 19px; font-weight: 740; margin-top: 30px; }
-.night-dressing > a:hover { transform: translateX(6px); }
-.night-cast, .night-spin { display: flex; gap: clamp(10px,1vw,18px); align-items: center; }
-.night-cast { margin-block: 30px 14px; }
-.night-cast button {
-  width: clamp(46px,5.1vw,78px); aspect-ratio: 1; border-radius: 50%;
-  background: var(--card) center/cover; box-shadow: 0 2px 9px #150b0924;
+.night-locker { text-align: center; }
+.night .night-locker h2 { font-size: min(5.7vw, 9svh); }
+.bot-lineup {
+  display: grid;
+  grid-template-columns: repeat(5,1fr);
+  aspect-ratio: 2.9;
+  position: relative;
+  margin: 0 auto;
+  max-width: min(100%, 156svh);
 }
-.night-cast button[aria-pressed=true] { outline: 3px solid var(--foreground); outline-offset: 3px; background-color: var(--lemon); }
-.night-cast button:hover { transform: translateY(-5px); }
-.night-toy { grid-area: 1 / 1; position: relative; }
-.night-toy::before { content: ""; position: absolute; inset: -20%; z-index: -1; background: radial-gradient(ellipse closest-side,#ffc23670,transparent); }
-.night-toy .night-model { width: 116%; margin-left: -13%; max-height: 75svh; }
-.night-toy canvas { cursor: grab; touch-action: pan-y pinch-zoom; }
-.night-toy canvas:active { cursor: grabbing; }
-.night-spin { justify-content: center; font-weight: 670; color: var(--muted-foreground); margin-right: 10%; }
-.night-spin button { padding: 10px; background: var(--card); border-radius: 50%; }
-.night-spin button[aria-pressed=true] { color: var(--ink); background: var(--lemon); }
-@media (max-width:760px) {
-  .night-locker { grid-template-columns: 100%; text-align: center; align-content: center; }
-  .night-dressing { display: contents; }
-  .night-dressing h2 { grid-row: 1; }
-  .night-dressing p { grid-row: 2; margin-inline: auto; }
-  .night-toy { grid-area: 3/1; }
-  .night-toy .night-model { margin-left: -8%; translate: none; max-height: 44svh; }
-  .night-cast,.night-spin,.night-dressing > a { justify-content: center; margin-right: 0; }
+.bot-lineup canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bot-slot { position: relative; min-width: 0; width: 100%; color: var(--muted-foreground); }
+.bot-still { position: absolute; inset: 5% -21% 13%; }
+.bot-still img { object-fit: contain; }
+.bot-slot[data-distance] .bot-still { scale: .72; }
+.bot-lineup canvas[data-ready] ~ button .bot-still { display: none; }
+.bot-name {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  font: 720 clamp(17px,1.7vw,28px)/1 var(--display);
+  letter-spacing: -.04em;
+  padding: .26em .64em;
+  border-radius: 2em;
+  animation: night-in .28s both;
+}
+.bot-slot[data-distance="1"] .bot-name { bottom: 9%; }
+.bot-slot[data-distance="2"] .bot-name { bottom: 17%; }
+.bot-focus .bot-name { color: var(--ink); background: var(--lemon); rotate: -4deg; font-size: clamp(20px,2.2vw,36px); }
+.bot-slot[data-distance]:is(:hover,:focus-visible) .bot-name { color: var(--foreground); background: var(--card); }
+.night-locker .bot-focus { touch-action: pan-y pinch-zoom; cursor: grab; }
+.bot-focus:active { cursor: grabbing; }
+.lineup-foot, .lineup-foot > * { display: flex; align-items: center; justify-content: center; }
+.lineup-foot { gap: 28px; margin-top: clamp(20px,2vw,32px); }
+.lineup-foot > * { min-height: 44px; gap: .48em; }
+.lineup-foot span { color: var(--muted-foreground); font-weight: 560; }
+.lineup-foot a { font-size: clamp(17px,1.4vw,22px); font-weight: 730; }
+.lineup-foot a:hover svg { transform: translate(2px,-2px); }
+@media(max-width:760px) {
+  .night .night-locker h2 { font-size: 9vw; }
+  .bot-lineup { grid-template-columns: repeat(3,1fr); aspect-ratio: 1.6; max-width: 540px; }
+  .bot-slot[data-distance="2"] { display: none; }
+  .lineup-foot { flex-direction: column; gap: 0; margin-top: 12px; }
+  .lineup-foot span { font-size: 14px; }
 }

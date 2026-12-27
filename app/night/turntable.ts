@@ -1,55 +1,64 @@
-import * as T from "three";
-import { buildRobot, type Sport } from "../characters/robot";
-import { defaults, pose, type Motion } from "../characters/pose";
+import { buildRobot } from "../characters/robot";
+import { defaults, pose } from "../characters/pose";
 import { mount, shadow } from "./stage";
+import { cast, moves, offset } from "./cast";
 
 export function create(canvas: HTMLCanvasElement) {
   return mount(canvas, (scene, camera) => {
-    camera.position.set(0, 4, 16);
+    camera.position.set(0, 1.6, 16);
     camera.lookAt(0, 0, 0);
-    const podium = new T.Group();
-    podium.position.y = -2.83;
-    scene.add(podium);
-    shadow(podium,0,-.55,0,9.4,7.3,.32);
-    for (const [radius,height,y,color] of [[3.09,.28,-.34,0x251b19],[3.12,.13,-.19,0xffae15],[3.07,.22,-.08,0x302326],[2.95,.14,.02,0xffcf33],[2.63,.15,.025,0xffe468]]) {
-      const disk = new T.Mesh(new T.CylinderGeometry(radius,radius,height,80),new T.MeshStandardMaterial({color,roughness:.44}));
-      disk.position.y=y;
-      podium.add(disk);
-    }
-    const contact = shadow(podium,0,.108,0,3.85,2.36,.68);
-    let bot: ReturnType<typeof buildRobot>;
-    let settings: ReturnType<typeof defaults>;
-    let start = 0, lastMove = "", yaw = 0;
+    const players = cast.map((id, i) => {
+      const bot = buildRobot(id);
+      const settings = defaults(id);
+      const contact = shadow(scene, 0, 0, 0, 4, 2.6);
+      scene.add(bot.root);
+      let yaw = 0;
+      return (time: number, age: number, delta: number, position: number, compact: boolean, reduced: boolean) => {
+        const slot = offset(i, position);
+        const distance = Math.abs(slot);
+        const active = canvas.dataset.player === id;
+        const depth = Math.min(1, distance);
+        const edge = Math.max(0, distance - 1);
+        const x = camera.right * slot * (compact ? .68 : .4);
+        const z = -2 * distance;
+        const ground = (compact ? -2.55 : -2.83) + .38 * distance;
+        const scale = 1 - .28 * depth - .13 * edge;
+        const entering = reduced ? 1 : Math.min(1, time * 2.6 - distance * .16);
+        const lift = active && !reduced ? Math.sin(Math.PI * Math.min(1, age * 2.1)) : 0;
+        bot.root.visible = contact.visible = Math.abs(x) < camera.right * 1.16 && entering > 0;
+        if (!bot.root.visible) return;
+
+        settings.motion = active ? moves[Number(canvas.dataset.move)] : "Idle";
+        settings.face = active && canvas.dataset.smile === "true" ? "Happy" : "Focused";
+        pose(bot, settings, active ? age : time + i);
+        const facing = active ? Number(canvas.dataset.yaw) : -.29 * slot;
+        yaw += (facing - yaw) * (reduced ? 1 : 1 - Math.exp(-18 * delta));
+        bot.root.rotation.y = yaw + (active ? .1 * Math.sin(time * 1.6) : 0);
+        const size = scale * (1 - (1 - entering) ** 3);
+        bot.root.scale.setScalar((compact ? 1.81 : 1.99) * size);
+        bot.root.position.set(x, ground + lift * .27, z);
+        contact.position.set(x, ground, z);
+        contact.scale.setScalar(size);
+        contact.material.opacity = .65 - .24 * lift;
+      };
+    });
+    let position = Number(canvas.dataset.index);
+    let start = 0;
+    let last = "";
     return {
-      frame(time,delta,reduced) {
-        const id = canvas.dataset.player as Sport;
-        if (bot?.player !== id) {
-          if (bot) {
-            scene.remove(bot.root);
-            bot.dispose();
-          }
-          bot = buildRobot(id);
-          settings = defaults(id);
-          scene.add(bot.root);
-          start = time;
-          yaw = 0;
-        }
-        if (lastMove !== canvas.dataset.move) {
-          lastMove = canvas.dataset.move!;
+      frame(time, delta, reduced) {
+        const index = Number(canvas.dataset.index);
+        const cue = index + ":" + canvas.dataset.move;
+        if (cue !== last) {
+          last = cue;
           start = time;
         }
-        settings.motion = lastMove as Motion;
-        settings.face = canvas.dataset.smile === "true" ? "Happy" : "Focused";
-        const age = reduced ? 1 : time - start;
-        const t = Math.min(1,age*2.4);
-        const lift = Math.sin(Math.PI*t);
-        pose(bot,settings,age);
-        const angle = Number(canvas.dataset.yaw);
-        yaw += (angle-yaw)*(reduced ? 1 : 1-Math.exp(-18*delta));
-        bot.root.rotation.y = yaw+.21+(reduced?0:Math.sin(time*1.22)*.17)-lift*.3;
-        bot.root.scale.setScalar(1.88+lift*.09);
-        bot.root.position.y = -2.72+lift*.36;
-        contact.material.opacity = .68-.38*lift;
+        const diff = offset(index, position);
+        position += diff * (reduced || Math.abs(diff) < .001 ? 1 : 1 - Math.exp(-10 * delta));
+        const compact = camera.right / camera.top < 2;
+        for (const update of players) {
+          update(reduced ? 1 : time, reduced ? 1 : time - start, delta, position, compact, reduced);
+        }
       },
     };
   });

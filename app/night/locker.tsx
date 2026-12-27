@@ -1,72 +1,85 @@
 import Link from "next/link";
-import { ArrowUpRight, Rotate3D, Smile } from "lucide-react";
+import { ArrowUpRight, Rotate3D } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Athlete } from "../crew";
 import { avatarName } from "../profile/guest";
 import { useStage } from "./use-stage";
-import { Switch } from "./switch";
+import { cast, moves } from "./cast";
 import "./locker.css";
 
-const cast = ["wave", "king", "volley", "ember", "lucky"] as const;
-const moves = ["Wave","Air Guitar","Hip Roll","Swing Turn"] as const;
 const load = () => import("./turntable");
+const slots = [-2, -1, 0, 1, 2];
 
 export function Locker({ phone }: { phone: boolean }) {
   const canvas = useStage(load);
-  const [player,setPlayer] = useState<typeof cast[number]>("king");
-  const [move,setMove] = useState(0);
-  const [smile,setSmile] = useState(true);
-  const drag = useRef({ x: 0, angle: 0 });
+  const [index, setIndex] = useState(2);
+  const [move, setMove] = useState(0);
+  const [smile, setSmile] = useState(true);
+  const drag = useRef({ x: 0, angle: 0, dragged: false });
+  const player = cast[index];
+  const name = avatarName(player);
+
   useEffect(() => {
     canvas.current?.dispatchEvent(new Event("redraw"));
-  }, [canvas,player,move,smile]);
+  }, [canvas, index, move, smile]);
+
+  function select(slot: number) {
+    setIndex((index + slot + cast.length) % cast.length);
+    setMove(0);
+    setSmile(true);
+    canvas.current?.setAttribute("data-yaw", "0");
+  }
+
   return <section className="night-locker wrap" aria-label="Meet the players">
-    <div className="night-dressing" data-reveal>
-      <h2>Meet your<br />alter <em>ego.</em></h2>
-      <p>Pick your kit. Practise your victory dance. You can work on winning later.</p>
-      <div className="night-cast" role="group" aria-label="Pick a character">
-        {cast.map(id => <button key={id} aria-label={avatarName(id)} title={avatarName(id)}
-          style={{backgroundImage: `url(/avatars/${id}-happy.webp)`}}
-          aria-pressed={player === id} onClick={() => {
-            setPlayer(id);
-            if (canvas.current) rotate(canvas.current, 0);
-          }} />)}
-      </div>
-      <Switch label="Pick a celebration" items={moves} index={move} select={setMove} />
-      {!phone && <Link href="/profile">Set up your profile <ArrowUpRight /></Link>}
-    </div>
-    <div className="night-toy">
-      <div className="night-model">
-        <canvas ref={canvas} tabIndex={0} role="slider" aria-label="Rotate character" aria-valuemin={-180} aria-valuemax={180} aria-valuenow={0}
-          data-player={player} data-move={moves[move]} data-smile={smile} data-yaw="0"
+    <h2 data-reveal>Pick your <em>player.</em></h2>
+    <div className="bot-lineup" role="group" aria-label="Choose a bot">
+      <canvas ref={canvas} aria-hidden data-index={index} data-player={player}
+        data-move={move} data-smile={smile} data-yaw="0" />
+      {slots.map(slot => {
+        const id = cast[(index + slot + cast.length) % cast.length];
+        const label = avatarName(id);
+        return slot ? <button key={slot} className="bot-slot" data-distance={Math.abs(slot)}
+          aria-label={label} onClick={() => select(slot)}>
+          <span className="bot-still"><Athlete id={id} /></span>
+          <span className="bot-name" key={id}>{label}</span>
+        </button> : <button key={slot} className="bot-slot bot-focus"
+          aria-label={name + " · Next celebration"} aria-describedby="lineup-tip"
           onPointerDown={e => {
-            drag.current = { x: e.clientX, angle: Number(e.currentTarget.dataset.yaw) };
+            drag.current = { x: e.clientX, angle: Number(canvas.current?.dataset.yaw), dragged: false };
             e.currentTarget.setPointerCapture(e.pointerId);
           }}
           onPointerMove={e => {
-            if (e.currentTarget.hasPointerCapture(e.pointerId)) rotate(e.currentTarget, drag.current.angle+(e.clientX-drag.current.x)*.016);
+            if (!canvas.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+            const dx = e.clientX - drag.current.x;
+            if (Math.abs(dx) > 5) drag.current.dragged = true;
+            if (drag.current.dragged) rotate(canvas.current, drag.current.angle + dx * .02);
           }}
-          onPointerUp={e => {
-            if (Math.abs(e.clientX-drag.current.x)>6) return;
-            const box = e.currentTarget.getBoundingClientRect();
-            if (e.clientY-box.top<box.height*.44) setSmile(v=>!v);
-            else setMove(v=>(v+1)%moves.length);
+          onClick={e => {
+            if (e.detail && drag.current.dragged) return;
+            const bounds = e.currentTarget.getBoundingClientRect();
+            if (e.detail && e.clientY - bounds.top < bounds.height * .36) setSmile(value => !value);
+            setMove(value => (value + 1) % moves.length);
           }}
           onKeyDown={e => {
+            if (!canvas.current) return;
             if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
               e.preventDefault();
-              rotate(e.currentTarget,Number(e.currentTarget.dataset.yaw)+(e.key === "ArrowRight" ? .4 : -.4));
+              rotate(canvas.current, Number(canvas.current.dataset.yaw) + (e.key === "ArrowRight" ? .4 : -.4));
             }
-          }} />
-        <span><Athlete id={player} /></span>
-      </div>
-      <div className="night-spin"><Rotate3D /> Drag to spin <button aria-pressed={smile} aria-label="Smile" onClick={() => setSmile(v=>!v)}><Smile /></button></div>
+          }}>
+          <span className="bot-still"><Athlete id={id} /></span>
+          <span className="bot-name" key={id} aria-live="polite">{name}</span>
+        </button>;
+      })}
+    </div>
+    <div className="lineup-foot">
+      <span id="lineup-tip"><Rotate3D aria-hidden /> Drag to spin · Tap to celebrate</span>
+      {!phone && <Link href={`/profile?avatar=${player}`}>Use {name} on my profile <ArrowUpRight aria-hidden /></Link>}
     </div>
   </section>;
 }
 
 function rotate(canvas: HTMLCanvasElement, angle: number) {
   canvas.dataset.yaw = String(angle);
-  canvas.setAttribute("aria-valuenow", String(Math.round(Math.atan2(Math.sin(angle),Math.cos(angle))*180/Math.PI)));
   canvas.dispatchEvent(new Event("redraw"));
 }
