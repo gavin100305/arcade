@@ -17,10 +17,7 @@ export function revealSections(page: HTMLElement) {
     }
   });
 
-  const elements = page.querySelectorAll(
-    "[data-reveal], .footer-links",
-  );
-  elements.forEach(element => observer.observe(element));
+  page.querySelectorAll("[data-reveal]").forEach(element => observer.observe(element));
   return () => {
     observer.disconnect();
     animations.forEach(animation => animation.cancel());

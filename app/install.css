@@ -1,11 +1,11 @@
 .install-arcade { min-height: 44px; cursor: pointer; }
-.navigation .install-arcade span, .library-utilities .install-arcade span { display: none; }
+:is(.navigation, .arcade-footer) .install-arcade span, .library-utilities .install-arcade span { display: none; }
 @media (min-width: 1080px) {
-  .navigation .tools button.install-arcade {
+  :is(.navigation, .arcade-footer) .tools button.install-arcade {
     display: flex; width: auto; gap: 8px; align-items: center;
     padding-inline: 18px; border-radius: 30px; font-size: 15px; font-weight: 700;
   }
-  .navigation .install-arcade span { display: inline; }
+  :is(.navigation, .arcade-footer) .install-arcade span { display: inline; }
 }
 @media (min-width: 761px) and (max-width: 850px) {
   .navigation .tools { gap: 6px; }
