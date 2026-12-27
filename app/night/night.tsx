@@ -1,3 +1,4 @@
+import { Finish } from "./finish";
 import { Locker } from "./locker";
 import { Reel } from "./reel";
 import { Rooms } from "./rooms";
@@ -10,5 +11,6 @@ export function Night({ phone }: { phone: boolean }) {
     <Rooms />
     <Reel phone={phone} />
     <Locker phone={phone} />
+    <Finish phone={phone} />
   </div>;
 }

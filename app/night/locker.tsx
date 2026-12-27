@@ -29,7 +29,7 @@ export function Locker({ phone }: { phone: boolean }) {
           style={{backgroundImage: `url(/avatars/${id}-happy.webp)`}}
           aria-pressed={player === id} onClick={() => {
             setPlayer(id);
-            if (canvas.current) canvas.current.dataset.yaw = "0";
+            if (canvas.current) rotate(canvas.current, 0);
           }} />)}
       </div>
       <Switch label="Pick a celebration" items={moves} index={move} select={setMove} />
