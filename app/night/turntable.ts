@@ -19,7 +19,9 @@ export function create(canvas: HTMLCanvasElement) {
         const active = canvas.dataset.player === id;
         const depth = Math.min(1, distance);
         const edge = Math.max(0, distance - 1);
-        const x = camera.right * slot * (compact ? .68 : .4);
+        // Move beyond the clipping plane before wrapping to the other end.
+        const exit = Math.max(0, distance - (compact ? 1 : 2));
+        const x = camera.right * (slot * (compact ? .68 : .4) + Math.sign(slot) * exit * .46);
         const z = -2 * distance;
         const ground = (compact ? -2.55 : -2.83) + .38 * distance;
         const scale = 1 - .28 * depth - .13 * edge;
