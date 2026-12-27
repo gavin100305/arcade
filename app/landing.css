@@ -42,7 +42,7 @@
 .navigation nav, .arcade-footer, .hero-actions { font-weight: 700; font-size: clamp(17px, 1.3vw, 21px); }
 .navigation nav a:hover, .arcade-footer :is(button,a):hover { transform: translateY(-3px); }
 .tools, .arrows { gap: 12px; }
-.tools > button, .library-utilities > button, .arrows button {
+.tools > button, .library-utilities > button, .arrows button, .footer-tools .return-home {
   width: 45px;
   height: 45px;
   display: grid;
@@ -52,7 +52,7 @@
   border-radius: 50%;
 }
 .tools svg { width: 21px; }
-.tools > button:hover, .library-utilities > button:hover { background: var(--lemon); color: var(--ink); border-color: var(--ink); transform: translateY(-3px); }
+.tools > button:hover, .library-utilities > button:hover, .footer-tools .return-home:hover { background: var(--lemon); color: var(--ink); border-color: var(--ink); transform: translateY(-3px); }
 .play {
   background: var(--play-fill);
   color: var(--ink);
@@ -261,16 +261,20 @@
 }
 .footer-main .wordmark { gap: .32em; font-size: clamp(30px, 2.7vw, 44px); }
 .footer-links { gap: clamp(20px, 2.5vw, 44px); }
-.footer-links a { min-height: 44px; width: fit-content; }
-.footer-links a:hover, .footer-credits a:hover { color: var(--primary); }
-.footer-tools .return-home {
-  width: 45px; height: 45px;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--card);
-  box-shadow: 0 4px 18px #53290f0d;
+.footer-links a { position: relative; min-height: 44px; width: fit-content; }
+.footer-links a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 1px;
+  height: 4px;
+  border-radius: 80% 20% 50% 20%;
+  background: light-dark(#bc2026, #ff7066);
+  transform: scaleX(0) rotate(-2deg);
+  transform-origin: left;
+  transition: transform .25s;
 }
-.footer-tools .return-home:hover { background: var(--lemon); color: var(--ink); }
+.footer-links a:is(:hover, :focus-visible)::after { transform: scaleX(1) rotate(-2deg); }
+.footer-credits a:hover { color: var(--primary); }
 .footer-tools .return-home:hover svg { transform: translateY(-10%); }
 .footer-credits {
   flex-wrap: wrap;
