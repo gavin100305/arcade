@@ -22,6 +22,7 @@ async function smoke() {
     await button(screen,"Open TV room").waitFor();
     await screen.keyboard.press("Enter");
     await screen.locator(".tv-code").waitFor();
+    await screen.locator("[data-greeters][data-ready]").waitFor();
     let hash="";
     for (const [width,height] of [[960,540],[1280,720],[1920,1080],[3840,2160],[1440,700]]) {
       await screen.setViewportSize({width,height});
@@ -41,17 +42,32 @@ async function smoke() {
     await screen.reload();
     await screen.getByText("LuckyBandit",{exact:true}).waitFor();
 
+    for (const [game,pad,scene] of [
+      ["Boxing",".boxing-controller",".bout"],
+      ["Penalty Shootout",".pk-phone",".pk-match"],
+      ["Dodgeball",".db-pad",".db-play"],
+      ["Car Racing",".race-pad",".couch-race"],
+    ]) {
+      await button(phone,game).click();
+      await button(phone,"Ready up").click();
+      await button(phone,"Start on TV").click();
+      await phone.locator(pad).waitFor();
+      await screen.locator(scene+" canvas").first().waitFor();
+      await screen.locator(".tv-links").waitFor({state:"detached"});
+      await button(phone,"TV menu").click();
+      await button(phone,"End match").click();
+      await screen.locator(".tv-roster").waitFor();
+    }
+
     await screen.keyboard.press("Escape");
     await button(screen,"Keep playing").waitFor();
     await screen.keyboard.press("ArrowRight");
     await screen.keyboard.press("Enter");
     await button(screen,"Open TV room").waitFor();
     const basic = await browser.newPage();
-    await basic.addInitScript(()=>{
-      Object.defineProperty(HTMLCanvasElement.prototype,"getContext",{value:()=>null});
-    });
+    await basic.addInitScript({content:"HTMLCanvasElement.prototype.getContext = function () { return null; }"});
     await basic.goto(site.origin+"/tv");
-    await button(basic,"Check again").waitFor();
+    await basic.getByText("Check again").waitFor();
     assert.equal(await button(basic,"Open TV room").count(),0);
     assert.deepEqual(errors,[]);
   } finally {
