@@ -160,3 +160,15 @@ body:has(.game-dialog[open]) { overflow: hidden; }
   & svg {width:1em; height:1em;}
   &:is(:hover,:focus-visible) {background:var(--lemon);color:var(--ink);}
 }
+
+.tv-guide { margin:auto; width:min(92vw,490px); max-height:92vh; padding:30px; text-align:center; color:var(--foreground); background:var(--card); border:1px solid var(--border); border-radius:30px; }
+.tv-guide::backdrop { background:#100e0ca8; backdrop-filter:blur(6px); }
+.library-utilities .tv-guide > button { position:absolute; right:14px; top:14px; padding:9px; z-index:1; border-radius:50%; background:var(--background); }
+.tv-guide .tv-signal { margin:0 auto 1em; height:115px; font-size:min(3vw,13px); }
+.tv-guide h2 { font:750 46px/1 var(--display); letter-spacing:-.06em; }
+.tv-guide h2 span { color:var(--signal); }
+.tv-guide p { margin:16px 0 8px; font-weight:550; }
+.tv-guide strong { font:720 24px var(--display); overflow-wrap:anywhere; }
+.tv-guide .play { justify-content:center; gap:8px; margin:20px auto 14px; }
+.tv-guide small { color:var(--muted-foreground); }
+@media(max-width:960px) { .library .library-utilities .tv-guide-open { display:none; } }

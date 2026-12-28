@@ -1,5 +1,6 @@
 "use client";
 
+import { TVGuide } from "./tv-guide";
 import { InstallButton } from "../install";
 import { Monitor, Play, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -113,6 +114,7 @@ export default function Library() {
         <Link className="join-link" href="/lobby?join=1"><Monitor size={20}/>Join room</Link>
         <Link href="/lobby" className="host-button"><QrCode size={19}/>Host room</Link>
         <div className="library-utilities">
+          <TVGuide/>
           <InstallButton />
           <Preferences />
           <Profile />
