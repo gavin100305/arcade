@@ -530,11 +530,22 @@ export class PairingRooms {
     });
   }
 
-  async race(id:string,token:string,body:Record<string,unknown>){
+  async race(id:string,token:string,body:Record<string,unknown>, remote?: string){
     return this.update(id,room=>{
-      requireHost(room,digest(token));
       const open=requireOpen(room);
-      if (body.action === "rounds") {
+      if (remote === undefined) requireHost(room,digest(token));
+      else {
+        requireTVHost(open, remote, digest(token));
+        if (!["rounds","track","laps","start","finish","level"].some(action => action === body.action))
+          throw new PairingError(403, "invalid_command", "Unknown TV command.");
+        if (body.game !== open.game) throw new PairingError(409,"game_changed","Check the current game.");
+      }
+      if (body.action === "level" && open.tv) {
+        unlocked(open);
+        const level = cpuDifficulty(body.level);
+        if (!level) throw new PairingError(400,"invalid_level","Choose a CPU difficulty.");
+        open.tv.level = level;
+      } else if (body.action === "rounds") {
         unlocked(open);
         const rounds = boutLengths.find(n => n === body.rounds);
         if (open.game !== "Boxing" || !rounds)
@@ -603,7 +614,7 @@ export class PairingRooms {
           race.answers[player]=answer;
         }else throw new PairingError(400,"invalid_action","Unknown race action.");
       }
-      return {next:open,value:roomView(open,"host")};
+      return {next:open,value:roomView(open,remote ?? "host")};
     });
   }
 
