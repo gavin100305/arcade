@@ -1,3 +1,4 @@
+import { TVExit } from "./tv-exit";
 import { TVPanel } from "./tv-panel";
 import { RoomName } from "../lobby/room-name";
 import { Pencil } from "lucide-react";
@@ -104,14 +105,15 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
   }
   if (host && room && me && remote && !room.race && !testing)
     return <TVPanel {...{room,me,error,busy,send}} pick={choose} close={()=>showRemote(false)}/>;
-  if(room?.game==="Penalties"&&me&&(room.race?.shootout||testing==="Penalties"))return <PhonePenalties
+  const menu = host && room?.race && <TVExit key={room.race.id} race={room.race.id} {...{send,busy,error}}/>;
+  if(room?.game==="Penalties"&&me&&(room.race?.shootout||testing==="Penalties"))return <>{menu}<PhonePenalties
     offline={error==="Reconnecting…"} key={room.race?.id??"tutorial"} board={room.race?.shootout} race={room.race?.id} endpoint={endpoint} bearer={membership.bearer}
-    index={room.players.indexOf(me)} name={me.name} refresh={()=>watcher.current?.refresh()} close={()=>setTesting(null)}/>;
-  if(room?.game==="Dodgeball"&&me&&(room.race||testing==="Dodgeball"))return <PhoneCourt key={room.race?.id??"test"} race={room.race} players={room.players} id={me.id} endpoint={endpoint} bearer={membership.bearer} close={()=>setTesting(null)}/>;
-  if(room?.game==="Boxing"&&room.race&&me)return <BoxingController remote={(me.screen ?? 1)>1} seat={me.id} bot={me.bot ?? "boxing"} key={room.race.id} race={room.race} name={me.name} index={room.players.indexOf(me)} endpoint={endpoint} bearer={membership.bearer}/>;
+    index={room.players.indexOf(me)} name={me.name} refresh={()=>watcher.current?.refresh()} close={()=>setTesting(null)}/></>;
+  if(room?.game==="Dodgeball"&&me&&(room.race||testing==="Dodgeball"))return <>{menu}<PhoneCourt key={room.race?.id??"test"} race={room.race} players={room.players} id={me.id} endpoint={endpoint} bearer={membership.bearer} close={()=>setTesting(null)}/></>;
+  if(room?.game==="Boxing"&&room.race&&me)return <>{menu}<BoxingController remote={(me.screen ?? 1)>1} seat={me.id} bot={me.bot ?? "boxing"} key={room.race.id} race={room.race} name={me.name} index={room.players.indexOf(me)} endpoint={endpoint} bearer={membership.bearer}/></>;
   if(room?.game==="Boxing"&&testing==="Boxing"&&me)return <ControlTest bot={me.bot ?? "boxing"} close={()=>setTesting(null)} index={room.players.indexOf(me)}/>;
   const kart=teams.Racing.find(bot=>bot===me?.bot);
-  if(room?.game==="Racing"&&(room.race||testing==="Racing")&&me&&(kart||!room.race))return <Controller mirror={(me.screen ?? 1)>1} key={room.race?.id??"demo"} close={()=>setTesting(null)} endpoint={endpoint} bearer={membership.bearer} race={room.race} index={room.players.indexOf(me)} racer={{id:me.id,name:me.name,bot:kart ?? teams.Racing[0]}}/>;
+  if(room?.game==="Racing"&&(room.race||testing==="Racing")&&me&&(kart||!room.race))return <>{menu}<Controller mirror={(me.screen ?? 1)>1} key={room.race?.id??"demo"} close={()=>setTesting(null)} endpoint={endpoint} bearer={membership.bearer} race={room.race} index={room.players.indexOf(me)} racer={{id:me.id,name:me.name,bot:kart ?? teams.Racing[0]}}/></>;
   const gameName = room?.game==="Racing" ? "Car Racing" : room?.game==="Penalties" ? "Penalty Shootout" : room?.game;
   return <>
     {me && <strong><button className="phone-rename" aria-label={"Edit name for "+me.name} onClick={()=>rename(true)}>
