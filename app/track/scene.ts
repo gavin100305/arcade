@@ -1,3 +1,4 @@
+import { onTV, tvPixels } from "../tv/graphics";
 import { renderScale } from "../render-scale";
 import { canyon } from "./canyon";
 import { splitRace, type CouchOptions } from "./split";
@@ -18,13 +19,14 @@ import { features } from "./features";
 
 export type View = "Flyover" | "Kart" | "Circuit" | "Stands";
 export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars?: readonly Vehicle[]) => void) {
+  const tv = onTV();
   const renderer = new T.WebGLRenderer({
     canvas,
-    antialias: true,
+    antialias: !tv,
     alpha: false,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+  renderer.setPixelRatio(tv ? 1 : Math.min(devicePixelRatio, 1.6));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -74,7 +76,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   const quality = renderScale();
   const size = new T.Vector2();
   function resizeBuffer(w: number, h: number) {
-    const scale = split
+    const scale = tv ? quality.ratio(w, h, 1, tvPixels) : split
       ? quality.ratio(w, h, Math.min(1, devicePixelRatio), 1600 * 1000)
       : Math.min(devicePixelRatio, 1.6);
     renderer.setDrawingBufferSize(w, h, scale);
