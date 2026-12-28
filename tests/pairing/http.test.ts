@@ -139,3 +139,35 @@ test("Couch add-player response issues a phone code and exposes only that player
     assert.equal((await request(path, "DELETE", hostToken)).status, 204);
   }
 });
+
+test("TV phones manage matches through player credentials without a display token", {
+  skip: !origin && "set ARCADE_PAIRING_TEST_ORIGIN to a running Arcade server",
+}, async () => {
+  const base = "/api/pairing/rooms";
+  const created = await request(base, "POST", undefined, {tv:true});
+  assert.equal(created.status,201);
+  const {room,hostToken,invite} = await created.json();
+  const url = base+"/"+room.id;
+  const phone = randomBytes(32).toString("base64url");
+  try {
+    const inviteToken = new URLSearchParams(new URL(invite.joinUrl).hash.slice(1)).get("invite");
+    const joined = await request(url+"/players","POST",phone,{inviteToken,name:"Ada"});
+    assert.equal(joined.status,201);
+    const {player,lobby} = await joined.json();
+    assert.equal(lobby.players[0].seat,"host");
+    assert.ok(!JSON.stringify(lobby).includes(hostToken));
+    const command = (body:object) => request(url+"/lobby?player="+player.id,"POST",phone,{tv:true,game:"Boxing",...body});
+    const game = await (await command({action:"select"})).json();
+    assert.equal(game.game,"Boxing");
+    await expectError(await command({action:"answer"}),403,"invalid_command");
+    assert.equal((await request(url,"GET",phone)).status,401);
+    await command({tv:false,bot:game.players[0].bot,ready:true});
+    const match=await (await command({action:"start",count:1})).json();
+    assert.equal(match.race.solo,true);
+    assert.equal(match.race.offers,undefined);
+    const ended=await command({action:"finish",race:match.race.id});
+    assert.equal((await ended.json()).players.length,1);
+  } finally {
+    await request(url,"DELETE",hostToken);
+  }
+});
