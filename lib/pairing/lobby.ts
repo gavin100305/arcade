@@ -37,7 +37,8 @@ export type SoloGame = "Penalties" | "Racing" | "Boxing" | "Dodgeball";
 export const boutLengths = [1, 3, 5, 7, 9] as const;
 export type BoutLength = typeof boutLengths[number];
 export type Race = {boxingRounds?: BoutLength; cpuLevel?:import("../../app/track/opponents").Difficulty; shootout?:import("../../app/penalties/kick").Shootout; short?:boolean; solo?: boolean; votes?:string[]; track?: TrackId; id:string; laps?: number; offers?:Record<string,Signal>; answer?:Signal; localAnswer?:Signal };
-export type Lobby = { boxingRounds?: BoutLength; expiresAt?: number; solo?: boolean; track?: TrackId; laps?: number; race?: Race; host: Host; screens: number[]; mode: Mode; id: string; game: Game | null; seatPairing?: boolean; mixedTeams?: boolean; capacity: number; players: Seat[] };
+export type TVSettings = { level: NonNullable<Race["cpuLevel"]> };
+export type Lobby = { tv?: TVSettings; boxingRounds?: BoutLength; expiresAt?: number; solo?: boolean; track?: TrackId; laps?: number; race?: Race; host: Host; screens: number[]; mode: Mode; id: string; game: Game | null; seatPairing?: boolean; mixedTeams?: boolean; capacity: number; players: Seat[] };
 export function validGame(value: unknown): value is Game {
   return typeof value === "string" && Object.hasOwn(teams, value);
 }

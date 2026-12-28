@@ -1,6 +1,6 @@
 import { courtReserves, cpuDifficulty } from "./dodgeball";
 import {startDuel,nextKick,submit,type Duel} from "./shootout";
-import type {Signal,Race,SoloGame} from "./lobby";
+import type {TVSettings,Signal,Race,SoloGame} from "./lobby";
 import { validName, teams, type Game, type Avatar } from "../../app/profile/guest";
 import { boutLengths, hostProfile, teamNames, validGame, validTrack, type Team, type Identity, type Host, type Mode } from "./lobby";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
@@ -35,6 +35,7 @@ type OpenRoom = Omit<ClosedRoom, "status"> & {
   host?: Host;
   seated?: boolean;
   solo?: boolean;
+  tv?: TVSettings;
   hybridSeatPairing?: boolean;
   mixedTeams?: boolean;
   laptopHash?: string;
@@ -239,6 +240,7 @@ function roomView(room: OpenRoom, viewer?:string) {
   return {
     ...(race && {race}),
     ...(room.solo && {solo: true}),
+    ...(room.tv && {tv: room.tv}),
     id: room.id,
     capacity: room.capacity,
     expiresAt: room.expiresAt,
@@ -341,7 +343,7 @@ export class PairingRooms {
     throw new PairingError(503, "room_busy", "The room is busy. Try again.");
   }
 
-  async create(capacity: number, origin: string, mode: Mode = "Hybrid", host?: Host, seated = false, solo?: SoloGame | true, track?: Race["track"], initialGame?: SoloGame) {
+  async create(capacity: number, origin: string, mode: Mode = "Hybrid", host?: Host, seated = false, solo?: SoloGame | true, track?: Race["track"], initialGame?: SoloGame, tv = false) {
     const hostToken = createToken();
     const hostHash = digest(hostToken);
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -350,6 +352,7 @@ export class PairingRooms {
       const { code, joinUrl, qrCode, inviteHash } = await prepareInvite(this.store, origin, id, now + INVITE_TTL);
       const laptop = !solo && seated && mode !== "Couch" ? await prepareCode(this.store,id,now + INVITE_TTL) : undefined;
       const room: OpenRoom = {
+        ...(tv && { tv: {level: "Pro"} }),
         ...(solo && { solo: true }),
         game: solo === true ? undefined : solo ?? initialGame, track,
         seated, ...(seated && mode === "Hybrid" && { hybridSeatPairing: true }), laptopHash: laptop && digest(laptop.token),
