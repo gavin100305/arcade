@@ -42,3 +42,6 @@
   .tv-stage { animation:tv-ready .5s cubic-bezier(.2,.8,.2,1) both; }
   @keyframes tv-ready { from { opacity:0; transform:translateY(1.6vh); } }
 }
+.tv-checks > div { display:flex; align-items:center; gap:.5em; padding:1em 0; border-bottom:1px solid var(--border); }
+.tv-checks strong { margin-left:auto; }
+.tv-checks p { font-size:.78em; overflow-wrap:anywhere; }
