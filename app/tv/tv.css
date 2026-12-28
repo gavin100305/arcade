@@ -8,6 +8,12 @@
     --background:#111010; --foreground:#f8f5f1; --muted-foreground:#beb8af;
     --card:#1e1b18; --border:#3b3530; --signal:#ff6969; --primary:#ffe04b;
   }
+  @media (prefers-color-scheme:dark) {
+    :root[data-arcade-tv]:not(.light) {
+      --background:#111010; --foreground:#f8f5f1; --muted-foreground:#beb8af;
+      --card:#1e1b18; --border:#3b3530; --signal:#ff6969; --primary:#ffe04b;
+    }
+  }
 }
 .tv-page { min-height:100vh; color:var(--foreground); background-color:var(--background); }
 .tv-shell { display:flex; flex-direction:column; min-height:100vh; padding:5vh 6vw; font-size:clamp(17px,1.65vw,48px); line-height:1.35; }

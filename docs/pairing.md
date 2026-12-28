@@ -14,6 +14,24 @@ The in-page scanner requires HTTPS or localhost. On a LAN HTTP address, use the 
 
 The lookup accepts eight digits as a string, including leading zeroes. The client strips spaces before submission. The returned invitation is used in the usual player join request. Avoid logging the code or response. The lookup allows 20 attempts per minute per source IP on Vercel, with one shared budget in local development.
 
+## Play on a TV
+
+1. Open `/tv` in the TV browser. For a local development server, use the computer’s LAN address on the TV and keep the phones on that network. Choose **TV check** for graphics and connection details. If the browser cannot run the games, connect a laptop by HDMI and open the same page on the laptop.
+2. Select **Open TV room**. Scan the on-screen QR with your phone’s camera or open the displayed `/join` address and enter all eight digits. Friends scan the same QR. The screen renews expired codes automatically.
+3. The first phone hosts. Pick a game and settings on that phone. Car Racing and Dodgeball take up to four players. Boxing and Penalty Shootout take up to two. Each player taps **Ready up**, then the host taps **Start on TV**.
+4. On the host phone, use **TV menu → End match** to return to the lobby. When the host leaves the lobby using **Leave room**, another joined phone takes over. Use **End room** on the TV to close the session.
+
+### Verify TV pairing
+
+With the development server running, install the test browser once and run the local browser checks.
+
+```sh
+pnpm exec playwright install chromium
+ARCADE_PAIRING_TEST_ORIGIN=http://localhost:3000 pnpm test:tv
+```
+
+On a physical TV, check that the remote can open and close a room, scan the code from the couch, and play a round with two phones. Check input response, motion, audio and recovery after switching away from the browser. Some TVs reserve the Back key or limit fullscreen support. Test the TV’s system theme and any saved Arcade theme separately.
+
 ## Couch racing
 
 On the phone, tap **Controls** in the Car Racing lobby to practice before readying up. Hold the phone sideways. Steer with **Arrows** on the left and use the pedals on the right. **Drift** keeps the throttle open while you steer. **Brake** overrides both Drift and Gas. Controller settings include automatic acceleration and vibration on supported devices.
