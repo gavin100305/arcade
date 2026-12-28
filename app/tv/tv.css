@@ -69,3 +69,13 @@
 .tv-roster small svg { color:#23b47c; }
 .tv-lineup:has(ul) { text-align:center; }
 @media (max-aspect-ratio:6/5) { .tv-roster li { max-width:40vw; } }
+@media(prefers-reduced-motion:no-preference) {
+  .tv-roster li { animation:tv-join .5s cubic-bezier(.22,1.45,.35,1); }
+  .tv-actor img { animation:tv-swap .42s cubic-bezier(.18,1.35,.35,1); }
+  .tv-roster [data-ready=true] .tv-actor { animation:tv-cheer .55s ease-out; }
+  .tv-roster [data-ready=true] b { animation:tv-stamp .4s ease-out; }
+  @keyframes tv-join { from { opacity:0; transform:translateY(1.5em) scale(.8); } }
+  @keyframes tv-swap { from { opacity:0; transform:rotate(-9deg) scale(.85); } }
+  @keyframes tv-cheer { 30% { transform:translateY(-1em) rotate(5deg); } 70% { transform:rotate(-3deg); } }
+  @keyframes tv-stamp { 40% { transform:scale(1.1); } }
+}
