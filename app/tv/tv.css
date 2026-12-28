@@ -95,3 +95,6 @@
   .tv-lineup[data-invite=true] h1 { font-size:10vw; }
   .tv-signal { font-size:3vw; height:24vw; }
 }
+.tv-ticket { width:min(32vw,49vh); padding-bottom:2.3vh; }
+.tv-ticket small { font-variant-numeric:tabular-nums; color:#695f55; margin-top:.45em; font-size:.82em; }
+@media(max-aspect-ratio:6/5) { .tv-ticket { width:min(75vw,48vh); } }
