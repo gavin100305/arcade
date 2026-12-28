@@ -29,3 +29,29 @@ test("concurrent TV joins elect one host, reconnect reuses the seat and departur
   await rooms.leave(id,b.id,b.name);
   assert.equal((await read()).game,null);
 });
+
+for (const game of ["Racing","Boxing","Dodgeball","Penalties"] satisfies SoloGame[]) {
+  for (const count of game === "Boxing" || game === "Penalties" ? [1,2] : [1,2,3,4]) {
+    test(game+" on TV with "+count+" phones", async () => {
+      const {rooms,id,join,read} = await tv();
+      for (let i=0;i<count;i++) await join("Phone"+i);
+      const [host] = (await read()).players;
+      const command = (action:string, body = {}) => rooms.race(id,host.name,{game,action,count,...body},host.id);
+      const lobby = await rooms.manage(id,host.name,game,null,undefined,host.id);
+      await command("level",{level:"Champion"});
+      await assert.rejects(command("start"), {code:"not_ready"});
+      for (const p of lobby.players) await rooms.playerLobby(id,p.id,p.name,{game,bot:p.bot,ready:true});
+      const playing = await command("start");
+      assert.ok(playing.race);
+      assert.equal(playing.race.offers,undefined);
+      assert.equal(playing.players.length, game==="Racing" && count>1 ? count : game==="Dodgeball" || game==="Racing" ? 4 : 2);
+      assert.equal(playing.players.filter(p=>p.paired).length,count);
+      assert.equal(playing.race.solo, count===1 ? true : undefined);
+      const after = await command("finish",{race:playing.race.id});
+      assert.equal(after.players.length,count);
+      assert.equal(after.capacity,4);
+      assert.equal(after.tv?.level,"Champion");
+      assert.ok(after.players.every(p=>!p.ready && !p.cpu));
+    });
+  }
+}
