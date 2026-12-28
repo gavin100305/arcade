@@ -1,0 +1,13 @@
+.tv-crew { position:relative; width:100%; aspect-ratio:5/4; isolation:isolate; }
+.tv-disc { position:absolute; inset:8% 13% 0; background:linear-gradient(155deg,#ffed78,#ffbe29); border-radius:50%; transform:rotate(-9deg); }
+.tv-crew img { width:51%; height:79%; object-fit:contain; position:absolute; bottom:0; filter:drop-shadow(0 .7vw .5vw #341c1226); }
+.tv-crew img:nth-child(2) { left:-2%; transform:rotate(-12deg); }
+.tv-crew img:nth-child(3) { right:-2%; transform:rotate(12deg); }
+.tv-crew img:nth-child(4) { width:62%; height:96%; left:19%; bottom:-5%; }
+.tv-crew svg { position:absolute; inset:0; width:100%; color:var(--signal); }
+@media(prefers-reduced-motion:no-preference) {
+  .tv-crew img { animation:tv-hop 3.5s ease-in-out infinite; }
+  .tv-crew img:nth-child(2) { animation-delay:-1s; }
+  .tv-crew img:nth-child(3) { animation-delay:-2s; }
+  @keyframes tv-hop { 50% { margin-bottom:2%; } }
+}
