@@ -45,11 +45,11 @@
 .tv-checks > div { display:flex; align-items:center; gap:.5em; padding:1em 0; border-bottom:1px solid var(--border); }
 .tv-checks strong { margin-left:auto; }
 .tv-checks p { font-size:.78em; overflow-wrap:anywhere; }
-.tv-ticket { justify-self:center; display:flex; flex-direction:column; align-items:center; width:min(32vw,52vh); background:#fff; color:#201b18; padding:1.6vh 1.6vh 3.2vh; border-radius:2em; border:2px solid #ded9d1; box-shadow:0 .32em #ded9d1,0 1.1em 2em #27130615; font-weight:600; font-size:.94em; overflow-wrap:anywhere; }
+.tv-ticket { justify-self:center; display:flex; flex-direction:column; align-items:center; width:min(32vw,49vh); background:#fff; color:#201b18; padding:1.6vh 1.6vh 2.3vh; border-radius:2em; border:2px solid #ded9d1; box-shadow:0 .32em #ded9d1,0 1.1em 2em #27130615; font-weight:600; font-size:.94em; overflow-wrap:anywhere; }
 .tv-ticket img { width:100%; height:auto; }
-.tv-code { font:750 2.8em/1.25 var(--display); letter-spacing:.035em; font-variant-numeric:tabular-nums; }
+.tv-code { white-space:nowrap; font:750 min(4vw,6.5vh)/1.25 var(--display); letter-spacing:.01em; font-variant-numeric:tabular-nums; }
 .tv-ticket .tv-tool { color:#201b18; background:#ffe04b; }
-@media(max-aspect-ratio:6/5) { .tv-ticket { width:min(75vw,48vh); } }
+@media(max-aspect-ratio:6/5) { .tv-code { font-size:min(9vw,6vh); } }
 .tv-lineup { min-width:0; }
 .tv-lineup:has(ul) h1 { font-size:3em; }
 .tv-lineup:has(ul) p { margin:.5em 0; }
@@ -78,6 +78,7 @@
   @keyframes tv-stamp { 40% { transform:scale(1.1); } }
 }
 .tv-stage { position:relative; isolation:isolate; }
+.tv-ticket > div:not(.tv-code) { font-size:min(1.6vw,2.6vh); }
 .tv-stage[data-full=true] { grid-template-columns:100%; }
 .tv-stage[data-full=true] .tv-actor { height:32vh; }
 .tv-lineup:has(ul) p { margin-inline:auto; }
@@ -95,6 +96,5 @@
   .tv-lineup[data-invite=true] h1 { font-size:10vw; }
   .tv-signal { font-size:3vw; height:24vw; }
 }
-.tv-ticket { width:min(32vw,49vh); padding-bottom:2.3vh; }
 .tv-ticket small { font-variant-numeric:tabular-nums; color:#695f55; margin-top:.45em; font-size:.82em; }
-@media(max-aspect-ratio:6/5) { .tv-ticket { width:min(75vw,48vh); } }
+@media(max-aspect-ratio:6/5) { .tv-ticket > div:not(.tv-code) { font-size:1em; } .tv-ticket { width:min(75vw,48vh); } }
