@@ -42,13 +42,14 @@ const difficultyDetails = {
   Champion: { icon: Trophy, penalties: "Harder shots into the corners", dodgeball: "Lead throws and sharp defense", racing: "Fastest pace and latest braking", boxing: "Tight defense and relentless combos" },
 } satisfies Record<Difficulty, { icon: LucideIcon; racing: string; boxing: string; dodgeball: string; penalties: string }>;
 
-function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; initialDifficulty?: Difficulty; exit: (message?:string) => void}) {
+export function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; initialDifficulty?: Difficulty; exit: (message?:string) => void}) {
   const [session,setSession] = useState(initial);
-  const [difficulty, setDifficulty] = useState<Difficulty>(initialDifficulty);
+  const [localDifficulty, setDifficulty] = useState<Difficulty>(initialDifficulty);
   const [room,setRoom] = useState(initial.room);
+  const difficulty = room.tv?.level ?? localDifficulty;
   const playing = !!room.race;
   useEffect(() => { if (room.race?.id) recordMatch(room.game, room.race.id); }, [room.game, room.race?.id]);
-  useScreenAwake(playing);
+  useScreenAwake(playing || !!room.tv);
   const [seconds,setSeconds] = useState(0);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
@@ -165,7 +166,7 @@ function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Session; i
       const path = editingRoom ? "/lobby" : action === "pair" ? `/players/${patch?.seatId}/invite` : action === "renew" && host ? "/invite" : "";
       const roomPath = editingRoom || action === "pair" ? url.replace(/\/display$/, "") : url;
       const res = await fetch(roomPath + path, { method: editingRoom ? "PATCH" : action==="end" ? "DELETE" : "POST",
-        signal: patch?.action === "track" || patch?.action === "rounds" || patch?.action === "rename" || room.game === "Penalties" ? AbortSignal.timeout(8000) : undefined,
+        signal: room.tv || patch?.action === "track" || patch?.action === "rounds" || patch?.action === "rename" || room.game === "Penalties" ? AbortSignal.timeout(8000) : undefined,
         headers: { ...auth(session), "Content-Type":"application/json" }, body:action === "pair" ? undefined : JSON.stringify(patch) });
       if (!res.ok) {
         const result = await res.json();
