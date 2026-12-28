@@ -1,3 +1,5 @@
+import { onTV } from "../tv/graphics";
+import { TVLinks } from "../tv/links";
 import { Portrait } from "../profile/profile";
 import { LinkRows } from "./connection";
 import { useResumeCountdown, ResumeCount } from "./resume";
@@ -403,6 +405,12 @@ export function CouchHost(props: Props) {
       {!!beat && racingReady && <ResumeCount beat={beat} />}
       {((!racingReady && !board?.finale) || (paused && !beat) || !board || board.done || failed) && (
         <div className="race-cover" data-results={!!board?.done}>
+          {onTV() && !failed && !board?.done && !paused && !racingReady ?
+            <section className="tv-race-link">
+              <TVLinks players={racers} stages={online} game={course}/>
+              {error && <p role="alert">{error}</p>}
+              <button className="race-back" disabled={busy} onClick={exit}>Back to lobby</button>
+            </section> :
           <div>
             <small>
               <Flag size={16} /> {course.toUpperCase()}
@@ -478,7 +486,7 @@ export function CouchHost(props: Props) {
             ) : (
               <p>Keep this screen open. The host controls the race.</p>
             )}
-          </div>
+          </div>}
         </div>
       )}
       {showStats && <aside className="race-stats">

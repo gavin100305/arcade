@@ -115,3 +115,7 @@
 .tv-links li > svg { flex:none; margin-left:auto; width:1.35em; height:1.35em; color:#ffde63; }
 .tv-links li[data-linked=true] :is(span,svg) { color:#80f2b5; }
 [data-arcade-tv] .link-curtain { background:#120f0dd9; }
+[data-arcade-tv] .couch-race .race-cover:has(.tv-race-link) { background:#120f0dd9; }
+.tv-race-link { display:grid; justify-items:center; gap:3vh; }
+[data-arcade-tv] .tv-race-link .tv-links p { font-size:1em; }
+[data-arcade-tv] .tv-race-link .tv-links small { display:block; letter-spacing:normal; font-size:.83em; }
