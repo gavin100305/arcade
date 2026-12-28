@@ -217,6 +217,11 @@ function unlocked(room:OpenRoom){
   if(room.race)throw new PairingError(409,"race_active","Return to the lobby before editing players.");
 }
 function endMatch(room: OpenRoom) {
+  if (room.tv && room.solo) {
+    room.players = room.players.filter(p => !p.cpu);
+    room.capacity = 4;
+    delete room.solo;
+  }
   if (room.race?.cpuLevel && !room.solo) room.players = room.players.filter(p => !p.cpu);
   delete room.race;
 }
@@ -567,6 +572,14 @@ export class PairingRooms {
         if (body.action === "track" && validTrack(body.track)) open.track = body.track;
       } else if(body.action==="start"){
         unlocked(open);
+        if (open.tv) {
+          if (!open.game || !open.players.length || (remote !== undefined && body.count !== open.players.length))
+            throw new PairingError(409,"invalid_roster","Check the current players before starting.");
+          if (open.players.length === 1) {
+            open.solo = true;
+            fillSoloSeats(open);
+          }
+        }
         let cpuLevel: Race["cpuLevel"];
         if(open.game==="Dodgeball"){
           if (body.cpuLevel !== undefined) {
@@ -591,7 +604,7 @@ export class PairingRooms {
           throw new PairingError(409,"not_ready",open.game==="Penalties"?"Ready exactly two players first.":open.game==="Boxing"?"Ready exactly two boxers first.":"Ready two to four drivers first.");
         }
         open.race={id:createId(),offers:{},answers:{},cpuLevel};
-        if(open.game==="Penalties") open.race.duel=startDuel(!!open.solo,body.level);
+        if(open.game==="Penalties") open.race.duel=startDuel(!!open.solo,open.tv?.level ?? body.level);
       }else{
         const race=open.race;
         if(!race||race.id!==body.race)throw new PairingError(409,"stale_race","This race has ended.");
