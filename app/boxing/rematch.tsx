@@ -35,22 +35,28 @@ export function Vote({
   const agreed = seat && race.votes?.includes(seat);
   useEffect(() => {
     if (!host || open) return;
-    const abort = new AbortController();
+    let disposed = false;
+    let requestController: AbortController;
     let timer: number;
     async function announce() {
+      requestController = new AbortController();
+      const timeout = window.setTimeout(() => requestController.abort(), 6000);
       try {
         await request(
           { endpoint, bearer },
           { action: "decision", race: race.id },
-          AbortSignal.any([abort.signal, AbortSignal.timeout(6000)]),
+          requestController.signal,
         );
       } catch {
-        if (!abort.signal.aborted) timer = window.setTimeout(announce, 2500);
+        if (!disposed) timer = window.setTimeout(announce, 2500);
+      } finally {
+        clearTimeout(timeout);
       }
     }
     void announce();
     return () => {
-      abort.abort();
+      disposed = true;
+      requestController.abort();
       clearTimeout(timer);
     };
   }, [host, open, endpoint, bearer, race.id]);
