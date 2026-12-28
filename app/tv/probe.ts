@@ -35,3 +35,20 @@ export function graphicsCheck(canvas: HTMLCanvasElement) {
     gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 }
+
+export type Checks = ReturnType<typeof checkTV>;
+export function checkTV() {
+  let graphics = false, storage = false;
+  try { graphics = graphicsCheck(document.createElement("canvas")); } catch { /* Driver refused context */ }
+  try {
+    sessionStorage.setItem("arcade.tv.check","1");
+    storage = sessionStorage.getItem("arcade.tv.check")==="1";
+    sessionStorage.removeItem("arcade.tv.check");
+  } catch { /* Session-only play is still possible. */ }
+  const browser = typeof structuredClone==="function" && typeof AbortSignal!=="undefined" &&
+    typeof AbortSignal.timeout==="function" && typeof ResizeObserver==="function" &&
+    typeof Object.hasOwn==="function" && typeof HTMLDialogElement!=="undefined" &&
+    typeof HTMLDialogElement.prototype.showModal==="function" && typeof Array.prototype.findLast==="function";
+  return {browser, graphics, storage, rtc:typeof RTCPeerConnection==="function",
+    socket: typeof WebSocket==="function", ok:browser && graphics};
+}
