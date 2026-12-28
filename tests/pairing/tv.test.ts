@@ -55,3 +55,20 @@ for (const game of ["Racing","Boxing","Dodgeball","Penalties"] satisfies SoloGam
     });
   }
 }
+
+test("TV commands refuse stale rosters, guests, display actions and incompatible picks",async ()=>{
+  const {rooms,id,join} = await tv();
+  const {player:a}=await join("Ada");
+  const select=(game:string)=>rooms.manage(id,a.name,game,null,undefined,a.id);
+  await assert.rejects(select("Bowling"),{code:"invalid_game"});
+  await select("Boxing");
+  const {player:b}=await join("Bob");
+  await assert.rejects(join("Cal"),{code:"room_full"});
+  await assert.rejects(rooms.race(id,a.name,{action:"start",count:1,game:"Boxing"},a.id),{code:"invalid_roster"});
+  await assert.rejects(rooms.race(id,a.name,{action:"answer"},a.id),{code:"invalid_command"});
+  await assert.rejects(rooms.race(id,b.name,{action:"finish"},b.id),{code:"not_tv_host"});
+  await select("Racing");
+  await join("Cal");
+  await assert.rejects(select("Penalties"),{code:"too_many_players"});
+  await assert.rejects(rooms.race(id,a.name,{action:"start",game:"Boxing"},a.id),{code:"game_changed"});
+});
