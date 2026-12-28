@@ -17,6 +17,12 @@ export function Lounge({room,invite,seconds,busy,error,offline,renew,end}:Props)
   const game=room.game && room.game!=="Bowling" ? tvGames[room.game] : null;
   const count=room.players.length;
   const full=count===(game?.capacity ?? 4);
+  const details = [
+    room.game==="Racing" && trackNames[room.track ?? "keys"],
+    room.game==="Racing" && room.laps+" lap"+(room.laps===1?"":"s"),
+    room.game==="Boxing" && (room.boxingRounds===1?"1 round":"Best of "+room.boxingRounds),
+    game && (count===1 || (room.game==="Dodgeball" && count<4)) && room.tv?.level+" CPU",
+  ].filter(Boolean).join(" · ");
   const status=!count ? "The first phone to join runs the room." :
     room.players.every(p=>p.ready) ? "Everyone is ready. Start from the host phone." :
     game ? "Pick your bot and ready up on your phone." : "Choose a game on the host phone.";
@@ -28,16 +34,16 @@ export function Lounge({room,invite,seconds,busy,error,offline,renew,end}:Props)
           <button disabled={busy} onClick={end}>Disconnect everyone</button>
         </div>
       </div>
-    </section> : <section className="tv-stage">
+    </section> : <section className="tv-stage" data-full={full}>
+      {game && <div aria-hidden="true" key={game.image} className="tv-scene"
+        style={{backgroundImage:"url(/previews/"+game.image+".jpg)"}}/>}
       <div className="tv-lineup">
         <h1>{game ? <>{game.name}<span>.</span></> : count ? <>You’re <span>in.</span></> : <>Scan to<br/><span>play.</span></>}</h1>
         {!count ? <p>Point your camera at the QR code. Or open <strong>{new URL(invite.joinUrl).host}/join</strong> and enter the eight digits.</p> :
-          <><p>{room.game==="Racing" && trackNames[room.track ?? "keys"]+" · "+room.laps+" lap"+(room.laps===1?"":"s")}
-          {room.game==="Boxing" && (room.boxingRounds===1?"1 round":"Best of "+room.boxingRounds)}
-          {game && (count===1 || (room.game==="Dodgeball" && count<4)) && <strong> {room.tv?.level} CPU</strong>}</p>
+          <>{details && <p>{details}</p>}
           <Roster room={room}/></>}
       </div>
-      {full ? <div className="tv-preview" style={{backgroundImage:"url(/previews/"+(game?.image ?? "racing")+".jpg)"}}><b>Room full</b></div> :
+      {!full &&
         <Ticket {...{invite,seconds,busy,renew}}/>}
     </section>}
     <div className="tv-status" role="status">{offline?<><WifiOff/>Reconnecting to the room…</>:error || <><Smartphone/>{status}</>}</div>
