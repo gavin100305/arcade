@@ -5,6 +5,7 @@ import type { Session } from "../lobby/session";
 import { tvGames } from "./catalogue";
 import { Frame } from "./frame";
 import { Roster } from "./roster";
+import { SignalArt } from "./signal";
 import { Ticket } from "./ticket";
 
 type Props = {
@@ -23,7 +24,7 @@ export function Lounge({room,invite,seconds,busy,error,offline,renew,end}:Props)
     room.game==="Boxing" && (room.boxingRounds===1?"1 round":"Best of "+room.boxingRounds),
     game && (count===1 || (room.game==="Dodgeball" && count<4)) && room.tv?.level+" CPU",
   ].filter(Boolean).join(" · ");
-  const status=!count ? "The first phone to join runs the room." :
+  const status=!count ? "First phone hosts. Friends scan the same code to join." :
     room.players.every(p=>p.ready) ? "Everyone is ready. Start from the host phone." :
     game ? "Pick your bot and ready up on your phone." : "Choose a game on the host phone.";
   return <Frame actions={!confirm && <button className="tv-tool" data-back onClick={()=>ask(true)}><LogOut/>End room</button>}>
@@ -37,9 +38,10 @@ export function Lounge({room,invite,seconds,busy,error,offline,renew,end}:Props)
     </section> : <section className="tv-stage" data-full={full}>
       {game && <div aria-hidden="true" key={game.image} className="tv-scene"
         style={{backgroundImage:"url(/previews/"+game.image+".jpg)"}}/>}
-      <div className="tv-lineup">
-        <h1>{game ? <>{game.name}<span>.</span></> : count ? <>You’re <span>in.</span></> : <>Scan to<br/><span>play.</span></>}</h1>
-        {!count ? <p>Point your camera at the QR code. Or open <strong>{new URL(invite.joinUrl).host}/join</strong> and enter the eight digits.</p> :
+      <div className="tv-lineup" data-invite={!count}>
+        {!count && <SignalArt/>}
+        <h1>{game ? <>{game.name}<span>.</span></> : count ? <>You’re <span>in.</span></> : <>Scan to <span>play.</span></>}</h1>
+        {!count ? <p>Scan the code with your phone’s camera, or open the link and enter the eight digits.</p> :
           <>{details && <p>{details}</p>}
           <Roster room={room}/></>}
       </div>

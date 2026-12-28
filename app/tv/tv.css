@@ -14,7 +14,7 @@
 .tv-bar,.tv-tool,.tv-bar b,.tv-primary,.tv-actions { display:flex; align-items:center; gap:.6em; }
 .tv-bar .wordmark { margin-right:auto; font-size:1.9em; }
 .tv-bar b { font-size:.48em; font-weight:750; letter-spacing:0; border:2px solid currentColor; border-radius:.55em; padding:.2em .42em; gap:.3em; }
-.tv-shell svg:not(.tv-crew svg) { width:1.15em; height:1.15em; flex:none; }
+.tv-shell svg:not(.tv-crew svg,.tv-signal svg) { width:1.15em; height:1.15em; flex:none; }
 .tv-tool { border-radius:3em; font-size:.92em; font-weight:700; background:var(--card); border:1px solid var(--border); padding:.7em 1.15em; }
 .tv-shell :is(a,button):focus { outline:.18em solid var(--foreground); outline-offset:.22em; }
 .tv-shell :is(a,button):hover { transform:translateY(-2px); }
@@ -86,4 +86,12 @@
 @media(prefers-reduced-motion:no-preference) {
   .tv-scene { animation:tv-fade .6s ease-out; }
   @keyframes tv-fade { from { opacity:0; transform:scale(.92); } }
+}
+.tv-lineup[data-invite=true] { text-align:center; }
+.tv-lineup[data-invite=true] h1 { font-size:min(6.5vw,11.5vh); }
+.tv-lineup[data-invite=true] p { max-width:24em; margin:1em auto 0; }
+.tv-shell .tv-status { justify-content:center; }
+@media(max-aspect-ratio:6/5) {
+  .tv-lineup[data-invite=true] h1 { font-size:10vw; }
+  .tv-signal { font-size:3vw; height:24vw; }
 }
