@@ -840,6 +840,15 @@ export class PairingRooms {
       if (!screen) {
         throw new PairingError(410, "invite_expired", "This invite is no longer valid. Ask the host for a new QR code.");
       }
+      if (open.tv) {
+        if ((open.game === "Boxing" || open.game === "Penalties") && open.players.length >= 2)
+          throw new PairingError(409, "room_full", "This game has two players already.");
+        const identity: Host = { name, ...(profile ?? {avatar: "wave", expression: "Calm"}) };
+        const seat = addSeat(open, 1, open.players.length ? "guest" : "host", identity);
+        if (seat.seat === "host") open.host = identity;
+        pairSeat(open, seat, tokenHash, profile);
+        return { next: open, value: { player: playerView(seat), created: true, lobby: roomView(open, seat.id) } };
+      }
       if (open.seated) {
         const seat = open.players.find(p => !p.cpu && p.screen === screen && !p.paired && (!seatId || seatId === p.id));
         if (!seat) throw new PairingError(409, "screen_full", "Add a player on this laptop before pairing another phone.");
