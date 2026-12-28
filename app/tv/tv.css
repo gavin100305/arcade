@@ -53,7 +53,7 @@
 .tv-lineup { min-width:0; }
 .tv-lineup:has(ul) h1 { font-size:3em; }
 .tv-lineup:has(ul) p { margin:.5em 0; }
-.tv-page button:focus-visible { outline:4px solid #ffe04b; outline-offset:4px; box-shadow:0 0 0 9px #201b18; }
+[data-arcade-tv] :is(.tv-page,.couch-race,.db-play,.bout) button:focus-visible { outline:4px solid #ffe04b; outline-offset:4px; box-shadow:0 0 0 9px #201b18; }
 .tv-roster { display:flex; gap:1vw; margin-top:1.3em; justify-content:center; }
 .tv-roster li { flex:1; min-width:0; max-width:23vw; }
 .tv-actor { isolation:isolate; position:relative; height:min(27vh,19vw); margin-bottom:.5em; }
