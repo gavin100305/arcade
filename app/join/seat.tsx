@@ -46,12 +46,13 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
   const me = room?.players.find(p => p.id === membership.playerId);
 
   const watcher = useRef<ReturnType<typeof watchLobby> | null>(null);
+  const pendingFinish = useRef(false);
   const pending = useRef<AbortController | null>(null);
   useEffect(() => {
     const current = watcher.current = watchLobby(endpoint, membership.bearer, data => {
       if (data.race) {
         // Never let a late pick response replace a running controller.
-        if (pending.current) {
+        if (pending.current && !pendingFinish.current) {
           pending.current.abort();
           pending.current = null;
           setBusy(false);
@@ -59,7 +60,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
         showRemote(true);
         rename(false);
         setTesting(null);
-        setError("");
+        if (!pendingFinish.current) setError("");
       } else setTesting(prev=>prev===data.game?prev:null);
       setRoom(previous => JSON.stringify(previous) === JSON.stringify(data) ? previous : data);
       setError(prev => prev === "Reconnecting…" ? "" : prev);
@@ -74,6 +75,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
 
   async function choose(bot?: Avatar, ready?: boolean, name?: string, command?:Record<string,unknown>) {
     if (busy || pending.current || !room) return;
+    pendingFinish.current = command?.action==="finish";
     const request = pending.current = new AbortController();
     const timeout = window.setTimeout(() => request.abort(), 6000);
     setBusy(true);
@@ -105,7 +107,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
   }
   if (host && room && me && remote && !room.race && !testing)
     return <TVPanel {...{room,me,error,busy,send}} pick={choose} close={()=>showRemote(false)}/>;
-  const menu = host && room?.race && <TVExit key={room.race.id} race={room.race.id} {...{send,busy,error}}/>;
+  const menu = host && room?.race && <TVExit key={"tv-"+room.race.id} race={room.race.id} {...{send,busy,error}}/>;
   if(room?.game==="Penalties"&&me&&(room.race?.shootout||testing==="Penalties"))return <>{menu}<PhonePenalties
     offline={error==="Reconnecting…"} key={room.race?.id??"tutorial"} board={room.race?.shootout} race={room.race?.id} endpoint={endpoint} bearer={membership.bearer}
     index={room.players.indexOf(me)} name={me.name} refresh={()=>watcher.current?.refresh()} close={()=>setTesting(null)}/></>;
