@@ -354,6 +354,10 @@ export class PairingRooms {
     throw new PairingError(503, "room_busy", "The room is busy. Try again.");
   }
 
+  createTV(origin: string) {
+    return this.create(4, origin, "Couch", undefined, false, undefined, undefined, undefined, true);
+  }
+
   async create(capacity: number, origin: string, mode: Mode = "Hybrid", host?: Host, seated = false, solo?: SoloGame | true, track?: Race["track"], initialGame?: SoloGame, tv = false) {
     const hostToken = createToken();
     const hostHash = digest(hostToken);

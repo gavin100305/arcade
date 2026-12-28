@@ -5,6 +5,7 @@ import { handlePairing, json, pairingOrigin, readJson, roomCapacity, rooms } fro
 export function POST(request: Request) {
   return handlePairing(async () => {
     const body = await readJson(request);
+    if (body.tv === true) return json(await rooms().createTV(pairingOrigin(request)), 201);
     if (body.solo !== undefined) {
       if (body.solo !== true && body.solo !== "Penalties" && body.solo !== "Racing" && body.solo !== "Boxing" && body.solo !== "Dodgeball")
         throw new PairingError(400, "invalid_game", "Choose a supported solo game.");

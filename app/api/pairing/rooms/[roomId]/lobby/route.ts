@@ -31,6 +31,13 @@ async function player(request: Request, { params }: Context) {
     const room = requireId((await params).roomId);
     const id = requireId(new URL(request.url).searchParams.get("player") ?? "");
     const patch = request.method === "POST" ? await readJson(request) : undefined;
+    if (patch?.tv === true) {
+      const token = bearerToken(request);
+      if (patch.action === "select" || patch.action === "remove")
+        return json(await rooms().manage(room, token, patch.action === "select" ? patch.game : undefined,
+          patch.action === "remove" ? patch.remove : undefined, undefined, id));
+      return json(await rooms().race(room, token, patch, id));
+    }
     return json(await rooms().playerLobby(room, id, bearerToken(request), patch));
   });
 }
