@@ -2,12 +2,10 @@ import { TvMinimal, Maximize, Minimize } from "lucide-react";
 import { useState, useEffect, type ReactNode } from "react";
 
 export function Frame({children,actions}:{children:ReactNode;actions?:ReactNode}) {
-  const [full,setFull]=useState(false);
-  const [supported,setSupported]=useState(false);
+  const [full,setFull]=useState(()=>!!document.fullscreenElement);
+  const [supported,setSupported]=useState(()=>!!document.fullscreenEnabled);
   useEffect(()=>{
     const update=()=>setFull(!!document.fullscreenElement);
-    update();
-    setSupported(!!document.fullscreenEnabled);
     document.addEventListener("fullscreenchange",update);
     return ()=>document.removeEventListener("fullscreenchange",update);
   },[]);
