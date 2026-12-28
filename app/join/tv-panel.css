@@ -39,3 +39,9 @@
 .tv-quit-panel h2 { font:740 26px/1.1 var(--arcade-font-display); letter-spacing:-.04em; }
 .tv-quit-panel button { width:100%; margin-top:12px; min-height:48px; border-radius:30px; background:var(--brand-lemon); color:#171513; }
 .tv-quit-panel button+button { background:transparent; color:var(--signal); }
+/* The court uses the entire bottom edge for throw styles. Its header
+   leaves a gap between team status and the target buttons. */
+.db-pad ~ .tv-quit, body:has(.db-pad) .tv-quit { top:4%; bottom:auto; }
+@media(orientation:portrait) {
+  body:has(.db-pad) .tv-quit { left:auto; right:4%; top:50%; transform:translate(15%,-50%) rotate(90deg); }
+}
