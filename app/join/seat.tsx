@@ -1,3 +1,4 @@
+import { TVPanel } from "./tv-panel";
 import { RoomName } from "../lobby/room-name";
 import { Pencil } from "lucide-react";
 import {PhonePenalties} from "../penalties/pad";
@@ -34,6 +35,7 @@ function TrainingButton({ game, start }: { game: Game; start: () => void }) {
 
 export function Seat({ membership, disconnected, initial }: { initial?: Lobby; membership: Membership; disconnected: () => void }) {
   useLandscapeController();
+  const [remote,showRemote]=useState(true);
   const [renaming, rename] = useState(false);
   const [testing,setTesting]=useState<Lobby["game"]>(null);
   const [room, setRoom] = useState<Lobby | undefined>(initial);
@@ -53,6 +55,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
           pending.current = null;
           setBusy(false);
         }
+        showRemote(true);
         rename(false);
         setTesting(null);
         setError("");
@@ -68,7 +71,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
     };
   }, [disconnected, endpoint, membership.bearer]);
 
-  async function choose(bot?: Avatar, ready?: boolean, name?: string) {
+  async function choose(bot?: Avatar, ready?: boolean, name?: string, command?:Record<string,unknown>) {
     if (busy || pending.current || !room) return;
     const request = pending.current = new AbortController();
     const timeout = window.setTimeout(() => request.abort(), 6000);
@@ -77,7 +80,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
     try {
       const response = await fetch(endpoint, {
         method: "POST", signal: request.signal, headers: { Authorization: "Bearer " + membership.bearer, "Content-Type": "application/json" },
-        body: JSON.stringify(name ? { action:"rename", name } : bot ? { game: room.game, bot, ready } : { action: "wave" }),
+        body: JSON.stringify(command ?? (name ? { action:"rename", name } : bot ? { game: room.game, bot, ready } : { action: "wave" })),
       });
       const data = await response.json();
       if (request !== pending.current) return;
@@ -95,6 +98,12 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
     }
   }
 
+  const host = !!room?.tv && me?.seat==="host";
+  function send(action:string,options?:Record<string,unknown>) {
+    void choose(undefined,undefined,undefined,{tv:true,game:room?.game,action,...options});
+  }
+  if (host && room && me && remote && !room.race && !testing)
+    return <TVPanel {...{room,me,error,busy,send}} pick={choose} close={()=>showRemote(false)}/>;
   if(room?.game==="Penalties"&&me&&(room.race?.shootout||testing==="Penalties"))return <PhonePenalties
     offline={error==="Reconnecting…"} key={room.race?.id??"tutorial"} board={room.race?.shootout} race={room.race?.id} endpoint={endpoint} bearer={membership.bearer}
     index={room.players.indexOf(me)} name={me.name} refresh={()=>watcher.current?.refresh()} close={()=>setTesting(null)}/>;
@@ -112,10 +121,11 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
     <div className="seat">
     {!room && <p className="seat-pending" role="status"><Gamepad2 size={22}/>{error || "Connecting to the lobby…"}</p>}
     {room && <>
+      {host ? <button className="tv-open" onClick={()=>showRemote(true)}>TV menu</button> :
       <div className="controller-game">
         <strong>{room.game==="Racing" ? trackNames[room.track ?? "keys"] : gameName ?? "Waiting for host"}{room.game==="Racing" && ` · ${room.laps ?? 1} ${(room.laps ?? 1)===1?"lap":"laps"}`}{room.game==="Boxing" && (room.boxingRounds===1 ? " · 1 round" : " · Best of "+(room.boxingRounds ?? 3))}{me?.team && <> · Team {me.team}</>}</strong>
         <span aria-live="polite">{room.players.filter(p=>p.ready).length}/{room.players.length} ready</span>
-      </div>
+      </div>}
       <Lineup room={room} focusId={membership.playerId}/>
       <div className="seat-controls">
         {room.game ? <>
