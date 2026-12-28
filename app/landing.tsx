@@ -28,7 +28,7 @@ function Footer({ phone }: { phone: boolean }) {
           <nav className="footer-links" aria-label="Footer">
             {phone ? <Link href="/join">Join room</Link> : <Link href="/games">Game library</Link>}
             <a href="#how">How to play</a>
-            <a href="#games">Highlights</a>
+            {phone ? <a href="#games">Highlights</a> : <Link href="/tv" prefetch={false}>Play on TV</Link>}
             {phone ? <a href="#players">Meet the bots</a> : <Link href="/profile">My profile</Link>}
           </nav>
           <div className="footer-tools tools">
