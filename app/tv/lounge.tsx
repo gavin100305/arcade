@@ -5,7 +5,7 @@ import type { Session } from "../lobby/session";
 import { tvGames } from "./catalogue";
 import { Frame } from "./frame";
 import { Roster } from "./roster";
-import { SignalArt } from "./signal";
+import { Pair } from "./pair";
 import { Ticket } from "./ticket";
 
 type Props = {
@@ -35,15 +35,13 @@ export function Lounge({room,invite,seconds,busy,error,offline,renew,end}:Props)
           <button disabled={busy} onClick={end}>Disconnect everyone</button>
         </div>
       </div>
-    </section> : <section className="tv-stage" data-full={full}>
+    </section> : !count ? <Pair {...{invite,seconds,busy,renew}}/> : <section className="tv-stage" data-full={full}>
       {game && <div aria-hidden="true" key={game.image} className="tv-scene"
         style={{backgroundImage:"url(/previews/"+game.image+".jpg)"}}/>}
-      <div className="tv-lineup" data-invite={!count}>
-        {!count && <SignalArt/>}
-        <h1>{game ? <>{game.name}<span>.</span></> : count ? <>You’re <span>in.</span></> : <>Scan to <span>play.</span></>}</h1>
-        {!count ? <p>Scan the code with your phone’s camera, or open the link and enter the eight digits.</p> :
-          <>{details && <p>{details}</p>}
-          <Roster room={room}/></>}
+      <div className="tv-lineup">
+        <h1>{game ? <>{game.name}<span>.</span></> : <>You’re <span>in.</span></>}</h1>
+        {details && <p>{details}</p>}
+        <Roster room={room}/>
       </div>
       {!full &&
         <Ticket {...{invite,seconds,busy,renew}}/>}

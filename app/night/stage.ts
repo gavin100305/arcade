@@ -6,8 +6,9 @@ export type Stage = {
 };
 
 export function mount(canvas: HTMLCanvasElement, build: (scene: T.Scene, camera: T.OrthographicCamera) => Stage) {
+  const tv = canvas.hasAttribute("data-greeters");
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.65));
+  renderer.setPixelRatio(tv ? 1 : Math.min(window.devicePixelRatio, 1.65));
   const scene = new T.Scene();
   const camera = new T.OrthographicCamera(-5, 5, 4, -4, .1, 65);
   const key = new T.DirectionalLight(0xffedda, 2.35);
@@ -23,6 +24,7 @@ export function mount(canvas: HTMLCanvasElement, build: (scene: T.Scene, camera:
     if (!visible || document.hidden) return;
     // The final hero beat is stacked behind the opening characters.
     if (canvas.hasAttribute("data-hero") && getComputedStyle(canvas.parentElement!).opacity === "0") return;
+    if (tv && now - previous < 1000/25 && !reduced.matches) { draw(); return; }
     const delta = Math.min(.05, (now - previous) / 1000);
     previous = now;
     time += delta;
@@ -42,6 +44,7 @@ export function mount(canvas: HTMLCanvasElement, build: (scene: T.Scene, camera:
   const resize = new ResizeObserver(() => {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
+    if (tv) renderer.setPixelRatio(Math.min(1,Math.sqrt(600000/(w*h))));
     renderer.setSize(w, h, false);
     const width = Math.max(10, 8 * w / h);
     camera.left = -width / 2;
