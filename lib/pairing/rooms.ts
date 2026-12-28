@@ -207,6 +207,12 @@ function signal(data:Record<string,unknown>):Signal {
     throw new PairingError(400,"invalid_signal","Invalid controller connection.");
   return {nonce,sdp};
 }
+function requireTVHost(room: OpenRoom, id: string, hash: string) {
+  const player = requirePlayer(room, id, hash);
+  if (!room.tv || !player.paired || player.seat !== "host")
+    throw new PairingError(403, "not_tv_host", "Only the TV host can do that.");
+}
+
 function unlocked(room:OpenRoom){
   if(room.race)throw new PairingError(409,"race_active","Return to the lobby before editing players.");
 }
@@ -650,11 +656,12 @@ export class PairingRooms {
     });
   }
 
-  async manage(id: string, host: string, game: unknown, remove: unknown, teamLayout?: unknown) {
+  async manage(id: string, host: string, game: unknown, remove: unknown, teamLayout?: unknown, remote?: string) {
     return this.update(id, room => {
       const open = requireOpen(room);
       const hostHash = digest(host);
-      if (typeof remove === "string" && teamLayout === undefined && open.mode === "Hybrid") {
+      if (remote !== undefined) requireTVHost(open, remote, hostHash);
+      else if (typeof remove === "string" && teamLayout === undefined && open.mode === "Hybrid") {
         const screen = localScreen(open, host);
         const guest = open.players.find(player => player.id === remove);
         if (screen !== 1 && (guest?.seat !== "guest" || guest.screen !== screen)) {
@@ -682,7 +689,9 @@ export class PairingRooms {
         }
         next = { ...open, players: open.players.filter(p => p.id !== remove) };
         if (target && hybridTeamGame(next)) resetLineupTeams(next);
-      } else if (validGame(game) && (!open.solo || game !== "Bowling")) {
+      } else if (validGame(game) && (!(open.solo || open.tv) || game !== "Bowling")) {
+        if (open.tv && (game === "Boxing" || game === "Penalties") && open.players.length > 2)
+          throw new PairingError(409, "too_many_players", "Choose a four-player game or remove guests first.");
         if (open.game === game) return { value: roomView(open) };
         next = { ...open, game, players: open.players.map(p => ({ ...p, bot: undefined, manual: false, ready: false })) };
         resetLineupTeams(next);
