@@ -61,3 +61,4 @@
 .tv-lineup:has(ul) p { margin:.5em 0; }
 .tv-preview { background-size:cover; background-position:center; aspect-ratio:16/10; border-radius:1.8em; border:.4em solid #201d1b; display:flex; align-items:flex-end; padding:1em; }
 .tv-preview b { background:#ffe04b; color:#191715; padding:.45em .9em; border-radius:3em; }
+.tv-page button:focus-visible { outline:4px solid #ffe04b; outline-offset:4px; box-shadow:0 0 0 9px #201b18; }

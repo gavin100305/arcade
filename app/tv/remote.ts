@@ -12,7 +12,7 @@ export function remoteKey(key:string, code:number) {
 export function useRemote() {
   useEffect(()=>{
     const controls = () => Array.from(document.querySelectorAll<HTMLElement>(
-      'dialog[open] button:enabled, .tv-shell button:enabled, .tv-shell a[href]'
+      'dialog[open] button:enabled, .tv-page button:enabled, .tv-page a[href]'
     )).filter(node=>node.getClientRects().length && (!document.querySelector("dialog[open]") || node.closest("dialog[open]")));
     function navigate(e:KeyboardEvent) {
       const key=remoteKey(e.key,e.keyCode);
@@ -20,12 +20,17 @@ export function useRemote() {
       const choices=controls();
       if (!choices.length) return;
       const index=choices.indexOf(document.activeElement as HTMLElement);
-      const target=key==="back" ? choices.find(n=>n.hasAttribute("data-back")) :
+      if (key==="ok" && index<0 && !document.querySelector(".tv-shell")) {
+        e.preventDefault();
+        choices[0].focus();
+        return;
+      }
+      const target=key==="back" ? choices.find(n=>n.hasAttribute("data-back")) ?? choices.find(n=>/^Pause|^Resume/.test(n.getAttribute("aria-label") ?? "")) :
         key==="ok" ? choices[Math.max(index,0)] :
         choices[index<0 ? 0 : (index+(key==="prev"?-1:1)+choices.length)%choices.length];
       if (!target) return;
       e.preventDefault();
-      e.stopPropagation();
+      e.stopImmediatePropagation();
       target.focus();
       if ((key==="ok" || key==="back") && !e.repeat) target.click();
     }
