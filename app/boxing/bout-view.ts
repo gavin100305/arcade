@@ -1,4 +1,5 @@
 import { knockdownPose, withdraw } from "./knockdown";
+import { onTV, tvPixels } from "../tv/graphics";
 import { renderScale } from "../render-scale";
 import { relative, ringsideYaw } from "./footwork";
 import { tension } from "./ropes";
@@ -18,8 +19,9 @@ export function boutView(
   canvas: HTMLCanvasElement | OffscreenCanvas,
   ids: Boxer[],
   pixelRatio: number,
+  tv = onTV(),
 ) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !tv });
   const quality = renderScale();
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(40, 1, 0.1, 80);
@@ -49,7 +51,7 @@ export function boutView(
   const resize = (w = width, h = height) => {
     width = w;
     height = h;
-    const density = quality.ratio(w, h, Math.min(1.5, pixelRatio), 1920 * 1080);
+    const density = quality.ratio(w, h, Math.min(1.5, pixelRatio), tv ? tvPixels : 1920 * 1080);
     renderer.setDrawingBufferSize(w, h, density);
     camera.aspect = w / h;
     camera.fov = Math.max(

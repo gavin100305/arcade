@@ -1,3 +1,4 @@
+import { onTV } from "../tv/graphics";
 import type { boutView } from "./bout-view";
 import type { DisplayMessage } from "./display.worker";
 import type { Boxer } from "./walkout";
@@ -71,7 +72,7 @@ function threaded(
         {
           canvas: surface,
           ids,
-          ratio: devicePixelRatio,
+          ratio: devicePixelRatio, tv: onTV(),
         } satisfies DisplayMessage,
         [surface],
       );
