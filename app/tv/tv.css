@@ -50,3 +50,9 @@
 .tv-code { font:750 2.8em/1.25 var(--display); letter-spacing:.035em; font-variant-numeric:tabular-nums; }
 .tv-ticket .tv-tool { color:#201b18; background:#ffe04b; }
 @media(max-aspect-ratio:6/5) { .tv-ticket { width:min(75vw,48vh); } }
+.tv-roster li { display:flex; align-items:center; gap:.6em; padding:.44em 0; border-bottom:1px solid var(--border); }
+.tv-roster b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tv-roster img { width:2.7em; border-radius:50%; background:#ffe04b; }
+.tv-roster span { display:flex; align-items:center; gap:.2em; font-weight:700; color:var(--muted-foreground); margin-left:auto; }
+.tv-roster span svg { color:#25ad76; }
+.tv-roster li > svg { color:var(--primary); }
