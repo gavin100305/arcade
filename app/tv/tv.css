@@ -98,3 +98,20 @@
 }
 .tv-ticket small { font-variant-numeric:tabular-nums; color:#695f55; margin-top:.45em; font-size:.82em; }
 @media(max-aspect-ratio:6/5) { .tv-ticket > div:not(.tv-code) { font-size:1em; } .tv-ticket { width:min(75vw,48vh); } }
+[data-arcade-tv] .tv-links {
+  display:grid; grid-template-columns:1.15fr 1fr; gap:5vw; align-items:center; width:88vw;
+  font:600 min(1.7vw,3vh)/1.4 var(--arcade-font-body); color:#fff; text-align:center;
+}
+.tv-links .tv-signal { margin-bottom:2vh; }
+.tv-links small { color:#ffe04b; font-weight:750; }
+.tv-links h2 { font:750 2.7em/1 var(--arcade-font-display); letter-spacing:-.05em; margin:.22em 0; }
+.tv-links h2 span { color:#ff6967; }
+.tv-links p { color:#e6e3df; max-width:26em; margin:auto; }
+.tv-links li { display:flex; align-items:center; text-align:left; gap:.9em; padding:.58em; border-bottom:1px solid #ffffff36; }
+.tv-links li img { width:3.1em; height:3.1em; border-radius:50%; background:#ffdf56; }
+.tv-links li div { min-width:0; }
+.tv-links li b,.tv-links li span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tv-links li span { font-size:.86em; color:#ffde63; }
+.tv-links li > svg { flex:none; margin-left:auto; width:1.35em; height:1.35em; color:#ffde63; }
+.tv-links li[data-linked=true] :is(span,svg) { color:#80f2b5; }
+[data-arcade-tv] .link-curtain { background:#120f0dd9; }
