@@ -1,3 +1,4 @@
+import { onTV } from "../tv/graphics";
 import { PerspectiveCamera, Vector3 } from "three";
 import { stage, type Setup } from "./stage";
 import { gameCamera } from "./court";
@@ -5,6 +6,7 @@ import { labels, drawLabels } from "./tags";
 import type { Rally } from "./rally";
 export function display(root: HTMLDivElement, overlay: HTMLCanvasElement, ids?: Setup["ids"]) {
   const setup: Setup = {
+    tv: onTV(),
     reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
     ids,
     length: 20,

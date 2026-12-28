@@ -5,6 +5,7 @@ import * as T from "three";
 import { defaults, grip, pose } from "../characters/pose";
 import { buildRobot } from "../characters/robot";
 import { paint } from "../track/kit";
+import { tvPixels } from "../tv/graphics";
 import { renderScale } from "../render-scale";
 import { ballRadius, craneCamera, gameCamera, introCamera, marks, type Length, type Formation } from "./court";
 import { teams } from "./floor";
@@ -16,6 +17,7 @@ export const shots = ["Broadcast", "Floor", "Gold gate", "Crimson gate", "Crane"
 export type Shot = (typeof shots)[number];
 export type Athlete = (typeof import("../profile/guest").teams.Dodgeball)[number];
 export type Setup = {
+  tv?: boolean;
   reduced?: boolean;
   ids?: Athlete[];
   length: Length;
@@ -250,9 +252,10 @@ export function stage(
   overlay?: HTMLCanvasElement,
   size?: { width: number; height: number; ratio: number },
 ) {
+  const pixels = setup.tv ? tvPixels : 2300000;
   const renderer = new T.WebGLRenderer({
     canvas,
-    antialias: true,
+    antialias: !setup.tv,
     alpha: false,
     powerPreference: "high-performance",
   });
@@ -278,7 +281,7 @@ export function stage(
   const broadcast = new T.PerspectiveCamera();
 
   light.castShadow = true;
-  light.shadow.mapSize.set(1024, 1024);
+  light.shadow.mapSize.setScalar(setup.tv ? 512 : 1024);
   Object.assign(light.shadow.camera, { left: -14, right: 14, top: 13, bottom: -13, near: 0.2, far: 36 });
   light.shadow.camera.updateProjectionMatrix();
   light.shadow.bias = -0.0006;
@@ -293,8 +296,8 @@ export function stage(
     dirty = true;
     renderer.setPixelRatio(
       full
-        ? scale.ratio(width, height, size?.ratio ?? window.devicePixelRatio, 2300000)
-        : 0.68 * Math.min(1, Math.sqrt(2300000 / (width * height))),
+        ? scale.ratio(width, height, size?.ratio ?? window.devicePixelRatio, pixels)
+        : 0.68 * Math.min(1, Math.sqrt(pixels / (width * height))),
     );
     renderer.setSize(width, height, false);
     gameCamera(broadcast, setup.length, width / height);
