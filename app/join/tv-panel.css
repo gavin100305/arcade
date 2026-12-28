@@ -45,3 +45,21 @@
 @media(orientation:portrait) {
   body:has(.db-pad) .tv-quit { left:auto; right:4%; top:50%; transform:translate(15%,-50%) rotate(90deg); }
 }
+.tv-panel { background:radial-gradient(ellipse at 87% 5%,#ffd53318,transparent 48%),var(--background); }
+.tv-panel .seat-bots { display:flex; justify-content:center; }
+.tv-panel .seat-bots button { flex:1; min-width:0; max-width:66px; }
+.tv-panel .tv-options label { flex:1 1 max-content; }
+@media (max-aspect-ratio:6/5) {
+  .tv-panel .channels button { aspect-ratio:1.28; }
+  .tv-panel .tv-options select { font-size:16px; }
+  .tv-picks { gap:18px; }
+}
+@media (max-height:430px) and (orientation:landscape) {
+  .tv-panel { padding-block:4px; }
+  .tv-panel-bar { margin-bottom:3px; }
+  .tv-panel .channels button { aspect-ratio:1.62; }
+  .tv-panel .tv-panel-bar button { min-height:42px; }
+  .tv-picks { gap:8px; }
+  .tv-panel .seat-bots button { max-width:14vh; }
+  .tv-panel .join-primary,.tv-guest-list button { min-height:42px; }
+}
