@@ -582,11 +582,12 @@ export class PairingRooms {
         }
         let cpuLevel: Race["cpuLevel"];
         if(open.game==="Dodgeball"){
-          if (body.cpuLevel !== undefined) {
-            cpuLevel = cpuDifficulty(body.cpuLevel);
+          const fillTV = open.tv && open.players.length < 4;
+          if (fillTV || (!open.tv && body.cpuLevel !== undefined)) {
+            cpuLevel = open.tv?.level ?? cpuDifficulty(body.cpuLevel);
             if (!cpuLevel) throw new PairingError(400,"invalid_level","Choose a CPU difficulty.");
             const reserves = courtReserves(roomView(open).players);
-            if (!open.seated || open.solo || open.capacity !== 4 || !reserves.length || body.cpuCount !== reserves.length)
+            if ((!open.seated && !open.tv) || open.solo || open.capacity !== 4 || !reserves.length || (!open.tv && body.cpuCount !== reserves.length))
               throw new PairingError(409,"invalid_roster","Check the current teams before adding CPUs.");
             for (const reserve of reserves) {
               const player = addSeat(open, 1, "guest");
