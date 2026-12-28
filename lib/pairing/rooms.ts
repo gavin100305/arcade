@@ -886,6 +886,19 @@ export class PairingRooms {
     await this.update(id, (room) => {
       const open = requireOpen(room);
       const player = requirePlayer(open, playerId, tokenHash);
+      if (open.tv) {
+        endMatch(open);
+        open.players = open.players.filter(p => p.id !== player.id);
+        const successor = open.players[0];
+        if (successor) {
+          successor.seat = "host";
+          open.host = { ...(successor.profile ?? hostProfile(null)), name: successor.name };
+        } else {
+          delete open.host;
+          delete open.game;
+        }
+        return { next: open, value: undefined };
+      }
       if (player.seat) {
         endMatch(open);
         player.paired = false;
