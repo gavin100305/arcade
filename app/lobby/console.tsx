@@ -1,4 +1,5 @@
 "use client";
+import { Lounge } from "../tv/lounge";
 import { ArcadeLoader } from "../arcade-loader";
 import { soloHref } from "../games/solo";
 import { recordMatch } from "../games/history";
@@ -255,6 +256,8 @@ export function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Ses
     endpoint={url.replace(/\/display$/, "")+"/lobby"} bearer={"hostToken" in session ? session.hostToken : session.displayToken}
     rematch={()=>void change("manage",{action:"rematch",race:room.race?.id})} error={error} busy={busy}
     exit={()=>void change("manage",{action:"finish",race:room.race?.id})}/>;
+  if (room.tv) return <Lounge {...{room,invite,seconds,busy,error,offline}}
+    renew={()=>void change("renew")} end={()=>void change("end")}/>;
   return <section className="arena" data-hybrid={hybrid || undefined} aria-label="Game lobby">
     <Lineup room={room} screen={here} focusId={compact ? primary?.id : undefined}
       edit={editPlayer} invite={()=>setPanel("add")} remove={!busy ? setPanel : undefined} canRemove={canRemove}/>
