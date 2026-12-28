@@ -1,0 +1,44 @@
+@import "./crew.css";
+@supports not (color:light-dark(white,black)) {
+  :root[data-arcade-tv] {
+    --background:#faf9f7; --foreground:#1c1917; --muted-foreground:#59544e;
+    --card:#fff; --border:#ddd7d0; --signal:#b0242c; --primary:#735600;
+  }
+  :root.dark[data-arcade-tv] {
+    --background:#111010; --foreground:#f8f5f1; --muted-foreground:#beb8af;
+    --card:#1e1b18; --border:#3b3530; --signal:#ff6969; --primary:#ffe04b;
+  }
+}
+.tv-page { min-height:100vh; color:var(--foreground); background-color:var(--background); }
+.tv-shell { display:flex; flex-direction:column; min-height:100vh; padding:5vh 6vw; font-size:clamp(17px,1.65vw,48px); line-height:1.35; }
+.tv-bar,.tv-tool,.tv-bar b,.tv-primary,.tv-actions { display:flex; align-items:center; gap:.6em; }
+.tv-bar .wordmark { margin-right:auto; font-size:1.9em; }
+.tv-bar b { font-size:.48em; font-weight:750; letter-spacing:0; border:2px solid currentColor; border-radius:.55em; padding:.2em .42em; gap:.3em; }
+.tv-shell svg:not(.tv-crew svg) { width:1.15em; height:1.15em; flex:none; }
+.tv-tool { border-radius:3em; font-size:.92em; font-weight:700; background:var(--card); border:1px solid var(--border); padding:.7em 1.15em; }
+.tv-shell :is(a,button):focus { outline:.18em solid var(--foreground); outline-offset:.22em; }
+.tv-shell :is(a,button):hover { transform:translateY(-2px); }
+.tv-shell button:disabled { opacity:.55; }
+.tv-primary { margin:.5em 0; background:var(--play-fill); color:#1c1917; font:740 1.24em/1.1 var(--display); letter-spacing:-.035em; padding:.85em 1.35em; box-shadow:inset 0 .08em .12em #fff9,0 .14em #c98804; border-radius:3em; }
+.tv-stage { display:grid; grid-template-columns:1fr 1fr; gap:4vw; align-items:center; flex:1; padding:4vh 0; }
+.tv-stage h1 { font:750 4.15em/.97 var(--display); letter-spacing:-.06em; }
+.tv-stage h1 span { color:var(--signal); }
+.tv-stage p { color:var(--muted-foreground); max-width:29em; margin:1.15em 0; }
+.tv-stage strong { color:var(--foreground); }
+.tv-stage [role=alert] { font-weight:700; color:var(--signal); }
+.tv-actions { gap:1.4em; }
+.tv-actions button:not(.tv-primary) { font-weight:700; }
+.tv-status { display:flex; align-items:center; gap:.65em; color:var(--muted-foreground); font-weight:600; font-size:.9em; }
+.tv-status svg { color:var(--foreground); }
+@media (max-aspect-ratio: 6/5) {
+  .tv-stage { grid-template-columns:1fr; padding:6vh 0; }
+  .tv-crew { max-width:52vh; margin:auto; }
+  .tv-stage h1 { font-size:min(12vw,4em); }
+  .tv-bar { flex-wrap:wrap; }
+  .tv-bar .wordmark { font-size:1.45em; }
+  .tv-tool { padding:.6em; font-size:.8em; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .tv-stage { animation:tv-ready .5s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes tv-ready { from { opacity:0; transform:translateY(1.6vh); } }
+}
