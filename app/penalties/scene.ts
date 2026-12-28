@@ -4,6 +4,7 @@ import { defaults, pose } from "../characters/pose";
 import { penaltyPose, type Penalty } from "../characters/penalties";
 import { celebrations } from "../characters/celebrations";
 import { stadium } from "./stadium";
+import { onTV, tvPixels } from "../tv/graphics";
 import { renderScale } from "../render-scale";
 import { teams, type Avatar } from "../profile/guest";
 import { clamp, reach, radius, sample, score, simulate, step, type Aim, type Shootout } from "./kick";
@@ -116,7 +117,8 @@ export function replayTime(age: number, impact: number) {
   return Math.max(-0.23, impact - 1.05) + age * 0.34;
 }
 export function createMatch(canvas: HTMLCanvasElement, ids: Avatar[]) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  const tv = onTV();
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !tv });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(44, 1, 0.04, 1100);
   const arena = stadium(scene),
@@ -139,7 +141,7 @@ export function createMatch(canvas: HTMLCanvasElement, ids: Avatar[]) {
       h = canvas.clientHeight;
     if (!w || !h) return;
     camera.aspect = w / h;
-    renderer.setDrawingBufferSize(w, h, quality.ratio(w, h, Math.min(devicePixelRatio, 1.55), 1800000));
+    renderer.setDrawingBufferSize(w, h, quality.ratio(w, h, Math.min(devicePixelRatio, 1.55), tv ? tvPixels : 1800000));
   }
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
