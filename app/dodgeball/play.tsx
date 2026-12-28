@@ -15,6 +15,7 @@ import { avatarName, teams } from "../profile/guest";
 import { display } from "./display";
 import { clock, rally, step, carrying, type Rally } from "./rally";
 import { drill, keyboard, touchInput } from "./drill";
+import { onTV } from "../tv/graphics";
 import { Connection } from "../couch/connection";
 import { connect } from "./network";
 import { lineup } from "./wire";
@@ -45,6 +46,7 @@ export default function Play({
     link = useRef<ReturnType<typeof connect> | null>(null);
   const skip = useRef(false),
     replay = useRef(false);
+  const [stages,setStages]=useState<string[]>([]);
   const [linkStatus, showLink] = useState(network ? "Connecting" : "");
   const [shot, cut] = useState(network ? 0 : -1);
   const [finished, finish] = useState<Rally>();
@@ -83,7 +85,7 @@ export default function Play({
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let current = -2;
 
-    const net = (link.current = n ? connect(n, s, touch.sample) : null);
+    const net = (link.current = n ? connect(n, s, touch.sample, onTV() ? setStages : undefined) : null);
     const keys = net ? null : keyboard();
     let frame = 0,
       last = 0,
@@ -256,7 +258,7 @@ export default function Play({
       <canvas ref={overlay} />
       {!network?.screen || network.screen === 1 ? <button onClick={exit}>Exit</button> : null}
       <div className="db-score" ref={hud} aria-label="Match score"><b/><span/><b/></div>
-      {linkStatus && network && <Connection game="Dodgeball" players={network.players} reason={linkStatus}/>}
+      {linkStatus && network && <Connection stages={stages} game="Dodgeball" players={network.players} reason={linkStatus}/>}
       {error && <small role="alert">{error}</small>}
       {linkStatus ? null : shot >= 0 ? (
         <>

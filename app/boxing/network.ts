@@ -29,6 +29,7 @@ export function cornerCue(p: Match["players"][number]) {
 export function connect(
   { screen, players, endpoint, bearer, race }: Network,
   state: Match,
+  report?: (stages:string[])=>void,
 ) {
   const remote = screen !== 1,
     keyboard = players.map((p) => !!p.cpu || (!!p.seat && !p.paired));
@@ -116,11 +117,10 @@ export function connect(
                 ? cornerCue(state.players[i])
                 : "",
         }),
-        (list) =>
-          list.forEach(
-            (stage, i) =>
-              (linked[i] = stage === "Connected" || stage === "Via server"),
-          ),
+        (list) => {
+          list.forEach((stage, i) => (linked[i] = stage === "Connected" || stage === "Via server"));
+          report?.([...list]);
+        },
         keyboard,
         undefined,
         () => state.phase === "fight",

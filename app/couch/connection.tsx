@@ -1,3 +1,5 @@
+import { onTV } from "../tv/graphics";
+import { TVLinks } from "../tv/links";
 import { Check, Laptop, Radio, Smartphone } from "lucide-react";
 import type { Seat } from "@/lib/pairing/lobby";
 import { Portrait } from "../profile/profile";
@@ -21,9 +23,10 @@ export function LinkRows({ players, stages }: { players: Participant[]; stages: 
 }
 
 // The host reports the first missing input. Don't imply that every other player is connected.
-export function Connection({ reason, players, game }: { reason: string; players: Seat[]; game: string }) {
+export function Connection({ reason, players, game, stages }: { stages?:string[]; reason: string; players: Seat[]; game: string }) {
   const count = /^Ready in ([123])$/.exec(reason);
   if (count) return <ResumeCount beat={Number(count[1])}/>;
+  if (onTV()) return <div className="link-curtain"><TVLinks game={game} players={players} stages={stages ?? []}/></div>;
   const phone = /^Waiting for phone (\d+)$/.exec(reason);
   const screen = /^Waiting for screen (\d+)$/.exec(reason);
   const missing = phone ? players[Number(phone[1])-1] : undefined;

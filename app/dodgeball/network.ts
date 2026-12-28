@@ -8,7 +8,7 @@ import { keyboard } from "./drill";
 import { lineup, encoder, decoder, validCourt, validKeys } from "./wire";
 import { input, carrying, type Rally, type Input } from "./rally";
 
-export function connect(n: Network, s: Rally, tablet: (key: Input) => Input) {
+export function connect(n: Network, s: Rally, tablet: (key: Input) => Input, report?: (stages:string[])=>void) {
   const { players, screen, endpoint, bearer, race } = n,
     remote = screen !== 1;
   const order = lineup(players),
@@ -103,7 +103,10 @@ export function connect(n: Network, s: Rally, tablet: (key: Input) => Input) {
         players.map((p) => p.id),
         pads,
         status,
-        (list) => list.forEach((v, i) => (linked[i] = v === "Connected" || v === "Via server")),
+        (list) => {
+          list.forEach((v, i) => (linked[i] = v === "Connected" || v === "Via server"));
+          report?.([...list]);
+        },
         local,
         undefined,
         () => true,

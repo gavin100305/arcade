@@ -5,6 +5,7 @@ import { soundEnabled, subscribeToSound, setSoundEnabled } from "../ui-sound";
 import { partner, type Level } from "./partner";
 import { Vote } from "./rematch";
 import { score } from "./score";
+import { onTV } from "../tv/graphics";
 import { Connection } from "../couch/connection";
 import { Broadcast } from "./broadcast";
 import { highlights } from "./highlights";
@@ -47,6 +48,7 @@ export function Bout({
   const [ids] = useState(lineup),
     [initial] = useState(network),
     [waiting, wait] = useState(network ? "Connecting" : "");
+  const [stages,setStages]=useState<string[]>([]);
   const link = useRef<ReturnType<typeof connect> | null>(null);
   const canControl =
     !initial ||
@@ -112,7 +114,7 @@ export function Bout({
         if (practice) state.phase = "fight";
         if (initial) state.phase = "walkout";
         const session = (link.current = initial
-          ? connect(initial, state)
+          ? connect(initial, state, onTV() ? setStages : undefined)
           : null);
         let last = performance.now(),
           clock = 0,
@@ -298,7 +300,7 @@ export function Bout({
         </header>
       )}
       {waiting && !error ? (
-        <Connection game="Boxing" players={initial?.players ?? []} reason={waiting}/>
+        <Connection stages={stages} game="Boxing" players={initial?.players ?? []} reason={waiting}/>
       ) : (
         cue(m) && <output key={cue(m)}>{cue(m)}</output>
       )}
