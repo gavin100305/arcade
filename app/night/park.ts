@@ -1,5 +1,6 @@
 import * as T from "three";
 import { coaster, turf } from "./coaster";
+import { bulbs } from "./marquee";
 import { rides } from "./rides";
 import { mount, shadow } from "./stage";
 
@@ -8,7 +9,7 @@ export function create(canvas: HTMLCanvasElement) {
     camera.position.set(0, 9, 30);
     camera.lookAt(0, 0, 0);
     const park = new T.Group();
-    park.scale.setScalar(8 / 12.3);
+    const screenUp = new T.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
     scene.add(park);
     shadow(park, 0, -4.38, 0, 25.8, 12, 0.46);
     const base = new T.Mesh(
@@ -24,6 +25,10 @@ export function create(canvas: HTMLCanvasElement) {
     lawn.position.y = -3.695;
     park.add(lawn);
 
+    const trim = bulbs(park, 73, 0.058, (i) => {
+      const a = (i - 36) * 0.034;
+      return [11.28 * Math.sin(a), -3.91, 5.15 * Math.cos(a)];
+    });
     const race = coaster(park);
     const animate = rides(park);
     const container = canvas.parentElement!;
@@ -56,14 +61,23 @@ export function create(canvas: HTMLCanvasElement) {
     );
     return {
       frame(t, dt, reduced) {
+        // Anchor the circuit at the bottom. A taller portrait frame gives the
+        // rides room to rise beside the stacked links without stretching the karts.
+        const scale = camera.right / 12.3;
+        const rise = Math.max(0, camera.top / scale - 6.15);
+        park.scale.setScalar(scale);
+        park.position.copy(screenUp).multiplyScalar(-rise * scale);
         park.rotation.y = reduced ? 0 : T.MathUtils.damp(park.rotation.y, turn, 4, dt);
         race.advance(reduced ? 0 : dt * (1 + boost));
         boost = reduced ? 0 : Math.max(0, boost - dt);
-        animate(reduced ? 0 : t);
+        trim.frame(reduced ? 0 : t);
+        animate.frame(reduced ? 0 : t, rise * 2);
       },
       dispose() {
         events.abort();
         race.dispose();
+        trim.dispose();
+        animate.dispose();
       },
     };
   });

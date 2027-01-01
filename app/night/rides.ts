@@ -1,6 +1,7 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { courtBall } from "../characters/dodgeball";
+import { bulbs } from "./marquee";
 import { shadow } from "./stage";
 
 type Point = [number, number, number];
@@ -48,13 +49,15 @@ function wheel(park: T.Group) {
   station.position.set(-8.8, 1.56, -0.3);
   station.rotation.y = 0.31;
   park.add(station);
-  for (const s of [-1, 1]) {
-    rod(station, red, [s * 0.86, -2.53, 0], 0.12, 5.56).rotation.z = s * 0.33;
-  }
+  const legs = [-1, 1].map((s) => rod(station, red, [s * 0.86, 0, 0], 0.12, 1));
   const rim = new T.Group();
   station.add(rim);
   for (const z of [-0.18, 0.18]) ring(rim, honey, [0, 0, z], 2.38, 0.082);
   ring(rim, red, [0, 0, 0], 1.98, 0.05);
+  const bulbsOnRim = bulbs(rim, 48, 0.06, (i) => {
+    const a = (i * Math.PI) / 24;
+    return [2.38 * Math.cos(a), 2.38 * Math.sin(a), 0.26];
+  });
   hub(rim);
   const cabins = Array.from({ length: 8 }, (_, i) => {
     const arm = new T.Group();
@@ -73,9 +76,20 @@ function wheel(park: T.Group) {
       cabin.rotation.z = -arm.rotation.z - rim.rotation.z;
     };
   });
-  return (t: number) => {
-    rim.rotation.z = t * -0.23;
-    cabins.forEach((level) => level());
+  return {
+    frame(t: number, lift: number) {
+      station.position.y = 1.56 + lift;
+      const h = station.position.y + 3.68;
+      legs.forEach((leg) => {
+        leg.position.y = -h / 2;
+        leg.scale.y = Math.hypot(h, 1.72);
+        leg.rotation.z = Math.atan2(leg.position.x * 2, h);
+      });
+      rim.rotation.z = t * -0.23;
+      bulbsOnRim.frame(t);
+      cabins.forEach((level) => level());
+    },
+    dispose: bulbsOnRim.dispose,
   };
 }
 
@@ -84,9 +98,11 @@ function striker(park: T.Group) {
   tower.position.set(8.08, -3.66, -0.6);
   tower.rotation.y = -0.32;
   park.add(tower);
-  shell(tower, [1.05, 5.2, 0.58], red, [0, 2.6, 0]);
-  shell(tower, [0.72, 5, 0.16], ink, [0, 2.6, 0.31]);
-  for (let i = 0; i < 8; i++) shell(tower, [0.26, 0.065, 0.04], cream, [-0.2, 2.35 + i * 0.35, 0.4]);
+  const gauge = new T.Group();
+  tower.add(gauge);
+  shell(gauge, [1.05, 5.2, 0.58], red, [0, 2.6, 0]);
+  shell(gauge, [0.72, 5, 0.16], ink, [0, 2.6, 0.31]);
+  for (let i = 0; i < 8; i++) shell(gauge, [0.26, 0.065, 0.04], cream, [-0.2, 2.35 + i * 0.35, 0.4]);
   const puck = shell(tower, [1.22, 0.33, 0.94], honey, [0, 2, 0]);
   const glove = new T.Group();
   tower.add(glove);
@@ -120,10 +136,13 @@ function striker(park: T.Group) {
     pin.scale.set(1.15, side === 1 ? 1.76 : 1.51, 1.15);
     for (const y of [1.98, 2.16]) rod(pin, red, [0, y, 0], 0.24, 0.11);
   }
-  return (t: number) => {
+  return (t: number, lift: number) => {
+    gauge.scale.y = 1 + lift / 5.2;
+    glove.position.y = 5.13 + lift;
     const phase = (t / 4.8 + 0.08) % 1;
     const jump = Math.max(0, Math.min(1, phase / 0.23));
-    puck.position.y = 2 + 3 * (1 - (1 - jump) ** 3) - Math.min(3, Math.max(0, phase - 0.23) ** 2 * 24);
+    puck.position.y =
+      (2 + 3 * (1 - (1 - jump) ** 3) - Math.min(3, Math.max(0, phase - 0.23) ** 2 * 24)) * gauge.scale.y;
     const hit = Math.max(0, phase - 0.22);
     glove.rotation.z = -0.12 - 0.26 * Math.sin(hit * 23) * Math.exp(-hit * 10);
   };
@@ -139,8 +158,8 @@ function balloon(park: T.Group) {
   balloon.add(ball);
   for (const s of [-1, 1]) rod(balloon, ink, [s * 0.25, -0.79, 0], 0.023, 0.59).rotation.z = -s * 0.24;
   shell(balloon, [0.53, 0.34, 0.49], honey, [0, -1.18, 0]);
-  return (t: number) => {
-    balloon.position.set(10.95 + 0.28 * Math.sin(0.64 * t), 2.78 + 0.23 * Math.cos(1.14 * t), -0.4);
+  return (t: number, lift: number) => {
+    balloon.position.set(10.72 + 0.23 * Math.sin(0.64 * t), 2.78 + lift + 0.23 * Math.cos(1.14 * t), -0.4);
     balloon.rotation.z = 0.13 * Math.sin(0.86 * t);
     ball.rotation.y = 0.38 * t;
   };
@@ -151,9 +170,12 @@ export function rides(park: T.Group) {
     punch = striker(park),
     fly = balloon(park);
   for (const x of [-8.8, 8.2]) shadow(park, x, -3.68, 0, 4.6, 3.7, 0.55);
-  return (t: number) => {
-    turn(t);
-    punch(t);
-    fly(t);
+  return {
+    frame(t: number, lift: number) {
+      turn.frame(t, lift);
+      punch(t, lift);
+      fly(t, lift);
+    },
+    dispose: turn.dispose,
   };
 }
