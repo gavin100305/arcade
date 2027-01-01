@@ -8,7 +8,7 @@ export function create(canvas: HTMLCanvasElement) {
     camera.position.set(0, 9, 30);
     camera.lookAt(0, 0, 0);
     const park = new T.Group();
-    park.scale.setScalar(8 / 11.5);
+    park.scale.setScalar(8 / 12.3);
     scene.add(park);
     shadow(park, 0, -4.38, 0, 25.8, 12, 0.46);
     const base = new T.Mesh(
@@ -49,8 +49,8 @@ export function create(canvas: HTMLCanvasElement) {
     );
     container.addEventListener(
       "click",
-      () => {
-        boost = 1;
+      (event) => {
+        if (event.target instanceof Element && event.target.closest(".footer-title")) boost = 1;
       },
       options,
     );
