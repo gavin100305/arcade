@@ -1,5 +1,6 @@
 "use client";
 
+import { Footer } from "./night/footer";
 import { Night } from "./night/night";
 import { InstallButton } from "./install";
 import { Preferences } from "./preferences";
@@ -9,7 +10,7 @@ import { revealSections } from "./reveals";
 import { GridView } from "./night/grid-view";
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
-import { ArrowDown, ArrowUp, ArrowUpRight, Gamepad2, ScanLine } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Gamepad2, ScanLine } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { loadGuest } from "./profile/guest";
 import { Profile } from "./profile/profile";
@@ -17,42 +18,6 @@ import "./landing.css";
 
 function Wordmark() {
   return <a className="wordmark" href="#home" aria-label="Arcade home"><span className="bot-mark dock" aria-hidden="true"><i /></span>Arcade</a>;
-}
-
-function Footer({ phone }: { phone: boolean }) {
-  return (
-    <footer className="arcade-footer">
-      <div className="footer-content wrap">
-        <div className="footer-main" data-reveal>
-          <Wordmark />
-          <nav className="footer-links" aria-label="Footer">
-            {phone ? <Link href="/join">Join room</Link> : <Link href="/games">Game library</Link>}
-            <a href="#how">How to play</a>
-            {phone ? <a href="#games">Highlights</a> : <Link href="/tv" prefetch={false}>Play on TV</Link>}
-            {phone ? <a href="#players">Meet the bots</a> : <Link href="/profile">My profile</Link>}
-          </nav>
-          <div className="footer-tools tools">
-            <InstallButton />
-            <a className="return-home" href="#home" aria-label="Back to top" title="Back to top">
-              <ArrowUp aria-hidden />
-            </a>
-          </div>
-        </div>
-        <div className="footer-credits">
-          <p>Built by{" "}
-            <a href="https://github.com/gavin100305" target="_blank" rel="noopener noreferrer" aria-label="Gavin Soares on GitHub">
-              Gavin Soares <ArrowUpRight aria-hidden />
-            </a>
-          </p>
-          <p>Phone controls inspired by{" "}
-            <a href="https://codex-24-tt.vercel.app/" target="_blank" rel="noopener noreferrer">
-              SPIN Tennis <ArrowUpRight aria-hidden />
-            </a>
-          </p>
-        </div>
-      </div>
-    </footer>
-  );
 }
 
 function StoryStage() {
