@@ -20,39 +20,49 @@ async function smoke() {
       await page.goto(site.href);
       const footer = page.getByRole("contentinfo");
       const nav = footer.getByRole("navigation");
-      const canvas = footer.locator("canvas");
+      const logo = footer.getByRole("button", { name: "Move the Arcade mascot" });
+      const letters = logo.locator(".footer-letter");
+      const guide = logo.locator(".footer-guide");
       await footer.scrollIntoViewIfNeeded();
-      await page.waitForFunction(() => {
-        const el = document.querySelector("footer canvas") as HTMLCanvasElement;
-        return el.width > 300 && el.getContext("2d")!.getImageData(1, el.height - 1, 1, 1).data[3] > 0;
-      });
+      await guide.waitFor({ state: "visible" });
+      const landed = (index: number) => page.waitForFunction(i => {
+        const bot = document.querySelector(".footer-guide")!;
+        const glyph = document.querySelectorAll(".footer-letter")[i].getBoundingClientRect();
+        const rect = bot.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        return !bot.getAnimations().length && x > glyph.left && x < glyph.right
+          && Math.abs(rect.bottom - glyph.top) < glyph.height * .21;
+      }, index);
+      await landed(2);
       assert.deepEqual(await nav.locator("a").evaluateAll(links => links.map(link => link.getAttribute("href"))),
         phone ? ["/join", "#how", "#games", "#players", "#home"] : ["/games", "#how", "/tv", "/profile", "#home"]);
 
-      // Compare only the crowd so the neighbouring 3D scene cannot skew the result.
-      const sample = () => canvas.evaluate(el => {
-        const c = el as HTMLCanvasElement;
-        return c.getContext("2d")!.getImageData(0, Math.floor(c.height * .61), c.width, 1).data.join();
-      });
-      const before = await sample();
-      await page.waitForTimeout(270);
-      assert.ok((await sample()) !== before, "Crowd did not animate");
-      const cheer = () => footer.evaluate(el => {
-        el.dispatchEvent(new PointerEvent("pointerdown", { clientX: innerWidth / 2 }));
-        return el.querySelector(".footer-title")!.getAnimations({ subtree: true }).length;
-      });
-      assert.equal(await cheer(), 6);
+      if (phone) {
+        await letters.nth(5).tap();
+      } else {
+        // Rapid pointer changes should land on the last requested letter.
+        for (const i of [0, 3, 5]) await letters.nth(i).hover();
+      }
+      await landed(5);
+      await logo.focus();
+      await page.keyboard.press("Enter");
+      await logo.locator("[data-flying]").waitFor();
+      await landed(0);
+
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.waitForFunction(() => !document.querySelector(".footer-title")!.getAnimations({ subtree: true }).length);
       await page.waitForFunction(() => getComputedStyle(document.documentElement).scrollBehavior === "auto");
-      assert.equal(await cheer(), 0);
-      const still = await sample();
-      await page.waitForTimeout(350);
-      assert.equal((await sample()) === still, true, "Crowd moved under reduced motion");
+      await page.keyboard.press("Space");
+      await landed(1);
+      assert.equal(await logo.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
 
       for (const width of phone ? [320, 390, 568] : [681, 768, 1366, 1920]) {
         await page.setViewportSize({ width, height: 844 });
         await nav.scrollIntoViewIfNeeded();
+        await landed(1);
+        assert.ok(await logo.evaluate(el => {
+          const rect = el.getBoundingClientRect();
+          return rect.left >= 0 && rect.right <= innerWidth;
+        }), "Wordmark clipped at " + width);
         assert.ok(await nav.evaluate(el => Array.from(el.querySelectorAll("a, button")).every(control => {
           const rect = control.getBoundingClientRect();
           return rect.left >= 0 && rect.right <= innerWidth && rect.height >= 44 && rect.width >= 44;
