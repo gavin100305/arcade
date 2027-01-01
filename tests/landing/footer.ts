@@ -34,6 +34,17 @@ async function smoke() {
           && Math.abs(rect.bottom - glyph.top) < glyph.height * .21;
       }, index);
       await landed(2);
+
+      const park = footer.locator(".footer-park canvas[data-ready]");
+      await park.waitFor();
+      // Sample just the track so that an animated mascot cannot mask a frozen ride.
+      const trackFrame = async () => {
+        const { x, y, width, height } = (await park.boundingBox())!;
+        return page.screenshot({ clip: { x, y: y + height * .67, width, height: height * .28 } });
+      };
+      const first = await trackFrame();
+      await page.waitForTimeout(350);
+      assert.ok(!first.equals(await trackFrame()), "The karts did not move");
       assert.deepEqual(await nav.locator("a").evaluateAll(links => links.map(link => link.getAttribute("href"))),
         phone ? ["/join", "#how", "#games", "#players", "#home"] : ["/games", "#how", "/tv", "/profile", "#home"]);
 
@@ -55,10 +66,18 @@ async function smoke() {
       await landed(1);
       assert.equal(await logo.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
 
+      const stopped = await trackFrame();
+      await page.waitForTimeout(350);
+      assert.ok(stopped.equals(await trackFrame()), "The track moved under reduced motion");
+
       for (const width of phone ? [320, 390, 568] : [681, 768, 1366, 1920]) {
         await page.setViewportSize({ width, height: 844 });
         await nav.scrollIntoViewIfNeeded();
         await landed(1);
+        assert.ok(await park.evaluate(el => {
+          const rect = el.getBoundingClientRect();
+          return rect.left >= 0 && rect.right <= innerWidth;
+        }), "Park clipped at " + width);
         assert.ok(await logo.evaluate(el => {
           const rect = el.getBoundingClientRect();
           return rect.left >= 0 && rect.right <= innerWidth;
