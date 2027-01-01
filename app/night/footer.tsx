@@ -11,7 +11,7 @@ export function Footer({ phone }: { phone: boolean }) {
   return (
     <footer className="arcade-footer">
       <a className="footer-title" href="#home" aria-label="Arcade home">
-        <span aria-hidden="true">Arcade</span>
+        {Array.from("Arcade", letter => <span key={letter} aria-hidden="true">{letter}</span>)}
       </a>
       <canvas className="footer-stands" ref={crowd} aria-hidden />
       <nav className="footer-dock" aria-label="Footer" data-reveal>

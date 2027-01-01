@@ -9,6 +9,7 @@
 
 .footer-title {
   font: 875 min(19.5vw, 355px)/.94 var(--display);
+  display: flex;
   letter-spacing: -.042em;
   padding-right: .042em;
   margin-bottom: var(--bleachers);
@@ -17,6 +18,7 @@
   filter: drop-shadow(0 .024em 0 #e89a10) drop-shadow(0 .02em 0 #b86211);
 }
 .footer-title span {
+  transform-origin: 50% 80%;
   background: linear-gradient(#fff39a 9%, var(--lemon) 42%, #ffbc0d 91%);
   background-clip: text;
   color: transparent;
