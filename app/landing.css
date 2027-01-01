@@ -147,6 +147,8 @@
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media (prefers-reduced-motion: reduce) {
+  /* ScrollTrigger can restore an inline smooth value after resize or a preference change. */
+  html:has(.arcade-footer) { scroll-behavior: auto !important; }
   .landing *, .landing *::before, .landing *::after { animation: none !important; transition: none !important; }
 }
 .intro { display: grid; }
