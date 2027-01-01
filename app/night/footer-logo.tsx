@@ -7,6 +7,17 @@ const ledges = [
 ];
 const home = 2;
 
+// Two short bursts frame the opening hop. The divided paths let the outer
+// streaks keep travelling after the smaller sparks have faded.
+function Firework({ side }: { side: "left" | "right" }) {
+  return (
+    <svg className={`park-firework ${side}`} aria-hidden viewBox="-50 -50 100 100" fill="none" strokeLinecap="round">
+      <path pathLength="240" d="M0 0v-40M0 0l34.64 -20M0 0l34.64 20M0 0v40M0 0l-34.64 20M0 0l-34.64 -20" />
+      <path pathLength="240" d="M0 0h-28M0 0l14 -24.25M0 0l14 24.25M0 0h28M0 0l-14 24.25M0 0l-14 -24.25" />
+    </svg>
+  );
+}
+
 export function FooterLogo() {
   const logo = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -20,6 +31,20 @@ export function FooterLogo() {
     let recoil: Animation | undefined;
     let timer: number | undefined;
     let visible = false;
+
+    const sparks = button.querySelectorAll(".park-firework path");
+    function celebrate(delay: number) {
+      if (!visible || reduced.matches) return;
+      sparks.forEach((path, i) => {
+        if (path.getAnimations().length) return;
+        path.animate([
+          { strokeDashoffset: "15", opacity: 0 },
+          { strokeDashoffset: "7", opacity: 1, offset: .14 },
+          { strokeDashoffset: "-18", opacity: 1, offset: .48 },
+          { strokeDashoffset: "-39", opacity: 0 },
+        ], { delay: delay + i * 105, duration: 1100, easing: "ease-out" });
+      });
+    }
 
     function point(index: number) {
       const letter = letters[index];
@@ -78,6 +103,7 @@ export function FooterLogo() {
     }
 
     function settle() {
+      sparks.forEach(path => path.getAnimations().forEach(animation => animation.cancel()));
       flight?.cancel();
       flight = undefined;
       landing?.cancel();
@@ -103,6 +129,7 @@ export function FooterLogo() {
       if (index !== target) hop(index);
     }, options);
     button.addEventListener("click", event => {
+      celebrate(0);
       hop(event.detail ? nearest(event.clientX) : (target + 1) % letters.length);
     }, options);
     button.addEventListener("pointerleave", idle, options);
@@ -117,6 +144,7 @@ export function FooterLogo() {
       if (visible && !reduced.matches) {
         park(0);
         hop(home);
+        celebrate(350);
       } else settle();
     }, { threshold: .55 });
     view.observe(button);
@@ -135,6 +163,8 @@ export function FooterLogo() {
     <button className="footer-title" ref={logo} type="button" aria-label="Move the Arcade mascot">
       {Array.from("Arcade", letter => <span className="footer-letter" aria-hidden key={letter}>{letter}</span>)}
       <span className="footer-stop" aria-hidden>.</span>
+      <Firework side="left" />
+      <Firework side="right" />
       <span className="footer-guide" aria-hidden>
         <span className="bot-mark"><i /></span>
         <span className="fins" />

@@ -178,3 +178,27 @@
 .footer-guide[data-flying] .bot-mark i::after { rotate: -34deg; }
 .footer-guide[data-flying] .bot-mark i::before,
 .footer-guide[data-flying] .bot-mark i::after { height: 32%; }
+
+.park-firework {
+  position: absolute;
+  pointer-events: none;
+  width: 22%;
+  top: -22%;
+  stroke: light-dark(#e69300, #ffdb43);
+  stroke-dasharray: 15 25;
+  stroke-dashoffset: 15;
+}
+.park-firework path { opacity: 0; }
+.park-firework path + path { stroke: var(--red); }
+.park-firework.left { left: -18%; rotate: 8deg; }
+.park-firework.right { right: -18%; rotate: -9deg; }
+@container (max-width: 900px) {
+  .park-firework { top: 16%; width: 20%; }
+  .park-firework.left { left: -22%; }
+  .park-firework.right { right: -22%; }
+}
+@container (max-width: 650px) {
+  .park-firework { top: -25%; width: 18%; }
+  .park-firework.left { left: -10%; }
+  .park-firework.right { right: -10%; }
+}

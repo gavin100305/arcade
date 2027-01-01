@@ -151,6 +151,20 @@ export function turf() {
   const ctx = canvas.getContext("2d")!;
   ctx.fillStyle = "#56b896";
   ctx.fillRect(0, 0, 512, 512);
+  // Keep the infield markings faint so the moving karts stay in focus.
+  ctx.save();
+  ctx.translate(256, 256);
+  ctx.scale(256 / 11.36, 256 / 5.18);
+  ctx.strokeStyle = "#fffce340";
+  ctx.lineWidth = .055;
+  ctx.strokeRect(-4.8, -2.32, 9.6, 4.64);
+  ctx.beginPath();
+  ctx.arc(0, 0, 1.06, 0, 2 * Math.PI);
+  ctx.moveTo(0, -2.32);
+  ctx.lineTo(0, 2.32);
+  ctx.stroke();
+  ctx.restore();
+  ctx.beginPath();
   ctx.lineJoin = "round";
   ctx.filter = "blur(12px)";
   ctx.lineWidth = 38;
