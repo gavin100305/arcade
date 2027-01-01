@@ -1,3 +1,4 @@
+import { rides } from "./rides";
 import * as T from "three";
 import { coaster } from "./coaster";
 import { mount, shadow } from "./stage";
@@ -17,6 +18,7 @@ export function create(canvas: HTMLCanvasElement) {
       park.add(ground);
     }
     const race = coaster(park);
-    return { frame(t,dt,reduced) { race(reduced ? 0 : dt); } };
+    const animate = rides(park);
+    return { frame(t,dt,reduced) { race(reduced ? 0 : dt); animate(reduced ? 0 : t); } };
   });
 }
