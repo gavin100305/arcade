@@ -17,6 +17,25 @@ async function smoke() {
       });
       page.on("pageerror", error => errors.push(error.message));
       page.setDefaultTimeout(15000);
+      // Reproduce the two visibility entries delivered together during a fast
+      // scroll to the footer, including the initial lazy-load observation.
+      if (phone) await page.addInitScript(() => {
+        window.IntersectionObserver = class extends IntersectionObserver {
+          constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+            super((entries, observer) => {
+              const last = entries[entries.length - 1];
+              if (last.isIntersecting && last.target.matches(".footer-park canvas")) {
+                const exit: IntersectionObserverEntry = {
+                  target: last.target, time: last.time - 1, isIntersecting: false,
+                  intersectionRatio: 0, intersectionRect: new DOMRect(),
+                  boundingClientRect: last.boundingClientRect, rootBounds: last.rootBounds,
+                };
+                callback([exit, last], observer);
+              } else callback(entries, observer);
+            }, options);
+          }
+        };
+      });
       await page.goto(site.href);
       const footer = page.getByRole("contentinfo");
       const nav = footer.getByRole("navigation");
@@ -70,7 +89,7 @@ async function smoke() {
       await page.waitForTimeout(350);
       assert.ok(stopped.equals(await trackFrame()), "The track moved under reduced motion");
 
-      for (const width of phone ? [320, 390, 568] : [681, 768, 1366, 1920]) {
+      for (const width of phone ? [320, 390, 568, 650] : [651, 768, 900, 901, 1130, 1131, 1366, 1920]) {
         await page.setViewportSize({ width, height: 844 });
         await nav.scrollIntoViewIfNeeded();
         await landed(1);
@@ -78,6 +97,33 @@ async function smoke() {
           const rect = el.getBoundingClientRect();
           return rect.left >= 0 && rect.right <= innerWidth;
         }), "Park clipped at " + width);
+        assert.ok(await footer.evaluate(el => {
+          const stage = el.querySelector("canvas")!.getBoundingClientRect();
+          const controls = el.querySelectorAll("nav a, nav button, .footer-credits a");
+          return Array.from(controls).every(control => {
+            const r = control.getBoundingClientRect();
+            // Keep every target above the back straight and clear of both rides.
+            return r.bottom < stage.bottom - .23 * stage.width &&
+              (r.bottom <= stage.top + .075 * stage.width ||
+                (r.left >= stage.left + .25 * stage.width && r.right <= stage.right - .23 * stage.width));
+          });
+        }), "A footer link enters the track or ride area at " + width);
+        if (phone) assert.ok(await footer.evaluate(el => {
+          const park = el.querySelector(".footer-park")!.getBoundingClientRect();
+          const canvas = el.querySelector(".footer-park canvas")!.getBoundingClientRect();
+          if (Math.abs(canvas.top - park.top) > 1 || Math.abs(canvas.bottom - park.bottom) > 1) return false;
+          const text = [
+            ...Array.from(el.querySelectorAll(".footer-title .footer-letter, .footer-title .footer-stop"),
+              node => node.getBoundingClientRect()),
+            ...[...el.querySelectorAll(".footer-credits p")].flatMap(p => {
+              const range = document.createRange();
+              range.selectNodeContents(p);
+              return Array.from(range.getClientRects());
+            }),
+          ];
+          return text.every(r => r.bottom < canvas.bottom - .23 * canvas.width &&
+            r.left >= canvas.left + .25 * canvas.width && r.right <= canvas.right - .23 * canvas.width);
+        }), "Mobile footer text leaves the ride-free area at " + width);
         assert.ok(await logo.evaluate(el => {
           const rect = el.getBoundingClientRect();
           return rect.left >= 0 && rect.right <= innerWidth;
