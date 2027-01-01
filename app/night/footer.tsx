@@ -1,14 +1,19 @@
 import { ArrowUp, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { InstallButton } from "../install";
+import { useStage } from "./use-stage";
 import "./footer.css";
 
+const loadCrowd = () => import("./footer-crowd");
+
 export function Footer({ phone }: { phone: boolean }) {
+  const crowd = useStage(loadCrowd);
   return (
     <footer className="arcade-footer">
       <a className="footer-title" href="#home" aria-label="Arcade home">
         <span aria-hidden="true">Arcade</span>
       </a>
+      <canvas className="footer-stands" ref={crowd} aria-hidden />
       <nav className="footer-dock" aria-label="Footer" data-reveal>
         <div className="footer-links">
           {phone ? <Link href="/join">Join room</Link> : <Link href="/games">Game library</Link>}
