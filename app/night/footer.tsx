@@ -2,12 +2,19 @@ import { ArrowUp, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { InstallButton } from "../install";
 import { FooterLogo } from "./footer-logo";
+import { useStage } from "./use-stage";
 import "./footer.css";
 
+const loadPark = () => import("./park");
+
 export function Footer({ phone }: { phone: boolean }) {
+  const park = useStage(loadPark);
   return (
     <footer className="arcade-footer wrap">
-      <FooterLogo />
+      <div className="footer-park">
+        <canvas ref={park} aria-hidden />
+        <FooterLogo />
+      </div>
       <nav className="footer-dock" aria-label="Footer" data-reveal>
         <div className="footer-links">
           {phone ? <Link href="/join">Join room</Link> : <Link href="/games">Game library</Link>}
