@@ -1,14 +1,13 @@
 import { ArrowUp, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { InstallButton } from "../install";
+import { FooterLogo } from "./footer-logo";
 import "./footer.css";
 
 export function Footer({ phone }: { phone: boolean }) {
   return (
     <footer className="arcade-footer wrap">
-      <a className="footer-title" href="#home" aria-label="Arcade home">
-        Arcade<span>.</span>
-      </a>
+      <FooterLogo />
       <nav className="footer-dock" aria-label="Footer" data-reveal>
         <div className="footer-links">
           {phone ? <Link href="/join">Join room</Link> : <Link href="/games">Game library</Link>}

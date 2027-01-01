@@ -1,23 +1,68 @@
 .arcade-footer {
+  position: relative;
+  isolation: isolate;
   display: grid;
   justify-items: center;
-  padding: clamp(36px, 5vw, 76px) 0 max(24px, env(safe-area-inset-bottom));
+  padding: clamp(24px, 2.5vw, 46px) 0 max(24px, env(safe-area-inset-bottom));
+}
+
+/* Let the playfield pattern fade away behind the small print. */
+.arcade-footer::before {
+  content: "";
+  position: absolute;
+  inset: 34% calc(50% - 50vw) 0;
+  background: linear-gradient(transparent, var(--background) 95%);
+  pointer-events: none;
+  z-index: -1;
 }
 
 .footer-title {
   font: 800 min(18vw, 283px)/.96 var(--display);
-  letter-spacing: -.058em;
-  padding-right: .058em;
+  display: flex;
+  position: relative;
+  padding: .39em .042em 0 0;
+  letter-spacing: -.042em;
   user-select: none;
 }
-.footer-title span { color: var(--red); }
+.footer-stop { color: var(--red); }
+.footer-guide {
+  --flight: 1;
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  font-size: clamp(23px, .32em, 92px);
+  margin: -1.07em 0 0 -.66em;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+.footer-guide:not([style]) { visibility: hidden; }
+.footer-guide .bot-mark {
+  position: relative;
+  z-index: 1;
+  box-shadow: inset 0 .045em .055em #fff9, inset 0 -.065em .045em #e89006,
+              0 .025em 0 #9d4f08;
+}
+.footer-guide .bot-mark i {
+  background: linear-gradient(165deg, #38302c, #140f0d 65%);
+  box-shadow: inset 0 .035em .035em #0009, 0 .025em .02em #fff7;
+}
+.footer-guide .bot-mark i::before, .footer-guide .bot-mark i::after {
+  border-radius: 30%;
+  animation: blink 4.6s infinite;
+}
+.footer-guide .fins { border-radius: .17em; }
+.footer-guide .antenna {
+  animation: footer-antenna 2.7s ease-in-out infinite alternate;
+}
+@keyframes footer-antenna { from { rotate: -13deg; } to { rotate: 10deg; } }
 
 .footer-dock, .footer-links, .footer-tools, .footer-credits {
   display: flex;
   align-items: center;
 }
 .footer-dock {
-  margin-top: clamp(20px, 2.4vw, 38px);
+  margin-top: clamp(12px, .85vw, 20px);
   gap: clamp(18px, 2.5vw, 38px);
   font-size: clamp(16px, 1.27vw, 20px);
   font-weight: 710;
@@ -78,7 +123,8 @@
 .footer-credits a:hover svg { transform: translate(2px,-2px); }
 
 @media (max-width: 680px) {
-  .footer-title { font-size: 21vw; }
+  .footer-title { font-size: 20.5vw; padding-top: max(.5em, 48px); }
+  .footer-guide { font-size: max(23px, .35em); }
   .footer-dock { width: min(100%, 420px); justify-content: space-between; gap: 8px; }
   .footer-links { display: grid; grid-template-columns: auto auto; gap: 0 clamp(14px, 6vw, 40px); }
   .footer-links a { justify-self: start; }
@@ -89,3 +135,8 @@
   .footer-dock { font-size: 15px; }
   .footer-links { column-gap: 12px; }
 }
+
+.footer-guide[data-flying] .bot-mark i::before { rotate: 34deg; }
+.footer-guide[data-flying] .bot-mark i::after { rotate: -34deg; }
+.footer-guide[data-flying] .bot-mark i::before,
+.footer-guide[data-flying] .bot-mark i::after { height: 32%; }
