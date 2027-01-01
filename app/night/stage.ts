@@ -36,7 +36,9 @@ export function mount(canvas: HTMLCanvasElement, build: (scene: T.Scene, camera:
   function draw() {
     if (!frame) frame = requestAnimationFrame(render);
   }
-  const view = new IntersectionObserver(([entry]) => {
+  const view = new IntersectionObserver(entries => {
+    // A fast scroll can queue both an exit and a re-entry in the same frame.
+    const entry = entries[entries.length - 1];
     visible = entry.isIntersecting;
     draw();
   });

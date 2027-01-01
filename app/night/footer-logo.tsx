@@ -111,7 +111,8 @@ export function FooterLogo() {
     reduced.addEventListener("change", settle, options);
     const resize = new ResizeObserver(settle);
     resize.observe(button);
-    const view = new IntersectionObserver(([entry]) => {
+    const view = new IntersectionObserver(entries => {
+      const entry = entries[entries.length - 1];
       visible = entry.intersectionRatio >= .55;
       if (visible && !reduced.matches) {
         park(0);
