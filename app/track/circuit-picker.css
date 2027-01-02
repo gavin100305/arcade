@@ -80,3 +80,10 @@
   .circuit-list button > svg { max-height:42px; }
   .circuit-list small { margin-top:1px; }
 }
+.race-modes {
+  display:grid; gap:7px; font-size:14px;
+  & > div { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }
+  & button { min-height:44px; font-size:13px; border-radius:13px; border:1px solid var(--border); background:var(--background); }
+  & button[aria-pressed=true] { color:#211b12; background:var(--brand-lemon); border-color:#e7ac16; }
+  & small { font-size:12px; line-height:1.4; color:var(--muted-foreground); }
+}

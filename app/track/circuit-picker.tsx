@@ -1,8 +1,8 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, CarFront, Check, ChevronDown, Flag, Minus, Plane, Plus, X } from "lucide-react";
-import { trackNames, type TrackId } from "@/lib/pairing/lobby";
+import { Sun, Moon, CloudRain, ArrowRight, CarFront, Check, ChevronDown, Flag, Minus, Plane, Plus, X } from "lucide-react";
+import { raceModes, trackNames, type RaceMode, type TrackId } from "@/lib/pairing/lobby";
 import { buildPath } from "./circuit";
 import "./circuit-picker.css";
 
@@ -24,6 +24,9 @@ const guide = {
   },
 };
 const tracks = Object.keys(trackNames) as TrackId[];
+function photo(id: TrackId, mode: RaceMode = "day", aerial = false) {
+  return `/circuits/${id}${mode === "day" ? "" : "-" + mode}${aerial ? "-aerial" : ""}.webp`;
+}
 function describe(id: TrackId) {
   // Sample the real road without switching the simulation during a preview.
   const route = buildPath(id);
@@ -40,11 +43,12 @@ function describe(id: TrackId) {
 }
 type Options = {
   track: TrackId;
+  weather?: RaceMode;
   laps?: number;
   busy?: boolean;
   offline?: boolean;
   error?: string;
-  onSelect: (id: TrackId, laps: number) => Promise<boolean | void>;
+  onSelect: (id: TrackId, laps: number, weather: RaceMode) => Promise<boolean | void>;
 };
 
 export function CircuitPicker(props: Options) {
@@ -56,23 +60,23 @@ export function CircuitPicker(props: Options) {
         className="race-course"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`Choose circuit, ${trackNames[track]}${laps ? `, ${laps} ${laps === 1 ? "lap" : "laps"}` : ""}`}
+        aria-label={`Choose circuit, ${trackNames[track]}, ${raceModes[props.weather ?? "day"]}${laps ? `, ${laps} ${laps === 1 ? "lap" : "laps"}` : ""}`}
         disabled={busy || offline}
         onClick={() => setOpen(true)}
       >
         {laps ? (
           <>
-            <Image src={`/circuits/${track}.webp`} width={48} height={36} alt="" unoptimized />
+            <Image src={photo(track, props.weather)} width={48} height={36} alt="" unoptimized />
             <span>
               <small>
-                {laps} {laps === 1 ? "lap" : "laps"}
+                {raceModes[props.weather ?? "day"]} · {laps} {laps === 1 ? "lap" : "laps"}
               </small>
               {trackNames[track]}
             </span>
           </>
         ) : (
           <>
-            <Flag size={15} /> Change circuit
+            <Flag size={15} /> Circuit & modes
           </>
         )}
         <ChevronDown size={16} />
@@ -100,9 +104,9 @@ function Picker({ close, ...props }: Options & { close: () => void }) {
         if (!props.busy) close();
       }}
     >
-      <CircuitOptions {...props} close={close} onConfirm={async (id, distance) => {
-        const same = props.track === id && (props.laps ?? 1) === distance;
-        if (same || (await props.onSelect(id, distance))) close();
+      <CircuitOptions {...props} close={close} onConfirm={async (id, distance, weather) => {
+        const same = props.track === id && (props.laps ?? 1) === distance && (props.weather ?? "day") === weather;
+        if (same || (await props.onSelect(id, distance, weather))) close();
       }} />
     </dialog>
   );
@@ -110,12 +114,13 @@ function Picker({ close, ...props }: Options & { close: () => void }) {
 
 type Settings = Omit<Options, "onSelect"> & {
   close: () => void;
-  onConfirm: (id: TrackId, laps: number) => void;
+  onConfirm: (id: TrackId, laps: number, weather: RaceMode) => void;
 };
 
-export function CircuitOptions({ track, laps, busy, offline, error, close, onConfirm }: Settings) {
+export function CircuitOptions({ track, weather, laps, busy, offline, error, close, onConfirm }: Settings) {
   const [routes] = useState(() => tracks.map(describe));
   const [active, setActive] = useState(tracks.indexOf(track));
+  const [mode, setMode] = useState<RaceMode>(weather ?? "day");
   const [distance, setDistance] = useState(laps ?? 1);
   const [aerial, setAerial] = useState(false);
   const route = routes[active];
@@ -124,9 +129,9 @@ export function CircuitOptions({ track, laps, busy, offline, error, close, onCon
         <div className="circuit-scene">
           <div className="circuit-photo">
             <Image
-              key={route.id + String(aerial)}
-              src={`/circuits/${route.id}${aerial ? "-aerial" : ""}.webp`}
-              alt={route.name + (aerial ? " seen from above" : " from the kart")}
+              key={route.id + mode + String(aerial)}
+              src={photo(route.id, mode, aerial)}
+              alt={route.name + " · " + raceModes[mode] + (aerial ? " seen from above" : " from the kart")}
               width={1060}
               height={596}
               unoptimized
@@ -208,6 +213,19 @@ export function CircuitOptions({ track, laps, busy, offline, error, close, onCon
               </button>
             ))}
           </div>
+          <div className="race-modes" role="group" aria-label="Modes">
+            <strong>Modes</strong>
+            <div>
+              {(["day", "night", "rain"] as const).map(id => {
+                const Icon = { day: Sun, night: Moon, rain: CloudRain }[id];
+                return <button key={id} disabled={busy} aria-pressed={mode === id} onClick={() => setMode(id)}>
+                  <Icon size={16} aria-hidden />{raceModes[id]}
+                </button>;
+              })}
+            </div>
+            <small aria-live="polite">{mode === "rain" ? "Less grip. Brake early and expect longer slides."
+              : mode === "night" ? "Moonlight and glowing markers. Dry grip." : "Clear skies and dry roads."}</small>
+          </div>
           {laps && (
             <div className="circuit-distance">
               <span>
@@ -238,7 +256,7 @@ export function CircuitOptions({ track, laps, busy, offline, error, close, onCon
           <button
             className="circuit-confirm"
             disabled={busy || offline}
-            onClick={() => onConfirm(route.id, distance)}
+            onClick={() => onConfirm(route.id, distance, mode)}
           >
             {busy ? "Saving…" : laps ? "Confirm circuit" : "View circuit"}
             <ArrowRight size={19} />
