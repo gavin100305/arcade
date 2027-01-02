@@ -1,6 +1,7 @@
 import { onTV, tvPixels } from "../tv/graphics";
 import { renderScale } from "../render-scale";
 import { green } from "./round";
+import { cityEnvironment } from "./city-environment";
 import { citySpeed } from "./city-speed";
 import { cityCars } from "./city-cars";
 import { city } from "./city";
@@ -39,6 +40,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   const scene = new T.Scene();
+  if (circuit === "city") cityEnvironment(scene);
   scene.background = new T.Color(0xbdeeff);
   const fog = new T.FogExp2(0xccecff, 0.00172);
   scene.fog = fog;
@@ -293,6 +295,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
         if ("map" in m && m.map instanceof T.Texture) m.map.dispose();
         m.dispose();
       }
+      scene.environment?.dispose();
       blur?.dispose();
       water?.dispose();
       sun.shadow.dispose();
