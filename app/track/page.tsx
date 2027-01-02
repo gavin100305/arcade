@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { CircuitPicker } from "./circuit-picker";
 import { useRouter, useSearchParams } from "next/navigation";
-import { trackNames, validTrack, type TrackId } from "@/lib/pairing/lobby";
+import { raceModes, trackNames, validRaceMode, validTrack, type RaceMode, type TrackId } from "@/lib/pairing/lobby";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { CarFront, Users, Flag, Map, Pause, Play, Plane, SkipForward } from "lucide-react";
 import { DriverPanel } from "./driver-panel";
@@ -70,11 +70,14 @@ export default function Track() {
   );
 }
 function Preview() {
-  const id = useSearchParams().get("track");
+  const params = useSearchParams();
+  const id = params.get("track");
+  const mode = params.get("weather");
+  const weather = validRaceMode(mode) ? mode : "day";
   const track = validTrack(id) ? id : "keys";
-  return <Tour key={track} track={track} />;
+  return <Tour key={track + weather} track={track} weather={weather} />;
 }
-function Tour({ track }: { track: TrackId }) {
+function Tour({ track, weather }: { track: TrackId; weather: RaceMode }) {
   const router = useRouter();
   const sectors = sections[track];
   const [route, setRoute] = useState("");
@@ -94,7 +97,7 @@ function Tour({ track }: { track: TrackId }) {
     void import("./scene")
       .then(({ createTour }) => {
         if (closed) return;
-        selectCircuit(track);
+        selectCircuit(track, weather);
         setRoute(mapRoute());
         tour.current = createTour(canvas.current!, (d, cars) => {
           if (cars)
@@ -138,7 +141,7 @@ function Tour({ track }: { track: TrackId }) {
       tour.current = null;
       selectCircuit("keys");
     };
-  }, [sectors, track]);
+  }, [sectors, track, weather]);
   function change(mode: View, playing: boolean, d?: number) {
     setView(mode);
     setPlay(playing);
@@ -151,7 +154,7 @@ function Tour({ track }: { track: TrackId }) {
         <div className="course-title">
           <small>
             <Flag size={14} fill="currentColor" /> ARCADE RACING &nbsp; / &nbsp; 0
-            {Object.keys(trackNames).indexOf(track) + 1}
+            {Object.keys(trackNames).indexOf(track) + 1} · {raceModes[weather]}
           </small>
           <h1>{name}</h1>
           {route && (
@@ -165,7 +168,7 @@ function Tour({ track }: { track: TrackId }) {
             </p>
           )}
           <div className="course-buttons">
-            <Link className="enter-drive" href={"/track/solo?track=" + track}><Flag size={17}/>Solo race</Link>
+            <Link className="enter-drive" href={"/track/solo?track=" + track + "&weather=" + weather}><Flag size={17}/>Solo race</Link>
             <button
               className="race-course"
               disabled={!!status}
@@ -180,8 +183,9 @@ function Tour({ track }: { track: TrackId }) {
             </button>
             <CircuitPicker
               track={track}
-              onSelect={async (id) => {
-                router.replace("/track?track=" + id);
+              weather={weather}
+              onSelect={async (id, _, mode) => {
+                router.replace("/track?track=" + id + "&weather=" + mode);
                 return true;
               }}
             />
