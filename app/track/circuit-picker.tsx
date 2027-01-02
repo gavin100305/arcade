@@ -17,6 +17,11 @@ const guide = {
     tip: "Brake before the lanterns. The pass narrows to 14 m through the hairpins.",
     color: "#ff93bf",
   },
+  city: {
+    level: "Traffic",
+    tip: "Watch the headlights. Leave a lane open and move early to dodge oncoming cars.",
+    color: "#87f1d5",
+  },
   canyon: {
     level: "Expert",
     tip: "Take the turquoise boosts uphill. Brake early for the downhill chicane after the twin bridges.",
