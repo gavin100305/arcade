@@ -18,10 +18,10 @@ export function effects(scene: T.Scene) {
     36,
   );
   // Warm tyre dust opens into pale blue puffs in the sea breeze.
-  const dust = new T.Color(wet ? 0xbde7ff : circuit === "kitsune" ? 0xffbfd8 : circuit === "canyon" ? 0xffa373 : 0xffe7bb);
+  const dust = new T.Color(circuit === "kitsune" ? 0xffbfd8 : circuit === "canyon" ? 0xffa373 : 0xffe7bb);
   const mist = new T.Color(0xd3f8ff);
   const tint = new T.Color();
-  smoke.material.opacity = wet ? .12 : .29;
+  smoke.material.opacity = .29;
   const transform = new T.Object3D();
   const origin = new V();
   const velocity = Array.from({ length: 38 }, (_, i) => {
@@ -73,8 +73,7 @@ export function effects(scene: T.Scene) {
         camera.position.y += Math.sin(age * 92) * kick * 0.28;
       }
       untilPuff -= dt;
-      const spray = wet && Math.abs(car.speed) > 10;
-      if (!reduced.matches && (spray || (car.drift > .32 && Math.abs(car.steer) > .15)) && untilPuff <= 0) {
+      if (!wet && !reduced.matches && car.drift > .32 && Math.abs(car.steer) > .15 && untilPuff <= 0) {
         const f = frame(car.d - 1.4);
         for (const side of [-1, 1]) {
           const puff = puffs[cursor++ % puffs.length];
@@ -89,7 +88,7 @@ export function effects(scene: T.Scene) {
         if (puff.age >= 0.57) continue;
         transform.position.copy(puff.p);
         transform.position.y += puff.age * 1.6;
-        transform.position.x += puff.age * (wet ? .6 : 1.8);
+        transform.position.x += puff.age * 1.8;
         smoke.setColorAt(smoke.count, tint.copy(dust).lerp(mist, puff.age / .57));
         transform.scale.setScalar(0.51 * Math.sin((Math.PI * puff.age) / 0.57));
         transform.updateMatrix();
