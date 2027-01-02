@@ -214,36 +214,56 @@ export function racePennants({ scene, beam, put }: Kit) {
 // drive every viewport, with depth testing against karts and terrain.
 export function showers(scene: T.Scene, clock: T.IUniform<number>) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const points = [];
+  const count = 8400;
+  const centres = new Float32Array(count * 3);
   let seed = 583;
-  const rand = () => ((seed = (Math.imul(seed,1664525)+1013904223) >>> 0) / 4294967296) * 40;
-  for (let i = 0; i < 5800; i++) {
-    const x = rand(), y = rand(), z = rand();
-    points.push(x,y,z, x,y,z);
+  for (let i = 0; i < centres.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    centres[i] = (seed / 4294967296) * 36;
   }
-  const geometry = new T.BufferGeometry();
-  geometry.setAttribute("position", new T.Float32BufferAttribute(points, 3));
-  const drops = new T.LineSegments(geometry, new T.ShaderMaterial({
-    uniforms: { clock }, transparent: true, depthWrite: false,
+  // Camera-facing ribbons retain width on high-DPI screens. Both ends
+  // wrap together, so a crossing never draws a streak across the volume.
+  const plane = new T.PlaneGeometry();
+  const geometry = new T.InstancedBufferGeometry();
+  geometry.setIndex(plane.index);
+  geometry.setAttribute("position", plane.attributes.position);
+  geometry.setAttribute("uv", plane.attributes.uv);
+  geometry.setAttribute("centre", new T.InstancedBufferAttribute(centres, 3));
+  const drops = new T.Mesh(geometry, new T.ShaderMaterial({
+    uniforms: { clock }, transparent: true, depthWrite: false, side: T.DoubleSide,
     vertexShader: `
+      attribute vec3 centre;
       uniform float clock;
+      varying vec2 drop;
       varying float alpha;
       void main() {
-        float size = fract(position.x * 3.21);
+        float size = fract(centre.x * 3.21);
         vec3 wind = vec3(2.4 + 1.3*sin(clock*.87),-13.-11.*size,.9);
-        vec3 rel = mod(position + vec3(2.4*clock - 1.49*cos(clock*.87),wind.yz*clock) - cameraPosition + 20.,40.)-20.;
+        vec3 travel = vec3(2.4*clock - 1.49*cos(clock*.87),wind.yz*clock);
+        vec3 rel = mod(centre + travel - cameraPosition + 18.,36.)-18.;
         float d = length(rel);
-        float tip = float(gl_VertexID % 2);
-        alpha = mix(.015,.32,tip)*(.55+.45*size)*smoothstep(1.,5.,d)*(1.-smoothstep(14.,20.,d));
-        gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + rel + tip*wind*(.008+.009*size),1.);
+        vec3 p = mat3(viewMatrix)*rel;
+        vec3 motion = mat3(viewMatrix)*wind;
+        vec2 across = normalize(vec2(-motion.y,motion.x)+vec2(.0001,0.));
+        p += motion*position.y*(.013+.014*size);
+        p.xy += across*position.x*(.016+.022*size+.001*d);
+        alpha = (.48+.38*size)*smoothstep(1.1,4.,d)*(1.-smoothstep(10.,18.,d));
+        drop = uv;
+        gl_Position = projectionMatrix * vec4(p,1.);
       }`,
     fragmentShader: `varying float alpha;
-      void main() { gl_FragColor = vec4(.78,.91,1.,alpha); }`,
+      varying vec2 drop;
+      void main() {
+        float soft = 1.-smoothstep(.04,.5,abs(drop.x-.5));
+        gl_FragColor = vec4(.79,.91,1.,alpha*soft*mix(.06,1.,drop.y));
+      }`,
   }));
   drops.frustumCulled = false;
+  drops.material.forceSinglePass = true;
+  drops.renderOrder = 50;
   scene.add(drops);
   return (time: number) => {
-    drops.visible = !reduced.matches;
+    geometry.instanceCount = reduced.matches ? count / 3 : count;
     clock.value = reduced.matches ? 0 : time;
   };
 }
