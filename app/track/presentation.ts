@@ -1,7 +1,7 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { celebrations, duration } from "../characters/celebrations";
-import { frame } from "./circuit";
+import { circuit, frame } from "./circuit";
 import { basis, paint, rotation, V } from "./kit";
 import type { driver } from "./drive";
 
@@ -14,7 +14,16 @@ export function panorama(camera: T.PerspectiveCamera, time: number, reduced: boo
       : shot === 1
         ? (time - 3.6) / 2.8
         : T.MathUtils.smoothstep(time, 6.4, 9.35);
-  if (shot === 0) {
+  if (circuit === "city" && shot < 2) {
+    camera.fov = 57;
+    if (shot === 0) {
+      camera.position.copy(frame(-92+62*u).at(3,122-86*u));
+      camera.lookAt(frame(48).at(0,4));
+    } else {
+      camera.position.copy(frame(54+12*u).at(-7.5,2.8));
+      camera.lookAt(frame(79).at(-2.6,1.4));
+    }
+  } else if (shot === 0) {
     camera.fov = 54;
     camera.position.set(370 - 250 * u, 245 - 95 * u, 410 + 45 * u);
     camera.lookAt(15 - 95 * u, 10, 10 + 80 * u);
