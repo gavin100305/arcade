@@ -228,7 +228,7 @@ export function CircuitOptions({ track, weather, laps, busy, offline, error, clo
                 </button>;
               })}
             </div>
-            <small aria-live="polite">{mode === "rain" ? "Less grip. Brake early and expect longer slides."
+            <small aria-live="polite">{mode === "rain" ? "Puddles pull the kart sideways. Brake early or use Grip."
               : mode === "night" ? "Moonlight and glowing markers. Dry grip." : "Clear skies and dry roads."}</small>
           </div>
           {laps && (
