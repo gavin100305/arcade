@@ -65,7 +65,7 @@ async function smoke() {
       await page.waitForTimeout(350);
       assert.ok(!first.equals(await trackFrame()), "The karts did not move");
       assert.deepEqual(await nav.locator("a").evaluateAll(links => links.map(link => link.getAttribute("href"))),
-        phone ? ["/join", "#how", "#games", "#players", "#home"] : ["/games", "#how", "/tv", "/profile", "#home"]);
+        phone ? ["/join", "#how", "#games", "#players"] : ["/games", "#how", "/tv", "/profile"]);
 
       if (phone) {
         await letters.nth(5).tap();
@@ -89,7 +89,7 @@ async function smoke() {
       await page.waitForTimeout(350);
       assert.ok(stopped.equals(await trackFrame()), "The track moved under reduced motion");
 
-      for (const width of phone ? [320, 390, 568, 650] : [651, 768, 900, 901, 1130, 1131, 1366, 1920]) {
+      for (const width of phone ? [320, 360, 390, 490, 491, 568, 650] : [651, 768, 800, 801, 900, 901, 1130, 1131, 1366, 1920]) {
         await page.setViewportSize({ width, height: 844 });
         await nav.scrollIntoViewIfNeeded();
         await landed(1);
@@ -99,7 +99,7 @@ async function smoke() {
         }), "Park clipped at " + width);
         assert.ok(await footer.evaluate(el => {
           const stage = el.querySelector("canvas")!.getBoundingClientRect();
-          const controls = el.querySelectorAll("nav a, nav button, .footer-credits a");
+          const controls = el.querySelectorAll("nav a");
           return Array.from(controls).every(control => {
             const r = control.getBoundingClientRect();
             // Keep every target above the back straight and clear of both rides.
@@ -111,32 +111,34 @@ async function smoke() {
         if (phone) assert.ok(await footer.evaluate(el => {
           const park = el.querySelector(".footer-park")!.getBoundingClientRect();
           const canvas = el.querySelector(".footer-park canvas")!.getBoundingClientRect();
-          if (Math.abs(canvas.top - park.top) > 1 || Math.abs(canvas.bottom - park.bottom) > 1) return false;
-          const text = [
-            ...Array.from(el.querySelectorAll(".footer-title .footer-letter, .footer-title .footer-stop"),
-              node => node.getBoundingClientRect()),
-            ...[...el.querySelectorAll(".footer-credits p")].flatMap(p => {
-              const range = document.createRange();
-              range.selectNodeContents(p);
-              return Array.from(range.getClientRects());
-            }),
-          ];
-          return text.every(r => r.bottom < canvas.bottom - .23 * canvas.width &&
-            r.left >= canvas.left + .25 * canvas.width && r.right <= canvas.right - .23 * canvas.width);
-        }), "Mobile footer text leaves the ride-free area at " + width);
+          const letters = el.querySelectorAll(".footer-letter, .footer-stop");
+          return Math.abs(canvas.top - park.top) <= 1 && canvas.bottom >= park.bottom &&
+            Array.from(letters).every(letter => {
+              const r = letter.getBoundingClientRect();
+              return r.left >= canvas.left + .25 * canvas.width && r.right <= canvas.right - .23 * canvas.width;
+            });
+        }), "Mobile wordmark leaves the ride-free area at " + width);
+        assert.ok(await footer.evaluate(el => {
+          const park = el.querySelector(".footer-park")!.getBoundingClientRect();
+          const base = el.querySelector(".footer-base")!.getBoundingClientRect();
+          const credits = el.querySelector(".footer-credits")!.getBoundingClientRect();
+          const tools = el.querySelector(".footer-tools")!.getBoundingClientRect();
+          return Math.abs(park.bottom - base.top) < 1 && credits.left >= 0 && credits.right < tools.left &&
+            tools.right <= innerWidth && Math.abs(base.bottom - el.getBoundingClientRect().bottom) < 1;
+        }), "Footer base detached or crowded at " + width);
         assert.ok(await logo.evaluate(el => {
           const rect = el.getBoundingClientRect();
           return rect.left >= 0 && rect.right <= innerWidth;
         }), "Wordmark clipped at " + width);
-        assert.ok(await nav.evaluate(el => Array.from(el.querySelectorAll("a, button")).every(control => {
+        assert.ok(await footer.evaluate(el => Array.from(el.querySelectorAll("nav a, .footer-tools a, .footer-tools button")).every(control => {
           const rect = control.getBoundingClientRect();
           return rect.left >= 0 && rect.right <= innerWidth && rect.height >= 44 && rect.width >= 44;
         })), "Dock target clipped or too small at " + width);
       }
-      await nav.getByRole("button", { name: "Install Arcade" }).click();
+      await footer.getByRole("button", { name: "Install Arcade" }).click();
       await page.getByRole("dialog").waitFor();
       await page.keyboard.press("Escape");
-      await nav.getByRole("link", { name: "Back to top" }).click();
+      await footer.getByRole("link", { name: "Back to top" }).click();
       await page.waitForFunction(() => scrollY === 0);
       await page.close();
     }

@@ -21,24 +21,28 @@ export function Footer({ phone }: { phone: boolean }) {
             {phone ? <a href="#games">Highlights</a> : <Link href="/tv" prefetch={false}>Play on TV</Link>}
             {phone ? <a href="#players">Meet the bots</a> : <Link href="/profile">My profile</Link>}
           </div>
+        </nav>
+      </div>
+      <div className="footer-base">
+        <div className="wrap">
+          <div className="footer-credits">
+            <p>Built by{" "}
+              <a href="https://github.com/gavin100305" target="_blank" rel="noopener noreferrer" aria-label="Gavin Soares on GitHub">
+                Gavin Soares <ArrowUpRight aria-hidden />
+              </a>
+            </p>
+            <p><span>Phone controls </span>inspired by{" "}
+              <a href="https://codex-24-tt.vercel.app/" target="_blank" rel="noopener noreferrer">
+                SPIN Tennis <ArrowUpRight aria-hidden />
+              </a>
+            </p>
+          </div>
           <div className="footer-tools">
             <InstallButton />
             <a className="return-home" href="#home" aria-label="Back to top" title="Back to top">
               <ArrowUp aria-hidden />
             </a>
           </div>
-        </nav>
-        <div className="footer-credits">
-          <p>Built by{" "}
-            <a href="https://github.com/gavin100305" target="_blank" rel="noopener noreferrer" aria-label="Gavin Soares on GitHub">
-              Gavin Soares <ArrowUpRight aria-hidden />
-            </a>
-          </p>
-          <p>Phone controls inspired by{" "}
-            <a href="https://codex-24-tt.vercel.app/" target="_blank" rel="noopener noreferrer">
-              SPIN Tennis <ArrowUpRight aria-hidden />
-            </a>
-          </p>
         </div>
       </div>
     </footer>
