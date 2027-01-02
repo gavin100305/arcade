@@ -2,7 +2,7 @@ import { courtReserves, cpuDifficulty } from "./dodgeball";
 import {startDuel,nextKick,submit,type Duel} from "./shootout";
 import type {TVSettings,Signal,Race,SoloGame} from "./lobby";
 import { validName, teams, type Game, type Avatar } from "../../app/profile/guest";
-import { boutLengths, hostProfile, teamNames, validGame, validTrack, type Team, type Identity, type Host, type Mode } from "./lobby";
+import { boutLengths, hostProfile, teamNames, validGame, validTrack, validRaceMode, type Team, type Identity, type Host, type Mode } from "./lobby";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { arcadeQR } from "./qr";
 import { PairingError } from "./errors";
@@ -22,6 +22,7 @@ type ClosedRoom = { id: string; hostHash: string; expiresAt: number; status: "cl
 type OpenRoom = Omit<ClosedRoom, "status"> & {
   status: "open";
   track?: Race["track"];
+  weather?: Race["weather"];
   laps?: number;
   boxingRounds?: Race["boxingRounds"];
   race?: {cpuLevel?:Race["cpuLevel"];duel?:Duel;short?:boolean; votes?:string[];id:string;offers:Record<string,Signal>;answers:Record<string,Signal>};
@@ -227,7 +228,7 @@ function endMatch(room: OpenRoom) {
 }
 
 function roomView(room: OpenRoom, viewer?:string) {
-  const race: Race | undefined = room.race && {id:room.race.id,...(room.race.short&&{short:true}), ...(room.track && {track:room.track}), laps:room.laps ?? 1};
+  const race: Race | undefined = room.race && {id:room.race.id,...(room.race.short&&{short:true}), ...(room.track && {track:room.track}), ...(room.weather && {weather:room.weather}), laps:room.laps ?? 1};
   if (race && room.game === "Boxing") race.boxingRounds = room.boxingRounds ?? 3;
   if(race && room.race?.cpuLevel) race.cpuLevel=room.race.cpuLevel;
   if(race && room.race?.duel) race.shootout=room.race.duel.board;
@@ -260,7 +261,7 @@ function roomView(room: OpenRoom, viewer?:string) {
     screens: [1, ...(room.screens ?? []).map(s => s.number)],
     mode: room.mode ?? "Hybrid",
     game: room.game ?? null,
-    ...(room.track && {track:room.track}),
+    ...(room.track && {track:room.track}), ...(room.weather && {weather:room.weather}),
     laps: room.laps ?? 1,
     ...(room.game === "Boxing" && { boxingRounds: room.boxingRounds ?? 3 }),
     seatPairing: usesSeatInvites(room),
@@ -358,7 +359,7 @@ export class PairingRooms {
     return this.create(4, origin, "Couch", undefined, false, undefined, undefined, undefined, true);
   }
 
-  async create(capacity: number, origin: string, mode: Mode = "Hybrid", host?: Host, seated = false, solo?: SoloGame | true, track?: Race["track"], initialGame?: SoloGame, tv = false) {
+  async create(capacity: number, origin: string, mode: Mode = "Hybrid", host?: Host, seated = false, solo?: SoloGame | true, track?: Race["track"], initialGame?: SoloGame, tv = false, weather?: Race["weather"]) {
     const hostToken = createToken();
     const hostHash = digest(hostToken);
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -369,7 +370,7 @@ export class PairingRooms {
       const room: OpenRoom = {
         ...(tv && { tv: {level: "Pro"} }),
         ...(solo && { solo: true }),
-        game: solo === true ? undefined : solo ?? initialGame, track,
+        game: solo === true ? undefined : solo ?? initialGame, track, weather,
         seated, ...(seated && mode === "Hybrid" && { hybridSeatPairing: true }), laptopHash: laptop && digest(laptop.token),
         id,
         hostHash,
@@ -566,6 +567,8 @@ export class PairingRooms {
         // Older clients may still update just one of the two.
         if (body.action === "track" && (open.game !== "Racing" || !validTrack(body.track)))
           throw new PairingError(400,"invalid_track","Choose a race circuit.");
+        if (body.action === "track" && body.weather !== undefined && !validRaceMode(body.weather))
+          throw new PairingError(400, "invalid_weather", "Choose Day, Night or Rain.");
         if (body.action === "laps" || body.laps !== undefined) {
           const laps = body.laps;
           if (open.game !== "Racing" || typeof laps !== "number" ||
@@ -573,7 +576,10 @@ export class PairingRooms {
             throw new PairingError(400,"invalid_laps","Choose between one and five laps for racing.");
           open.laps = laps;
         }
-        if (body.action === "track" && validTrack(body.track)) open.track = body.track;
+        if (body.action === "track" && validTrack(body.track)) {
+          open.track = body.track;
+          if (validRaceMode(body.weather)) open.weather = body.weather;
+        }
       } else if(body.action==="start"){
         unlocked(open);
         if (open.tv) {
