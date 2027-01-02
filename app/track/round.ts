@@ -54,7 +54,7 @@ export function round(n: number, laps = 1, rand = Math.random, solo?: Difficulty
         if (!snap && local?.has(i) && pads?.[i] && elapsed >= green && age < 0.25) {
           predictionTime[i] += Math.min(dt, 0.1);
           while (predictionTime[i] >= step) {
-            tick([car], [pads[i]]);
+            tick([car], [pads[i]], undefined, elapsed + age - green);
             predictionTime[i] -= step;
           }
           // Large errors indicate a collision or a recovery. Correct these
@@ -137,6 +137,7 @@ export function round(n: number, laps = 1, rand = Math.random, solo?: Difficulty
           live,
           indices.map((i) => pads[i]),
           (i, h) => hit(indices[i], h),
+          elapsed - green,
         );
         collect(items, live, step, solo ? rand : Math.random);
         sample();
