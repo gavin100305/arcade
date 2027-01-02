@@ -18,7 +18,7 @@
       <stop offset="1" stop-color="#58200d" stop-opacity=".23"/>
     </linearGradient>
     <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-      <feTurbulence type="fractalNoise" baseFrequency=".012 .58" numOctaves="4" seed="21" result="fibres"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".018 .29" numOctaves="4" seed="21" result="fibres"/>
       <feTurbulence type="fractalNoise" baseFrequency=".008 .035" numOctaves="3" seed="83" result="bend"/>
       <feDisplacementMap in="fibres" in2="bend" scale="14" xChannelSelector="R" yChannelSelector="G"/>
       <feColorMatrix values="1.6 0 0 0 -.26  1.22 0 0 0 -.29  .88 0 0 0 -.26  0 0 0 0 1"/>
@@ -28,7 +28,7 @@
     </clipPath>
     <g id="rail" clip-path="url(#mitre)">
       <rect width="600" height="30" fill="url(#finish)"/>
-      <rect width="600" height="30" filter="url(#grain)" opacity=".53"/>
+      <rect width="600" height="30" filter="url(#grain)" opacity=".29"/>
       <path stroke="#683010" stroke-width="2" d="M0 0L30 30M600 0L570 30"/>
       <path stroke="#ffda93" stroke-opacity=".6" d="M3 0L33 30"/>
     </g>
