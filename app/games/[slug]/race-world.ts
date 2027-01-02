@@ -5,6 +5,7 @@ import { kit, basis } from "../../track/kit";
 import { road } from "../../track/road";
 import { gantry } from "../../track/gantry";
 import { keys } from "../../track/keys";
+import { city } from "../../track/city";
 import { canyon } from "../../track/canyon";
 import { kitsune } from "../../track/kitsune";
 import { atmosphere } from "../../track/sky";
@@ -25,7 +26,7 @@ export function race(scene: T.Scene, track: TrackId) {
   road(world);
   gantry(world)(6);
   const sky = atmosphere(scene, track, sun, fill, fog);
-  const terrain = { keys, kitsune, canyon }[track](world);
+  const terrain = { keys, kitsune, canyon, city }[track](world);
   const fans = crowd(scene, features(world));
   world.finish(180);
   let d = -42;
