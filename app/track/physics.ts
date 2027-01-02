@@ -1,3 +1,4 @@
+import { standingWater } from "./water-depth";
 import { nearestTraffic, flow, avoidTraffic } from "./traffic";
 import { onSpeedLane } from "./speed-lanes";
 import { slots } from "./start";
@@ -117,6 +118,10 @@ function integrate(car: Vehicle, input: Input, id: number, seconds: number) {
   // Leave low-speed manoeuvres predictable. Wet tyres lose lateral grip
   // progressively, and the Grip pickup restores dry handling.
   const wet = weather === "rain" && !grippy ? Math.min(1, abs / 16) : 0;
+  const lift = wet * Math.min(1, Math.max(0, (abs - 10) / 18));
+  const left = lift && standingWater(car.d + 1, car.x - 1.28) * lift;
+  const right = lift && standingWater(car.d + 1, car.x + 1.28) * lift;
+  const film = (left + right) * .5;
   const grip = (margin < 1 ? 0.74 : 1) * (grippy ? 1.35 : 1);
   const drag = 0.0048 * v * abs;
   let thrust = 0;
@@ -130,8 +135,8 @@ function integrate(car: Vehicle, input: Input, id: number, seconds: number) {
   }
   if (thrust > 0 && v > 0 && onSpeedLane(car.d, car.x)) thrust += 19;
   if (boost && thrust > 0) thrust += 9;
-  if (thrust * v < 0) thrust *= 1 - .28 * wet;
-  const resistance = drag + Math.sign(v) * (0.8 + car.drift * 3.7 + Math.abs(car.steer) * abs * 0.045);
+  if (thrust * v < 0) thrust *= 1 - .34 * wet - .22 * film;
+  const resistance = drag + v * film * .115 + Math.sign(v) * (0.8 + car.drift * 3.7 + Math.abs(car.steer) * abs * 0.045);
   let acceleration = thrust * Math.min(1, grip) - resistance - 9.81 * grade;
   // The painted shoulders on the pass are rough. Drag scales with speed
   // and tyre overlap, so a sustained wall ride costs more than a brief touch.
@@ -148,17 +153,17 @@ function integrate(car: Vehicle, input: Input, id: number, seconds: number) {
   const centrifugal = (v * v * curve) / radiusScale + 9.81 * bank * Math.min(1, abs);
   const desired = car.steer * Math.min(10, abs * 0.56) * Math.sign(v);
   const available =
-    (19.5 - 5.5 * car.drift) * grip * (1 - .27 * wet) * (1 - 0.17 * Math.min(1, Math.max(0, -acceleration - 6) / 12));
+    (19.5 - 5.5 * car.drift) * grip * (1 - .32 * wet - .23 * film) * (1 - 0.17 * Math.min(1, Math.max(0, -acceleration - 6) / 12));
   const force = clamp(
-    (desired - car.slide) * (7 - 4.5 * car.drift) * (1 - .42 * wet) +
+    (desired - car.slide) * (7 - 4.5 * car.drift) * (1 - .53 * wet - .22 * film) +
       centrifugal * (ai ? 1 : grippy ? 0.9 : circuit === "keys" ? 0.64 : 0.38),
     available,
   );
-  car.slide = clamp(car.slide + (force - centrifugal) * step, Math.min(14, abs * 0.72 + 2));
+  car.slide = clamp(car.slide + (force - centrifugal + (right - left) * 5.5) * step, Math.min(14, abs * 0.72 + 2));
   car.roll = approach(car.roll, force / available, 8);
   car.heading = approach(
     car.heading,
-    clamp(Math.atan2(car.slide * Math.sign(v), abs + 4), 0.45) + car.steer * (0.09 + .08 * wet + car.drift * 0.44),
+    clamp(Math.atan2(car.slide * Math.sign(v), abs + 4), 0.45) + car.steer * (0.09 + .14 * wet + .12 * film + car.drift * 0.44),
     10,
   );
   const travel = v * step * Math.cos(car.heading * 0.75);
