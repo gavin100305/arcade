@@ -1,6 +1,6 @@
 import * as T from "three";
 import { frame, length, weather } from "./circuit";
-import { basis, type Kit, V } from "./kit";
+import { basis, type Kit, V, paint } from "./kit";
 import { blocks } from "./city-blocks";
 import { halos } from "./city-light";
 
@@ -32,8 +32,23 @@ export function city(world: Kit) {
     for(const s of [-1,1]) put("box",0x667085,f.at(s*14,5),1.68,10,5,q);
   }
   const signals:T.Vector3[]=[];
+  const districts=["CENTRAL AVE","MARKET ST","HEIGHTS","SKYLINE DR","MUSEUM ROW","WEST END","EXCHANGE","STATION","UNION SQ"];
+  let junction=0;
   for (const d of [102,440,688,1064,1380,1754,2060,2352,2688]) {
     const f=frame(d), q=basis(f);
+    const label=districts[junction++];
+    const map=paint(512,128,c=>{
+      c.fillStyle="#075d54";
+      c.fillRect(0,0,512,128);
+      c.strokeStyle="#edfff5";
+      c.lineWidth=4;
+      c.strokeRect(6,6,500,116);
+      c.fillStyle="#fff";
+      c.font="bold 52px sans-serif";
+      c.textAlign="center";
+      c.fillText(label,256,85,466);
+    });
+    world.sign(map,f.at(-3,7.2).addScaledVector(f.forward,-.18),4.8,1.2,q);
     for (let x=-9;x<=9;x+=1.5)
       put("box",0xdeddd1,f.at(x,.036),.82,.025,3.3,q);
     beam(f.at(-11,.2),f.at(-11,7.9),.24,0x333741);
