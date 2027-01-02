@@ -1,5 +1,5 @@
 import * as T from "three";
-import { clearance, frame, length, halfWidthAt } from "./circuit";
+import { clearance, frame, length, halfWidthAt, weather } from "./circuit";
 import { basis, V, type Kit } from "./kit";
 
 export function kitsune({ scene, put, rand, beam }: Kit) {
@@ -100,6 +100,7 @@ export function kitsune({ scene, put, rand, beam }: Kit) {
         q,
       );
       put("box", slate, f.at(s * edge, 4.4), 1.2, 0.26, 1.2, q);
+      put("box", slate, f.at(s * edge, 2.61), .48, .15, .48, q);
       lanterns.push(new T.Matrix4().compose(f.at(s * edge, 3.45), q, new V(1, 1.7, 1)));
     }
     if (gate) {
@@ -109,13 +110,45 @@ export function kitsune({ scene, put, rand, beam }: Kit) {
       put("box", gold, f.at(0, 10.5), 2.1, 2.4, 1.2, q);
     }
   }
+  const paper = new T.MeshBasicMaterial();
+  paper.onBeforeCompile = shader => {
+    shader.vertexShader = "varying vec3 shell, localEye;\n" + shader.vertexShader.replace(
+      "#include <begin_vertex>", "#include <begin_vertex>\n shell = position; localEye = normalize((vec4(cameraPosition - instanceMatrix[3].xyz,0.) * instanceMatrix).xyz);",
+    );
+    shader.fragmentShader = "varying vec3 shell, localEye;\n" + shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `float heat = smoothstep(.0,.95,max(0.,dot(normalize(shell),localEye)));
+       float rib = cos(shell.y*71.);
+       outgoingLight = mix(vec3(.66,.065,.012),vec3(1.,.77,.34),heat*(1.-smoothstep(.18,.52,abs(shell.y))));
+       outgoingLight *= 1.-.32*smoothstep(.68,1.,rib)*(1.-smoothstep(.015,.06,fwidth(shell.y)));
+       #include <opaque_fragment>`,
+    );
+  };
   const lamps = new T.InstancedMesh(
     new T.SphereGeometry(0.5, 10, 7),
-    new T.MeshBasicMaterial({ color: 0xffbb53 }),
+    paper,
     lanterns.length,
   );
   lanterns.forEach((m, i) => lamps.setMatrixAt(i, m));
   scene.add(lamps);
+  if (weather === "night") {
+    const glow = new T.InstancedMesh(new T.PlaneGeometry(), new T.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      vertexShader: `varying vec2 offset;
+        void main(){
+          vec4 p = modelViewMatrix * instanceMatrix[3];
+          offset = position.xy;
+          p.xy += offset*5.;
+          gl_Position = projectionMatrix * p;
+        }`,
+      fragmentShader: `varying vec2 offset;
+        void main(){
+          gl_FragColor = vec4(1.,.42,.12,.42*exp(-dot(offset,offset)*23.));
+        }`,
+    }), lanterns.length);
+    lanterns.forEach((m, i) => glow.setMatrixAt(i, m));
+    scene.add(glow);
+  }
   const petals = new T.BufferGeometry();
   petals.setAttribute(
     "position",
@@ -126,17 +159,17 @@ export function kitsune({ scene, put, rand, beam }: Kit) {
   );
   const bloom = new T.Points(
     petals,
-    new T.PointsMaterial({ color: 0xffbdd8, size: 0.12, transparent: true, opacity: 0.82, depthWrite: false }),
+    new T.PointsMaterial({ color: 0xffbdd8, size: 0.19, transparent: true, opacity: 0.82, depthWrite: false }),
   );
   scene.add(bloom);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  bloom.visible = !still;
+  bloom.visible = !still && weather !== "rain";
   return (time: number, camera: T.Camera) => {
     // Wrap around the viewer in world space to avoid particles sticking to the camera.
     const pos = petals.getAttribute("position");
     const eye = camera.position;
     const wrap = (v: number) => v - 70 * Math.round(v / 70);
-    for (let i = 0; i < pos.count && !still; i++) {
+    for (let i = 0; i < pos.count && bloom.visible; i++) {
       pos.setXYZ(
         i,
         eye.x + wrap(i * 17.31 + time * 1.4 + Math.sin(time + i) - eye.x),
