@@ -268,6 +268,7 @@ function drive(bot: Robot, settings: Settings, time: number) {
   const idle = settings.motion === "Idle";
   const turn = action ? Math.sin(time * 2) : settings.steering;
   const bounce = action ? 0.014 * Math.sin(12 * time) : idle ? 0.005 * Math.sin(time * 8) : 0;
+  if (kart.turbine) kart.turbine.rotation.z = time * (action ? 9 : idle || waving ? 4 : 0);
   kart.chassis.position.y = bounce;
   kart.chassis.rotation.z = turn * 0.025;
   athlete.position.set(0, 0.77, -0.39);

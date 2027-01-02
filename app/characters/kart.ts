@@ -8,7 +8,7 @@ export const karts = {
   diesel: { name: "Diesel", number: "44", color: "#24a58b", style: "Dune buggy" },
   carbon: { name: "Carbon", number: "01", color: "#292643", style: "Track kart" },
   copper: { name: "Copper", number: "63", color: "#e66b38", style: "Roadster" },
-  bolt: { name: "Bolt", number: "07", color: "#ffc51c", style: "Sprint kart" },
+  bolt: { name: "Bolt", number: "07", color: "#ffc51c", style: "Turbine racer" },
   inferno: { name: "Inferno", number: "12", color: "#ff2849", style: "Muscle kart" },
 };
 export type KartId = keyof typeof karts;
@@ -102,6 +102,14 @@ export function buildKart(id: KartId, driver: DriverParts) {
   disc(column, alloy, 0.037, 0.16, [0, 0, 0], "x");
   mesh(column, new T.CylinderGeometry(0.049, 0.055, axis.length, 16), alloy, [0, axis.length / 2, 0]);
   box(chassis, ink, [0.26, 0.55, 0.26], rack.toArray(), 0.05);
+  const roundel = (parent: T.Object3D, pos: XYZ, radius: number) => {
+    const rim = disc(parent, livery, radius, 0.026, pos);
+    // Cylinder local +Y is the face normal.
+    const face = mesh(rim, new T.CircleGeometry(radius * 0.89, 40), porcelain, [0, 0.015, 0]);
+    face.rotation.x = -Math.PI / 2;
+    mesh(face, new T.PlaneGeometry(radius * 1.96, radius * 1.1), numberMaterial, [0, 0, 0.003]);
+    return rim;
+  };
   // Bucket seat, floor, rear motor and side impact pods.
   box(chassis, ink, [1.44, 0.15, 2.62], [0, 0.29, -0.01], 0.07);
   box(chassis, ink, [0.96, 0.18, 0.8], [0, 0.58, -0.39], 0.08);
@@ -109,26 +117,47 @@ export function buildKart(id: KartId, driver: DriverParts) {
   box(chassis, accent, [0.84, 0.19, 0.13], [0, 1.46, -0.85], 0.06);
   box(chassis, ink, [1.32, 0.5, 0.62], [0, 0.58, -1.04], 0.09);
   for (const s of [-1, 1]) {
-    // Pinched waist and rising shoulder, with a recessed scoop ahead of the rear tyre.
-    const waist = buggy ? 1 : id === "carbon" ? 0.79 : 0.89;
-    mesh(chassis, panel([
-      [-0.74, s * 0.59, 0.14, 0.41, 0.88],
-      [-0.49, s * 0.73, 0.28, 0.32, buggy ? 1.05 : 0.94],
-      [-0.31, s * 0.75, 0.31, 0.29, 0.89],
-      [0.12, s * waist * 0.82, 0.26, 0.29, 0.76],
-      [0.39, s * 0.67, 0.21, 0.32, 0.72],
-      [0.65, s * 0.54, 0.14, 0.4, 0.64],
-    ]), accent, [0, 0, 0]);
-    mesh(chassis, panel([
-      [-0.51, s * 0.94, 0.06, 0.39, 0.76],
-      [-0.32, s * 1.01, 0.065, 0.4, 0.77],
-      [0.05, s * (waist * 0.82 + 0.23), 0.06, 0.42, 0.57],
-      [0.35, s * 0.86, 0.03, 0.43, 0.46],
-    ]), ink, [0, 0, 0]);
-    box(chassis, ink, [0.37, 0.105, 1.08], [s * 0.88, 0.294, -0.04], 0.047);
-    box(chassis, livery, [0.09, 0.06, 1.05], [s * 1.024, 0.34, -0.04], 0.028);
-    for (let i = 0; i < 3; i++)
-      box(chassis, livery, [0.038, 0.21 - i * 0.042, 0.052], [s * (1.067 - 0.018 * i), 0.565, -0.35 + i * 0.113], 0.014).rotation.x = -0.49;
+    if (id === "bolt") {
+      // Enamel lightning inlaid in a navy side fairing.
+      mesh(chassis, panel([
+        [-0.68, s * 0.62, 0.19, 0.4, 0.8], [-0.4, s * 0.75, 0.29, 0.28, 0.94],
+        [0.26, s * 0.75, 0.29, 0.28, 0.83], [0.55, s * 0.6, 0.16, 0.36, 0.64],
+      ], 0.35), livery, [0, 0, 0]);
+      const flash = new T.Shape();
+      flash.moveTo(-0.41, 0.48);
+      flash.lineTo(-0.04, 0.72);
+      flash.lineTo(-0.065, 0.62);
+      flash.lineTo(0.29, 0.78);
+      flash.lineTo(-0.11, 0.48);
+      flash.lineTo(-0.08, 0.58);
+      flash.closePath();
+      const insignia = new T.ShapeGeometry(flash);
+      const emblem = mesh(chassis, insignia, accent, [s * 1.046, 0, 0]);
+      emblem.rotation.y = s * Math.PI / 2;
+      emblem.scale.x = -s;
+      box(chassis, porcelain, [0.12, 0.05, 0.82], [s * 0.99, 0.36, -0.065], 0.025);
+    } else {
+      // Pinched waist and rising shoulder, with a recessed scoop ahead of the rear tyre.
+      const waist = buggy ? 1 : id === "carbon" ? 0.79 : 0.89;
+      mesh(chassis, panel([
+        [-0.74, s * 0.59, 0.14, 0.41, 0.88],
+        [-0.49, s * 0.73, 0.28, 0.32, buggy ? 1.05 : 0.94],
+        [-0.31, s * 0.75, 0.31, 0.29, 0.89],
+        [0.12, s * waist * 0.82, 0.26, 0.29, 0.76],
+        [0.39, s * 0.67, 0.21, 0.32, 0.72],
+        [0.65, s * 0.54, 0.14, 0.4, 0.64],
+      ]), accent, [0, 0, 0]);
+      mesh(chassis, panel([
+        [-0.51, s * 0.94, 0.06, 0.39, 0.76],
+        [-0.32, s * 1.01, 0.065, 0.4, 0.77],
+        [0.05, s * (waist * 0.82 + 0.23), 0.06, 0.42, 0.57],
+        [0.35, s * 0.86, 0.03, 0.43, 0.46],
+      ]), ink, [0, 0, 0]);
+      box(chassis, ink, [0.37, 0.105, 1.08], [s * 0.88, 0.294, -0.04], 0.047);
+      box(chassis, livery, [0.09, 0.06, 1.05], [s * 1.024, 0.34, -0.04], 0.028);
+      for (let i = 0; i < 3; i++)
+        box(chassis, livery, [0.038, 0.21 - i * 0.042, 0.052], [s * (1.067 - 0.018 * i), 0.565, -0.35 + i * 0.113], 0.014).rotation.x = -0.49;
+    }
     // Straps and helmet details follow the existing torso and head pivots.
     box(body, ink, [0.09, 0.42, 0.065], [s * 0.308, 0.162, 0.265], 0.03).rotation.z = -s * 0.15;
     box(body, alloy, [0.114, 0.084, 0.03], [s * 0.297, 0.094, 0.306], 0.012);
@@ -218,12 +247,12 @@ export function buildKart(id: KartId, driver: DriverParts) {
         );
         disc(spin, id === "ghost" ? ink : alloy, 0.37 * radius, 0.05, [s * (half + 0.025), 0, 0], "x");
       }
-      const spokes = { bolt: 4, inferno: 6, diesel: 5, ghost: 0, carbon: 8, copper: 0 }[id];
+      const spokes = { bolt: 7, inferno: 6, diesel: 5, ghost: 0, carbon: 8, copper: 0 }[id];
       for (let i = 0; i < spokes; i++) {
         const angle = (i * Math.PI * 2) / spokes;
         box(
           spin,
-          muscle || id === "carbon" ? alloy : livery,
+          muscle || id === "carbon" ? alloy : id === "bolt" ? porcelain : livery,
           [0.043, 0.36 * radius, 0.085],
           [s * (half + 0.008), Math.cos(angle) * 0.37 * radius, Math.sin(angle) * 0.37 * radius],
           0.017,
@@ -249,7 +278,11 @@ export function buildKart(id: KartId, driver: DriverParts) {
   box(chassis, ink, [span * 2, 0.12, 0.4], [0, 0.273, -1.4], 0.055);
   for (const x of [-0.23, 0, 0.23])
     box(chassis, ink, [0.034, 0.21, 0.36], [x, 0.31, -1.45], 0.013).rotation.x = -0.24;
-  badge(chassis, [0, 0.64, -1.553], 0.405).rotation.y = Math.PI;
+  if (id === "bolt") {
+    disc(chassis, livery, 0.22, 0.24, [0, 0.61, -1.5]);
+    disc(chassis, ink, 0.173, 0.255, [0, 0.61, -1.5]);
+    mesh(chassis, new T.TorusGeometry(0.127, 0.02, 8, 32), lamp, [0, 0.61, -1.63]);
+  } else badge(chassis, [0, 0.64, -1.553], 0.405).rotation.y = Math.PI;
   for (const s of [-1, 1]) {
     if (classic || buggy) {
       for (const x of (classic ? [0.44] : [0.39, 0.61])) {
@@ -298,7 +331,7 @@ export function buildKart(id: KartId, driver: DriverParts) {
         }
       }
     }
-    for (const x of muscle ? [0.36, 0.56] : [0.47]) {
+    for (const x of muscle ? [0.36, 0.56] : id === "bolt" ? [] : [0.47]) {
       disc(chassis, alloy, 0.094, 0.31, [s * x, 0.448, -1.401]);
       disc(chassis, ink, 0.071, 0.01, [s * x, 0.448, -1.56]);
     }
@@ -317,6 +350,7 @@ export function buildKart(id: KartId, driver: DriverParts) {
     box(chassis, accent, [1.95, 0.075, 0.28], [0, 1.29, -1.22], 0.037).rotation.x = 0.13;
     box(chassis, livery, [1.85, 0.044, 0.041], [0, 1.31, -1.36], 0.02);
   }
+  let turbine: T.Group | undefined;
   if (!muscle && id !== "bolt") {
     const kit = {
       chassis,
@@ -336,9 +370,10 @@ export function buildKart(id: KartId, driver: DriverParts) {
     };
     const bodywork = { ghost: buildGhost, diesel: buildDiesel, carbon: buildCarbon, copper: buildCopper };
     bodywork[id](kit);
-    return { chassis, axles, brake };
+    return { chassis, axles, brake, turbine };
   }
   if (!muscle) {
+    roundel(chassis, [0, 1.242, -1.417], 0.147).rotation.set(-Math.PI / 2, Math.PI, 0);
     for (const s of [-1, 1])
       for (let i = 0; i < 4; i++)
         for (let j = 0; j < 2; j++) {
@@ -353,7 +388,7 @@ export function buildKart(id: KartId, driver: DriverParts) {
   }
   box(
     chassis,
-    muscle ? ink : accent,
+    muscle ? ink : livery,
     [muscle ? 2.13 : 1.85, 0.105, 0.37],
     [0, 1.233, -1.21],
     0.043,
@@ -361,7 +396,7 @@ export function buildKart(id: KartId, driver: DriverParts) {
   for (const s of [-1, 1])
     box(
       chassis,
-      muscle ? accent : ink,
+      accent,
       [0.071, 0.235, 0.44],
       [s * (muscle ? 1.04 : 0.91), 1.243, -1.21],
       0.031,
@@ -389,30 +424,38 @@ export function buildKart(id: KartId, driver: DriverParts) {
     box(chassis, alloy, [0.42, 0.07, 0.037], [0, 0.984, 1.047], 0.015);
     badge(chassis, [0, 0.663, 1.622], 0.4);
   } else {
-    // The nose dives between the two wing planes.
+    // Bolt borrows the annular intake and stub wings of an air racer.
     mesh(chassis, panel([
-      [0.29, 0, 0.51, 0.4, 0.9], [0.54, 0, 0.64, 0.36, 1.04],
-      [0.8, 0, 0.55, 0.34, 0.99], [1.23, 0, 0.34, 0.31, 0.79],
-      [1.51, 0, 0.27, 0.3, 0.61], [1.64, 0, 0.2, 0.34, 0.48],
-    ]), accent, [0, 0, 0]);
-    mesh(chassis, panel([
-      [0.54, 0, 0.19, 1, 1.052], [0.8, 0, 0.14, 0.95, 1.005],
-      [1.23, 0, 0.062, 0.75, 0.803], [1.51, 0, 0.014, 0.56, 0.622],
-     ]), livery, [0, 0, 0]);
-    box(chassis, ink, [1.88, 0.135, 0.39], [0, 0.259, 1.462], 0.06);
-    box(chassis, accent, [1.79, 0.14, 0.334], [0, 0.372, 1.445], 0.06);
+      [0.31, 0, 0.55, 0.32, 0.95], [0.59, 0, 0.64, 0.27, 1.09],
+      [0.91, 0, 0.57, 0.26, 1.07], [1.24, 0, 0.46, 0.27, 1.02],
+      [1.48, 0, 0.372, 0.28, 1.024],
+    ], 0.91), accent, [0, 0, 0]);
+    roundel(chassis, [0, 1.081, 0.91], 0.24).rotation.x = 0.1;
+    const intake = turbine = group(chassis, "Turbine", [0, 0.652, 1.48]);
+    disc(intake, ink, 0.35, 0.078, [0, 0, 0]);
+    mesh(intake, new T.TorusGeometry(0.33, 0.058, 12, 48), livery, [0, 0, 0.036]);
+    mesh(intake, new T.TorusGeometry(0.294, 0.014, 8, 48), porcelain, [0, 0, 0.081]);
+    const vanes = Array.from({ length: 12 }, (_, i) =>
+      new T.BoxGeometry(0.046, 0.206, 0.026).rotateZ(-0.49).translate(0, 0.177, 0).rotateZ(i * Math.PI / 6),
+    );
+    mesh(intake, mergeGeometries(vanes), alloy, [0, 0, 0.057]);
+    vanes.forEach(vane => vane.dispose());
+    mesh(intake, new T.SphereGeometry(0.115, 24, 12), accent, [0, 0, 0.064]);
     for (const s of [-1, 1]) {
       mesh(chassis, panel([
-        [1.21, s * 0.82, 0.039, 0.21, 0.73], [1.45, s * 0.94, 0.05, 0.19, 0.54],
-        [1.69, s * 1.04, 0.038, 0.2, 0.31],
+        [1.17, s * 0.56, 0.18, 0.23, 0.39], [1.39, s * 0.68, 0.41, 0.225, 0.365],
+        [1.53, s * 0.61, 0.39, 0.22, 0.305], [1.67, s * 0.4, 0.23, 0.22, 0.27],
       ]), livery, [0, 0, 0]);
-      box(chassis, porcelain, [0.355, 0.049, 0.21], [s * 0.609, 0.46, 1.425], 0.024).rotation.x = 0.12;
-      box(chassis, ink, [0.204, 0.165, 0.47], [s * 0.482, 0.51, 1.1], 0.071);
-      box(chassis, lamp, [0.145, 0.08, 0.028], [s * 0.482, 0.52, 1.33], 0.014);
+      mesh(chassis, panel([
+        [1.31, s * 1.015, 0.035, 0.28, 0.61], [1.4, s * 1.04, 0.054, 0.23, 0.55],
+        [1.56, s * 0.965, 0.04, 0.22, 0.31],
+      ]), accent, [0, 0, 0]);
+      box(chassis, porcelain, [0.13, 0.03, 0.28], [s * 0.77, 0.34, 1.42], 0.014).rotation.x = 0.32;
+      disc(chassis, livery, 0.114, 0.24, [s * 0.515, 0.479, 1.34]);
+      disc(chassis, lamp, 0.084, 0.036, [s * 0.515, 0.479, 1.46]);
     }
-    badge(chassis, [0, 0.861, 1.16], 0.43).rotation.x = 0.46 - Math.PI / 2;
   }
-  return { chassis, axles, brake };
+  return { chassis, axles, brake, turbine };
 }
 
 type Kit = {

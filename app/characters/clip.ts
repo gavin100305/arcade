@@ -22,6 +22,7 @@ export function motionClip(bot: Robot, settings: Settings) {
   const moving = [bot.athlete, ...balls];
   if (bot.kart && !dance) {
     parts.push(bot.kart.chassis, ...bot.kart.axles.flatMap(({ pivot, spin }) => [pivot, spin]));
+    if (bot.kart.turbine) parts.push(bot.kart.turbine);
     moving.push(bot.kart.chassis);
   }
   const positions = moving.map(() => [] as number[]);
