@@ -17,6 +17,22 @@ export function cityCars(scene: T.Scene) {
   const rim = new T.CylinderGeometry(.27,.27,.36,12);
   const box = new RoundedBoxGeometry(1,1,1,1,.12);
   const colors = [0xffb31e,0x96afc9,0xd12d37,0xfaf5ec,0x397c8b,0x475571];
+  const beam = new T.MeshBasicMaterial({
+    map:paint(128,256,c=>{
+      for(let y=0;y<256;y++){
+        const t=y/256;
+        const width=9+55*t;
+        const g=c.createLinearGradient(64-width,0,64+width,0);
+        g.addColorStop(0,"#ffffff00");
+        g.addColorStop(.5,"#fff8df");
+        g.addColorStop(1,"#ffffff00");
+        c.globalAlpha=.6*(1-t)**2;
+        c.fillStyle=g;
+        c.fillRect(0,y,128,1);
+      }
+    }),
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
+  });
   const cars = lanes.map((lane,i)=>{
     const car=new T.Group();
     const paintwork=new T.MeshStandardMaterial({color:colors[i%colors.length],roughness:.23,metalness:.24});
@@ -55,6 +71,16 @@ export function cityCars(scene: T.Scene) {
     shade.scale.set(1.52,3.1,1);
     featherShadow(shade);
     car.add(shade);
+    if(lit) {
+      const glow=halos(scene,[new V(-.91,1.06,2.75),new V(.91,1.06,2.75)],0xfff5d9,4.4);
+      car.add(glow);
+      for(const side of [-1,1]) {
+        const cone=new T.Mesh(new T.PlaneGeometry(5.5,10),beam);
+        cone.position.set(side*.91,.56,7.65);
+        cone.rotation.x=-Math.PI/2-.1;
+        car.add(cone);
+      }
+    }
     scene.add(car);
     return {car,lane};
   });
