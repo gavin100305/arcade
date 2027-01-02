@@ -122,10 +122,11 @@ export function atmosphere(
     sun.intensity = 2.08 - 1.22 * d;
     fill.color.setHex(0xfffaff).lerp(night, d * 0.57);
     if (nightRace) {
-      fog.color.setHex(0x354968);
+      fog.color.setHex(circuit === "city" ? 0x324875 : 0x354968);
+      if (circuit === "city") fog.density *= 1.72;
       fill.color.setHex(0xb7c8ff);
       fill.groundColor.setHex(0x807d99);
-      fill.intensity = .91;
+      fill.intensity = circuit === "city" ? 1.18 : .91;
       sun.color.setHex(0x9ecbff);
       sun.intensity = .76;
     } else if (rain) {
