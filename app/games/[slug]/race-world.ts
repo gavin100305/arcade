@@ -1,3 +1,4 @@
+import { tourLane } from "../../track/traffic";
 import * as T from "three";
 import { pose } from "../../characters/pose";
 import { selectCircuit, frame, length } from "../../track/circuit";
@@ -38,8 +39,9 @@ export function race(scene: T.Scene, track: TrackId) {
       const speed = 9 + venue * 19 + play * 12;
       d = (d + dt * speed) % length;
       const f = frame(d);
+      const lane = tourLane(d,t);
       hero.root.scale.setScalar(1.23);
-      hero.root.position.copy(f.at(0, 0.05));
+      hero.root.position.copy(f.at(lane, 0.05));
       hero.root.quaternion.copy(basis(f));
       hero.root.rotateY(Math.PI);
       hero.settings.steering = T.MathUtils.clamp(-f.right.dot(frame(d + 11).forward) * 1.6, -1, 1);
@@ -58,12 +60,12 @@ export function race(scene: T.Scene, track: TrackId) {
       const rise = 2.1 + venue * 20 + play * 1.4 + entry * 3 + lesson * 0.42;
       const high = venue * aerial;
       camera.position
-        .copy(f.at(Math.sin(angle) * radius, rise))
+        .copy(f.at(lane + Math.sin(angle) * radius, rise))
         .addScaledVector(f.forward, Math.cos(angle) * radius);
       camera.position.lerp(new T.Vector3(135 * Math.sin(t * 0.12 + orbit), 1040, 195), high);
       camera.lookAt(
         f
-          .at(0, 1.1)
+          .at(lane, 1.1)
           .addScaledVector(f.forward, venue * 6 + play * 3)
           .lerp(new T.Vector3(0, 0, 0), high),
       );

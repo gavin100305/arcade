@@ -1,5 +1,5 @@
 import { standingWater } from "./water-depth";
-import { nearestTraffic, flow, avoidTraffic } from "./traffic";
+import { nearestTraffic, flow, avoidTraffic, trafficLength, trafficWidth } from "./traffic";
 import { onSpeedLane } from "./speed-lanes";
 import { slots } from "./start";
 import type { Power } from "./pickups";
@@ -210,11 +210,13 @@ function boundaries(c: Vehicle, seconds: number) {
   if (circuit === "city") {
     const { x, gap } = nearestTraffic(c.d, seconds);
     const offset = c.x - x;
-    if (Math.abs(gap) < 4.35 && Math.abs(offset) < 2.63) {
-      const side = Math.abs(x) > 6 || Math.abs(offset) < .1 ? -(Math.sign(x) || 1) : Math.sign(offset);
+    if (Math.abs(gap) < trafficLength && Math.abs(offset) < trafficWidth) {
+      // Preserve the side of contact. Only a perfectly centred strike
+      // needs a tie-break towards the middle of the road.
+      const side = Math.sign(offset) || -Math.sign(x) || 1;
       const strength = Math.max(0, c.speed + flow);
       const saved = absorb(c, strength);
-      c.x = x + side * 2.66;
+      c.x = x + side * (trafficWidth + .04);
       c.slide = side * (saved ? 3 : 6);
       if (!saved) c.speed *= .35;
       hit = { kind: "block", d: c.d + gap, x, strength, side: -side };

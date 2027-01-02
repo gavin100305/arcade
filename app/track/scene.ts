@@ -1,3 +1,4 @@
+import { tourLane } from "./traffic";
 import { onTV, tvPixels } from "../tv/graphics";
 import { renderScale } from "../render-scale";
 import { green } from "./round";
@@ -171,19 +172,20 @@ export function createTour(
         distance += dt * tourSpeed;
       }
     }
+    const lane = session ? 0 : tourLane(distance, time);
     camera.fov = camera.aspect < 1 ? 76 : 58;
     if (session) {
       fog.density = 0.00172;
       distance = session.draw(playing ? dt : 0, time, camera);
     } else {
       const f = frame(distance);
-      kart.root.position.copy(f.at(0, 0.055));
+      kart.root.position.copy(f.at(lane, 0.055));
       kart.root.quaternion
         .copy(basis(f))
         .multiply(new T.Quaternion().setFromAxisAngle(new V(0, 1, 0), Math.PI));
       settings.steering = T.MathUtils.clamp(-f.right.dot(frame(distance + 11).forward) * 1.6, -1, 1);
       pose(kart, settings, time);
-      wet?.draw(time, distance, 0, tourSpeed);
+      wet?.draw(time, distance, lane, tourSpeed);
       for (const axle of kart.kart!.axles) axle.spin.rotation.x = distance / (1.23 * axle.radius);
       if (view === "Stands") {
         const focus = frame(-33 + Math.sin(time * 0.32) * 11);
@@ -207,8 +209,8 @@ export function createTour(
       } else {
         fog.density = view === "Kart" ? 0.00172 : 0.00138;
         if (view === "Kart") {
-          camera.position.copy(frame(distance - 8.8).at(0, 3.95));
-          camera.lookAt(frame(distance + 10).at(0, 1.4));
+          camera.position.copy(frame(distance - 8.8).at(lane, 3.95));
+          camera.lookAt(frame(distance + 10).at(lane * .75, 1.4));
         } else {
           if (circuit === "city") {
             const m = ((distance % length) + length) % length;
@@ -243,7 +245,7 @@ export function createTour(
     lights(session ? session.stage : playing || distance >= 0 ? 6 : 5);
     camera.updateProjectionMatrix();
     spectators.update(time, camera);
-    headlights(distance, session?.cars[0].x, session?.cars[0].heading);
+    headlights(distance, session?.cars[0].x ?? lane, session?.cars[0].heading);
     traffic?.(session?.trafficTime ?? time, camera);
     sky(
       time,

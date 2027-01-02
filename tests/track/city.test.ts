@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { length, selectCircuit } from "../../app/track/circuit";
 import { vehicle, tick, idle } from "../../app/track/physics";
-import { lanes, nearestTraffic, trafficDistance, avoidTraffic } from "../../app/track/traffic";
+import { lanes, nearestTraffic, trafficDistance, avoidTraffic, tourLane, trafficWidth } from "../../app/track/traffic";
 import { round, green } from "../../app/track/round";
 import { pad } from "../../app/couch/shared";
 import { seeded } from "../../app/track/snapshot";
@@ -79,4 +79,32 @@ test("Pro rivals complete the technical city lap ahead of a throttle-only kart",
     }
   }
   selectCircuit("keys");
+});
+
+test("sideswipes never eject a kart through traffic, including against either rail", () => {
+  selectCircuit("city");
+  for (const [i, lane] of lanes.entries()) {
+    for (const side of [-1, 1]) {
+      const car = vehicle(trafficDistance(i, 0), lane + side * 2.9);
+      car.speed = 20;
+      const start = car.x;
+      assert.equal(tick([car], idle)?.kind, "block");
+      assert.ok((car.x - lane) * side >= trafficWidth);
+      assert.ok(Math.abs(car.x - start) < .25);
+      assert.ok(Math.abs(car.x) <= 9.76);
+      assert.equal(tick([car], idle), undefined);
+    }
+  }
+});
+
+test("scripted tours stay clear of every passing vehicle even after a lap wrap", () => {
+  selectCircuit("city");
+  for (const seconds of [0, 9, 300]) {
+    for (const [i, lane] of lanes.entries()) {
+      for (let gap = -6; gap <= 6; gap += .5) {
+        const d = trafficDistance(i, seconds) + length - gap;
+        assert.ok(Math.abs(tourLane(d, seconds) - lane) > trafficWidth);
+      }
+    }
+  }
 });
