@@ -7,7 +7,7 @@ import { progressKey, type Game } from "../training/lessons";
 import {PhoneCourt} from "../dodgeball/controller";
 import {ControlTest} from "../boxing/control-test";
 import {BoxingController} from "../boxing/controller";
-import { trackNames } from "@/lib/pairing/lobby";
+import { raceModes, trackNames } from "@/lib/pairing/lobby";
 import { watchLobby } from "./lobby-watch";
 import {Controller} from "../couch/controller";
 import { useEffect, useRef, useState } from "react";
@@ -127,7 +127,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
     {room && <>
       {host ? <button className="tv-open" onClick={()=>showRemote(true)}>TV menu</button> :
       <div className="controller-game">
-        <strong>{room.game==="Racing" ? trackNames[room.track ?? "keys"] : gameName ?? "Waiting for host"}{room.game==="Racing" && ` · ${room.laps ?? 1} ${(room.laps ?? 1)===1?"lap":"laps"}`}{room.game==="Boxing" && (room.boxingRounds===1 ? " · 1 round" : " · Best of "+(room.boxingRounds ?? 3))}{me?.team && <> · Team {me.team}</>}</strong>
+        <strong>{room.game==="Racing" ? trackNames[room.track ?? "keys"] : gameName ?? "Waiting for host"}{room.game==="Racing" && ` · ${raceModes[room.weather ?? "day"]} · ${room.laps ?? 1} ${(room.laps ?? 1)===1?"lap":"laps"}`}{room.game==="Boxing" && (room.boxingRounds===1 ? " · 1 round" : " · Best of "+(room.boxingRounds ?? 3))}{me?.team && <> · Team {me.team}</>}</strong>
         <span aria-live="polite">{room.players.filter(p=>p.ready).length}/{room.players.length} ready</span>
       </div>}
       <Lineup room={room} focusId={membership.playerId}/>

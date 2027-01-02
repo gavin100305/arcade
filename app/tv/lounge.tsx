@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { LogOut, Smartphone, WifiOff } from "lucide-react";
-import { trackNames, type Lobby } from "@/lib/pairing/lobby";
+import { raceModes, trackNames, type Lobby } from "@/lib/pairing/lobby";
 import type { Session } from "../lobby/session";
 import { tvGames } from "./catalogue";
 import { Frame } from "./frame";
@@ -19,7 +19,7 @@ export function Lounge({room,invite,seconds,busy,error,offline,renew,end}:Props)
   const count=room.players.length;
   const full=count===(game?.capacity ?? 4);
   const details = [
-    room.game==="Racing" && trackNames[room.track ?? "keys"],
+    room.game==="Racing" && trackNames[room.track ?? "keys"]+" · "+raceModes[room.weather ?? "day"],
     room.game==="Racing" && room.laps+" lap"+(room.laps===1?"":"s"),
     room.game==="Boxing" && (room.boxingRounds===1?"1 round":"Best of "+room.boxingRounds),
     game && (count===1 || (room.game==="Dodgeball" && count<4)) && room.tv?.level+" CPU",
