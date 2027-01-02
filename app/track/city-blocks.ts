@@ -60,7 +60,16 @@ export function blocks({scene, put}: Kit) {
       const p=f.at(s*29);
       if (clearance(p.x,p.z)<26) continue;
       const w=19+rand()*4, h=23+Math.floor(rand()**2*24)*4;
-      tower(p,basis(f),w,h,20,Math.floor(rand()*4));
+      const q=basis(f);
+      tower(p,q,w,h,20,Math.floor(rand()*4));
+      const trim = [0xbb3c30,0x193945,0x255475,0x563145][Math.floor(rand()*4)];
+      put("box",trim,f.at(s*18.25,5.2),1.9,.5,w,q);
+      put("box",0x252637,f.at(s*18.8,2.54),.6,4.8,w,q);
+      for (let j=-3;j<=3;j++) {
+        const window=f.at(s*18.42,2.49).addScaledVector(f.forward,j*2.65);
+        put("box",rand()>.38?0xffdfab:0x6097b2,window,.22,3.64,2.42,q);
+        put("box",0x384954,window.clone().addScaledVector(f.right,-s*.17),.24,.13,2.42,q);
+      }
     }
   }
   for (let x=-630;x<=630;x+=48) for (let z=-530;z<=530;z+=48) {
