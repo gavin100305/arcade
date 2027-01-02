@@ -9,9 +9,10 @@ import { buildRobot } from "../characters/robot";
 import { defaults, pose } from "../characters/pose";
 import { atmosphere } from "./sky";
 import { kitsune } from "./kitsune";
-import { circuit, frame, length } from "./circuit";
+import { circuit, weather as mode, frame, length } from "./circuit";
 import { kit, V, basis } from "./kit";
-import { keys } from "./keys";
+import { speedLines, featherShadow, racePennants, showers, nightMarkers } from "./race-finish";
+import { keys, palmMaterial } from "./keys";
 import { road } from "./road";
 import { practice, type Controls } from "./drive";
 import { crowd } from "./crowd";
@@ -39,7 +40,8 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   const fill = new T.HemisphereLight(0xfffaff, 0xa7bade, 1.63);
   scene.add(fill);
   const sun = new T.DirectionalLight(0xffefcf, 2.08);
-  sun.position.set(-370, 680, 365);
+  if (circuit === "keys") sun.position.set(690, 390, -235);
+  else sun.position.set(-370, 680, 365);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, { left: -425, right: 425, top: 425, bottom: -425, near: 50, far: 1400 });
   sun.shadow.mapSize.setScalar(Math.min(renderer.capabilities.maxTextureSize, 4096));
@@ -47,16 +49,23 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   sun.shadow.bias = -0.00012;
   scene.add(sun);
   const world = kit(scene);
-  road(world);
+  const rainClock = { value: 0 };
+  const headlights = road(world, rainClock);
   const lights = gantry(world);
   const weather = atmosphere(scene,circuit,sun,fill,fog);
   const landscape = { kitsune, keys, canyon }[circuit](world);
-  function sky(time:number,eye:T.Camera) {
+  const rush = speedLines(scene);
+  const rain = mode === "rain" ? showers(scene, rainClock) : undefined;
+  if (mode === "night") nightMarkers(world);
+  function sky(time: number, eye: T.Camera, speed = 0) {
+    rush(time, speed);
+    rain?.(time);
     weather(time,eye);
     landscape(time,eye);
   }
   const spectators = crowd(scene, features(world));
-  world.finish(180);
+  if (circuit !== "kitsune") racePennants(world);
+  world.finish(180, circuit === "keys" ? palmMaterial() : undefined);
   const kart = buildRobot("bolt"),
     settings = defaults("bolt");
   settings.motion = "Idle";
@@ -70,6 +79,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   shadow.rotation.x = -Math.PI / 2;
   shadow.scale.set(1.23, 1.7, 1);
   shadow.position.y = 0.035;
+  featherShadow(shadow);
   kart.root.add(shadow);
   let split: ReturnType<typeof splitRace> | undefined;
   let session: ReturnType<typeof practice> | undefined;
@@ -105,7 +115,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     if (split) {
       if (playing && quality.sample(dt)) resizeBuffer(size.x, size.y);
       renderer.setScissorTest(true);
-      split.draw(playing ? dt : 0, camera.aspect, (eye, rect, t) => {
+      split.draw(playing ? dt : 0, camera.aspect, (eye, rect, t, car) => {
         const left = Math.round(size.x * rect.x),
           bottom = Math.round(size.y * (1 - rect.y - rect.h));
         const width = Math.round(size.x * (rect.x + rect.w)) - left,
@@ -116,7 +126,8 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
         lights(split!.stage);
         eye.updateProjectionMatrix();
         spectators.update(t, eye);
-        sky(t, eye);
+        headlights(car?.d, car?.x, car?.heading);
+        sky(t, eye, car?.speed);
         renderer.render(scene, eye);
       });
       renderer.setScissorTest(false);
@@ -124,13 +135,15 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
       if (playing && !split.done) request();
       return;
     }
+    let tourSpeed = 0;
     if (playing) {
       time += dt;
       if (!session && view === "Circuit") orbit += dt * 0.12;
       else if (!session && view !== "Stands") {
         // Brake before the apex and unwind through the exit.
         const turn = frame(distance - 5).forward.angleTo(frame(distance + 27).forward);
-        distance += (dt * (view === "Flyover" ? 39 : 41)) / (1 + 1.65 * turn);
+        tourSpeed = (view === "Flyover" ? 39 : 41) / (1 + 1.65 * turn);
+        distance += dt * tourSpeed;
       }
     }
     camera.fov = camera.aspect < 1 ? 76 : 58;
@@ -182,7 +195,8 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     lights(session ? session.stage : playing || distance >= 0 ? 6 : 5);
     camera.updateProjectionMatrix();
     spectators.update(time, camera);
-    sky(time, camera);
+    headlights(distance, session?.cars[0].x, session?.cars[0].heading);
+    sky(time, camera, session?.cars[0].speed ?? (view === "Kart" ? tourSpeed : 0));
     renderer.render(scene, camera);
     const lap = distance % length;
     progress(lap < 0 ? lap + length : lap, session?.cars);
@@ -247,7 +261,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
       shadow.material.dispose();
       const materials = new Set<T.Material>();
       scene.traverse((o) => {
-        if (o instanceof T.Mesh || o instanceof T.Points) {
+        if (o instanceof T.Mesh || o instanceof T.Points || o instanceof T.LineSegments) {
           o.geometry.dispose();
           if (o instanceof T.InstancedMesh) o.dispose();
           for (const m of Array.isArray(o.material) ? o.material : [o.material]) materials.add(m);

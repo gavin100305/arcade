@@ -8,7 +8,7 @@ import { pickupView } from "./pickup-view";
 import type { Pad, Racer } from "../couch/shared";
 import { intro, round, viewport } from "./round";
 import type { Difficulty } from "./opponents";
-import type { Impact } from "./physics";
+import type { Impact, Vehicle } from "./physics";
 
 export type Board = {
   time: number;
@@ -92,7 +92,7 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
     draw(
       dt: number,
       aspect: number,
-      render: (camera: T.PerspectiveCamera, rect: ReturnType<typeof viewport>, time: number) => void,
+      render: (camera: T.PerspectiveCamera, rect: ReturnType<typeof viewport>, time: number, car?: Vehicle) => void,
     ) {
       if (feed.remote) {
         const f = feed.frame;
@@ -231,7 +231,7 @@ export function splitRace(scene: T.Scene, options: CouchOptions) {
             const gap = diff - Math.round(diff / length) * length;
             drivers[j].kart.visible(i === j || (!race.times[j] && (gap > -3.8 || gap < -14)));
           }
-          render(camera, rect, t);
+          render(camera, rect, t, race.times[i] === null ? cars[i] : undefined);
         }
       }
       reportAge += dt;
