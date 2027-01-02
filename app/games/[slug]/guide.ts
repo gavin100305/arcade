@@ -1,7 +1,7 @@
 import { trackNames, type TrackId } from "@/lib/pairing/lobby";
 import type { Slug } from "../catalogue";
 
-export const circuits: TrackId[] = ["keys", "kitsune", "canyon"];
+export const circuits: TrackId[] = ["keys", "kitsune", "canyon", "city"];
 export const guides = {
   racing: {
     role: "kart",
@@ -9,7 +9,7 @@ export const guides = {
     headline: "Beat the pack",
     rooms: "2–4 drivers",
     pitch:
-      "Race across coastal flyovers, mountain passes and red rock canyons. Drift through the bends and beat the pack to the flag.",
+      "Race across coastal flyovers, mountain passes, red rock canyons and busy city streets. Drift through the bends and beat the pack to the flag.",
     challenge:
       "Take on three CPU drivers. Pick a circuit and set the race length from one to five laps in the lobby.",
     heading: "Pick a circuit",
@@ -25,6 +25,10 @@ export const guides = {
       [
         trackNames.canyon,
         "Hit the turquoise lanes on the climb past the wind farm. Ease off before the downhill chicane beyond the twin underpasses.",
+      ],
+      [
+        trackNames.city,
+        "Read the headlights on Central Avenue. Move one lane over before the oncoming cars reach you.",
       ],
     ],
     keyboard: [
