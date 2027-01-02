@@ -100,8 +100,8 @@ export function buildKart(id: KartId, driver: DriverParts) {
   column.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), axis.clone().normalize());
   mesh(column, new T.SphereGeometry(0.076, 16, 10), ink, [0, 0, 0]);
   disc(column, alloy, 0.037, 0.16, [0, 0, 0], "x");
-  mesh(column, new T.CylinderGeometry(0.049, 0.055, axis.length, 16), alloy, [0, axis.length / 2, 0]);
-  box(chassis, ink, [0.26, 0.55, 0.26], rack.toArray(), 0.05);
+  mesh(column, new T.CylinderGeometry(0.049, 0.055, axis.length(), 16), alloy, [0, axis.length() / 2, 0]).name = "LowerShaft";
+  box(chassis, ink, [0.26, 0.55, 0.26], rack.toArray(), 0.05).name = "Rack";
   const roundel = (parent: T.Object3D, pos: XYZ, radius: number) => {
     const rim = disc(parent, livery, radius, 0.026, pos);
     // Cylinder local +Y is the face normal.
