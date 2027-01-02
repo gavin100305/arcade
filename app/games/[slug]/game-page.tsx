@@ -121,7 +121,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
               </h1>
               <div className="hub-spec">
                 <Users size={18} />
-                {entry.players} players <i /> {racing ? "3 circuits" : boxing ? "1–9 rounds" : football ? "Five kicks each" : "2 vs 2"}
+                {entry.players} players <i /> {racing ? circuits.length + " circuits" : boxing ? "1–9 rounds" : football ? "Five kicks each" : "2 vs 2"}
               </div>
             </div>
             <div className="hub-picker">
