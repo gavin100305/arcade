@@ -431,8 +431,8 @@
 
 @media (max-height: 520px) {
   .couch-race .race-cover > .game-board {
-    --rail: 14px;
-    padding: 8px 14px;
+    --rail: 16px;
+    padding: 6px 14px;
     & h1 { font-size: 23px; margin: 4px 0; }
     & > p { font-size: 13px; line-height: 1.2; }
     & .driver-check { margin-top: 6px; }
