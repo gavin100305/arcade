@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { setSoundEnabled, soundEnabled, subscribeToSound } from "./ui-sound";
 
-export function Preferences() {
+export function Preferences({ music = false }: { music?: boolean }) {
   const sound = useSyncExternalStore(subscribeToSound, soundEnabled, () => false);
   const [dark, setDark] = useState(false);
   const transition = useRef<{ effect: ViewTransition; applied: boolean } | null>(null);
@@ -83,7 +83,8 @@ export function Preferences() {
   }
 
   return <>
-    <button type="button" aria-label="Sound effects" title={sound ? "Mute" : "Enable sound"}
+    <button type="button" aria-label={music ? "Music and sound effects" : "Sound effects"}
+      title={sound ? "Mute" : music ? "Enable music and sound" : "Enable sound"}
       aria-pressed={sound} data-sound="manual" onClick={() => setSoundEnabled(!sound)}>
       {sound ? <Volume2 /> : <VolumeX />}
     </button>

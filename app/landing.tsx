@@ -3,6 +3,7 @@
 import { Footer } from "./night/footer";
 import { Night } from "./night/night";
 import { InstallButton } from "./install";
+import { useLandingMusic } from "./landing-music";
 import { Preferences } from "./preferences";
 import { Crew } from "./crew";
 import { Playfield } from "./playfield";
@@ -37,6 +38,7 @@ function StoryStage() {
 }
 
 export function Landing({ phone = false }: { phone?: boolean }) {
+  useLandingMusic();
   const router = useRouter();
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -93,7 +95,7 @@ export function Landing({ phone = false }: { phone?: boolean }) {
               <nav aria-label="Main">{phone ? <Link href="/join">Join room</Link> : <Link href="/games">Games</Link>}<a href="#how">How to play</a></nav>
               <div className="tools">
                 <InstallButton />
-                <Preferences />
+                <Preferences music />
                 {!phone && <Profile />}
               </div>
             </header>
