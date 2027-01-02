@@ -1,4 +1,4 @@
-import { hostProfile, modes, validTrack } from "@/lib/pairing/lobby";
+import { hostProfile, modes, validRaceMode, validTrack } from "@/lib/pairing/lobby";
 import { PairingError } from "@/lib/pairing/errors";
 import { handlePairing, json, pairingOrigin, readJson, roomCapacity, rooms } from "@/lib/pairing/http";
 
@@ -11,7 +11,8 @@ export function POST(request: Request) {
         throw new PairingError(400, "invalid_game", "Choose a supported solo game.");
       const track = body.solo === "Racing" && validTrack(body.track) ? body.track : undefined;
       const size = body.solo === "Boxing" || body.solo === "Penalties" ? 2 : 4;
-      return json(await rooms().create(size, pairingOrigin(request), "Online", hostProfile(body.host), true, body.solo, track), 201);
+      return json(await rooms().create(size, pairingOrigin(request), "Online", hostProfile(body.host), true, body.solo, track, undefined, false,
+        body.solo === "Racing" && validRaceMode(body.weather) ? body.weather : undefined), 201);
     }
     const capacity = roomCapacity(body);
     const mode = modes.find(value => value === (body.mode ?? "Hybrid"));
