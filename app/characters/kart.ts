@@ -41,11 +41,11 @@ export function buildKart(id: KartId, driver: DriverParts) {
   const alloy = new T.MeshStandardMaterial({ color: 0x999693, metalness: 0.4, roughness: 0.32 });
   const porcelain = new T.MeshStandardMaterial({ color: 0xfff8eb, roughness: 0.34 });
   const lamp = new T.MeshBasicMaterial({ color: 0xfff6ce });
-  const brake = new T.MeshBasicMaterial({ color: 0xff3020 });
-  const red = livery;
+  const brake = new T.MeshBasicMaterial({ color: 0xe21d29 });
+
   const honey = new T.MeshStandardMaterial({ color: 0xffb414, roughness: 0.35 });
   const leather = new T.MeshStandardMaterial({ color: 0x623d2b, roughness: 0.65 });
-  const trim = livery;
+
   const buggy = id === "diesel";
   const group = (parent: T.Object3D, name: string, pos: XYZ) => {
     const g = new T.Group();
@@ -78,6 +78,7 @@ export function buildKart(id: KartId, driver: DriverParts) {
   };
   const chassis = group(root, "Chassis", [0, 0, 0]);
   chassis.add(athlete, wheel);
+  box(body, ink, [0.46, 0.18, 0.4], [0, 0.411, 0], 0.08);
   athlete.position.set(0, 0.77, -0.39);
   wheel.position.set(0, 1.29, 0.13);
   wheel.scale.setScalar(0.76);
@@ -138,7 +139,7 @@ export function buildKart(id: KartId, driver: DriverParts) {
       path.slice(1).flatMap((_, i) => [2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2]),
     );
     stripe.computeVertexNormals();
-    mesh(head, stripe, trim, [0, 0, 0]);
+    mesh(head, stripe, livery, [0, 0, 0]);
     if (muscle) {
       box(head, ink, [0.133, 0.08, 0.31], [s * 0.382, 0.09, -0.24], 0.035).rotation.x = 0.36;
     } else if (id === "bolt") {
@@ -219,20 +220,88 @@ export function buildKart(id: KartId, driver: DriverParts) {
       box(spin, id === "ghost" ? honey : accent, [0.016, 0.045, 0.09], [s * (half + 0.073), 0, 0], 0.007);
     }
   }
-  // Common rear crash bar, lamps, exhaust outlets and race identification.
-  box(chassis, ink, [1.62, 0.18, 0.24], [0, 0.32, -1.4], 0.075);
-  box(chassis, accent, [1.55, 0.25, 0.27], [0, 0.64, -1.32], 0.08);
-  badge(chassis, [0, 0.61, -1.473], 0.405).rotation.y = Math.PI;
+  // Rear deck flows into the seat. Leave clearance below it for the exhausts.
+  const aero = id === "ghost";
+  const classic = id === "copper";
+  const formula = id === "carbon";
+  const span = muscle || aero ? 1.12 : classic ? 0.68 : 0.81;
+  mesh(chassis, panel([
+    [-1.53, 0, span * 0.91, 0.51, 0.79],
+    [-1.46, 0, span, 0.47, 0.88],
+    [-1.32, 0, 0.8, 0.49, 0.93],
+    [-0.94, 0, 0.73, 0.58, classic ? 0.86 : 1.04],
+    [-0.71, 0, 0.58, 0.62, 1.12],
+  ]), accent, [0, 0, 0]);
+  box(chassis, ink, [span * 2, 0.12, 0.4], [0, 0.273, -1.4], 0.055);
+  for (const x of [-0.23, 0, 0.23])
+    box(chassis, ink, [0.034, 0.21, 0.36], [x, 0.31, -1.45], 0.013).rotation.x = -0.24;
+  badge(chassis, [0, 0.64, -1.553], 0.405).rotation.y = Math.PI;
   for (const s of [-1, 1]) {
-    box(chassis, ink, [0.42, 0.155, 0.056], [s * 0.5, 0.66, -1.46], 0.028);
-    for (const offset of [-0.118, 0, 0.118])
-      box(chassis, brake, [0.095, 0.088, 0.025], [s * 0.5 + offset, 0.66, -1.49], 0.012);
+    if (classic || buggy) {
+      for (const x of (classic ? [0.44] : [0.39, 0.61])) {
+        disc(chassis, classic ? alloy : ink, 0.113, 0.09, [s * x, 0.65, -1.53]);
+        disc(chassis, brake, 0.082, 0.085, [s * x, 0.65, -1.55]);
+      }
+    } else {
+      const width = span * 0.91 - 0.27;
+      const x = s * (0.26 + width / 2);
+      box(chassis, ink, [width + 0.07, 0.195, 0.064], [x, 0.65, -1.54], 0.031);
+      const count = muscle ? 3 : formula ? 2 : 1;
+      for (let i = 0; i < count; i++) {
+        const dx = width * ((i + 0.5) / count - 0.5);
+        box(chassis, brake, [width / count - 0.034, muscle ? 0.135 : 0.053, 0.027],
+          [x + s * dx, 0.65, -1.58], 0.013).rotation.z = aero ? s * 0.1 : 0;
+      }
+    }
+    // Wrap the grand tourers' wheels in swept shoulders. The rally car gets
+    // floating mudguards, leaving its tread and suspension exposed.
+    if (aero || muscle || buggy) {
+      for (const front of [true, false]) {
+        const z = front ? 0.94 : -0.94;
+        const x = s * ((buggy ? 1.135 : muscle ? 1.07 : 0.994) + (front ? 0 : 0.04));
+        const h = buggy ? 1.09 : front ? 0.93 : 1.06;
+        const w = buggy ? 0.255 : 0.34;
+        mesh(chassis, panel([
+          [-0.61, x * 0.91, w * 0.65, 0.44, h - 0.32],
+          [-0.48, x, w, h - 0.28, h - 0.1],
+          [-0.27, x, w, h - 0.09, h + 0.035],
+          [0, x, w, h - 0.055, h + 0.075],
+          [0.26, x, w, h - 0.09, h + 0.042],
+          [0.47, x, w, h - 0.26, h - 0.09],
+          [0.61, x * 0.91, w * 0.67, 0.41, h - 0.35],
+        ], muscle ? 0.36 : 0.7), buggy ? ink : accent, [0, 0, z]);
+        // A thin flash follows the wheel opening on both sides.
+        mesh(chassis, panel([
+          [-0.46, x, 0.016, h - 0.22, h - 0.15],
+          [-0.27, x, 0.018, h - 0.075, h - 0.014],
+          [0, x, 0.018, h - 0.035, h + 0.02],
+          [0.26, x, 0.018, h - 0.07, h - 0.013],
+          [0.46, x, 0.016, h - 0.22, h - 0.15],
+        ]), livery, [s * (w - 0.009), 0, z]);
+        if (front) {
+          box(chassis, buggy ? livery : ink, [0.42, 0.14, 0.14], [x * 0.91, h - 0.38, 1.53], 0.063);
+          box(chassis, lamp, [0.34, 0.055, 0.05], [x * 0.91, h - 0.37, 1.59], 0.024);
+        }
+      }
+    }
     for (const x of muscle ? [0.36, 0.56] : [0.47]) {
       disc(chassis, alloy, 0.094, 0.31, [s * x, 0.448, -1.401]);
       disc(chassis, ink, 0.071, 0.01, [s * x, 0.448, -1.56]);
     }
+    if (id === "bolt" || formula) {
+      mesh(chassis, panel([
+        [-1.48, s * 0.68, 0.065, 0.8, 0.86],
+        [-1.25, s * 0.62, 0.088, 0.87, 1.02],
+        [-0.85, s * 0.54, 0.074, 0.99, 1.35],
+        [-0.74, s * 0.51, 0.044, 1, 1.4],
+      ]), livery, [0, 0, 0]);
+    }
     if (muscle || id === "bolt" || id === "carbon")
       box(chassis, ink, [0.065, 0.48, 0.16], [s * 0.45, 1.01, -1.17], 0.025).rotation.x = -0.25;
+  }
+  if (aero) {
+    box(chassis, accent, [1.95, 0.075, 0.28], [0, 1.29, -1.22], 0.037).rotation.x = 0.13;
+    box(chassis, livery, [1.85, 0.044, 0.041], [0, 1.31, -1.36], 0.02);
   }
   if (!muscle && id !== "bolt") {
     const kit = {
@@ -248,12 +317,12 @@ export function buildKart(id: KartId, driver: DriverParts) {
       lamp,
       porcelain,
       honey,
-      red,
+      livery,
       leather,
     };
     const bodywork = { ghost: buildGhost, diesel: buildDiesel, carbon: buildCarbon, copper: buildCopper };
     bodywork[id](kit);
-    return { chassis, axles };
+    return { chassis, axles, brake };
   }
   if (!muscle) {
     for (const s of [-1, 1])
@@ -285,12 +354,16 @@ export function buildKart(id: KartId, driver: DriverParts) {
     );
   if (muscle) {
     // Wide grille, four inset lights, induction scoop and twin hood stripes.
-    box(chassis, accent, [1.6, 0.58, 0.93], [0, 0.645, 1.086], 0.13);
+    mesh(chassis, panel([
+      [0.37, 0, 0.57, 0.38, 0.87], [0.62, 0, 0.78, 0.32, 0.94],
+      [1.12, 0, 0.82, 0.32, 0.94], [1.46, 0, 0.91, 0.34, 0.92],
+      [1.56, 0, 0.81, 0.41, 0.83],
+    ], 0.38), accent, [0, 0, 0]);
     box(chassis, ink, [1.5, 0.33, 0.12], [0, 0.66, 1.534], 0.06);
     box(chassis, ink, [1.9, 0.14, 0.39], [0, 0.302, 1.5], 0.055);
     box(chassis, alloy, [1.7, 0.066, 0.12], [0, 0.419, 1.62], 0.032);
     for (const s of [-1, 1]) {
-      box(chassis, ink, [0.142, 0.019, 0.73], [s * 0.195, 0.938, 1.093], 0.009);
+      box(chassis, livery, [0.142, 0.019, 0.73], [s * 0.195, 0.938, 1.093], 0.009);
       for (const x of [0.435, 0.665]) {
         disc(chassis, alloy, 0.112, 0.077, [s * x, 0.68, 1.58]);
         disc(chassis, lamp, 0.084, 0.08, [s * x, 0.68, 1.59]);
@@ -302,20 +375,30 @@ export function buildKart(id: KartId, driver: DriverParts) {
     box(chassis, alloy, [0.42, 0.07, 0.037], [0, 0.984, 1.047], 0.015);
     badge(chassis, [0, 0.663, 1.622], 0.4);
   } else {
-    // Narrow downhill nose, layered front wing and a white centre stripe.
-    box(chassis, accent, [0.86, 0.38, 1.11], [0, 0.656, 0.942], 0.16).rotation.x = 0.27;
-    box(chassis, trim, [0.184, 0.025, 0.58], [0, 0.884, 0.87], 0.012).rotation.x = 0.27;
+    // The nose dives between the two wing planes.
+    mesh(chassis, panel([
+      [0.29, 0, 0.51, 0.4, 0.9], [0.54, 0, 0.64, 0.36, 1.04],
+      [0.8, 0, 0.55, 0.34, 0.99], [1.23, 0, 0.34, 0.31, 0.79],
+      [1.51, 0, 0.27, 0.3, 0.61], [1.64, 0, 0.2, 0.34, 0.48],
+    ]), accent, [0, 0, 0]);
+    mesh(chassis, panel([
+      [0.54, 0, 0.19, 1, 1.052], [0.8, 0, 0.14, 0.95, 1.005],
+      [1.23, 0, 0.062, 0.75, 0.803], [1.51, 0, 0.014, 0.56, 0.622],
+     ]), livery, [0, 0, 0]);
     box(chassis, ink, [1.88, 0.135, 0.39], [0, 0.259, 1.462], 0.06);
     box(chassis, accent, [1.79, 0.14, 0.334], [0, 0.372, 1.445], 0.06);
     for (const s of [-1, 1]) {
-      box(chassis, ink, [0.092, 0.264, 0.48], [s * 0.92, 0.375, 1.446], 0.034);
+      mesh(chassis, panel([
+        [1.21, s * 0.82, 0.039, 0.21, 0.73], [1.45, s * 0.94, 0.05, 0.19, 0.54],
+        [1.69, s * 1.04, 0.038, 0.2, 0.31],
+      ]), livery, [0, 0, 0]);
       box(chassis, porcelain, [0.355, 0.049, 0.21], [s * 0.609, 0.46, 1.425], 0.024).rotation.x = 0.12;
       box(chassis, ink, [0.204, 0.165, 0.47], [s * 0.482, 0.51, 1.1], 0.071);
       box(chassis, lamp, [0.145, 0.08, 0.028], [s * 0.482, 0.52, 1.33], 0.014);
     }
-    badge(chassis, [0, 0.803, 1.293], 0.43).rotation.x = 0.27 - Math.PI / 2;
+    badge(chassis, [0, 0.861, 1.16], 0.43).rotation.x = 0.46 - Math.PI / 2;
   }
-  return { chassis, axles };
+  return { chassis, axles, brake };
 }
 
 type Kit = {
@@ -331,7 +414,7 @@ type Kit = {
   lamp: T.Material;
   porcelain: T.Material;
   honey: T.Material;
-  red: T.Material;
+  livery: T.Material;
   leather: T.Material;
 };
 
@@ -415,30 +498,36 @@ function buildDiesel({ head, chassis: c, box, disc, mesh, accent, ink, lamp, hon
   }
 }
 
-function buildCarbon({ head, chassis: c, box, mesh, accent, ink, red, alloy, badge }: Kit) {
+function buildCarbon({ head, chassis: c, box, mesh, accent, ink, livery, alloy, badge }: Kit) {
   // A tapered monocoque and twin stacked wings.
-  const nose = new T.CylinderGeometry(0.235, 0.58, 1.19, 8, 1, false, Math.PI / 8);
-  const shell = mesh(c, nose, accent, [0, 0.617, 1.014]);
-  shell.scale.z = 0.54;
-  shell.rotation.x = Math.PI / 2 + 0.267;
-  box(c, red, [0.104, 0.039, 1.12], [0, 0.827, 1.04], 0.018).rotation.x = 0.39;
+  const nose = panel([
+    [0.28, 0, 0.47, 0.44, 0.93], [0.49, 0, 0.57, 0.33, 1.04],
+    [0.78, 0, 0.39, 0.31, 0.92], [1.35, 0, 0.236, 0.26, 0.68],
+    [1.67, 0, 0.14, 0.24, 0.49],
+  ], 0.4);
+  mesh(c, nose, accent, [0, 0, 0]);
+  mesh(c, panel([
+    [-1.4, 0, 0.022, 0.87, 1.15], [-0.98, 0, 0.061, 0.86, 1.63],
+    [-0.86, 0, 0.065, 0.86, 1.64],
+  ]), livery, [0, 0, 0]);
+  box(c, livery, [0.104, 0.039, 1.12], [0, 0.82, 1.04], 0.018).rotation.x = 0.39;
   badge(c, [0, 0.736, 1.302], 0.36).rotation.x = 0.39 - Math.PI / 2;
   for (const s of [-1, 1]) {
-    box(c, red, [0.05, 0.235, 0.52], [s * 1.044, 0.321, 1.479], 0.02);
+    box(c, livery, [0.05, 0.235, 0.52], [s * 1.044, 0.321, 1.479], 0.02);
     box(c, ink, [0.13, 0.194, 0.14], [s * 0.345, 0.344, 1.43], 0.03);
-    box(c, red, [0.067, 0.34, 0.5], [s * 1.05, 1.258, -1.21], 0.029);
+    box(c, livery, [0.067, 0.34, 0.5], [s * 1.05, 1.258, -1.21], 0.029);
     box(c, alloy, [0.052, 0.088, 0.89], [s * 0.611, 0.552, 0.774], 0.019).rotation.y = s * 0.45;
-    box(head, red, [0.07, 0.056, 0.34], [s * 0.4, 0.082, -0.226], 0.024).rotation.x = 0.32;
+    box(head, livery, [0.07, 0.056, 0.34], [s * 0.4, 0.082, -0.226], 0.024).rotation.x = 0.32;
   }
   for (const y of [0.233, 0.359]) {
     box(c, ink, [2.08, 0.055, 0.255], [0, y, 1.56 - (y - 0.23) * 1.3], 0.024).rotation.x = 0.18;
-    box(c, red, [2.08, 0.029, 0.042], [0, y - 0.007, 1.687 - (y - 0.23) * 1.3], 0.012);
+    box(c, livery, [2.08, 0.029, 0.042], [0, y - 0.007, 1.687 - (y - 0.23) * 1.3], 0.012);
   }
   for (const y of [1.165, 1.34]) box(c, accent, [2.1, 0.083, 0.39], [0, y, -1.21], 0.038).rotation.x = 0.17;
-  box(c, red, [2.07, 0.046, 0.035], [0, 1.366, -1.4], 0.015);
-  box(head, red, [0.74, 0.031, 0.064], [0, 0.153, 0.336], 0.015);
+  box(c, livery, [2.07, 0.046, 0.035], [0, 1.366, -1.4], 0.015);
+  box(head, livery, [0.74, 0.031, 0.064], [0, 0.153, 0.336], 0.015);
   box(head, ink, [0.22, 0.116, 0.394], [0, 0.298, -0.082], 0.052);
-  box(head, red, [0.144, 0.054, 0.027], [0, 0.316, 0.111], 0.013);
+  box(head, livery, [0.144, 0.054, 0.027], [0, 0.316, 0.111], 0.013);
 }
 
 function buildCopper({
@@ -457,7 +546,11 @@ function buildCopper({
 }: Kit) {
   // Brass-rimmed driving goggles, rounded bonnet and exposed headlamps.
   const brass = new T.MeshStandardMaterial({ color: 0xeab16d, metalness: 0.3, roughness: 0.33 });
-  box(c, accent, [1.07, 0.71, 1.15], [0, 0.703, 1.049], 0.32);
+  mesh(c, panel([
+    [0.38, 0, 0.58, 0.38, 0.91], [0.64, 0, 0.608, 0.34, 1.055],
+    [0.92, 0, 0.534, 0.35, 1.054], [1.44, 0, 0.421, 0.37, 1.014],
+    [1.61, 0, 0.326, 0.39, 1.016],
+  ], 0.72), accent, [0, 0, 0]);
   const belt = new T.TubeGeometry(
     new T.CatmullRomCurve3(
       [
