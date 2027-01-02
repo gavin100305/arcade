@@ -1,6 +1,6 @@
 import * as T from "three";
 import { clearance, frame, length, weather } from "./circuit";
-import { basis, paint, V, type Kit } from "./kit";
+import { basis, rotation, paint, V, type Kit } from "./kit";
 
 // Each floor has independently occupied offices, mullions, recessed blinds
 // and a cool strip of reflected sky along the top edge of the glazing.
@@ -43,7 +43,19 @@ function facade(style: number, rand: () => number) {
   });
 }
 
-export function blocks({scene, put}: Kit) {
+export function blocks({scene, put, sign}: Kit) {
+  const names=["SORA   /   HOTEL","LOOP   24","KINO","METRO   M","NORTH   BANK","ARCADE","NOVA   FM","CAFE   86"];
+  const signs=names.map((name,i)=>paint(512,96,c=>{
+    c.fillStyle=["#133345","#b01d40","#263452","#007268"][i%4];
+    c.fillRect(0,0,512,96);
+    c.fillStyle=["#93feff","#ffeba3","#ffc4df","#fff"][i%4];
+    c.shadowColor=c.fillStyle;
+    c.shadowBlur=10;
+    c.font="bold 54px sans-serif";
+    c.textAlign="center";
+    c.fillText(name,256,68);
+    c.fillRect(8,4,496,3);
+  }));
   let seed = 4221;
   const rand = () => (seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
   const batches: T.Matrix4[][] = [[],[],[],[]];
@@ -62,6 +74,13 @@ export function blocks({scene, put}: Kit) {
       const w=19+rand()*4, h=23+Math.floor(rand()**2*24)*4;
       const q=basis(f);
       tower(p,q,w,h,20,Math.floor(rand()*4));
+      const shop=signs[Math.floor(rand()*signs.length)];
+      sign(shop,f.at(s*17.22,5.74),10,1.9,q.clone().multiply(rotation(-s*Math.PI/2)));
+      if (d%72===0) {
+        put("box",0x242435,f.at(s*16.55,10.3),3.6,7.6,.42,q);
+        const portrait=q.clone().multiply(new T.Quaternion().setFromAxisAngle(new V(0,0,1),Math.PI/2));
+        sign(shop,f.at(s*16.55,10.3).addScaledVector(f.forward,-.24),7,1.45,portrait);
+      }
       const trim = [0xbb3c30,0x193945,0x255475,0x563145][Math.floor(rand()*4)];
       put("box",trim,f.at(s*18.25,5.2),1.9,.5,w,q);
       put("box",0x252637,f.at(s*18.8,2.54),.6,4.8,w,q);
