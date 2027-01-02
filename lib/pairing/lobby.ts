@@ -28,7 +28,7 @@ export type Seat = { keyboard?: boolean; cpu?: boolean; seat?: "host" | "laptop"
 export const modes = ["Couch", "Online", "Hybrid"] as const;
 export type Mode = typeof modes[number];
 export type Signal = { nonce:string; sdp:string };
-export const trackNames = { keys: "Sunburst Keys", kitsune: "Kitsune Pass", canyon: "Ember Canyon" } as const;
+export const trackNames = { keys: "Sunburst Keys", kitsune: "Kitsune Pass", canyon: "Ember Canyon", city: "Meridian City" } as const;
 export const raceModes = { day: "Day", night: "Night", rain: "Rain" } as const;
 export type RaceMode = keyof typeof raceModes;
 export function validRaceMode(value: unknown): value is RaceMode {
