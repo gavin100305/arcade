@@ -136,6 +136,10 @@ function Tour({ track, weather }: { track: TrackId; weather: RaceMode }) {
           if (d < length - 34) while (i < sectors.length - 1 && d >= sectors[i + 1][0]) i++;
           setSector(i);
         });
+        if (track === "city" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          tour.current.update("Kart",true);
+          setPlay(true);
+        }
         setStatus("");
       })
       .catch(() => {
