@@ -36,6 +36,11 @@ const sections = {
     [3050, "The hook"],
     [3520, "Last hairpin"],
   ],
+  city: [
+    [-34, "Union Square"], [80, "Central Avenue"], [390, "Market Street"],
+    [720, "Heights approach"], [980, "Skyline Drive"], [1360, "Museum Row"],
+    [1780, "West End"], [2140, "Exchange Street"], [2450, "Station approach"],
+  ],
   canyon: [
     [-34, "Start grid"],
     [84, "The underpass"],
@@ -164,7 +169,7 @@ function Tour({ track, weather }: { track: TrackId; weather: RaceMode }) {
                 ? "20 m wide · 3 flyovers"
                 : track === "kitsune"
                   ? "14–20 m wide · Mountain hairpins"
-                  : "16–20 m wide · 3 bridges"}
+                  : track === "city" ? "Four lanes · Oncoming traffic" : "16–20 m wide · 3 bridges"}
             </p>
           )}
           <div className="course-buttons">
