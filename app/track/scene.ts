@@ -1,5 +1,7 @@
 import { onTV, tvPixels } from "../tv/graphics";
 import { renderScale } from "../render-scale";
+import { green } from "./round";
+import { cityCars } from "./city-cars";
 import { city } from "./city";
 import { canyon } from "./canyon";
 import { splitRace, type CouchOptions } from "./split";
@@ -58,6 +60,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   const lights = gantry(world);
   const weather = atmosphere(scene,circuit,sun,fill,fog);
   const landscape = { kitsune, keys, canyon, city }[circuit](world);
+  const traffic = circuit === "city" ? cityCars(scene) : undefined;
   const rush = speedLines(scene);
   const rain = mode === "rain" ? showers(scene, rainClock) : undefined;
   if (mode === "night" && circuit !== "city") nightMarkers(world);
@@ -132,6 +135,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
         eye.updateProjectionMatrix();
         spectators.update(t, eye);
         headlights(car?.d, car?.x, car?.heading);
+        traffic?.(t - green);
         sky(t, eye, car?.speed);
         eye.layers.enable(1);
         water?.capture(renderer, scene, eye, car?.d);
@@ -204,6 +208,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     camera.updateProjectionMatrix();
     spectators.update(time, camera);
     headlights(distance, session?.cars[0].x, session?.cars[0].heading);
+    traffic?.(session?.trafficTime ?? time);
     sky(time, camera, session?.cars[0].speed ?? (view === "Kart" ? tourSpeed : 0));
     camera.layers.enable(1);
     water?.capture(renderer, scene, camera, view === "Kart" ? distance : undefined);
