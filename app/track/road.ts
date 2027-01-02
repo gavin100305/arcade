@@ -160,6 +160,12 @@ export function road({ scene, rand, put, beam, sign }: Kit, rainClock: T.IUnifor
   strip(-10, 0, 10, 0, 0xffffff, undefined, asphalt);
   strip(11.6, -1.45, -11.6, -1.45, 0x344566);
   for (const side of [-1, 1]) {
+    if (city) {
+      strip(10 * side, 0, 10 * side, .21, 0x898a91);
+      strip(10 * side, .21, 10.45 * side, .21, 0xd5cfc2);
+      strip(10.45 * side, .21, 19 * side, .21, 0x787c83, 0x7f8389);
+      continue;
+    }
     strip(10 * side, 0, 11.1 * side, 0.12, red, white);
     strip(
       11.1 * side,
@@ -201,7 +207,7 @@ export function road({ scene, rand, put, beam, sign }: Kit, rainClock: T.IUnifor
       c.fill();
     }
   });
-  const brakingZones = ember
+  const brakingZones = city ? [] : ember
     ? [
         [466, 1],
         [1058, -1],
@@ -309,7 +315,7 @@ export function road({ scene, rand, put, beam, sign }: Kit, rainClock: T.IUnifor
     }
     beam(f.at(-13, 30), f.at(13, 30), 2.7, red);
   }
-  for (const d of ember ? [330, 702, 1430, 1630, 2550, 2980] : [400, 960, 1340, 1860, 2270, 2740]) {
+  for (const d of city ? [] : ember ? [330, 702, 1430, 1630, 2550, 2980] : [400, 960, 1340, 1860, 2270, 2740]) {
     const f = frame(d);
     for (const side of [-1, 1]) {
       const p = f.at(side * 12);
