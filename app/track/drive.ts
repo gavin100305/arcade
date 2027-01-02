@@ -1,3 +1,4 @@
+import { suspension } from "./suspension";
 import { onSpeedLane } from "./speed-lanes";
 import type { teams } from "../profile/guest";
 import { launch } from "./start";
@@ -43,6 +44,7 @@ export function driver(scene: T.Scene, id: (typeof teams.Racing)[number]) {
   shadow.position.y = 0.035;
   featherShadow(shadow);
   robot.root.add(shadow);
+  const lean = suspension(id);
   const wet = wetKart(scene, robot.root);
   const glow = aura(robot.root, scene);
   scene.add(robot.root);
@@ -77,8 +79,13 @@ export function driver(scene: T.Scene, id: (typeof teams.Racing)[number]) {
       settings.steering = -car.steer;
       pose(robot, settings, time);
       const kart = robot.kart!;
-      kart.chassis.rotation.z = -car.roll * 0.046;
-      kart.chassis.rotation.x = -car.acceleration * 0.0024;
+      const { roll, pitch } = lean(time, car);
+      kart.chassis.rotation.z = roll;
+      kart.chassis.rotation.x = pitch;
+      kart.chassis.position.y += Math.min(0.048, Math.abs(roll) * 0.4 + Math.abs(pitch) * 0.3);
+      robot.head.rotation.z -= roll * 0.65;
+      robot.head.rotation.x -= pitch * 0.55;
+      kart.brake.color.setHex(car.acceleration < -5 ? 0xff6744 : 0xe21d29);
       for (const axle of kart.axles) axle.spin.rotation.x = car.spin / (1.23 * axle.radius);
     },
     dispose() {
