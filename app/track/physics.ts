@@ -141,6 +141,7 @@ function integrate(car: Vehicle, input: Input, id: number, seconds: number) {
   // The painted shoulders on the pass are rough. Drag scales with speed
   // and tyre overlap, so a sustained wall ride costs more than a brief touch.
   if (circuit === "kitsune" && !grippy) acceleration -= v * Math.max(0, 1.65 - margin) * 0.3;
+  if (circuit === "city" && !grippy) acceleration -= v * Math.max(0, 1.35 - margin) * .43;
   if (circuit === "canyon" && !grippy) acceleration -= v * Math.max(0, 1.4 - margin) * 0.24;
   if (!boost && v > 45) acceleration -= 6;
   if (!thrust && abs < 0.12) acceleration = 0;
@@ -210,7 +211,7 @@ function boundaries(c: Vehicle, seconds: number) {
     const { x, gap } = nearestTraffic(c.d, seconds);
     const offset = c.x - x;
     if (Math.abs(gap) < 4.35 && Math.abs(offset) < 2.63) {
-      const side = Math.abs(x) > 6 || Math.abs(offset) < .1 ? -Math.sign(x) : Math.sign(offset);
+      const side = Math.abs(x) > 6 || Math.abs(offset) < .1 ? -(Math.sign(x) || 1) : Math.sign(offset);
       const strength = Math.max(0, c.speed + flow);
       const saved = absorb(c, strength);
       c.x = x + side * 2.66;

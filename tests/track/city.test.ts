@@ -55,3 +55,28 @@ test("host traffic follows race time after skipping the opening", () => {
     );
   assert.ok(first > 7 && first < 7.5);
 });
+
+test("a centred head-on impact clears the oncoming car instead of locking the kart", () => {
+  selectCircuit("city");
+  const d = trafficDistance(lanes.indexOf(0), 0);
+  const car = vehicle(d - 4, 0);
+  car.speed = 32;
+  assert.equal(tick([car], idle)?.kind, "block");
+  assert.ok(Math.abs(car.x) > 2.63);
+  assert.equal(tick([car], idle), undefined);
+});
+
+test("Pro rivals complete the technical city lap ahead of a throttle-only kart", () => {
+  for (const weather of ["day", "rain"] as const) {
+    selectCircuit("city", weather);
+    const race = round(4, 1, seeded("meridian"), "Pro");
+    const pads = race.cars.map(pad);
+    pads[0].gas = true;
+    race.skipIntro();
+    for (let i = 0; i < 2000 && !race.done; i++) race.advance(.1, pads, () => {}, () => {});
+    for (const finish of race.times.slice(1)) {
+      assert.ok(finish !== null && finish < (race.times[0] ?? Infinity));
+    }
+  }
+  selectCircuit("keys");
+});
