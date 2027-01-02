@@ -253,7 +253,7 @@ export function racePennants({ scene, beam, put }: Kit) {
 // drive every viewport, with depth testing against karts and terrain.
 export function showers(scene: T.Scene, clock: T.IUniform<number>) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const count = 8400;
+  const count = 11400;
   const centres = new Float32Array(count * 3);
   let seed = 583;
   for (let i = 0; i < centres.length; i++) {
@@ -277,8 +277,8 @@ export function showers(scene: T.Scene, clock: T.IUniform<number>) {
       varying float alpha;
       void main() {
         float size = fract(centre.x * 3.21);
-        vec3 wind = vec3(2.4 + 1.3*sin(clock*.87),-13.-11.*size,.9);
-        vec3 travel = vec3(2.4*clock - 1.49*cos(clock*.87),wind.yz*clock);
+        vec3 wind = vec3(3.1 + 3.8*sin(clock*.87),-13.-11.*size,.9);
+        vec3 travel = vec3(3.1*clock - 4.37*cos(clock*.87),wind.yz*clock);
         vec3 rel = mod(centre + travel - cameraPosition + 18.,36.)-18.;
         float d = length(rel);
         vec3 p = mat3(viewMatrix)*rel;
@@ -303,7 +303,8 @@ export function showers(scene: T.Scene, clock: T.IUniform<number>) {
   drops.renderOrder = 50;
   scene.add(drops);
   return (time: number) => {
-    geometry.instanceCount = reduced.matches ? count / 3 : count;
+    const squall = .5 + .5*Math.sin(time*.37+.62*Math.sin(time*.71));
+    geometry.instanceCount = reduced.matches ? count / 3 : Math.floor(count*(.69+.31*squall));
     clock.value = reduced.matches ? 0 : time;
   };
 }
