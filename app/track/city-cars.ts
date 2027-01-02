@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { basis, paint, V } from "./kit";
 import { frame, weather } from "./circuit";
 import { lanes, trafficDistance } from "./traffic";
+import { featherShadow } from "./race-finish";
 import { halos } from "./city-light";
 
 export function cityCars(scene: T.Scene) {
@@ -47,6 +48,13 @@ export function cityCars(scene: T.Scene) {
         car.add(m);
       }
     }
+    const shade = new T.Mesh(new T.CircleGeometry(1,24),
+      new T.MeshBasicMaterial({color:0x060910,transparent:true}));
+    shade.rotation.x=-Math.PI/2;
+    shade.position.y=.02;
+    shade.scale.set(1.52,3.1,1);
+    featherShadow(shade);
+    car.add(shade);
     scene.add(car);
     return {car,lane};
   });
