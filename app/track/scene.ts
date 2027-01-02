@@ -26,7 +26,10 @@ import { crowd } from "./crowd";
 import { features } from "./features";
 
 export type View = "Flyover" | "Kart" | "Circuit" | "Stands";
-export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars?: readonly Vehicle[]) => void) {
+export function createTour(
+  canvas: HTMLCanvasElement,
+  progress: (d: number, cars?: readonly Vehicle[]) => void,
+) {
   const tv = onTV();
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -61,7 +64,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   const water = mode === "rain" || (mode === "night" && circuit === "city") ? puddles(tv) : undefined;
   const headlights = road(world, rainClock, water);
   const lights = gantry(world);
-  const weather = atmosphere(scene,circuit,sun,fill,fog);
+  const weather = atmosphere(scene, circuit, sun, fill, fog);
   const landscape = { kitsune, keys, canyon, city }[circuit](world);
   const traffic = circuit === "city" ? cityCars(scene) : undefined;
   const blur = circuit === "city" && !tv ? citySpeed(renderer) : undefined;
@@ -71,8 +74,8 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   function sky(time: number, eye: T.Camera, speed = 0) {
     rush?.(time, speed);
     rain?.(time);
-    weather(time,eye);
-    landscape(time,eye);
+    weather(time, eye);
+    landscape(time, eye);
   }
   const spectators = crowd(scene, features(world));
   if (circuit !== "kitsune" && circuit !== "city") racePennants(world);
@@ -98,9 +101,11 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   const quality = renderScale();
   const size = new T.Vector2();
   function resizeBuffer(w: number, h: number) {
-    const scale = tv ? quality.ratio(w, h, 1, tvPixels) : split
-      ? quality.ratio(w, h, Math.min(1, devicePixelRatio), 1600 * 1000)
-      : Math.min(devicePixelRatio, 1.6);
+    const scale = tv
+      ? quality.ratio(w, h, 1, tvPixels)
+      : split
+        ? quality.ratio(w, h, Math.min(1, devicePixelRatio), 1600 * 1000)
+        : Math.min(devicePixelRatio, 1.6);
     renderer.setDrawingBufferSize(w, h, scale);
     size.set(w, h);
     camera.aspect = w / h;
@@ -112,11 +117,13 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     raf = 0,
     last = 0,
     orbit = 0;
-  let frames = 0, since = 0, fps = 0;
+  let frames = 0,
+    since = 0,
+    fps = 0;
   function draw(now: number) {
     if (!since) since = now;
     if (now - since >= 750) {
-      fps = Math.round(frames * 1000 / (now - since));
+      fps = Math.round((frames * 1000) / (now - since));
       frames = 0;
       since = now;
     }
@@ -169,7 +176,9 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     } else {
       const f = frame(distance);
       kart.root.position.copy(f.at(0, 0.055));
-      kart.root.quaternion.copy(basis(f)).multiply(new T.Quaternion().setFromAxisAngle(new V(0, 1, 0), Math.PI));
+      kart.root.quaternion
+        .copy(basis(f))
+        .multiply(new T.Quaternion().setFromAxisAngle(new V(0, 1, 0), Math.PI));
       settings.steering = T.MathUtils.clamp(-f.right.dot(frame(distance + 11).forward) * 1.6, -1, 1);
       pose(kart, settings, time);
       wet?.draw(time, distance, 0, tourSpeed);
@@ -178,10 +187,10 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
         const focus = frame(-33 + Math.sin(time * 0.32) * 11);
         if (circuit === "city") {
           camera.position.copy(focus.at(9.2, 2.25));
-          camera.lookAt(frame(38).at(0,3));
+          camera.lookAt(frame(38).at(0, 3));
         } else {
-        camera.position.copy(focus.at(10, 4.65)).addScaledVector(focus.forward, -2.7);
-        camera.lookAt(focus.at(17, 4.48));
+          camera.position.copy(focus.at(10, 4.65)).addScaledVector(focus.forward, -2.7);
+          camera.lookAt(focus.at(17, 4.48));
         }
         fog.density = 0.00172;
       } else if (view === "Circuit") {
@@ -200,21 +209,21 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
           camera.lookAt(frame(distance + 10).at(0, 1.4));
         } else {
           if (circuit === "city") {
-            camera.position.copy(frame(distance - 27).at(5,65));
-            camera.lookAt(frame(distance + 11).at(0,2));
+            camera.position.copy(frame(distance - 27).at(5, 65));
+            camera.lookAt(frame(distance + 11).at(0, 2));
           } else {
-          const back = frame(distance - 59).point,
-            front = frame(distance + 65).point;
-          const direction = front.clone().sub(back).setY(0).normalize();
-          camera.position
-            .copy(f.point)
-            .addScaledVector(direction, -80)
-            .addScaledVector(
-              new V(-direction.z, 0, direction.x),
-              40 * Math.cos((distance / length) * Math.PI * 6),
-            );
-          camera.position.y += 79 + 15 * Math.cos((distance / length) * Math.PI * 4);
-          camera.lookAt(f.point.clone().lerp(front, 0.46));
+            const back = frame(distance - 59).point,
+              front = frame(distance + 65).point;
+            const direction = front.clone().sub(back).setY(0).normalize();
+            camera.position
+              .copy(f.point)
+              .addScaledVector(direction, -80)
+              .addScaledVector(
+                new V(-direction.z, 0, direction.x),
+                40 * Math.cos((distance / length) * Math.PI * 6),
+              );
+            camera.position.y += 79 + 15 * Math.cos((distance / length) * Math.PI * 4);
+            camera.lookAt(f.point.clone().lerp(front, 0.46));
           }
         }
       }
@@ -245,7 +254,9 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   });
   resize.observe(canvas);
   return {
-    get fps() { return fps; },
+    get fps() {
+      return fps;
+    },
     skip() {
       split?.skip();
       request();

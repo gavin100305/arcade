@@ -3,10 +3,9 @@ import { circuit, length } from "./circuit";
 // Constant spacing prevents overtakes from closing all four lanes.
 // Reconstruct the same positions from race time on every screen.
 export const flow = 15;
-export const lanes = [-2.6, 7.3, 2.6, -7.3, 7.3, -2.6, -7.3, 2.6,
-  -2.6, 2.6, 7.3, -7.3, 2.6, -7.3, -2.6, 7.3];
+export const lanes = [-2.6, 7.3, 2.6, -7.3, 7.3, -2.6, -7.3, 2.6, -2.6, 2.6, 7.3, -7.3, 2.6, -7.3, -2.6, 7.3];
 export function trafficDistance(index: number, seconds: number) {
-  return 78 + index * length / lanes.length - flow * Math.max(0, seconds);
+  return 78 + (index * length) / lanes.length - flow * Math.max(0, seconds);
 }
 
 export function nearestTraffic(d: number, seconds: number) {
