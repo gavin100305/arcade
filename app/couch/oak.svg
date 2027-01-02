@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <defs>
+    <clipPath id="outline">
+      <rect x="1" y="1" width="598" height="598" rx="23"/>
+    </clipPath>
+    <linearGradient id="finish" x2="0" y2="1">
+      <stop stop-color="#713517"/>
+      <stop offset=".09" stop-color="#ffc786"/>
+      <stop offset=".19" stop-color="#d99857"/>
+      <stop offset=".54" stop-color="#c67b40"/>
+      <stop offset=".8" stop-color="#b46632"/>
+      <stop offset=".87" stop-color="#e89b53"/>
+      <stop offset=".93" stop-color="#83401f"/>
+      <stop offset="1" stop-color="#51250f"/>
+    </linearGradient>
+    <linearGradient id="light" x2=".3" y2="1">
+      <stop stop-color="#ffdf9c" stop-opacity=".19"/>
+      <stop offset="1" stop-color="#58200d" stop-opacity=".23"/>
+    </linearGradient>
+    <clipPath id="mitre">
+      <path d="M0 0H600L570 30H30Z"/>
+    </clipPath>
+    <g id="rail" clip-path="url(#mitre)">
+      <rect width="600" height="30" fill="url(#finish)"/>
+      <g fill="#78320f" opacity=".29">
+        <path d="M0 7Q50 10 115 7T270 9Q194 7 112 9T0 7M300 5Q360 8 523 5Q394 10 300 5"/>
+        <path d="M0 17C100 20 130 9 212 14S350 21 406 13S522 10 600 12C500 13 493 6 407 16S289 20 209 16S100 22 0 17"/>
+        <path d="M24 23Q110 23 165 19T330 24Q204 18 161 21T24 23M390 23C461 10 467 19 600 17C469 24 483 12 390 23"/>
+        <path d="M117 13Q157 5 202 12Q158 9 117 13M432 15Q454 10 495 15Q458 14 432 15"/>
+      </g>
+      <path fill="none" stroke="#ffe2a1" opacity=".32" d="M0 11Q63 15 118 10T258 13T423 8T600 9M0 22Q74 25 137 19T295 22T433 18T600 15"/>
+      <path stroke="#683010" stroke-width="2" d="M0 0L30 30M600 0L570 30"/>
+      <path stroke="#ffda93" stroke-opacity=".6" d="M3 0L33 30"/>
+    </g>
+  </defs>
+  <g clip-path="url(#outline)">
+    <rect width="600" height="600" fill="#703718"/>
+    <use href="#rail"/>
+    <use href="#rail" transform="rotate(90 300 300)"/>
+    <use href="#rail" transform="rotate(180 300 300)"/>
+    <use href="#rail" transform="rotate(270 300 300)"/>
+    <rect width="600" height="600" fill="url(#light)"/>
+  </g>
+  <rect x="1" y="1" width="598" height="598" rx="23" fill="none" stroke="#502411" stroke-width="2"/>
+</svg>

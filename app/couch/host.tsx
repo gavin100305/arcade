@@ -411,7 +411,7 @@ export function CouchHost(props: Props) {
               {error && <p role="alert">{error}</p>}
               <button className="race-back" disabled={busy} onClick={exit}>Back to lobby</button>
             </section> :
-          <div>
+          <div className="game-board">
             <small>
               <Flag size={16} /> {course.toUpperCase()}
             </small>

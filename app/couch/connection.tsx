@@ -4,6 +4,7 @@ import { Check, Laptop, Radio, Smartphone } from "lucide-react";
 import type { Seat } from "@/lib/pairing/lobby";
 import { Portrait } from "../profile/profile";
 import { ResumeCount } from "./resume";
+import "./board.css";
 import "./connection.css";
 
 type Participant = Pick<Seat,"name" | "bot" | "id" | "screen">;
@@ -33,7 +34,7 @@ export function Connection({ reason, players, game, stages }: { stages?:string[]
   const group = screen ? players.filter(p => !p.cpu && (p.screen ?? 1) === Number(screen[1])) : [];
   const affected = missing ? [missing] : group;
   return <div className="link-curtain">
-    <section className="link-panel" role="status" aria-atomic="true">
+    <section className="link-panel game-board" role="status" aria-atomic="true">
       <div className="link-kicker">{screen ? <Laptop/> : <Smartphone/>}{game}</div>
       <h2>{missing ? "Waiting for a phone" : screen ? reason : "Connecting players"}</h2>
       <p>{screen ? "Keep the game open on that laptop. Play continues automatically when it reconnects."
