@@ -23,6 +23,14 @@ export function city(world: Kit) {
       if (d%96===0) put("box",0x394052,base.addScaledVector(f.forward,2),.78,1.7,.65,q);
     }
   }
+  for (const d of [185,742,1530,2310]) {
+    const f=frame(d), q=basis(f);
+    put("box",0x25384d,f.at(0,12),39,4.5,5,q);
+    for(const y of [9.7,14.25]) put("box",0x92a3b1,f.at(0,y),40,.38,5.44,q);
+    for(let x=-18;x<=18;x+=2)
+      put("box",x%6?0x6397a8:0xffdfad,f.at(x,12),1.83,3.45,5.15,q);
+    for(const s of [-1,1]) put("box",0x667085,f.at(s*14,5),1.68,10,5,q);
+  }
   const signals:T.Vector3[]=[];
   for (const d of [102,440,688,1064,1380,1754,2060,2352,2688]) {
     const f=frame(d), q=basis(f);
