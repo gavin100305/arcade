@@ -1,14 +1,15 @@
+import { panel } from "./coachwork";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 export const karts = {
-  ghost: { name: "Ghost", number: "09", color: "#fff8ee", style: "Aero kart" },
-  diesel: { name: "Diesel", number: "44", color: "#c39263", style: "Dune buggy" },
-  carbon: { name: "Carbon", number: "01", color: "#38373c", style: "Track kart" },
-  copper: { name: "Copper", number: "63", color: "#ee7834", style: "Roadster" },
-  bolt: { name: "Bolt", number: "07", color: "#ffb800", style: "Sprint kart" },
-  inferno: { name: "Inferno", number: "12", color: "#ff302e", style: "Muscle kart" },
+  ghost: { name: "Ghost", number: "09", color: "#e3faff", style: "Aero kart" },
+  diesel: { name: "Diesel", number: "44", color: "#24a58b", style: "Dune buggy" },
+  carbon: { name: "Carbon", number: "01", color: "#292643", style: "Track kart" },
+  copper: { name: "Copper", number: "63", color: "#e66b38", style: "Roadster" },
+  bolt: { name: "Bolt", number: "07", color: "#ffc51c", style: "Sprint kart" },
+  inferno: { name: "Inferno", number: "12", color: "#ff2849", style: "Muscle kart" },
 };
 export type KartId = keyof typeof karts;
 export function isKart(key: string): key is KartId {
@@ -29,18 +30,22 @@ type DriverParts = {
 export function buildKart(id: KartId, driver: DriverParts) {
   const { root, athlete, head, body, wheel, accent, numberMaterial } = driver;
   const muscle = id === "inferno";
+  accent.metalness = 0.19;
+  accent.roughness = 0.26;
+  const livery = new T.MeshStandardMaterial({
+    color: { bolt: 0x283373, inferno: 0xffdec0, carbon: 0xc1ff38, ghost: 0x00b8eb, diesel: 0xffbc41, copper: 0x5b2434 }[id],
+    roughness: 0.32,
+  });
   const ink = new T.MeshStandardMaterial({ color: 0x232124, roughness: 0.51 });
-  const rubber = new T.MeshStandardMaterial({ color: 0x28262a, roughness: 0.76 });
+  const rubber = new T.MeshStandardMaterial({ color: 0x181724, roughness: 0.76 });
   const alloy = new T.MeshStandardMaterial({ color: 0x999693, metalness: 0.4, roughness: 0.32 });
   const porcelain = new T.MeshStandardMaterial({ color: 0xfff8eb, roughness: 0.34 });
   const lamp = new T.MeshBasicMaterial({ color: 0xfff6ce });
   const brake = new T.MeshBasicMaterial({ color: 0xff3020 });
-  const red = new T.MeshStandardMaterial({ color: 0xff352e, roughness: 0.4 });
+  const red = livery;
   const honey = new T.MeshStandardMaterial({ color: 0xffb414, roughness: 0.35 });
   const leather = new T.MeshStandardMaterial({ color: 0x623d2b, roughness: 0.65 });
-  const trim = { bolt: porcelain, inferno: ink, ghost: alloy, diesel: ink, carbon: red, copper: porcelain }[
-    id
-  ];
+  const trim = livery;
   const buggy = id === "diesel";
   const group = (parent: T.Object3D, name: string, pos: XYZ) => {
     const g = new T.Group();
@@ -89,11 +94,26 @@ export function buildKart(id: KartId, driver: DriverParts) {
   box(chassis, accent, [0.84, 0.19, 0.13], [0, 1.46, -0.85], 0.06);
   box(chassis, ink, [1.32, 0.5, 0.62], [0, 0.58, -1.04], 0.09);
   for (const s of [-1, 1]) {
-    box(chassis, accent, [0.41, 0.46, 1.07], [s * 0.71, 0.57, -0.065], 0.11);
-    box(chassis, trim, [0.035, 0.12, 0.81], [s * 0.915, 0.59, -0.055], 0.016);
-    box(chassis, ink, [0.24, 0.13, 0.95], [s * 0.89, 0.34, -0.045], 0.054);
+    // Pinched waist and rising shoulder, with a recessed scoop ahead of the rear tyre.
+    const waist = buggy ? 1 : id === "carbon" ? 0.79 : 0.89;
+    mesh(chassis, panel([
+      [-0.74, s * 0.59, 0.14, 0.41, 0.88],
+      [-0.49, s * 0.73, 0.28, 0.32, buggy ? 1.05 : 0.94],
+      [-0.31, s * 0.75, 0.31, 0.29, 0.89],
+      [0.12, s * waist * 0.82, 0.26, 0.29, 0.76],
+      [0.39, s * 0.67, 0.21, 0.32, 0.72],
+      [0.65, s * 0.54, 0.14, 0.4, 0.64],
+    ]), accent, [0, 0, 0]);
+    mesh(chassis, panel([
+      [-0.51, s * 0.94, 0.06, 0.39, 0.76],
+      [-0.32, s * 1.01, 0.065, 0.4, 0.77],
+      [0.05, s * (waist * 0.82 + 0.23), 0.06, 0.42, 0.57],
+      [0.35, s * 0.86, 0.03, 0.43, 0.46],
+    ]), ink, [0, 0, 0]);
+    box(chassis, ink, [0.37, 0.105, 1.08], [s * 0.88, 0.294, -0.04], 0.047);
+    box(chassis, livery, [0.09, 0.06, 1.05], [s * 1.024, 0.34, -0.04], 0.028);
     for (let i = 0; i < 3; i++)
-      box(chassis, ink, [0.045, 0.2, 0.057], [s * 0.93, 0.62, -0.31 + i * 0.128], 0.018).rotation.x = -0.35;
+      box(chassis, livery, [0.038, 0.21 - i * 0.042, 0.052], [s * (1.067 - 0.018 * i), 0.565, -0.35 + i * 0.113], 0.014).rotation.x = -0.49;
     // Straps and helmet details follow the existing torso and head pivots.
     box(body, ink, [0.09, 0.42, 0.065], [s * 0.308, 0.162, 0.265], 0.03).rotation.z = -s * 0.15;
     box(body, alloy, [0.114, 0.084, 0.03], [s * 0.297, 0.094, 0.306], 0.012);
@@ -161,7 +181,7 @@ export function buildKart(id: KartId, driver: DriverParts) {
       mesh(
         spin,
         new T.TorusGeometry(0.61 * radius, 0.017, 8, 40),
-        id === "carbon" ? red : buggy ? honey : muscle ? accent : porcelain,
+        livery,
         [s * half, 0, 0],
       ).rotation.y = Math.PI / 2;
       if (buggy) {
@@ -188,11 +208,11 @@ export function buildKart(id: KartId, driver: DriverParts) {
         const angle = (i * Math.PI * 2) / spokes;
         box(
           spin,
-          muscle || id === "carbon" ? alloy : accent,
-          [0.043, 0.36 * radius, 0.06],
+          muscle || id === "carbon" ? alloy : livery,
+          [0.043, 0.36 * radius, 0.085],
           [s * (half + 0.008), Math.cos(angle) * 0.37 * radius, Math.sin(angle) * 0.37 * radius],
           0.017,
-        ).rotation.x = angle;
+        ).rotation.x = angle + s * 0.29;
       }
       disc(spin, alloy, 0.099, 0.045, [s * (half + 0.038), 0, 0], "x");
       disc(spin, ink, 0.063, 0.053, [s * (half + 0.044), 0, 0], "x");

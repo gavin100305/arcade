@@ -47,9 +47,9 @@ export function buildRobot(sport: Sport) {
       ? {
           bolt: chalk,
           inferno: 0x423d3d,
-          ghost: 0xaaa8a3,
-          diesel: 0x634435,
-          carbon: 0xb32321,
+          ghost: 0x158dba,
+          diesel: 0x175453,
+          carbon: 0x7771aa,
           copper: 0xffe4b9,
         }[sport]
       : chalk;
