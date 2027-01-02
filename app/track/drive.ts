@@ -10,6 +10,7 @@ import * as T from "three";
 import type { Celebration } from "../characters/celebrations";
 import { buildRobot } from "../characters/robot";
 import { defaults, pose } from "../characters/pose";
+import { featherShadow } from "./race-finish";
 import { frame, length } from "./circuit";
 import { basis, V } from "./kit";
 import { grid, recover, step, tick, type Vehicle, type Input, type Impact } from "./physics";
@@ -39,6 +40,7 @@ export function driver(scene: T.Scene, id: (typeof teams.Racing)[number]) {
   shadow.rotation.x = -Math.PI / 2;
   shadow.scale.set(1.25, 1.74, 1);
   shadow.position.y = 0.035;
+  featherShadow(shadow);
   robot.root.add(shadow);
   const glow = aura(robot.root, scene);
   scene.add(robot.root);
