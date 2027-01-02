@@ -75,6 +75,17 @@ export function blocks({scene, put}: Kit) {
       mat.emissive.setHex(0xffffff);
       mat.emissiveIntensity=.88;
     }
+    map.wrapS=map.wrapT=T.RepeatWrapping;
+    mat.onBeforeCompile=shader=>{
+      shader.vertexShader=shader.vertexShader.replace("#include <uv_vertex>",`
+        #include <uv_vertex>
+        vec2 floors = vec2(.6, length(instanceMatrix[1].xyz)/124.);
+        vMapUv = uv*floors + fract(instanceMatrix[3].xz*.017);
+        #ifdef USE_EMISSIVEMAP
+          vEmissiveMapUv = vMapUv;
+        #endif
+      `);
+    };
     const geo=new T.BoxGeometry();
     const mesh=new T.InstancedMesh(geo,mat,batch.length);
     batch.forEach((m,i)=>mesh.setMatrixAt(i,m));
