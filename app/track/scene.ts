@@ -14,6 +14,7 @@ import { kit, V, basis } from "./kit";
 import { speedLines, featherShadow, racePennants, showers, nightMarkers } from "./race-finish";
 import { keys, palmMaterial } from "./keys";
 import { puddles } from "./puddles";
+import { wetKart } from "./wet-kart";
 import { road } from "./road";
 import { practice, type Controls } from "./drive";
 import { crowd } from "./crowd";
@@ -74,6 +75,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   settings.face = "Focused";
   kart.root.scale.setScalar(1.23);
   scene.add(kart.root);
+  const wet = wetKart(scene, kart.root);
   const shadow = new T.Mesh(
     new T.CircleGeometry(1, 32),
     new T.MeshBasicMaterial({ color: 0x101423, transparent: true, opacity: 0.46 }),
@@ -160,6 +162,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
       kart.root.quaternion.copy(basis(f)).multiply(new T.Quaternion().setFromAxisAngle(new V(0, 1, 0), Math.PI));
       settings.steering = T.MathUtils.clamp(-f.right.dot(frame(distance + 11).forward) * 1.6, -1, 1);
       pose(kart, settings, time);
+      wet?.draw(time, distance, 0, tourSpeed);
       for (const axle of kart.kart!.axles) axle.spin.rotation.x = distance / (1.23 * axle.radius);
       if (view === "Stands") {
         const focus = frame(-33 + Math.sin(time * 0.32) * 11);
@@ -229,6 +232,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
       split?.dispose();
       split = splitRace(scene, options);
       resizeBuffer(Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight));
+      wet?.hide();
       kart.root.visible = false;
       playing = false;
       last = 0;
@@ -237,6 +241,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     drive(controls?: Controls) {
       session?.dispose();
       session = controls ? practice(scene, controls) : undefined;
+      wet?.hide();
       kart.root.visible = !session;
       playing = !!session;
       view = "Kart";
@@ -262,6 +267,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
       spectators.dispose();
       scene.remove(kart.root);
       kart.root.remove(shadow);
+      wet?.dispose();
       kart.dispose();
       shadow.geometry.dispose();
       shadow.material.dispose();
