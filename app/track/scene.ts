@@ -1,6 +1,7 @@
 import { onTV, tvPixels } from "../tv/graphics";
 import { renderScale } from "../render-scale";
 import { green } from "./round";
+import { citySpeed } from "./city-speed";
 import { cityCars } from "./city-cars";
 import { city } from "./city";
 import { canyon } from "./canyon";
@@ -61,11 +62,12 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   const weather = atmosphere(scene,circuit,sun,fill,fog);
   const landscape = { kitsune, keys, canyon, city }[circuit](world);
   const traffic = circuit === "city" ? cityCars(scene) : undefined;
-  const rush = speedLines(scene);
+  const blur = circuit === "city" && !tv ? citySpeed(renderer) : undefined;
+  const rush = blur ? undefined : speedLines(scene);
   const rain = mode === "rain" ? showers(scene, rainClock) : undefined;
   if (mode === "night" && circuit !== "city") nightMarkers(world);
   function sky(time: number, eye: T.Camera, speed = 0) {
-    rush(time, speed);
+    rush?.(time, speed);
     rain?.(time);
     weather(time,eye);
     landscape(time,eye);
@@ -140,6 +142,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
         eye.layers.enable(1);
         water?.capture(renderer, scene, eye, car?.d);
         renderer.render(scene, eye);
+        blur?.draw(car?.speed);
       });
       renderer.setScissorTest(false);
       renderer.setViewport(0, 0, size.x, size.y);
@@ -213,6 +216,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     camera.layers.enable(1);
     water?.capture(renderer, scene, camera, view === "Kart" ? distance : undefined);
     renderer.render(scene, camera);
+    if (view === "Kart") blur?.draw(session?.cars[0].speed ?? tourSpeed);
     const lap = distance % length;
     progress(lap < 0 ? lap + length : lap, session?.cars);
     if (playing) request();
@@ -289,6 +293,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
         if ("map" in m && m.map instanceof T.Texture) m.map.dispose();
         m.dispose();
       }
+      blur?.dispose();
       water?.dispose();
       sun.shadow.dispose();
       renderer.dispose();
