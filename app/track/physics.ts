@@ -78,7 +78,7 @@ function rival(car: Vehicle, id: number, seconds: number) {
     speed += 6;
     if (onSpeedLane(car.d, car.x)) speed += 13;
   }
-  const traction = weather === "rain" && car.power !== "Grip" ? .74 : 1;
+  const traction = weather === "rain" && car.power !== "Grip" ? .63 : 1;
   for (let ahead = 0; ahead <= 72; ahead += 6) {
     const bend = Math.abs(surface(car.d + ahead).curve);
     speed = Math.min(speed, Math.sqrt(traction * ((circuit === "canyon" ? 16 : 13) / (bend + 0.0001) + 2 * 10 * ahead)));
