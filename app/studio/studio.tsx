@@ -1,4 +1,5 @@
 "use client";
+import "../profile/kart-cards.css";
 import { Dropdown } from "../dropdown";
 import Image from "next/image";
 import Link from "next/link";
@@ -74,10 +75,10 @@ const boxingColors = {
 };
 const kartColors = {
   Gold: karts.bolt.color,
-  "Signal red": karts.inferno.color,
+  "Cherry red": karts.inferno.color,
   Pearl: karts.ghost.color,
-  Sandstone: karts.diesel.color,
-  Graphite: karts.carbon.color,
+  Jade: karts.diesel.color,
+  Indigo: karts.carbon.color,
   "Burnt orange": karts.copper.color,
 };
 const colors = {
@@ -273,13 +274,14 @@ export default function Studio() {
             {groups[mode].map((s) => (
               <button
                 key={s}
+                data-kart={garage ? s : undefined}
                 aria-label={roster[s].name + " #" + players[s].number}
                 title={roster[s].name + " #" + players[s].number}
                 aria-pressed={s === selected}
                 data-partner={duo && pair.includes(s) && s !== selected}
                 onClick={() => choose(s)}
               >
-                <Image alt="" src={(garage ? "/karts/" : "/players/") + s + ".webp"} width={68} height={72} />
+                <Image unoptimized={garage} alt="" src={(garage ? "/karts/" : "/players/") + s + ".webp"} width={68} height={72} />
                 <span>
                   {roster[s].name}
                   <small>#{players[s].number}</small>

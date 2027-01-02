@@ -615,3 +615,18 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+.studio .grid-karts button[data-kart] img {
+  padding: 5px 2px 0;
+  object-fit: contain;
+  object-position: center;
+  max-width: 96%;
+  max-height: 85%;
+  align-self: center;
+}
+@container (max-width: 1030px) {
+  .studio .grid-karts button[data-kart] img { height: 65%; }
+}
+@container (max-width: 600px) {
+  .studio .grid-karts button[data-kart] img { height: 88%; }
+}
