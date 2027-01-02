@@ -68,7 +68,7 @@ export function race(scene: T.Scene, track: TrackId) {
           .lerp(new T.Vector3(0, 0, 0), high),
       );
       fog.density = 0.0017 - 0.00127 * high;
-      traffic?.(t);
+      traffic?.(t, camera);
       fans.update(t, camera);
       sky(t, camera);
       terrain(t, camera);

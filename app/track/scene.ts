@@ -139,7 +139,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
         eye.updateProjectionMatrix();
         spectators.update(t, eye);
         headlights(car?.d, car?.x, car?.heading);
-        traffic?.(t - green);
+        traffic?.(t - green, eye);
         sky(t, eye, car?.speed);
         eye.layers.enable(1);
         water?.capture(renderer, scene, eye, car?.d);
@@ -213,7 +213,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     camera.updateProjectionMatrix();
     spectators.update(time, camera);
     headlights(distance, session?.cars[0].x, session?.cars[0].heading);
-    traffic?.(session?.trafficTime ?? time);
+    traffic?.(session?.trafficTime ?? time, camera);
     sky(time, camera, session?.cars[0].speed ?? (view === "Kart" ? tourSpeed : 0));
     camera.layers.enable(1);
     water?.capture(renderer, scene, camera, view === "Kart" ? distance : undefined);
