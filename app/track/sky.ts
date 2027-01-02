@@ -130,13 +130,14 @@ export function atmosphere(
       sun.color.setHex(0x9ecbff);
       sun.intensity = .76;
     } else if (rain) {
-      fog.color.setHex(0x99b7d0);
-      fog.density *= 1.85;
+      const squall = .5 + .5*Math.sin(time*.37+.62*Math.sin(time*.71));
+      fog.color.setHex(0x8ba5bc);
+      fog.density *= 2.2 + 1.85*squall;
       fill.color.setHex(0xcde6ff);
       fill.groundColor.setHex(0x92a1b3);
-      fill.intensity = 1.8;
+      fill.intensity = 1.66 - .31*squall;
       sun.color.setHex(0xd8f4ff);
-      sun.intensity = 1.11;
+      sun.intensity = 1.06 - .45*squall;
     } else if (circuit === "city") {
       fog.color.setHex(0xc0d5e4);
       sun.color.setHex(0xffe6c6);
