@@ -1,4 +1,4 @@
-import { circuit, halfWidthAt, length } from "./circuit";
+import { weather, circuit, halfWidthAt, length } from "./circuit";
 import { obstacles } from "./obstacles";
 import { lanes } from "./speed-lanes";
 import { surface, step, type Vehicle } from "./physics";
@@ -49,13 +49,14 @@ function opponent(level: Difficulty, index: number, style: number) {
     cooldown = 6;
     const { d, x, speed: v } = car;
     const boost = car.power === "Boost";
+    const traction = weather === "rain" && car.power !== "Grip" ? .74 : 1;
     let limit = tune.pace + style * 1.2 + (boost ? 10 : 0);
     for (let ahead = 0; ahead <= 96; ahead += 4) {
       const bend = Math.abs(surface(d + ahead).curve);
       const grip = tune.corner + style * 0.45 + (car.power === "Grip" ? 1 : 0);
       limit = Math.min(
         limit,
-        Math.sqrt(grip / (bend + 0.0001) + 2 * tune.braking * ahead),
+        Math.sqrt(traction * (grip / (bend + 0.0001) + 2 * tune.braking * ahead)),
       );
     }
     const look = surface(d + Math.max(7, v * 0.39)).curve;
