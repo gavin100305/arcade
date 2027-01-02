@@ -165,13 +165,85 @@ function balloon(park: T.Group) {
   };
 }
 
+// Keep the two miniature rides below the sightline of the back straight.
+function carousel(park: T.Group) {
+  const deck = new T.Group();
+  deck.position.set(-2.05, -3.68, 1.2);
+  deck.scale.setScalar(.86);
+  park.add(deck);
+  shadow(park, -2.05, -3.7, 1.2, 3.1, 2.5);
+  rod(deck, red, [0, .09, 0], .94, .16);
+  rod(deck, honey, [0, .18, 0], .93, .05);
+  rod(deck, honey, [0, .62, 0], .085, .9);
+  const roof = new T.CylinderGeometry(.07, 1.05, .43, 24, 1, true).toNonIndexed();
+  const stripes = [];
+  for (let i = 0; i < roof.attributes.position.count; i++) {
+    stripes.push(...new T.Color(Math.floor(i / 12) % 2 ? red : cream).toArray());
+  }
+  roof.setAttribute("color", new T.Float32BufferAttribute(stripes, 3));
+  const canopy = new T.Mesh(roof, new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide }));
+  canopy.position.y = 1.23;
+  deck.add(canopy);
+  rod(deck, honey, [0, 1, 0], 1.05, .08);
+  part(deck, new T.SphereGeometry(.095, 12, 8), honey, [0, 1.5, 0]);
+  const cars = [sea, red, honey, sea, red, honey].map((color, i) => {
+    const seat = new T.Group();
+    seat.rotation.y = i * Math.PI / 3;
+    deck.add(seat);
+    rod(seat, honey, [0, .6, .69], .025, .8);
+    const bot = shell(seat, [.44, .34, .32], color, [0, .57, .69]);
+    shell(bot, [.33, .18, .06], ink, [0, 0, .15], .03);
+    for (const x of [-.08, .08]) shell(bot, [.04, .09, .03], cream, [x, 0, .19], .01);
+    return bot;
+  });
+  return (t: number) => {
+    deck.rotation.y = .65 * t;
+    cars.forEach((car, i) => { car.position.y = .57 + .11 * Math.sin(t * 2 + i * Math.PI); });
+  };
+}
+
+function pirateShip(park: T.Group) {
+  const base = new T.Group();
+  base.position.set(2.05, -3.68, 1.2);
+  base.scale.setScalar(.86);
+  park.add(base);
+  shadow(park, 2.05, -3.7, 1.2, 3.5, 1.8);
+  shell(base, [2.36, .13, .78], sea, [0, .07, 0]);
+  for (const side of [-1, 1]) {
+    rod(base, honey, [side * .46, .79, -.31], .065, 1.66).rotation.z = side * .59;
+  }
+  const swing = new T.Group();
+  swing.position.y = 1.48;
+  base.add(swing);
+  for (const side of [-1, 1]) {
+    rod(swing, red, [side * .34, -.44, 0], .043, 1.13).rotation.z = side * .66;
+  }
+  part(swing, new T.SphereGeometry(.15, 16, 12), red, [0, 0, .04]);
+  const hull = new T.Shape();
+  hull.moveTo(-1.04, -.68);
+  hull.quadraticCurveTo(0, -1.12, 1.04, -.68);
+  hull.bezierCurveTo(.9, -1.38, -.9, -1.38, -1.04, -.68);
+  const boat = part(swing, new T.ExtrudeGeometry(hull, {
+    depth: .46, bevelSize: .035, bevelThickness: .035, bevelSegments: 2,
+  }), sea, [0, 0, -.23]);
+  for (const x of [-.54, 0, .54]) {
+    const porthole = rod(boat, cream, [x, -1.06 + x * x * .34, .5], .08, .04);
+    porthole.rotation.x = Math.PI / 2;
+  }
+  return (t: number) => { swing.rotation.z = .72 * Math.sin(1.85 * t + .55); };
+}
+
 export function rides(park: T.Group) {
+  const spin = carousel(park);
+  const swing = pirateShip(park);
   const turn = wheel(park),
     punch = striker(park),
     fly = balloon(park);
   for (const x of [-8.8, 8.2]) shadow(park, x, -3.68, 0, 4.6, 3.7, 0.55);
   return {
     frame(t: number, lift: number) {
+      spin(t);
+      swing(t);
       turn.frame(t, lift);
       punch(t, lift);
       fly(t, lift);
