@@ -70,7 +70,7 @@ export function surface(d: number) {
     bank: a.bank + (b.bank - a.bank) * u,
   };
 }
-function rival(car: Vehicle, id: number) {
+function rival(car: Vehicle, id: number, seconds: number) {
   let target = (slots[id].x * halfWidthAt(car.d + 26)) / 10,
     speed = 31 + id * 2 + (car.power === "Boost" ? 8 : 0);
   if (circuit === "canyon") {
@@ -86,15 +86,15 @@ function rival(car: Vehicle, id: number) {
     const ahead = wrap(barrier.distance - car.d);
     if (ahead > -10 && ahead < 50 && target * barrier.side > 0) target *= Math.max(0, (ahead - 14) / 36);
   }
-  return { target, speed };
+  return { target: avoidTraffic(car.d, target, seconds), speed };
 }
-function integrate(car: Vehicle, input: Input, id: number) {
+function integrate(car: Vehicle, input: Input, id: number, seconds: number) {
   car.remaining = Math.max(0, car.remaining - step);
   if (!car.remaining) car.power = null;
   const boost = car.power === "Boost",
     grippy = car.power === "Grip";
   const { curve, grade, bank } = surface(car.d);
-  const ai = id ? rival(car, id) : null;
+  const ai = id ? rival(car, id, seconds) : null;
   const v = car.speed,
     abs = Math.abs(v);
   const steer = ai ? clamp((ai.target - car.x) * 0.32 - car.slide * 0.12, 1) : input.steer;
@@ -258,7 +258,7 @@ function boundaries(c: Vehicle, seconds: number) {
   return hit;
 }
 export function tick(cars: Vehicle[], input: Input | Input[], impact?: (i: number, hit: Impact) => void, seconds = 0) {
-  cars.forEach((car, i) => (Array.isArray(input) ? integrate(car, input[i], 0) : integrate(car, input, i)));
+  cars.forEach((car, i) => (Array.isArray(input) ? integrate(car, input[i], 0, seconds) : integrate(car, input, i, seconds)));
   let hit: Impact | undefined;
   for (let i = 0; i < cars.length; i++) {
     for (let j = i + 1; j < cars.length; j++) {
