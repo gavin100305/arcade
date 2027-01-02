@@ -78,6 +78,7 @@ export function blocks({ scene, put, sign }: Kit) {
     put("box", 0x556179, center.clone().setY(h + 1), w * 0.6, 3, depth * 0.45, q);
   }
   for (let d = 0; d < length - 16; d += 24) {
+    if (d<204 || d>length-94 || (d>=1650 && d<=2210) || (d>2370 && d<2680)) continue;
     const f = frame(d);
     for (const s of [-1, 1]) {
       const p = f.at(s * 29);
@@ -122,7 +123,7 @@ export function blocks({ scene, put, sign }: Kit) {
   }
   for (let x = -630; x <= 630; x += 48)
     for (let z = -530; z <= 530; z += 48) {
-      if (clearance(x, z) < 68 || rand() < 0.24) continue;
+      if ((z < -225 && Math.abs(x+24)<240) || clearance(x, z) < 68 || rand() < 0.24) continue;
       tower(
         new V(x, 0, z),
         new T.Quaternion(),

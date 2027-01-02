@@ -18,8 +18,8 @@ const guide = {
     color: "#ff93bf",
   },
   city: {
-    level: "Traffic",
-    tip: "Watch the headlights. Leave a lane open and move early to dodge oncoming cars.",
+    level: "Expert",
+    tip: "Brake before the chicane, dodge traffic on the bridge and follow the tunnel chevrons.",
     color: "#87f1d5",
   },
   canyon: {

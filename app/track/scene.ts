@@ -71,9 +71,11 @@ export function createTour(
   const rush = blur ? undefined : speedLines(scene);
   const rain = mode === "rain" ? showers(scene, rainClock) : undefined;
   if (mode === "night" && circuit !== "city") nightMarkers(world);
-  function sky(time: number, eye: T.Camera, speed = 0) {
+  function sky(time: number, eye: T.Camera, speed = 0, metres?: number) {
     rush?.(time, speed);
-    rain?.(time);
+    const d = (((metres ?? 0) % length) + length) % length;
+    const covered = circuit === "city" && d > 2390 && d < 2665;
+    rain?.(time, covered);
     weather(time, eye);
     landscape(time, eye);
   }
@@ -147,7 +149,7 @@ export function createTour(
         spectators.update(t, eye);
         headlights(car?.d, car?.x, car?.heading);
         traffic?.(t - green, eye);
-        sky(t, eye, car?.speed);
+        sky(t, eye, car?.speed, car?.d);
         eye.layers.enable(1);
         water?.capture(renderer, scene, eye, car?.d);
         renderer.render(scene, eye);
@@ -209,8 +211,18 @@ export function createTour(
           camera.lookAt(frame(distance + 10).at(0, 1.4));
         } else {
           if (circuit === "city") {
-            camera.position.copy(frame(distance - 27).at(5, 65));
-            camera.lookAt(frame(distance + 11).at(0, 2));
+            const m = ((distance % length) + length) % length;
+            const harbour =
+              T.MathUtils.smoothstep(m, 1700, 1850) * (1 - T.MathUtils.smoothstep(m, 2110, 2180));
+            if (m >= 2380 && m < 2680) {
+              camera.position.copy(frame(distance - 12).at(4, 6));
+              camera.lookAt(frame(distance + 4).at(0, 1));
+            } else {
+              camera.position.copy(
+                frame(distance - 27 - 75 * harbour).at(5 + 76 * harbour, 65 + 16 * harbour),
+              );
+              camera.lookAt(frame(distance + 11).at(0, 2 + 11 * harbour));
+            }
           } else {
             const back = frame(distance - 59).point,
               front = frame(distance + 65).point;
@@ -233,7 +245,12 @@ export function createTour(
     spectators.update(time, camera);
     headlights(distance, session?.cars[0].x, session?.cars[0].heading);
     traffic?.(session?.trafficTime ?? time, camera);
-    sky(time, camera, session?.cars[0].speed ?? (view === "Kart" ? tourSpeed : 0));
+    sky(
+      time,
+      camera,
+      session?.cars[0].speed ?? (view === "Kart" ? tourSpeed : 0),
+      view === "Kart" ? distance : undefined,
+    );
     camera.layers.enable(1);
     water?.capture(renderer, scene, camera, view === "Kart" ? distance : undefined);
     renderer.render(scene, camera);

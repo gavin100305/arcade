@@ -1,6 +1,7 @@
 import * as T from "three";
 import { frame, length, weather } from "./circuit";
 import { basis, type Kit, V, paint } from "./kit";
+import { districts } from "./city-districts";
 import { blocks } from "./city-blocks";
 import { halos } from "./city-light";
 
@@ -9,8 +10,10 @@ export function city(world: Kit) {
   const night = weather === "night";
   put("box", 0x404859, new V(0, -1, 0), 2400, 2, 2400);
   blocks(world);
+  const harbour = districts(world);
   const bulbs: T.Vector3[] = [];
   for (let d = 0; d < length; d += 32) {
+    if (d >= 2380 && d <= 2670) continue;
     const f = frame(d),
       q = basis(f);
     for (const s of [-1, 1]) {
@@ -24,7 +27,7 @@ export function city(world: Kit) {
       if (d % 96 === 0) put("box", 0x394052, base.addScaledVector(f.forward, 2), 0.78, 1.7, 0.65, q);
     }
   }
-  for (const d of [185, 742, 1530, 2310]) {
+  for (const d of [602, 1060, 2940]) {
     const f = frame(d),
       q = basis(f);
     put("box", 0x25384d, f.at(0, 12), 39, 4.5, 5, q);
@@ -34,7 +37,7 @@ export function city(world: Kit) {
     for (const s of [-1, 1]) put("box", 0x667085, f.at(s * 14, 5), 1.68, 10, 5, q);
   }
   const signals: T.Vector3[] = [];
-  const districts = [
+  const streetNames = [
     "CENTRAL AVE",
     "MARKET ST",
     "HEIGHTS",
@@ -46,10 +49,10 @@ export function city(world: Kit) {
     "UNION SQ",
   ];
   let junction = 0;
-  for (const d of [102, 440, 688, 1064, 1380, 1754, 2060, 2352, 2688]) {
+  for (const d of [126, 438, 691, 995, 1220, 1530, 2225, 2890, 3280]) {
     const f = frame(d),
       q = basis(f);
-    const label = districts[junction++];
+    const label = streetNames[junction++];
     const map = paint(512, 128, (c) => {
       c.fillStyle = "#075d54";
       c.fillRect(0, 0, 512, 128);
@@ -88,7 +91,8 @@ export function city(world: Kit) {
   if (night) halos(scene, bulbs, 0xffcf8d, 9);
   const wash = new T.PointLight(0xffd39c, 0, 23, 2);
   if (night) scene.add(wash);
-  return (_time: number, camera: T.Camera) => {
+  return (time: number, camera: T.Camera) => {
+    harbour(time);
     if (!night) return;
     let nearest = Infinity;
     for (let i = 0; i < bulbs.length; i += 2) {

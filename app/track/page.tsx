@@ -37,9 +37,10 @@ const sections = {
     [3520, "Last hairpin"],
   ],
   city: [
-    [-34, "Union Square"], [80, "Central Avenue"], [390, "Market Street"],
-    [720, "Heights approach"], [980, "Skyline Drive"], [1360, "Museum Row"],
-    [1780, "West End"], [2140, "Exchange Street"], [2450, "Station approach"],
+    [-34, "Theatre Row"], [150, "Broadway chicane"], [390, "Market Street"],
+    [720, "Heights switchbacks"], [980, "Skyline Drive"], [1320, "Museum hairpin"],
+    [1660, "Harbour Bridge"], [2190, "West End"], [2390, "Metro tunnel"],
+    [2670,"Depot esses"], [3290,"Last call"],
   ],
   canyon: [
     [-34, "Start grid"],

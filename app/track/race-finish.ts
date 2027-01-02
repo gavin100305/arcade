@@ -106,6 +106,7 @@ export function asphaltFinish(material: T.MeshStandardMaterial, headlights: T.Ve
             float age = fract(rainClock*1.7+seed.x);
             float r = length(fract(patchUV)-.25-.5*seed);
             float ring = 1.-smoothstep(.0,.033,abs(r-age*.22));
+            ${circuit === "city" ? "if (along>2390. && along<2660.) ring=0.;" : ""}
             outgoingLight *= .69;
             outgoingLight += vec3(.14,.19,.25)*ring*(1.-age)*smoothstep(.28,.96,water)*step(.57,seed.y)*(1.-smoothstep(6.,23.,length(vViewPosition)));
             outgoingLight += vec3(.39,.54,.68)*grazing*(.14+.19*water) + vec3(.39,.48,.6)*gloss*.38;
@@ -302,7 +303,8 @@ export function showers(scene: T.Scene, clock: T.IUniform<number>) {
   drops.layers.set(1);
   drops.renderOrder = 50;
   scene.add(drops);
-  return (time: number) => {
+  return (time: number, covered = false) => {
+    drops.visible = !covered;
     const squall = .5 + .5*Math.sin(time*.37+.62*Math.sin(time*.71));
     geometry.instanceCount = reduced.matches ? count / 3 : Math.floor(count*(.69+.31*squall));
     clock.value = reduced.matches ? 0 : time;
