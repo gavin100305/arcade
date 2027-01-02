@@ -3,7 +3,7 @@ import { TVLinks } from "../tv/links";
 import { Portrait } from "../profile/profile";
 import { LinkRows } from "./connection";
 import { useResumeCountdown, ResumeCount } from "./resume";
-import { trackNames } from "@/lib/pairing/lobby";
+import { trackNames, raceModes } from "@/lib/pairing/lobby";
 import type { Difficulty } from "../track/opponents";
 import { SoloControls } from "../track/solo/controls";
 import { bindKeyboard, screens } from "./screens";
@@ -91,7 +91,7 @@ type Props = {
 export function CouchHost(props: Props) {
   const { race, exit, screen, endpoint, bearer, error, busy, rematch } = props;
   const solo = race.solo ? props.difficulty : undefined;
-  const course = trackNames[race.track ?? "keys"];
+  const course = trackNames[race.track ?? "keys"] + " · " + raceModes[race.weather ?? "day"];
   const [racers] = useState(() =>
     props.players.map((p) => ({
       screen: p.screen ?? 1,
@@ -260,7 +260,7 @@ export function CouchHost(props: Props) {
     void import("../track/scene")
       .then(({ createTour }) => {
         if (closed) return;
-        selectCircuit(race.track ?? "keys");
+        selectCircuit(race.track ?? "keys", race.weather);
         const t = (tour.current = createTour(canvas.current!, () => {}));
         restart.current = () => {
           stage = 0;
@@ -311,7 +311,7 @@ export function CouchHost(props: Props) {
       synth.dispose();
       audio.current = null;
     };
-  }, [solo, racers, pads, race.track, race.laps, race.id, views, feed, host, multi]);
+  }, [solo, racers, pads, race.track, race.weather, race.laps, race.id, views, feed, host, multi]);
   useEffect(() => {
     if (loaded) tour.current?.update("Kart", running);
     audio.current?.enable(running && sound);
