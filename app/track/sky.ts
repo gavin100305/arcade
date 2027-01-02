@@ -20,7 +20,7 @@ export function atmosphere(
       side: T.BackSide,
       depthWrite: false,
       uniforms: { clock, dusk },
-      defines: rain ? { SHOWERS: 1 } : nightRace ? { MOON: 1 } : circuit === "keys" ? { SUNBURST: 1 } : circuit === "kitsune" ? { PASS: 1 } : { DESERT: 1 },
+      defines: rain ? { SHOWERS: 1 } : nightRace ? { MOON: 1 } : circuit === "keys" ? { SUNBURST: 1 } : circuit === "kitsune" ? { PASS: 1 } : circuit === "city" ? { CITY: 1 } : { DESERT: 1 },
       vertexShader:
         "varying vec3 ray; void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
       fragmentShader: `varying vec3 ray;
@@ -60,7 +60,9 @@ export function atmosphere(
       float warm=smoothstep(.0,.62,dusk);
       vec3 rim=mix(mix(vec3(.82,.95,1.),vec3(1.,.34,.16),warm),vec3(.25,.09,.32),night);
       vec3 zenith=mix(mix(vec3(.035,.40,.96),vec3(.10,.09,.40),warm),vec3(.009,.012,.085),night);
-      #ifdef PASS
+      #ifdef CITY
+        rim=vec3(.65,.79,.94); zenith=vec3(.045,.26,.64);
+      #elif defined(PASS)
         rim=vec3(1.,.56,.61);
         zenith=vec3(.15,.31,.84);
       #elif defined(DESERT)
@@ -134,6 +136,13 @@ export function atmosphere(
       fill.intensity = 1.8;
       sun.color.setHex(0xd8f4ff);
       sun.intensity = 1.11;
+    } else if (circuit === "city") {
+      fog.color.setHex(0xc0d5e4);
+      sun.color.setHex(0xffe6c6);
+      sun.intensity=2.65;
+      fill.intensity=1.85;
+      fill.color.setHex(0xcde4ff);
+      fill.groundColor.setHex(0xc6b9ac);
     } else if (circuit === "keys") {
       fog.color.setHex(0xffd6a4).lerp(evening, d);
       fill.intensity = 1.94;
