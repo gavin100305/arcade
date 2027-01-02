@@ -7,12 +7,16 @@ let context: AudioContext | undefined;
 let chime: GainNode | undefined;
 let greeted = false;
 
+export function getUiAudio() {
+  return context ??= new AudioContext();
+}
+
 // A short pickup, two climbing notes and a sustained fifth. Start only from
 // a user gesture so an autoplay block cannot queue sound for a later page.
 export function greet() {
   if (greeted || !soundEnabled() || !window.AudioContext) return false;
   try {
-    const audio = context ??= new AudioContext();
+    const audio = getUiAudio();
     if (audio.state !== "running") void audio.resume().catch(() => {});
     const bus = chime = audio.createGain();
     bus.connect(audio.destination);
@@ -80,7 +84,7 @@ export function setSoundEnabled(enabled: boolean) {
 export function playUiSound(kind: keyof typeof sounds = "tap") {
   if (!soundEnabled() || !window.AudioContext) return;
   try {
-    const audio = context ??= new AudioContext();
+    const audio = getUiAudio();
     if (audio.state !== "running") void audio.resume().catch(() => {});
     sounds[kind].forEach((frequency, index) => {
       const note = audio.createOscillator();
