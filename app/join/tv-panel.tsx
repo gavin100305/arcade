@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check, ChevronLeft, Play, Tv, UserMinus, X } from "lucide-react";
 import type { Lobby, Seat } from "@/lib/pairing/lobby";
 import { teams, avatarName, type Avatar } from "../profile/guest";
-import { Portrait } from "../profile/profile";
+import { PickArt } from "../profile/profile";
 import { ChannelSelect, type Command } from "./tv-select";
 import { Options } from "./tv-options";
 import "./tv-panel.css";
@@ -27,7 +27,7 @@ export function TVPanel({room,me,send,pick,close,busy,error}:Props) {
           <div className="seat-bots">
             {teams[room.game].map(bot=><button key={bot} aria-label={avatarName(bot)}
               disabled={guests.some(p=>p.bot===bot)} aria-pressed={bot===me.bot}
-              onClick={()=>pick(bot,false)}><Portrait id={bot}/></button>)}
+              onClick={()=>pick(bot,false)}><PickArt id={bot}/></button>)}
           </div>
         </> : <h3>Pick a game for the big screen.</h3>}
         {guest ? <div className="tv-guest-list">

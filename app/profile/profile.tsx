@@ -1,16 +1,24 @@
 "use client";
+import "./kart-cards.css";
 
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { UserRound } from "lucide-react";
-import { loadGuest, storageKey, type Avatar, type Guest } from "./guest";
+import { teams, loadGuest, storageKey, type Avatar, type Guest } from "./guest";
 import "./badge.css";
 
 export function Portrait({ id, face = "Calm", eager }: { id: Avatar; face?: Guest["expression"]; eager?: boolean }) {
   return <Image unoptimized loading={eager ? "eager" : "lazy"} width={384} height={384} draggable={false} alt=""
     src={`/avatars/${id}-${face.toLowerCase()}.webp`} />;
+}
+
+// The racing picker shows the whole car. Profile badges keep the driver's expression.
+export function PickArt(props: Parameters<typeof Portrait>[0]) {
+  if (!teams.Racing.some(id => id === props.id)) return <Portrait {...props} />;
+  return <Image unoptimized loading={props.eager ? "eager" : "lazy"} width={544} height={544}
+    data-kart={props.id} draggable={false} alt="" src={`/karts/${props.id}.webp`} />;
 }
 
 export function Badge({ guest }: { guest: Partial<Guest> }) {

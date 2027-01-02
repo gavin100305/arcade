@@ -15,7 +15,7 @@ import { Check, Hand,Gamepad2 } from "lucide-react";
 import { teams, avatarName, type Avatar } from "../profile/guest";
 import { useLandscapeController } from "./orientation";
 import { Lineup } from "../lobby/lineup";
-import { Portrait } from "../profile/profile";
+import { PickArt } from "../profile/profile";
 import type { Lobby } from "@/lib/pairing/lobby";
 import type { Membership } from "./invite";
 
@@ -138,7 +138,7 @@ export function Seat({ membership, disconnected, initial }: { initial?: Lobby; m
           <div className="seat-bots">
             {teams[room.game].map(bot => <button key={bot} aria-label={avatarName(bot)}
               aria-pressed={me?.bot === bot} disabled={busy || room.players.some(p => !p.cpu && p.id !== me?.id && p.bot === bot)}
-              onClick={() => me?.bot !== bot && choose(bot, false)}><Portrait id={bot}/></button>)}
+              onClick={() => me?.bot !== bot && choose(bot, false)}><PickArt id={bot}/></button>)}
         </div>
         </div>
         <button className="join-primary" disabled={busy || !me?.bot} aria-pressed={!!me?.ready}

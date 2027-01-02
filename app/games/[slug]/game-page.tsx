@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { modes, type Mode } from "@/lib/pairing/lobby";
 import { restore } from "../../lobby/session";
-import { Portrait, useGuest } from "../../profile/profile";
+import { PickArt, useGuest } from "../../profile/profile";
 import { teams, avatarName, type Avatar } from "../../profile/guest";
 import { revealSections } from "../../reveals";
 import { games, playable, type Slug } from "../catalogue";
@@ -138,7 +138,7 @@ export function GamePage({ slug, routes }: { slug: Slug; routes?: { line: string
                     aria-pressed={player === id}
                     onClick={() => setPick(id)}
                   >
-                    <Portrait eager id={id} face={player === id ? "Happy" : "Focused"} />
+                    <PickArt eager id={id} face={player === id ? "Happy" : "Focused"} />
                     {id === player && <Check size={16} />}
                   </button>
                 ))}

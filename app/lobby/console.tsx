@@ -20,7 +20,7 @@ import { CourtStart } from "./court-start";
 import { CircuitPicker } from "../track/circuit-picker";
 import { GamePicker } from "./game-picker";
 import { teams, avatarName, loadGuest } from "../profile/guest";
-import { Portrait } from "../profile/profile";
+import { PickArt, Portrait } from "../profile/profile";
 import { Playfield } from "../playfield";
 import { copyText } from "./clipboard";
 import { Invitation } from "./invitation";
@@ -281,7 +281,7 @@ export function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Ses
           onClick={async () => {
             if (bot === active.bot || await change("manage",{seatId:active.id,game:room.game,bot,ready:false})) close();
           }}>
-          <Portrait id={bot}/><span>{avatarName(bot)}</span>
+          <PickArt id={bot}/><span>{avatarName(bot)}</span>
         </button>)}
       </div>
       <button className="play" disabled={busy || !active.bot} onClick={async ()=>{

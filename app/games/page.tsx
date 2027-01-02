@@ -8,7 +8,7 @@ import Link from "next/link";
 import { ArrowUpRight, Heart, Search, Smartphone, Users, X } from "lucide-react";
 import { Preferences } from "../preferences";
 import { Playfield } from "../playfield";
-import { Portrait, Profile, useGuest } from "../profile/profile";
+import { PickArt, Profile, useGuest } from "../profile/profile";
 import { avatarName, teams, type Avatar } from "../profile/guest";
 import { Championship } from "./championship";
 import { Spotlight } from "./spotlight";
@@ -44,10 +44,10 @@ function Preview({ game, close }: { game: Game; close: () => void }) {
         <small><Users size={16}/>{game.players} players · Multiplayer in development</small>
         <p>{game.copy}</p>
         <p className="game-input"><Smartphone size={18}/>{controls[game.id]}</p>
-        <h3>Preview a bot <span aria-live="polite">{avatarName(player)}</span></h3>
+        <h3>{squad === "Racing" ? "Preview a kart" : "Preview a bot"} <span aria-live="polite">{avatarName(player)}</span></h3>
         <div className="preview-team">
           {teams[squad].map(id => <button key={id} aria-pressed={id === player} aria-label={avatarName(id)}
-            title={avatarName(id)} onClick={() => setPick(id)}><Portrait id={id}/></button>)}
+            title={avatarName(id)} onClick={() => setPick(id)}><PickArt id={id}/></button>)}
         </div>
       </div>
     </div>
