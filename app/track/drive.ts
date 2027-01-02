@@ -101,6 +101,7 @@ export function practice(scene: T.Scene, controls: Controls) {
     boostZoom = 0,
     offset = player.x,
     cooldown = 0;
+  let trafficTime = 0;
   const start = launch();
   const cinematic = !matchMedia("(prefers-reduced-motion: reduce)").matches;
   const look = new V();
@@ -109,6 +110,7 @@ export function practice(scene: T.Scene, controls: Controls) {
     markers = pickupView(scene, items);
   return {
     cars,
+    get trafficTime() { return trafficTime; },
     get stage() {
       return start.stage;
     },
@@ -121,7 +123,8 @@ export function practice(scene: T.Scene, controls: Controls) {
       const input = controls.input;
       carry += start.advance(dt, input.gas);
       while (carry >= step) {
-        const hit = tick(cars, input);
+        trafficTime += step;
+        const hit = tick(cars, input, undefined, trafficTime);
         const previous = player.remaining,
           oldPower = player.power;
         collect(items, cars, step);
