@@ -132,7 +132,14 @@ const canyon = [
   [-261, 23, -33],
   [-226, 14, 61],
 ];
-const routes = { keys: knots, kitsune: pass, canyon };
+const city = [
+  [-150,4,260],[150,4,260],[360,4,260],[382,4,130],[380,5,35],
+  [205,6,30],[195,10,-80],[360,16,-160],[344,16,-285],
+  [65,11,-285],[30,5,-165],[-105,4,-155],[-125,4,-290],
+  [-375,4,-285],[-382,4,-30],[-235,4,-15],[-218,4,90],
+  [-385,4,108],[-378,4,258],
+];
+const routes = { keys: knots, kitsune: pass, canyon, city };
 export function buildPath(id: TrackId) {
   const knots = routes[id];
   // Round the control polygon before sampling. This keeps the inside kerb from folding at the apex.
@@ -171,7 +178,7 @@ export let length = path.getLength();
 // The grid always fits four karts. Taper the approaches over 60 m so
 // neither a rail nor an AI target jumps when entering a narrow section.
 export function halfWidthAt(d: number) {
-  if (circuit === "keys") return 10;
+  if (circuit === "keys" || circuit === "city") return 10;
   const m = ((d % length) + length) % length;
   if (circuit === "canyon") {
     // Flare out for overtaking on the straights and pinch into the esses.
@@ -206,7 +213,7 @@ export function frame(metres: number) {
   const turn = path.getTangentAt((u + 0.004) % 1).sub(path.getTangentAt((u + 0.996) % 1));
   right.applyAxisAngle(
     forward,
-    (circuit === "kitsune" ? 0.065 : circuit === "canyon" ? 0.245 : 0.14) * Math.tanh(turn.dot(right) * 2.1),
+    (circuit === "city" ? 0 : circuit === "kitsune" ? 0.065 : circuit === "canyon" ? 0.245 : 0.14) * Math.tanh(turn.dot(right) * 2.1),
   );
   const up = right.clone().cross(forward);
   const at = (lateral = 0, height = 0) =>
