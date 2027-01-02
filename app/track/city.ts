@@ -1,3 +1,4 @@
+import { cityLife } from "./city-life";
 import * as T from "three";
 import { frame, length, weather } from "./circuit";
 import { basis, type Kit, V, paint } from "./kit";
@@ -9,7 +10,7 @@ export function city(world: Kit) {
   const { scene, put, beam } = world;
   const night = weather === "night";
   put("box", 0x404859, new V(0, -1, 0), 2400, 2, 2400);
-  blocks(world);
+  const foliage = blocks(world);
   const harbour = districts(world);
   const bulbs: T.Vector3[] = [];
   for (let d = 0; d < length; d += 32) {
@@ -27,15 +28,7 @@ export function city(world: Kit) {
       if (d % 96 === 0) put("box", 0x394052, base.addScaledVector(f.forward, 2), 0.78, 1.7, 0.65, q);
     }
   }
-  for (const d of [602, 1060, 2940]) {
-    const f = frame(d),
-      q = basis(f);
-    put("box", 0x25384d, f.at(0, 12), 39, 4.5, 5, q);
-    for (const y of [9.7, 14.25]) put("box", 0x92a3b1, f.at(0, y), 40, 0.38, 5.44, q);
-    for (let x = -18; x <= 18; x += 2)
-      put("box", x % 6 ? 0x6397a8 : 0xffdfad, f.at(x, 12), 1.83, 3.45, 5.15, q);
-    for (const s of [-1, 1]) put("box", 0x667085, f.at(s * 14, 5), 1.68, 10, 5, q);
-  }
+  const life = cityLife(world);
   const signals: T.Vector3[] = [];
   const streetNames = [
     "CENTRAL AVE",
@@ -92,6 +85,8 @@ export function city(world: Kit) {
   const wash = new T.PointLight(0xffd39c, 0, 23, 2);
   if (night) scene.add(wash);
   return (time: number, camera: T.Camera) => {
+    life(time, camera);
+    foliage(time);
     harbour(time);
     if (!night) return;
     let nearest = Infinity;

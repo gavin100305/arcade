@@ -157,13 +157,33 @@ export function road({ scene, rand, put, beam, sign }: Kit, rainClock: T.IUnifor
     mesh.castShadow = !map;
     scene.add(mesh);
   }
+  const paving=city ? paint(512,1024,c=>{
+    c.fillStyle="#4c5053";
+    c.fillRect(0,0,512,1024);
+    for(let row=0;row<32;row++){
+      for(let x=-(row%2)*32;x<512;x+=64){
+        const grey=135+Math.floor(rand()*15);
+        c.fillStyle="rgb("+grey+","+(grey+1)+","+(grey+3)+")";
+        c.fillRect(x+1,row*32+1,63,31);
+        c.fillStyle="#fff3";
+        c.fillRect(x+1,row*32+1,63,1);
+      }
+    }
+    const shade=c.createLinearGradient(0,0,512,0);
+    shade.addColorStop(0,"#20223033");
+    shade.addColorStop(.4,"#20223000");
+    shade.addColorStop(1,"#101321a8");
+    c.fillStyle=shade;
+    c.fillRect(0,0,512,1024);
+  }) : undefined;
+  if(paving) paving.wrapT=T.RepeatWrapping;
   strip(-10, 0, 10, 0, 0xffffff, undefined, asphalt);
   strip(11.6, -1.45, -11.6, -1.45, 0x344566);
   for (const side of [-1, 1]) {
     if (city) {
       strip(10 * side, 0, 10 * side, .21, 0x898a91);
       strip(10 * side, .21, 10.45 * side, .21, 0xd5cfc2);
-      strip(10.45 * side, .21, 19 * side, .21, 0x787c83, 0x7f8389);
+      strip(10.45 * side, .21, 19 * side, .21, 0xffffff, undefined, paving);
       continue;
     }
     strip(10 * side, 0, 11.1 * side, 0.12, red, white);

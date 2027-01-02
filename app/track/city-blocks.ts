@@ -1,3 +1,4 @@
+import { avenueTrees } from "./city-trees";
 import * as T from "three";
 import { clearance, frame, length, weather } from "./circuit";
 import { basis, rotation, paint, V, type Kit } from "./kit";
@@ -43,7 +44,15 @@ function facade(style: number, rand: () => number) {
   });
 }
 
-export function blocks({ scene, put, sign }: Kit) {
+export function blocks(world: Kit) {
+  const { scene, put, sign } = world;
+  const trees = avenueTrees(world);
+  for (let d = -73; d < 193; d += 14) {
+    for (const side of [-1, 1]) {
+      if (Math.abs(d) < 8 || Math.abs(d - 126) < 6) continue;
+      trees.plant(frame(d).at(side * 11.96, 0.21), 0.87 + 0.12 * Math.sin(d * side));
+    }
+  }
   const names = [
     "SORA   /   HOTEL",
     "LOOP   24",
@@ -74,39 +83,61 @@ export function blocks({ scene, put, sign }: Kit) {
     const center = p.clone();
     center.y = h / 2;
     batches[style].push(new T.Matrix4().compose(center, q, new V(w, h, depth)));
+    if (style === 3) {
+      // A tapered crown on the round curtain-wall towers.
+      put("pole", 0x556277, center.clone().setY(h), w * 1.015, 1.25, depth * 1.015, q);
+      put("cone", 0x43526b, center.clone().setY(h + 3), w * 0.76, 6, depth * 0.76, q);
+      put("pole", 0x394159, center.clone().setY(h + 11), 0.55, 14, 0.55, q);
+      return;
+    }
     put("box", 0x354052, center.clone().setY(h), w + 0.5, 1, depth + 0.5, q);
-    put("box", 0x556179, center.clone().setY(h + 1), w * 0.6, 3, depth * 0.45, q);
+    const inset = style === 2 ? 0.76 : 0.55;
+    put("box", 0x475362, center.clone().setY(h + 1), w * inset, 3, depth * 0.48, q);
+    if (style === 1) {
+      const crown = Math.floor(h * 0.16);
+      batches[style].push(
+        new T.Matrix4().compose(
+          center.clone().setY(h + crown * 0.5),
+          q,
+          new V(w * 0.72, crown, depth * 0.74),
+        ),
+      );
+      put("box", 0x505862, center.clone().setY(h + crown), w * 0.73, 1, depth * 0.75, q);
+      put("pole", 0x3e434a, center.clone().setY(h + crown + 5), 0.34, 13, 0.34);
+    }
+    if (depth === 20) {
+      const trim = [0x8e9396, 0x33404b, 0xb4aa98, 0x405364][style];
+      for (const side of [-1, 1]) {
+        for (let k = -2; k <= 2; k++) {
+          const pos = new V(side * (w / 2 + 0.18), 0, (depth * k) / 5).applyQuaternion(q).add(center);
+          put("box", trim, pos, 0.52, h, 0.32, q);
+        }
+      }
+      for (let y = 7; y < h; y += style === 2 ? 4 : 13)
+        put("box", trim, center.clone().setY(y), w + 0.68, 0.36, depth + 0.68, q);
+    }
   }
   for (let d = 0; d < length - 16; d += 24) {
-    if (d<204 || d>length-94 || (d>=1650 && d<=2210) || (d>2370 && d<2680)) continue;
+    if (d < 204 || d > length - 94 || (d >= 1650 && d <= 2210) || (d > 2370 && d < 2680)) continue;
     const f = frame(d);
     for (const s of [-1, 1]) {
       const p = f.at(s * 29);
       if ((d > 1060 && d < 1350 && s < 0) || (d > 2170 && d < 2380 && s > 0) || (d + 24 * s) % 120 === 0) {
         for (let i = -1; i <= 1; i++) {
           const tree = f.at(s * 14.6).addScaledVector(f.forward, i * 7.6);
-          put("box", 0x4e535b, tree.clone().add(new V(0, 0.4, 0)), 3, 0.7, 3, basis(f));
-          put("pole", 0x543d32, tree.clone().add(new V(0, 2.4, 0)), 0.34, 4.6, 0.34);
-          for (let j = 0; j < 7; j++)
-            put(
-              "rock",
-              [0x43724c, 0x35624c, 0x6d8743][j % 3],
-              tree.clone().add(new V(Math.sin(j * 2) * 1.32, 5 + rand() * 2.3, Math.cos(j * 2) * 1.46)),
-              3.7,
-              3.4,
-              3.7,
-            );
+          trees.plant(tree, 0.86 + rand() * 0.48);
         }
         continue;
       }
       if (clearance(p.x, p.z) < 26) continue;
-      const w = 19 + rand() * 4,
+      const w = 18 + rand() * 2,
         h = 23 + Math.floor(rand() ** 2 * 24) * 4;
       const q = basis(f);
       tower(p, q, w, h, 20, Math.floor(rand() * 4));
+      if (d % 48 === 0) trees.plant(f.at(s * 13.8, 0.21), 0.78 + rand() * 0.28);
       const shop = signs[Math.floor(rand() * signs.length)];
       sign(shop, f.at(s * 17.22, 5.74), 10, 1.9, q.clone().multiply(rotation((-s * Math.PI) / 2)));
-      if (d % 72 === 0) {
+      if (d % 168 === 0) {
         put("box", 0x242435, f.at(s * 16.55, 10.3), 3.6, 7.6, 0.42, q);
         const portrait = q.clone().multiply(new T.Quaternion().setFromAxisAngle(new V(0, 0, 1), Math.PI / 2));
         sign(shop, f.at(s * 16.55, 10.3).addScaledVector(f.forward, -0.24), 7, 1.45, portrait);
@@ -116,14 +147,18 @@ export function blocks({ scene, put, sign }: Kit) {
       put("box", 0x252637, f.at(s * 18.8, 2.54), 0.6, 4.8, w, q);
       for (let j = -3; j <= 3; j++) {
         const window = f.at(s * 18.42, 2.49).addScaledVector(f.forward, j * 2.65);
-        put("box", rand() > 0.38 ? 0xffdfab : 0x6097b2, window, 0.22, 3.64, 2.42, q);
+        put("box", rand() > 0.38 ? 0x455768 : 0x25313f, window, 0.22, 3.64, 2.42, q);
+        const inside = window.clone().addScaledVector(f.right, -s * 0.13);
+        put("box", 0x161e26, inside, 0.08, 3.75, 0.065, q);
+        put("box", 0x19222a, inside.clone().add(new V(0, -1.42, 0)), 0.12, 0.68, 2.48, q);
+        put("box", 0xb5af95, inside.clone().add(new V(0, 1.62, 0)), 0.12, 0.08, 1.8, q);
         put("box", 0x384954, window.clone().addScaledVector(f.right, -s * 0.17), 0.24, 0.13, 2.42, q);
       }
     }
   }
   for (let x = -630; x <= 630; x += 48)
     for (let z = -530; z <= 530; z += 48) {
-      if ((z < -225 && Math.abs(x+24)<240) || clearance(x, z) < 68 || rand() < 0.24) continue;
+      if ((z < -225 && Math.abs(x + 24) < 240) || clearance(x, z) < 68 || rand() < 0.24) continue;
       tower(
         new V(x, 0, z),
         new T.Quaternion(),
@@ -147,18 +182,48 @@ export function blocks({ scene, put, sign }: Kit) {
         "#include <uv_vertex>",
         `
         #include <uv_vertex>
-        vec2 floors = vec2(.6, length(instanceMatrix[1].xyz)/124.);
-        vMapUv = uv*floors + fract(instanceMatrix[3].xz*.017);
+        vec2 floors = vec2(max(.375,round(length(instanceMatrix[0].xyz)/2.3)/16.),round(length(instanceMatrix[1].xyz)/3.85)/32.);
+        vMapUv = uv*floors + floor(fract(instanceMatrix[3].xz*.017)*16.)/16.;
         #ifdef USE_EMISSIVEMAP
           vEmissiveMapUv = vMapUv;
         #endif
       `,
       );
+      // Fresnel sky reflections and a second plane behind the glazing.
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+        vec2 pane=fract(vMapUv*vec2(16.,32.));
+        vec2 border=min(pane,1.-pane);
+        float glass=smoothstep(.035,.094,border.x)*smoothstep(.06,.16,border.y);
+        vec3 ray=normalize(vViewPosition);
+        vec3 reflected=inverseTransformDirection(reflect(-ray,normal),viewMatrix);
+        vec3 inside=inverseTransformDirection(ray,viewMatrix);
+        vec2 shift=vec2(dot(inside,normalize(vec3(reflected.z,0.,-reflected.x)+vec3(.001))),inside.y);
+        vec2 back=pane+shift*.41;
+        float recess=smoothstep(.44,.5,max(abs(back.x-.5),abs(back.y-.5)));
+        float sky=smoothstep(-.12,.65,reflected.y);
+        float fresnel=pow(1.-clamp(dot(ray,normal),0.,1.),3.);
+        float distanceFade=1.-smoothstep(65.,175.,length(vViewPosition));
+        outgoingLight*=1.-recess*glass*.42*distanceFade;
+        #ifdef USE_EMISSIVEMAP
+          outgoingLight+=vec3(.024,.048,.095)*glass*(sky+.6*fresnel);
+        #else
+          outgoingLight+=vec3(.23,.34,.46)*glass*(sky+.42*fresnel);
+        #endif
+        #include <opaque_fragment>`,
+      );
     };
-    const geo = new T.BoxGeometry();
+    const geo = style === 3 ? new T.CylinderGeometry(0.5, 0.5, 1, 32) : new T.BoxGeometry();
+    if (style === 3) {
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * Math.PI);
+    }
     const mesh = new T.InstancedMesh(geo, mat, batch.length);
     batch.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.castShadow = mesh.receiveShadow = true;
     scene.add(mesh);
   });
+  trees.finish();
+  return trees.update;
 }

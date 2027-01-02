@@ -49,36 +49,71 @@ function poster(index: number) {
 }
 
 function theatre({ put, sign, scene, beam }: Kit) {
-  const lobby = paint(768, 384, (c) => {
-    const glass = c.createLinearGradient(0, 0, 0, 384);
-    glass.addColorStop(0, "#372941");
-    glass.addColorStop(0.25, "#ef9a5a");
-    glass.addColorStop(0.72, "#773234");
-    glass.addColorStop(1, "#211828");
-    c.fillStyle = glass;
-    c.fillRect(0, 0, 768, 384);
-    for (let i = 0; i < 6; i++) {
-      const x = i * 128;
-      c.fillStyle = "#fff2b3";
-      c.fillRect(x + 34, 54, 60, 6);
-      c.fillStyle = "#431e28";
-      c.fillRect(x + 4, 246, 120, 64);
-      c.fillStyle = "#140f20";
-      c.fillRect(x, 0, 9, 384);
-      c.fillStyle = "#fbd499";
-      c.fillRect(x + 9, 0, 2, 384);
-      c.fillRect(x + 100, 164, 4, 61);
-      c.fillStyle = "#d9eeff24";
-      c.beginPath();
-      c.moveTo(x + 8, 0);
-      c.lineTo(x + 107, 0);
-      c.lineTo(x + 10, 288);
-      c.fill();
-    }
-    c.fillStyle = "#171122";
-    c.fillRect(0, 101, 768, 8);
-    c.fillRect(0, 345, 768, 39);
-  });
+  const lobbies = [0, 1, 2, 3].map((style) =>
+    paint(768, 384, (c) => {
+      const glass = c.createLinearGradient(0, 0, 0, 384);
+      glass.addColorStop(0, "#372941");
+      glass.addColorStop(0.25, ["#ef9a5a", "#628390", "#a59170", "#577578"][style]);
+      glass.addColorStop(0.72, ["#773234", "#152833", "#543a2d", "#152628"][style]);
+      glass.addColorStop(1, "#211828");
+      c.fillStyle = glass;
+      c.fillRect(0, 0, 768, 384);
+      for (let i = 0; i < 6; i++) {
+        const x = i * 128;
+        c.fillStyle = "#fff2b3";
+        c.fillRect(x + 34, 54, 60, 6);
+        if (style === 2 || style === 3) {
+          for (let y = 125; y <= 230; y += 28) {
+            c.fillStyle = "#1e1716";
+            c.fillRect(x + 8, y, 115, 6);
+            for (let k = 0; k < 10; k++) {
+              const h = 9 + 12 * Math.abs(Math.sin(i + y + k * 1.5));
+              c.fillStyle = ["#60382c", "#a08155", "#342b27", "#795341"][(k + i) % 4];
+              c.fillRect(x + 11 + k * 11, y - h, 8, h);
+            }
+          }
+        } else if (style === 1) {
+          c.fillStyle = "#19313b";
+          for (let y = 108; y < 212 + i * 13; y += 6) c.fillRect(x, y, 128, 4);
+        } else if (i % 3 !== 0) {
+          c.fillStyle = "#342023";
+          c.beginPath();
+          c.arc(x + 68, 207, 12, 0, Math.PI * 2);
+          c.fill();
+          c.fillRect(x + 49, 222, 38, 46);
+        }
+        c.fillStyle = "#241f23";
+        c.fillRect(x + 4, 246, 120, 64);
+        c.fillStyle = "#140f20";
+        c.fillRect(x, 0, 9, 384);
+        c.fillStyle = "#fbd499";
+        c.fillRect(x + 9, 0, 2, 384);
+        c.fillRect(x + 100, 164, 4, 61);
+        c.fillStyle = "#d9eeff24";
+        c.beginPath();
+        c.moveTo(x + 8, 0);
+        c.lineTo(x + 107, 0);
+        c.lineTo(x + 10, 288);
+        c.fill();
+      }
+      c.fillStyle = "#171122";
+      c.fillRect(0, 101, 768, 8);
+      c.fillRect(0, 345, 768, 39);
+      c.fillStyle = "#161819";
+      c.fillRect(0, 0, 768, 80);
+      c.textAlign = "center";
+      c.font = "600 37px sans-serif";
+      c.fillStyle = "#ffedc5";
+      c.fillText(
+        ["M E R I D I A N   •   T I C K E T S", "H O T E L    N ° 9", "R E C O R D S", "E S P R E S S O"][
+          style
+        ],
+        384,
+        56,
+      );
+    }),
+  );
+  const stone = [0xb9ab96, 0x836456, 0xafa69a, 0x594c4c];
   const maps = [0, 1, 2, 3].map(poster);
   const gold: T.Vector3[] = [];
   const bulbs: T.Vector3[] = [];
@@ -87,35 +122,65 @@ function theatre({ put, sign, scene, beam }: Kit) {
     const f = frame(d);
     for (const s of [-1, 1]) {
       const q = basis(f);
-      const h = 17 + ((i * 7 + s * 3 + 6) % 12);
-      // Stepped masonry and setbacks below the glass skyline.
-      for (let j = 0; j < 3; j++) {
-        const y = h + j * 5;
-        put("box", 0x493649, f.at(s * (26 + j * 2), y / 2), 17, y, 27, q);
-        put("box", 0xb4875d, f.at(s * (26 + j * 2), y), 17.4, 0.62, 27.3, q);
+      const style = (i + (s === 1 ? 1 : 0)) % 4;
+      const floors = 4 + ((i * 7 + s * 3 + 6) % 6);
+      const h = 7 + floors * 3.75;
+      const colour = stone[style];
+      const at = (x: number, y: number, z: number) => f.at(s * x, y).addScaledVector(f.forward, z);
+      const block = (x: number, y: number, z: number, w: number, height: number, l: number, c: number) =>
+        put("box", c, at(x, y, z), w, height, l, q);
+      block(27, h / 2, 0, 18, h, 27.8, colour);
+      block(27, h + 2, 0, 13, 4, 23, 0x5d5a59);
+      block(27, h + 5, 3, 8, 2.6, 8, 0x3b4148);
+      for (const y of [6.7, h - 1, h]) block(17.7, y, 0, 1.35, 0.35, 27.95, colour);
+      for (let z = -12; z <= 12; z += 4) {
+        block(17.68, h / 2 + 3, z + 1.8, 0.64, h - 6, 0.52, colour);
+        for (let floor = 0; floor < floors; floor++) {
+          const y = 8.5 + floor * 3.75;
+          const glass = weather === "night" && Math.sin(floor * 82 + z + i * 5) > 0.42 ? 0xffcc89 : 0x23323f;
+          block(17.95, y, z, 0.25, 2.63, 2.94, glass);
+          block(17.77, y, z, 0.14, 2.64, 0.12, colour);
+          block(17.77, y + 0.52, z, 0.14, 0.11, 2.94, colour);
+          block(17.6, y - 1.33, z, 0.86, 0.2, 3.17, colour);
+          if (style === 2 && floor % 2 === 0) {
+            block(17.15, y - 1.35, z, 1.55, 0.18, 3.42, 0x302e31);
+            block(16.41, y - 0.56, z, 0.09, 0.09, 3.42, 0x302e31);
+            for (const dx of [-1.64, 0, 1.64]) block(16.41, y - 1, z + dx, 0.09, 0.91, 0.09, 0x302e31);
+          }
+        }
       }
-      const centre = f.at(s * 16.45, 15);
-      const face = q.clone().multiply(rotation(-s * 1.13));
-      put("box", 0x251c32, centre, 10.6, 15.8, 0.54, face);
-      sign(
-        maps[(i + (s > 0 ? 2 : 0)) % 4],
-        centre.clone().add(new V(0, 0, 0.3).applyQuaternion(face)),
-        10,
-        15,
-        face,
-      );
-      put("box", 0x8a2829, f.at(s * 15.6, 6.3), 5.7, 1.1, 26, q);
+      const marquee = (i + (s > 0 ? 1 : 0)) % 3 === 0;
+      if (marquee) {
+        const centre = f.at(s * 16.3, 14);
+        const face = q.clone().multiply(rotation(-s * 1.35));
+        put("box", 0x251c32, centre, 8.6, 12.8, 0.54, face);
+        sign(
+          maps[(i + (s > 0 ? 2 : 0)) % 4],
+          centre.clone().add(new V(0, 0, 0.3).applyQuaternion(face)),
+          8,
+          12,
+          face,
+        );
+      }
+      block(15.6, 6.3, 0, 5.7, 0.8, 26, marquee ? 0x6c2530 : 0x262a2e);
+      block(12.73, 6.66, 0, 0.16, 0.09, 26, 0xcca16d);
       for (let j = -12; j <= 12; j += 2) {
         const at = (x: number, y: number) => f.at(s * x, y).addScaledVector(f.forward, j);
-        bulbs.push(at(12.69, 6.3));
+        if (marquee) bulbs.push(at(12.69, 6.3));
         if (j % 6 === 0 && j < 12) {
           put("pole", 0xb38b61, at(15.5, 3), 0.45, 6, 0.45);
-          put("box", 0x151628, at(17.12, 3), 0.7, 5.8, 5.85, q);
-          sign(lobby, at(16.71, 3), 5.76, 5.28, q.clone().multiply(rotation((-s * Math.PI) / 2)));
+          put("box", 0x151628, at(17.12, 3).addScaledVector(f.forward, 3), 0.7, 5.8, 5.85, q);
+          sign(
+            lobbies[marquee ? 0 : style],
+            at(16.71, 3).addScaledVector(f.forward, 3),
+            5.76,
+            5.28,
+            q.clone().multiply(rotation((-s * Math.PI) / 2)),
+          );
         }
       }
     }
-    if (i === 2 || i === 3 || i === 7) continue;
+    if (i % 3 !== 1) continue;
     let last = f.at(-13, 12.8);
     for (let j = -12; j <= 13; j++) {
       const p = f.at(j, 9.1 + 0.022 * j * j);
