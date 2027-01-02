@@ -23,6 +23,23 @@ export function city(world: Kit) {
       if (d%96===0) put("box",0x394052,base.addScaledVector(f.forward,2),.78,1.7,.65,q);
     }
   }
+  const signals:T.Vector3[]=[];
+  for (const d of [102,440,688,1064,1380,1754,2060,2352,2688]) {
+    const f=frame(d), q=basis(f);
+    for (let x=-9;x<=9;x+=1.5)
+      put("box",0xdeddd1,f.at(x,.036),.82,.025,3.3,q);
+    beam(f.at(-11,.2),f.at(-11,7.9),.24,0x333741);
+    beam(f.at(-11,7.9),f.at(8,7.9),.21,0x333741);
+    for(const x of [-6,0,6]){
+      put("soft",0x181b28,f.at(x,7),.87,1.98,.56,q);
+      signals.push(f.at(x,6.47).addScaledVector(f.forward,-.32));
+    }
+  }
+  const green=new T.InstancedMesh(new T.SphereGeometry(.215,10,8),
+    new T.MeshBasicMaterial({color:0x45ffba}),signals.length);
+  signals.forEach((p,i)=>green.setMatrixAt(i,new T.Matrix4().makeTranslation(p)));
+  scene.add(green);
+  if(night) halos(scene,signals,0x44ff99,3);
   const lights=new T.InstancedMesh(new T.BoxGeometry(1.65,.11,.54),
     new T.MeshBasicMaterial({color:night?0xffedc4:0xbcc5cc}),bulbs.length);
   bulbs.forEach((p,i)=>lights.setMatrixAt(i,new T.Matrix4().makeTranslation(p)));
