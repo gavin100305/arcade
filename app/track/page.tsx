@@ -261,7 +261,7 @@ function Tour({ track, weather }: { track: TrackId; weather: RaceMode }) {
                   }
                 >
                   <Icon size={17} />
-                  {mode}
+                  {track === "city" && mode === "Stands" ? "Street" : mode}
                 </button>
               ))}
             </div>

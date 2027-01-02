@@ -176,8 +176,13 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
       for (const axle of kart.kart!.axles) axle.spin.rotation.x = distance / (1.23 * axle.radius);
       if (view === "Stands") {
         const focus = frame(-33 + Math.sin(time * 0.32) * 11);
+        if (circuit === "city") {
+          camera.position.copy(focus.at(9.2, 2.25));
+          camera.lookAt(frame(38).at(0,3));
+        } else {
         camera.position.copy(focus.at(10, 4.65)).addScaledVector(focus.forward, -2.7);
         camera.lookAt(focus.at(17, 4.48));
+        }
         fog.density = 0.00172;
       } else if (view === "Circuit") {
         const radius = 430;
@@ -194,6 +199,10 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
           camera.position.copy(frame(distance - 8.8).at(0, 3.95));
           camera.lookAt(frame(distance + 10).at(0, 1.4));
         } else {
+          if (circuit === "city") {
+            camera.position.copy(frame(distance - 27).at(5,65));
+            camera.lookAt(frame(distance + 11).at(0,2));
+          } else {
           const back = frame(distance - 59).point,
             front = frame(distance + 65).point;
           const direction = front.clone().sub(back).setY(0).normalize();
@@ -206,6 +215,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
             );
           camera.position.y += 79 + 15 * Math.cos((distance / length) * Math.PI * 4);
           camera.lookAt(f.point.clone().lerp(front, 0.46));
+          }
         }
       }
     }

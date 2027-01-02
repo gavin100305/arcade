@@ -54,7 +54,7 @@ export function race(scene: T.Scene, track: TrackId) {
         venue * 1.65 +
         play * 2.5 +
         lesson * 0.8;
-      const radius = 6.15 + entry * 4 + venue * 26 + play * 2.4;
+      const radius = 6.15 + entry * 4 + venue * (track === "city" ? 4 : 26) + play * 2.4;
       const rise = 2.1 + venue * 20 + play * 1.4 + entry * 3 + lesson * 0.42;
       const high = venue * aerial;
       camera.position
