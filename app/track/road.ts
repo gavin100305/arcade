@@ -7,10 +7,11 @@ import { basis, paint, red, white, ink, yellow, blue, type Kit } from "./kit";
 
 export function road({ scene, rand, put, beam, sign }: Kit, rainClock: T.IUniform<number> = { value: 0 }, water?: ReturnType<typeof puddles>) {
   const headlights = new T.Vector4(0, 0, 0, 0);
+  const city = circuit === "city";
   const ember = circuit === "canyon";
   const pass = circuit === "kitsune";
   const asphalt = paint(1024, 1024, (c) => {
-    c.fillStyle = ember ? "#503643" : pass ? "#39365c" : "#474b70";
+    c.fillStyle = city ? "#434752" : ember ? "#503643" : pass ? "#39365c" : "#474b70";
     c.fillRect(0, 0, 1024, 1024);
     for (let i = 0; i < 92000; i++) {
       c.fillStyle = rand() > 0.5 ? "#ffffff12" : "#10152420";
@@ -23,6 +24,15 @@ export function road({ scene, rand, put, beam, sign }: Kit, rainClock: T.IUnifor
       g.addColorStop(1, "#11182700");
       c.fillStyle = g;
       c.fillRect(x - 40, 0, 80, 1024);
+    }
+    if (city) {
+      c.fillStyle = "#f6b538";
+      for (const x of [500, 516]) c.fillRect(x, 0, 8, 1024);
+      c.fillStyle = "#f8f4e7";
+      for (const x of [24, 992]) c.fillRect(x, 0, 8, 1024);
+      for (const x of [252, 764])
+        for (let y = 0; y < 1024; y += 512) c.fillRect(x, y, 8, 176);
+      return;
     }
     for (const x of [0, 1024]) {
       c.fillStyle = "#242c42";
