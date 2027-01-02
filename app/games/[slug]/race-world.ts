@@ -5,6 +5,7 @@ import { kit, basis } from "../../track/kit";
 import { road } from "../../track/road";
 import { gantry } from "../../track/gantry";
 import { keys } from "../../track/keys";
+import { cityCars } from "../../track/city-cars";
 import { city } from "../../track/city";
 import { canyon } from "../../track/canyon";
 import { kitsune } from "../../track/kitsune";
@@ -26,6 +27,7 @@ export function race(scene: T.Scene, track: TrackId) {
   road(world);
   gantry(world)(6);
   const sky = atmosphere(scene, track, sun, fill, fog);
+  const traffic = track === "city" ? cityCars(scene) : undefined;
   const terrain = { keys, kitsune, canyon, city }[track](world);
   const fans = crowd(scene, features(world));
   world.finish(180);
@@ -66,6 +68,7 @@ export function race(scene: T.Scene, track: TrackId) {
           .lerp(new T.Vector3(0, 0, 0), high),
       );
       fog.density = 0.0017 - 0.00127 * high;
+      traffic?.(t);
       fans.update(t, camera);
       sky(t, camera);
       terrain(t, camera);
