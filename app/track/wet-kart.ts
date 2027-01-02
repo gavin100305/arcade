@@ -16,13 +16,14 @@ function mudFinish(root: T.Group) {
   for (const mat of materials) {
     mat.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, { mudAmount: amount, kartLocal: local, clay });
-      shader.vertexShader = "uniform mat4 kartLocal; varying vec4 panel;\n" + shader.vertexShader.replace(
+      shader.vertexShader = "uniform mat4 kartLocal; varying vec3 panel, kartPoint;\n" + shader.vertexShader.replace(
         "#include <project_vertex>",
         `#include <project_vertex>
-        panel = vec4(position,(kartLocal*modelMatrix*vec4(transformed,1.)).y);`,
+        panel = position;
+        kartPoint = (kartLocal*modelMatrix*vec4(transformed,1.)).xyz;`,
       );
       shader.fragmentShader = `
-        varying vec4 panel;
+        varying vec3 panel, kartPoint;
         uniform float mudAmount;
         uniform vec3 clay;
         float flecks(vec3 p) {
@@ -34,9 +35,11 @@ function mudFinish(root: T.Group) {
         }
       ` + shader.fragmentShader.replace("#include <roughnessmap_fragment>", `
         #include <roughnessmap_fragment>
-        float low = 1.-smoothstep(.29,1.25,panel.w);
-        float spots = flecks(panel.xyz*8.2+4.)+.77*flecks(panel.xyz*21.+13.)+.45*flecks(panel.xyz*44.);
-        float mud = smoothstep(.78,.92,spots + .6*low + .52*mudAmount)*low*smoothstep(0.,.28,mudAmount);
+        float low = 1.-smoothstep(.29,1.25,kartPoint.y);
+        float plate = max(abs(kartPoint.x)/.225,abs(kartPoint.y-.61)/.14);
+        low *= mix(1.,smoothstep(1.,1.25,plate),step(1.41,-kartPoint.z));
+        float spots = flecks(panel*8.2+4.)+.77*flecks(panel*21.+13.)+.45*flecks(panel*44.);
+        float mud = smoothstep(.78,.92,spots + .51*low + .43*mudAmount)*low*smoothstep(0.,.28,mudAmount);
         diffuseColor.rgb = mix(diffuseColor.rgb,clay*(.64+.66*spots),mud);
         roughnessFactor = mix(roughnessFactor*.82,.63,mud);
       `).replace("#include <metalnessmap_fragment>", `
