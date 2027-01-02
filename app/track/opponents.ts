@@ -51,7 +51,7 @@ function opponent(level: Difficulty, index: number, style: number) {
     cooldown = 6;
     const { d, x, speed: v } = car;
     const boost = car.power === "Boost";
-    const traction = weather === "rain" && car.power !== "Grip" ? .74 : 1;
+    const traction = weather === "rain" && car.power !== "Grip" ? .63 : 1;
     let limit = tune.pace + style * 1.2 + (boost ? 10 : 0);
     for (let ahead = 0; ahead <= 96; ahead += 4) {
       const bend = Math.abs(surface(d + ahead).curve);
