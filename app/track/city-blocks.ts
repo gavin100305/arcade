@@ -1,0 +1,84 @@
+import * as T from "three";
+import { clearance, frame, length, weather } from "./circuit";
+import { basis, paint, V, type Kit } from "./kit";
+
+// Each floor has independently occupied offices, mullions, recessed blinds
+// and a cool strip of reflected sky along the top edge of the glazing.
+function facade(style: number, rand: () => number) {
+  const night = weather === "night";
+  return paint(512, 1024, c => {
+    c.fillStyle = night ? "#111827" : ["#83909c","#494d5a","#b4a89b","#657786"][style];
+    c.fillRect(0,0,512,1024);
+    for (let y=0;y<1024;y+=32) {
+      const open = rand() < .55;
+      for (let x=0;x<512;x+=32) {
+        const occupied = rand() < (open ? .49 : .08);
+        const w = style === 2 ? 23 : 30;
+        const tone = rand();
+        const glass = c.createLinearGradient(0,y,0,y+28);
+        glass.addColorStop(0,night ? "#273653" : "#aaccdb");
+        glass.addColorStop(1,night ? "#090e1d" : "#324050");
+        c.fillStyle = glass;
+        c.fillRect(x+1,y+2,w,25);
+        c.fillStyle = night ? "#03091a" : "#24303a";
+        c.globalAlpha = tone*.66;
+        c.fillRect(x+1,y+2,w,25);
+        c.globalAlpha = 1;
+        if (occupied && night) {
+          c.fillStyle = tone < .32 ? "#93d9ff" : tone < .68 ? "#ffd59d" : "#fff2d8";
+          c.globalAlpha = .34+.65*rand();
+          c.fillRect(x+2,y+3,w-2,22);
+          c.fillStyle = "#111a33";
+          c.fillRect(x+2,y+17,w-2,9);
+          c.fillRect(x+5,y+12,7,8);
+          c.globalAlpha = 1;
+        }
+        c.fillStyle = "#0c162b88";
+        c.fillRect(x+14,y+2,2,25);
+        c.fillRect(x+1,y+2,w,3+tone*8);
+        c.fillStyle = "#efffff42";
+        c.fillRect(x+1,y+27,w,1);
+      }
+    }
+  });
+}
+
+export function blocks({scene, put}: Kit) {
+  let seed = 4221;
+  const rand = () => (seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+  const batches: T.Matrix4[][] = [[],[],[],[]];
+  function tower(p: T.Vector3, q: T.Quaternion, w: number, h: number, depth: number, style: number) {
+    const center = p.clone();
+    center.y = h/2;
+    batches[style].push(new T.Matrix4().compose(center,q,new V(w,h,depth)));
+    put("box",0x354052,center.clone().setY(h),w+.5,1,depth+.5,q);
+    put("box",0x556179,center.clone().setY(h+1),w*.6,3,depth*.45,q);
+  }
+  for (let d=0;d<length-16;d+=24) {
+    const f=frame(d);
+    for (const s of [-1,1]) {
+      const p=f.at(s*29);
+      if (clearance(p.x,p.z)<26) continue;
+      const w=19+rand()*4, h=23+Math.floor(rand()**2*24)*4;
+      tower(p,basis(f),w,h,20,Math.floor(rand()*4));
+    }
+  }
+  for (let x=-630;x<=630;x+=48) for (let z=-530;z<=530;z+=48) {
+    if (clearance(x,z)<68 || rand()<.24) continue;
+    tower(new V(x,0,z),new T.Quaternion(),28+rand()*14,40+rand()**2*170,34,Math.floor(rand()*4));
+  }
+  batches.forEach((batch,style)=>{
+    const map=facade(style,rand);
+    const mat=new T.MeshStandardMaterial({map, roughness:.37,metalness:.18});
+    if (weather==="night") {
+      mat.emissiveMap=map;
+      mat.emissive.setHex(0xffffff);
+      mat.emissiveIntensity=.88;
+    }
+    const geo=new T.BoxGeometry();
+    const mesh=new T.InstancedMesh(geo,mat,batch.length);
+    batch.forEach((m,i)=>mesh.setMatrixAt(i,m));
+    mesh.castShadow=mesh.receiveShadow=true;
+    scene.add(mesh);
+  });
+}
