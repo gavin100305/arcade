@@ -1,5 +1,6 @@
 import { onTV, tvPixels } from "../tv/graphics";
 import { renderScale } from "../render-scale";
+import { city } from "./city";
 import { canyon } from "./canyon";
 import { splitRace, type CouchOptions } from "./split";
 import type { Vehicle } from "./physics";
@@ -56,10 +57,10 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   const headlights = road(world, rainClock, water);
   const lights = gantry(world);
   const weather = atmosphere(scene,circuit,sun,fill,fog);
-  const landscape = { kitsune, keys, canyon }[circuit](world);
+  const landscape = { kitsune, keys, canyon, city }[circuit](world);
   const rush = speedLines(scene);
   const rain = mode === "rain" ? showers(scene, rainClock) : undefined;
-  if (mode === "night") nightMarkers(world);
+  if (mode === "night" && circuit !== "city") nightMarkers(world);
   function sky(time: number, eye: T.Camera, speed = 0) {
     rush(time, speed);
     rain?.(time);
@@ -67,7 +68,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     landscape(time,eye);
   }
   const spectators = crowd(scene, features(world));
-  if (circuit !== "kitsune") racePennants(world);
+  if (circuit !== "kitsune" && circuit !== "city") racePennants(world);
   world.finish(180, circuit === "keys" ? palmMaterial() : undefined);
   const kart = buildRobot("bolt"),
     settings = defaults("bolt");
