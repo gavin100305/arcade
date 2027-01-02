@@ -70,6 +70,16 @@ export function blocks({scene, put, sign}: Kit) {
     const f=frame(d);
     for (const s of [-1,1]) {
       const p=f.at(s*29);
+      if ((d>1060 && d<1350 && s<0) || (d>2170 && d<2380 && s>0) || (d+24*s)%120===0) {
+        for (let i=-1;i<=1;i++) {
+          const tree=f.at(s*14.6).addScaledVector(f.forward,i*7.6);
+          put("box",0x4e535b,tree.clone().add(new V(0,.4,0)),3,.7,3,basis(f));
+          put("pole",0x543d32,tree.clone().add(new V(0,2.4,0)),.34,4.6,.34);
+          for(let j=0;j<7;j++)
+            put("rock",[0x43724c,0x35624c,0x6d8743][j%3],tree.clone().add(new V(Math.sin(j*2)*1.32,5+rand()*2.3,Math.cos(j*2)*1.46)),3.7,3.4,3.7);
+        }
+        continue;
+      }
       if (clearance(p.x,p.z)<26) continue;
       const w=19+rand()*4, h=23+Math.floor(rand()**2*24)*4;
       const q=basis(f);
