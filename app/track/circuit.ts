@@ -1,4 +1,4 @@
-import type { TrackId } from "../../lib/pairing/lobby";
+import type { RaceMode, TrackId } from "../../lib/pairing/lobby";
 import { CatmullRomCurve3, Vector3 } from "three";
 
 // Metres, Y up. The three crossings have independent upper and lower decks.
@@ -217,7 +217,9 @@ function samplePath() {
   return Array.from({ length: Math.ceil(length / 2) }, (_, i) => frame((i * length) / Math.ceil(length / 2)));
 }
 export let samples = samplePath();
-export function selectCircuit(next: TrackId) {
+export let weather: RaceMode = "day";
+export function selectCircuit(next: TrackId, mode: RaceMode = "day") {
+  weather = mode;
   if (circuit === next) return;
   circuit = next;
   path = buildPath(next);
