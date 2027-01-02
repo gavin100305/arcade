@@ -1,13 +1,15 @@
+import { asphaltFinish } from "./race-finish";
 import { slots } from "./start";
 import * as T from "three";
 import { circuit, frame, length, samples, halfWidthAt } from "./circuit";
 import { basis, paint, red, white, ink, yellow, blue, type Kit } from "./kit";
 
-export function road({ scene, rand, put, beam, sign }: Kit) {
+export function road({ scene, rand, put, beam, sign }: Kit, rainClock: T.IUniform<number> = { value: 0 }) {
+  const headlights = new T.Vector4(0, 0, 0, 0);
   const ember = circuit === "canyon";
   const pass = circuit === "kitsune";
   const asphalt = paint(1024, 1024, (c) => {
-    c.fillStyle = ember ? "#4c3940" : pass ? "#343044" : "#485265";
+    c.fillStyle = ember ? "#503643" : pass ? "#39365c" : "#474b70";
     c.fillRect(0, 0, 1024, 1024);
     for (let i = 0; i < 92000; i++) {
       c.fillStyle = rand() > 0.5 ? "#ffffff12" : "#10152420";
@@ -29,20 +31,41 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
       c.fillStyle = "#fffde9";
       c.fillRect(x === 0 ? 40 : 974, 0, 10, 1024);
     }
-    if (ember) {
-      c.fillStyle = "#159576";
-      c.fillRect(0, 0, 36, 1024);
-      c.fillRect(988, 0, 36, 1024);
-      return;
-    }
     if (pass) {
       c.fillStyle = "#ffbd5b";
       for (const x of [502, 518]) c.fillRect(x, 0, 5, 1024);
-      return;
     }
-    c.fillStyle = "#fcfbf16a";
+    // Baked contact shade beside the rails, with a warm painted centre.
+    const edge = c.createLinearGradient(0, 0, 1024, 0);
+    edge.addColorStop(0, "#17143380");
+    edge.addColorStop(.12, "#17143300");
+    edge.addColorStop(.88, "#17143300");
+    edge.addColorStop(1, "#17143380");
+    c.fillStyle = edge;
+    c.fillRect(0, 0, 1024, 1024);
+    // Give each circuit a distinct shoulder stripe, separate from boost lanes.
+    for (const side of [0, 1]) {
+      c.save();
+      c.translate(side * 1024, 0);
+      if (side) c.scale(-1, 1);
+      c.fillStyle = pass ? "#da3768" : ember ? "#fc591d" : "#13c8c4";
+      c.fillRect(0, 0, 59, 1024);
+      c.fillStyle = pass ? "#ffe3ae" : ember ? "#ffcc49" : "#fff3bd";
+      c.fillRect(56, 0, 7, 1024);
+      for (let y = -128; y < 1024; y += 128) {
+        c.beginPath();
+        c.moveTo(0, y);
+        c.lineTo(44, y + 45);
+        c.lineTo(44, y + 72);
+        c.lineTo(0, y + 27);
+        c.fill();
+      }
+      c.restore();
+    }
+    if (pass) return;
+    c.fillStyle = "#fff7daee";
     for (let x = 256; x < 1024; x += 256)
-      for (let y = 0; y < 1024; y += 512) c.fillRect(x - 3, y + 164, 6, 150);
+      for (let y = 0; y < 1024; y += 512) c.fillRect(x - 5, y + 164, 10, 169);
   });
   asphalt.wrapT = T.RepeatWrapping;
   // Subdivide tight corners to retain a rounded silhouette on the outside rail.
@@ -115,6 +138,7 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
       g,
       new T.MeshStandardMaterial({ side: T.DoubleSide, vertexColors: true, map: map ?? null }),
     );
+    if (map === asphalt) asphaltFinish(mesh.material, headlights, rainClock);
     mesh.receiveShadow = true;
     mesh.castShadow = !map;
     scene.add(mesh);
@@ -129,9 +153,9 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
       11.1 * side,
       1.16,
       ember ? ink : pass ? 0x44213c : 0xf4ecdb,
-      ember ? 0xff9434 : pass ? 0xc52822 : 0x236aba,
+      ember ? 0xff9434 : pass ? 0xc52822 : 0x146799,
     );
-    strip(11.1 * side, 1.16, 11.6 * side, 1.16, pass ? 0xffb936 : white);
+    strip(11.1 * side, 1.16, 11.6 * side, 1.16, pass ? 0xffb936 : ember ? white : 0xffaf21);
     strip(11.6 * side, 1.16, 11.6 * side, -1.45, 0x33577f);
     strip(11.62 * side, 0.72, 11.62 * side, 1.1, yellow);
   }
@@ -279,4 +303,10 @@ export function road({ scene, rand, put, beam, sign }: Kit) {
       put("box", side === 1 ? yellow : blue, f.at(side * 12, 7), 2.4, 4, 0.15, basis(f));
     }
   }
+  // Distance along the surface keeps the beams on banked roads and off
+  // unrelated sections of track directly above or below the driver.
+  return (d?: number, lateral = 0, heading = 0) => {
+    if (d === undefined) headlights.w = 0;
+    else headlights.set(d, lateral, heading, halfWidthAt(d));
+  };
 }
