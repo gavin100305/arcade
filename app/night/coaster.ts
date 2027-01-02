@@ -1,6 +1,7 @@
 import * as T from "three";
 import { buildRobot } from "../characters/robot";
 import { defaults, pose } from "../characters/pose";
+import { bulbs } from "./marquee";
 import { shadow } from "./stage";
 
 // The asphalt, kerbs and both drivers share one arc-length parameterised loop.
@@ -111,6 +112,12 @@ function road(parent: T.Group) {
 
 export function coaster(parent: T.Group) {
   const supports = road(parent);
+  trackShadow(parent);
+  const lights = bulbs(parent, 53, .045, i => {
+    const { center, side, normal } = sample(.018 + i * .009);
+    return center.addScaledVector(side, -.87).addScaledVector(normal, -.16).toArray();
+  });
+  let time = 0;
   const racers = (["bolt", "inferno"] as const).map((id, i) => {
     const bot = buildRobot(id);
     const settings = defaults(id);
@@ -136,46 +143,36 @@ export function coaster(parent: T.Group) {
   });
   return {
     advance(dt: number) {
+      time += dt;
+      lights.frame(time);
       racers.forEach((drive) => drive(dt));
     },
     dispose() {
       supports.dispose();
+      lights.dispose();
     },
   };
 }
 
-// Bake the road's soft contact shadow onto the island once, without a shadow pass.
-export function turf() {
+function trackShadow(parent: T.Group) {
+  // Bake the track shadow once so the whole loop takes one draw call.
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 512;
+  canvas.width = 1024;
+  canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#56b896";
-  ctx.fillRect(0, 0, 512, 512);
-  // Keep the infield markings faint so the moving karts stay in focus.
-  ctx.save();
-  ctx.translate(256, 256);
-  ctx.scale(256 / 11.36, 256 / 5.18);
-  ctx.strokeStyle = "#fffce340";
-  ctx.lineWidth = .055;
-  ctx.strokeRect(-4.8, -2.32, 9.6, 4.64);
-  ctx.beginPath();
-  ctx.arc(0, 0, 1.06, 0, 2 * Math.PI);
-  ctx.moveTo(0, -2.32);
-  ctx.lineTo(0, 2.32);
-  ctx.stroke();
-  ctx.restore();
-  ctx.beginPath();
-  ctx.lineJoin = "round";
-  ctx.filter = "blur(12px)";
-  ctx.lineWidth = 38;
-  ctx.strokeStyle = "#08384363";
+  ctx.filter = "blur(18px)";
+  ctx.lineWidth = 54;
   for (let i = 0; i <= segments; i++) {
     const p = circuit.getPointAt(i / segments);
-    ctx.lineTo(256 + (p.x * 256) / 11.36, 256 + (p.z * 256) / 5.18);
+    ctx.lineTo(512 + p.x * 40, 256 + p.z * 40);
   }
   ctx.closePath();
   ctx.stroke();
-  const map = new T.CanvasTexture(canvas);
-  map.colorSpace = T.SRGBColorSpace;
-  return map;
+  const shade = new T.Mesh(
+    new T.PlaneGeometry(25.6, 12.8),
+    new T.MeshBasicMaterial({ map: new T.CanvasTexture(canvas), transparent: true, opacity: .26, depthWrite: false }),
+  );
+  shade.rotation.x = -Math.PI / 2;
+  shade.position.y = -3.71;
+  parent.add(shade);
 }
