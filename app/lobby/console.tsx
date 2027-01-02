@@ -5,7 +5,7 @@ import { soloHref } from "../games/solo";
 import { recordMatch } from "../games/history";
 
 import { useScreenAwake } from "../use-screen-awake";
-import { trackNames, type SoloGame } from "@/lib/pairing/lobby";
+import { raceModes, trackNames, type SoloGame } from "@/lib/pairing/lobby";
 import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -65,7 +65,7 @@ export function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Ses
   const notify = (message:string) => setToast(t=>({message,id:t.id+1}));
   const dialog = useRef<HTMLDialogElement>(null);
   const version = useRef(0);
-  const pendingCircuit = useRef<{track: unknown; laps: unknown} | null>(null);
+  const pendingCircuit = useRef<{track: unknown; laps: unknown; weather: unknown} | null>(null);
   const {invite,screen} = session;
   const host = !screen;
   const url = endpoint(session);
@@ -128,7 +128,7 @@ export function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Ses
         const pending = pendingCircuit.current;
         if (pending) {
           pendingCircuit.current = null;
-          if (data.room.track !== pending.track || data.room.laps !== pending.laps)
+          if (data.room.track !== pending.track || data.room.laps !== pending.laps || data.room.weather !== pending.weather)
             setError("Circuit settings weren’t saved. Try again.");
         }
         setOffline(false);
@@ -201,7 +201,7 @@ export function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Ses
       if (patch?.action === "track") {
         // The server may have saved the settings before the response was lost.
         // The normal room poll resumes as soon as busy clears.
-        pendingCircuit.current = {track:patch.track, laps:patch.laps};
+        pendingCircuit.current = {track:patch.track, laps:patch.laps, weather:patch.weather};
         setOffline(true);
       } else setError("Couldn’t update this room. Try again.");
     }
@@ -373,10 +373,10 @@ export function Room({ initial, exit, initialDifficulty = "Pro" }: {initial: Ses
           count > 0 && count === room.players.length ? (!host && room.game==="Racing" ? "Waiting for host to start" : "Everyone is ready") :
           room.players.length ? "Edit your pick or ready up" : "Pair a phone to join this screen")}</small>}
         <div className="course-actions">
-        {room.game==="Racing" && host && <CircuitPicker track={room.track ?? "keys"}
+        {room.game==="Racing" && host && <CircuitPicker track={room.track ?? "keys"} weather={room.weather}
           laps={room.laps ?? 1} busy={busy} offline={offline} error={error}
-          onSelect={(track,laps)=>change("manage",{action:"track",track,laps},trackNames[track]+" · "+laps+(laps===1?" lap":" laps"))}/>}
-        {room.game==="Racing" && !host && <small>{trackNames[room.track ?? "keys"]} · {room.laps ?? 1} {(room.laps ?? 1)===1?"lap":"laps"}</small>}
+          onSelect={(track,laps,weather)=>change("manage",{action:"track",track,laps,weather},trackNames[track]+" · "+raceModes[weather]+" · "+laps+(laps===1?" lap":" laps"))}/>}
+        {room.game==="Racing" && !host && <small>{trackNames[room.track ?? "keys"]} · {raceModes[room.weather ?? "day"]} · {room.laps ?? 1} {(room.laps ?? 1)===1?"lap":"laps"}</small>}
         {room.game==="Dodgeball"&&host&&!uneven&&<CourtStart key={room.players.length}
           players={room.players} ready={count} busy={busy} offline={offline} error={error}
           start={(cpuLevel,cpuCount)=>void change("manage",{action:"start",cpuLevel,cpuCount})}/>}
@@ -440,14 +440,15 @@ export function SoloRoom({game, difficulty}: {game?: SoloGame; difficulty?: Diff
     async function open() {
       const saved = restore(true);
       if (saved && (saved.room.expiresAt ?? 0) > Date.now() && saved.room.game === (game ?? null) && (!pick || saved.room.players[0]?.bot === pick) &&
-          (!params.has("track") || saved.room.track === params.get("track"))) {
+          (!params.has("track") || saved.room.track === params.get("track")) &&
+          (!params.has("weather") || (saved.room.weather ?? "day") === params.get("weather"))) {
         setSession(saved);
         return;
       }
       try {
         const response = await fetch(api, {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ solo: game ?? true, host, track: params.get("track") }),
+          body: JSON.stringify({ solo: game ?? true, host, track: params.get("track"), weather: params.get("weather") }),
           signal: AbortSignal.any([abort.signal, AbortSignal.timeout(10000)]),
         });
         const data = await response.json();
