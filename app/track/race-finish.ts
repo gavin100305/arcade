@@ -1,10 +1,11 @@
+import type { puddles } from "./puddles";
 import * as T from "three";
 import { circuit, frame, weather, length, halfWidthAt } from "./circuit";
 import { basis, type Kit } from "./kit";
 
 // Repeat every 20 metres. Use a separate seed so detailing the surface never
 // moves the islands, palms or signs that share the course generator.
-export function asphaltFinish(material: T.MeshStandardMaterial, headlights: T.Vector4, rainClock: T.IUniform<number>) {
+export function asphaltFinish(material: T.MeshStandardMaterial, headlights: T.Vector4, rainClock: T.IUniform<number>, water?: ReturnType<typeof puddles>) {
   const size = 512;
   let seed = 71;
   const height = new Float32Array(size * size);
@@ -46,7 +47,7 @@ export function asphaltFinish(material: T.MeshStandardMaterial, headlights: T.Ve
     map.needsUpdate = true;
   }
   // A low sun catches the polished wheel paths in broad, broken bands.
-  const wet = weather === "rain";
+  const wet = !!water;
   const define = wet ? "#define WET_ROAD" : weather === "night" ? "#define MOONLIT" : "";
   material.customProgramCacheKey = () => "asphalt" + define;
   if (wet) {
@@ -54,6 +55,23 @@ export function asphaltFinish(material: T.MeshStandardMaterial, headlights: T.Ve
     material.normalScale.setScalar(.45);
   }
   material.onBeforeCompile = shader => {
+    if (water) {
+      Object.assign(shader.uniforms, water.uniforms);
+      shader.vertexShader = "varying vec3 roadPosition;\n" + shader.vertexShader.replace(
+        "#include <project_vertex>", "#include <project_vertex>\n roadPosition = (modelMatrix*vec4(transformed,1.)).xyz;",
+      );
+      shader.fragmentShader = `varying vec3 roadPosition;
+        uniform sampler2D reflection, rainField;
+        uniform float mirrorStrength, rainRepeats;
+        uniform mat4 mirrorProjection;
+      ` + shader.fragmentShader.replace("#include <roughnessmap_fragment>", `
+        #include <roughnessmap_fragment>
+        float grain = texture2D(roughnessMap,vMapUv*.37).r;
+        float depth = texture2D(rainField,vec2(vMapUv.x*.25,vMapUv.y*rainRepeats/course.y)).r;
+        float water = smoothstep(.55,.76,depth+.07*(grain-.5));
+        roughnessFactor = mix(roughnessFactor,.30,water);
+      `);
+    }
     shader.uniforms.rainClock = rainClock;
     shader.uniforms.lamps = { value: headlights };
     shader.uniforms.course = { value: new T.Vector2(length, Math.round(length / 20)) };
@@ -75,9 +93,6 @@ export function asphaltFinish(material: T.MeshStandardMaterial, headlights: T.Ve
           float pools = exp(-edge*10.-gap*gap*19.);
           #ifdef WET_ROAD
             // Use broad, irregular patches in the aggregate instead of tiled waves.
-            vec2 coord = vec2(vMapUv.x,along*.043);
-            float grain = texture2D(roughnessMap,coord*.37).r;
-            float water = smoothstep(.22,.82,grain);
             float grazing = pow(1.-clamp(abs(dot(eye,normal)),0.,1.),2.);
             // Small impact rings appear only in standing water near the camera.
             vec2 patchUV = vec2(vMapUv.x*24.,along*1.2);
@@ -90,6 +105,14 @@ export function asphaltFinish(material: T.MeshStandardMaterial, headlights: T.Ve
             outgoingLight *= .69;
             outgoingLight += vec3(.14,.19,.25)*ring*(1.-age)*smoothstep(.28,.96,water)*step(.57,seed.y)*(1.-smoothstep(6.,23.,length(vViewPosition)));
             outgoingLight += vec3(.39,.54,.68)*grazing*(.14+.19*water) + vec3(.39,.48,.6)*gloss*.38;
+            vec4 projected = mirrorProjection * vec4(roadPosition,1.);
+            vec2 uv = .5+.5*projected.xy/max(.001,projected.w);
+            vec2 ripple = (fract(patchUV)-.25-.5*seed)*ring*(1.-age);
+            uv += .002*(grain-.5)+.025*ripple;
+            vec2 border = min(uv,1.-uv);
+            float fade = smoothstep(.0,.045,min(border.x,border.y))*(1.-smoothstep(13.,37.,length(vViewPosition)));
+            vec3 reflected = texture2D(reflection,uv).rgb;
+            outgoingLight = mix(outgoingLight,reflected,water*(.27+.55*grazing)*fade*mirrorStrength);
             outgoingLight += vec3(.12,.11,.085)*beams;
           #else
             outgoingLight += diffuseColor.rgb * (.08 + .24*(1.-smoothstep(.055,.085,edge)));
@@ -157,6 +180,7 @@ export function speedLines(scene: T.Scene) {
       void main() { gl_FragColor = vec4(1., .97, .82, alpha); }`,
   }));
   lines.frustumCulled = false;
+  if (weather === "rain") lines.layers.set(1);
   lines.renderOrder = 1000;
   lines.material.forceSinglePass = true;
   scene.add(lines);
@@ -260,6 +284,7 @@ export function showers(scene: T.Scene, clock: T.IUniform<number>) {
   }));
   drops.frustumCulled = false;
   drops.material.forceSinglePass = true;
+  drops.layers.set(1);
   drops.renderOrder = 50;
   scene.add(drops);
   return (time: number) => {

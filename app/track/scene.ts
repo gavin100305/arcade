@@ -13,6 +13,7 @@ import { circuit, weather as mode, frame, length } from "./circuit";
 import { kit, V, basis } from "./kit";
 import { speedLines, featherShadow, racePennants, showers, nightMarkers } from "./race-finish";
 import { keys, palmMaterial } from "./keys";
+import { puddles } from "./puddles";
 import { road } from "./road";
 import { practice, type Controls } from "./drive";
 import { crowd } from "./crowd";
@@ -50,7 +51,8 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   scene.add(sun);
   const world = kit(scene);
   const rainClock = { value: 0 };
-  const headlights = road(world, rainClock);
+  const water = mode === "rain" ? puddles(tv) : undefined;
+  const headlights = road(world, rainClock, water);
   const lights = gantry(world);
   const weather = atmosphere(scene,circuit,sun,fill,fog);
   const landscape = { kitsune, keys, canyon }[circuit](world);
@@ -128,6 +130,8 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
         spectators.update(t, eye);
         headlights(car?.d, car?.x, car?.heading);
         sky(t, eye, car?.speed);
+        eye.layers.enable(1);
+        water?.capture(renderer, scene, eye, car?.d);
         renderer.render(scene, eye);
       });
       renderer.setScissorTest(false);
@@ -197,6 +201,8 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
     spectators.update(time, camera);
     headlights(distance, session?.cars[0].x, session?.cars[0].heading);
     sky(time, camera, session?.cars[0].speed ?? (view === "Kart" ? tourSpeed : 0));
+    camera.layers.enable(1);
+    water?.capture(renderer, scene, camera, view === "Kart" ? distance : undefined);
     renderer.render(scene, camera);
     const lap = distance % length;
     progress(lap < 0 ? lap + length : lap, session?.cars);
@@ -271,6 +277,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
         if ("map" in m && m.map instanceof T.Texture) m.map.dispose();
         m.dispose();
       }
+      water?.dispose();
       sun.shadow.dispose();
       renderer.dispose();
     },

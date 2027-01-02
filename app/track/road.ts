@@ -1,10 +1,11 @@
+import type { puddles } from "./puddles";
 import { asphaltFinish } from "./race-finish";
 import { slots } from "./start";
 import * as T from "three";
 import { circuit, frame, length, samples, halfWidthAt } from "./circuit";
 import { basis, paint, red, white, ink, yellow, blue, type Kit } from "./kit";
 
-export function road({ scene, rand, put, beam, sign }: Kit, rainClock: T.IUniform<number> = { value: 0 }) {
+export function road({ scene, rand, put, beam, sign }: Kit, rainClock: T.IUniform<number> = { value: 0 }, water?: ReturnType<typeof puddles>) {
   const headlights = new T.Vector4(0, 0, 0, 0);
   const ember = circuit === "canyon";
   const pass = circuit === "kitsune";
@@ -138,7 +139,10 @@ export function road({ scene, rand, put, beam, sign }: Kit, rainClock: T.IUnifor
       g,
       new T.MeshStandardMaterial({ side: T.DoubleSide, vertexColors: true, map: map ?? null }),
     );
-    if (map === asphalt) asphaltFinish(mesh.material, headlights, rainClock);
+    if (map === asphalt) {
+      if (water) mesh.layers.set(1); // Never sample the active mirror target.
+      asphaltFinish(mesh.material, headlights, rainClock, water);
+    }
     mesh.receiveShadow = true;
     mesh.castShadow = !map;
     scene.add(mesh);
