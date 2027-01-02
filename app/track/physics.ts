@@ -1,7 +1,7 @@
 import { onSpeedLane } from "./speed-lanes";
 import { slots } from "./start";
 import type { Power } from "./pickups";
-import { circuit, length, samples, halfWidthAt } from "./circuit";
+import { weather, circuit, length, samples, halfWidthAt } from "./circuit";
 import { obstacles } from "./obstacles";
 
 export const step = 1 / 120;
@@ -76,9 +76,10 @@ function rival(car: Vehicle, id: number) {
     speed += 6;
     if (onSpeedLane(car.d, car.x)) speed += 13;
   }
+  const traction = weather === "rain" && car.power !== "Grip" ? .74 : 1;
   for (let ahead = 0; ahead <= 72; ahead += 6) {
     const bend = Math.abs(surface(car.d + ahead).curve);
-    speed = Math.min(speed, Math.sqrt((circuit === "canyon" ? 16 : 13) / (bend + 0.0001) + 2 * 10 * ahead));
+    speed = Math.min(speed, Math.sqrt(traction * ((circuit === "canyon" ? 16 : 13) / (bend + 0.0001) + 2 * 10 * ahead)));
   }
   for (const barrier of obstacles().barriers) {
     const ahead = wrap(barrier.distance - car.d);
@@ -112,6 +113,9 @@ function integrate(car: Vehicle, input: Input, id: number) {
   const handbrake = !ai && input.drift && abs > 7;
   car.drift = approach(car.drift, handbrake ? 1 : 0, handbrake ? 7 : 4.5);
   const margin = halfWidthAt(car.d) - Math.abs(car.x);
+  // Leave low-speed manoeuvres predictable. Wet tyres lose lateral grip
+  // progressively, and the Grip pickup restores dry handling.
+  const wet = weather === "rain" && !grippy ? Math.min(1, abs / 16) : 0;
   const grip = (margin < 1 ? 0.74 : 1) * (grippy ? 1.35 : 1);
   const drag = 0.0048 * v * abs;
   let thrust = 0;
@@ -125,6 +129,7 @@ function integrate(car: Vehicle, input: Input, id: number) {
   }
   if (thrust > 0 && v > 0 && onSpeedLane(car.d, car.x)) thrust += 19;
   if (boost && thrust > 0) thrust += 9;
+  if (thrust * v < 0) thrust *= 1 - .28 * wet;
   const resistance = drag + Math.sign(v) * (0.8 + car.drift * 3.7 + Math.abs(car.steer) * abs * 0.045);
   let acceleration = thrust * Math.min(1, grip) - resistance - 9.81 * grade;
   // The painted shoulders on the pass are rough. Drag scales with speed
@@ -142,9 +147,9 @@ function integrate(car: Vehicle, input: Input, id: number) {
   const centrifugal = (v * v * curve) / radiusScale + 9.81 * bank * Math.min(1, abs);
   const desired = car.steer * Math.min(10, abs * 0.56) * Math.sign(v);
   const available =
-    (19.5 - 5.5 * car.drift) * grip * (1 - 0.17 * Math.min(1, Math.max(0, -acceleration - 6) / 12));
+    (19.5 - 5.5 * car.drift) * grip * (1 - .27 * wet) * (1 - 0.17 * Math.min(1, Math.max(0, -acceleration - 6) / 12));
   const force = clamp(
-    (desired - car.slide) * (7 - 4.5 * car.drift) +
+    (desired - car.slide) * (7 - 4.5 * car.drift) * (1 - .42 * wet) +
       centrifugal * (ai ? 1 : grippy ? 0.9 : circuit === "keys" ? 0.64 : 0.38),
     available,
   );
@@ -152,7 +157,7 @@ function integrate(car: Vehicle, input: Input, id: number) {
   car.roll = approach(car.roll, force / available, 8);
   car.heading = approach(
     car.heading,
-    clamp(Math.atan2(car.slide * Math.sign(v), abs + 4), 0.45) + car.steer * (0.09 + car.drift * 0.44),
+    clamp(Math.atan2(car.slide * Math.sign(v), abs + 4), 0.45) + car.steer * (0.09 + .08 * wet + car.drift * 0.44),
     10,
   );
   const travel = v * step * Math.cos(car.heading * 0.75);
