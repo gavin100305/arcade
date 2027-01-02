@@ -1,3 +1,4 @@
+import { nearestTraffic, flow, avoidTraffic } from "./traffic";
 import { onSpeedLane } from "./speed-lanes";
 import { slots } from "./start";
 import type { Power } from "./pickups";
@@ -198,8 +199,21 @@ function contact(a: Vehicle, b: Vehicle) {
   b.slide += pushB * nx;
   return { d: a.d + gap * 0.5, x: (a.x + b.x) * 0.5, strength: closing, side: nx, kind: "kart" as const };
 }
-function boundaries(c: Vehicle) {
+function boundaries(c: Vehicle, seconds: number) {
   let hit: Impact | undefined;
+  if (circuit === "city") {
+    const { x, gap } = nearestTraffic(c.d, seconds);
+    const offset = c.x - x;
+    if (Math.abs(gap) < 4.35 && Math.abs(offset) < 2.63) {
+      const side = Math.abs(x) > 6 || Math.abs(offset) < .1 ? -Math.sign(x) : Math.sign(offset);
+      const strength = Math.max(0, c.speed + flow);
+      const saved = absorb(c, strength);
+      c.x = x + side * 2.66;
+      c.slide = side * (saved ? 3 : 6);
+      if (!saved) c.speed *= .35;
+      hit = { kind: "block", d: c.d + gap, x, strength, side: -side };
+    }
+  }
   for (const block of obstacles().blocks) {
     const dz = wrap(c.d - block.d),
       dx = c.x - block.x;
@@ -243,7 +257,7 @@ function boundaries(c: Vehicle) {
   }
   return hit;
 }
-export function tick(cars: Vehicle[], input: Input | Input[], impact?: (i: number, hit: Impact) => void) {
+export function tick(cars: Vehicle[], input: Input | Input[], impact?: (i: number, hit: Impact) => void, seconds = 0) {
   cars.forEach((car, i) => (Array.isArray(input) ? integrate(car, input[i], 0) : integrate(car, input, i)));
   let hit: Impact | undefined;
   for (let i = 0; i < cars.length; i++) {
@@ -257,7 +271,7 @@ export function tick(cars: Vehicle[], input: Input | Input[], impact?: (i: numbe
     }
   }
   cars.forEach((car, i) => {
-    const bump = boundaries(car);
+    const bump = boundaries(car, seconds);
     if (bump) impact?.(i, bump);
     if (i === 0 && bump && bump.strength > (hit?.strength ?? 0)) hit = bump;
   });
