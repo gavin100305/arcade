@@ -84,10 +84,11 @@ export function cityCars(scene: T.Scene) {
     scene.add(car);
     return {car,lane};
   });
-  return (seconds:number)=>{
+  return (seconds:number, camera:T.Camera)=>{
     cars.forEach(({car,lane},i)=>{
       const f=frame(trafficDistance(i,seconds));
       car.position.copy(f.at(lane,.025));
+      car.visible=car.position.distanceToSquared(camera.position)<280**2 || camera.position.y>65;
       car.quaternion.copy(basis(f));
     });
   };
