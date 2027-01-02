@@ -1,0 +1,60 @@
+import * as T from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { basis, paint, V } from "./kit";
+import { frame, weather } from "./circuit";
+import { lanes, trafficDistance } from "./traffic";
+import { halos } from "./city-light";
+
+export function cityCars(scene: T.Scene) {
+  const lit = weather !== "day";
+  const glass = new T.MeshStandardMaterial({color:0x233855,roughness:.12,metalness:.35});
+  const rubber = new T.MeshStandardMaterial({color:0x131720});
+  const metal = new T.MeshStandardMaterial({color:0xbcc7d7,metalness:.5});
+  const front = new T.MeshBasicMaterial({color:0xfff9de});
+  const rear = new T.MeshBasicMaterial({color:0xff2c13});
+  const wheel = new T.CylinderGeometry(.45,.45,.34,20);
+  const rim = new T.CylinderGeometry(.27,.27,.36,12);
+  const box = new RoundedBoxGeometry(1,1,1,1,.12);
+  const colors = [0xffb31e,0x96afc9,0xd12d37,0xfaf5ec,0x397c8b,0x475571];
+  const cars = lanes.map((lane,i)=>{
+    const car=new T.Group();
+    const paintwork=new T.MeshStandardMaterial({color:colors[i%colors.length],roughness:.23,metalness:.24});
+    const tall = i%3===1;
+    function part(mat:T.Material,x:number,y:number,z:number,w:number,h:number,l:number) {
+      const m=new T.Mesh(box,mat);
+      m.scale.set(w,h,l);
+      m.position.set(x,y,z);
+      car.add(m);
+      return m;
+    }
+    part(rubber,0,.43,0,2.3,.33,5);
+    part(paintwork,0,.88,0,2.48,.89,5.35);
+    part(glass,0,1.54,-.29,2.16,tall?1.26:.91,tall?3.8:3.06);
+    part(paintwork,0,tall?2.16:1.96,-.3,2.1,.15,tall?3.7:2.89);
+    part(rubber,0,.87,2.67,1.32,.49,.08);
+    part(metal,0,.69,2.72,.64,.18,.04);
+    part(metal,0,.46,2.61,2.19,.08,.17);
+    if(i%6===0) part(front,0,2.15,-.3,.79,.21,.34);
+    for(const side of [-1,1]) {
+      part(front,side*.91,1.06,2.657,.52,.17,.08);
+      part(rear,side*.88,1.03,-2.65,.56,.22,.09);
+      part(paintwork,side*1.24,1.45,.85,.34,.21,.25);
+      part(rubber,side*1.08,1.59,-.2,.06,.88,.13);
+      for(const z of [-1.7,1.7]) for(const g of [wheel,rim]){
+        const m=new T.Mesh(g,g===wheel?rubber:metal);
+        m.rotation.z=Math.PI/2;
+        m.position.set(side*1.12,.46,z);
+        car.add(m);
+      }
+    }
+    scene.add(car);
+    return {car,lane};
+  });
+  return (seconds:number)=>{
+    cars.forEach(({car,lane},i)=>{
+      const f=frame(trafficDistance(i,seconds));
+      car.position.copy(f.at(lane,.025));
+      car.quaternion.copy(basis(f));
+    });
+  };
+}
