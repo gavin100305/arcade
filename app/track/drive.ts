@@ -5,6 +5,7 @@ import { aura } from "./kart-power";
 import { pickupView } from "./pickup-view";
 import { spawn, collect, type Power } from "./pickups";
 import { playUiSound } from "../ui-sound";
+import { wetKart } from "./wet-kart";
 import { effects } from "./effects";
 import * as T from "three";
 import type { Celebration } from "../characters/celebrations";
@@ -42,6 +43,7 @@ export function driver(scene: T.Scene, id: (typeof teams.Racing)[number]) {
   shadow.position.y = 0.035;
   featherShadow(shadow);
   robot.root.add(shadow);
+  const wet = wetKart(scene, robot.root);
   const glow = aura(robot.root, scene);
   scene.add(robot.root);
   return {
@@ -66,11 +68,12 @@ export function driver(scene: T.Scene, id: (typeof teams.Racing)[number]) {
       }
       robot.root.visible = visible;
       glow.draw(car, time, visible);
-      if (!visible) return;
+      if (!visible) return wet?.hide();
       const f = frame(car.d);
       robot.root.position.copy(f.at(car.x, 0.055));
       robot.root.quaternion.copy(basis(f));
       robot.root.rotateY(Math.PI - car.heading);
+      wet?.draw(time, car.d, car.x, car.speed, car.slide, car.heading);
       settings.steering = -car.steer;
       pose(robot, settings, time);
       const kart = robot.kart!;
@@ -83,6 +86,7 @@ export function driver(scene: T.Scene, id: (typeof teams.Racing)[number]) {
       robot.root.remove(shadow);
       shadow.geometry.dispose();
       shadow.material.dispose();
+      wet?.dispose();
       glow.dispose();
       robot.dispose();
     },

@@ -21,7 +21,7 @@ export function effects(scene: T.Scene) {
   const dust = new T.Color(wet ? 0xbde7ff : circuit === "kitsune" ? 0xffbfd8 : circuit === "canyon" ? 0xffa373 : 0xffe7bb);
   const mist = new T.Color(0xd3f8ff);
   const tint = new T.Color();
-  smoke.material.opacity = wet ? .37 : .29;
+  smoke.material.opacity = wet ? .12 : .29;
   const transform = new T.Object3D();
   const origin = new V();
   const velocity = Array.from({ length: 38 }, (_, i) => {
