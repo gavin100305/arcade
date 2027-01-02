@@ -28,5 +28,18 @@ export function city(world: Kit) {
   bulbs.forEach((p,i)=>lights.setMatrixAt(i,new T.Matrix4().makeTranslation(p)));
   scene.add(lights);
   if(night) halos(scene,bulbs,0xffcf8d,9);
-  return (_time:number,_camera:T.Camera) => {};
+  const wash = new T.PointLight(0xffd39c, 0, 23, 2);
+  if (night) scene.add(wash);
+  return (_time:number,camera:T.Camera) => {
+    if (!night) return;
+    let nearest=Infinity;
+    for (let i=0;i<bulbs.length;i+=2) {
+      const distance=bulbs[i].distanceToSquared(camera.position);
+      if(distance<nearest) {
+        nearest=distance;
+        wash.position.lerpVectors(bulbs[i],bulbs[i+1],.5);
+      }
+    }
+    wash.intensity=135*(1-T.MathUtils.smoothstep(nearest,120,340));
+  };
 }
