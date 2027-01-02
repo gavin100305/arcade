@@ -122,7 +122,7 @@ export function round(n: number, laps = 1, rand = Math.random, solo?: Difficulty
           continue;
         }
         rivals.forEach((drive, i) => {
-          if (times[i + 1] === null) drive(cars, times, items, pads[i + 1]);
+          if (times[i + 1] === null) drive(cars, times, items, pads[i + 1], elapsed - green);
         });
         const indices = cars.map((_, i) => i).filter((i) => times[i] === null);
         const live = indices.map((i) => cars[i]);

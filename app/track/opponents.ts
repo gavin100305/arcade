@@ -1,4 +1,5 @@
 import { weather, circuit, halfWidthAt, length } from "./circuit";
+import { avoidTraffic } from "./traffic";
 import { obstacles } from "./obstacles";
 import { lanes } from "./speed-lanes";
 import { surface, step, type Vehicle } from "./physics";
@@ -38,6 +39,7 @@ function opponent(level: Difficulty, index: number, style: number) {
     finished: (number | null)[],
     items: Pickup[],
     input: Pad,
+    seconds = 0,
   ) => {
     const car = cars[index];
     stalled = car.speed < 1 ? stalled + step : 0;
@@ -118,6 +120,7 @@ function opponent(level: Difficulty, index: number, style: number) {
         target = wall.side * Math.min(wall.side * target, -0.65);
       }
     }
+    target = avoidTraffic(d, target, seconds);
     input.steer = clamp(
       (clamp(target, edge) - x) * 0.31 - car.slide * 0.115,
       1,
