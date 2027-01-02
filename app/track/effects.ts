@@ -1,10 +1,11 @@
 import * as T from "three";
-import { frame } from "./circuit";
+import { circuit, frame, weather } from "./circuit";
 import { V } from "./kit";
 import type { Impact, Vehicle } from "./physics";
 
 // Pooled geometry, including the debris, stays in world space after contact.
 export function effects(scene: T.Scene) {
+  const wet = weather === "rain";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const sparks = new T.InstancedMesh(
     new T.OctahedronGeometry(1),
@@ -16,6 +17,11 @@ export function effects(scene: T.Scene) {
     new T.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.17, color: 0xf1f5ff }),
     36,
   );
+  // Warm tyre dust opens into pale blue puffs in the sea breeze.
+  const dust = new T.Color(wet ? 0xbde7ff : circuit === "kitsune" ? 0xffbfd8 : circuit === "canyon" ? 0xffa373 : 0xffe7bb);
+  const mist = new T.Color(0xd3f8ff);
+  const tint = new T.Color();
+  smoke.material.opacity = wet ? .37 : .29;
   const transform = new T.Object3D();
   const origin = new V();
   const velocity = Array.from({ length: 38 }, (_, i) => {
@@ -67,7 +73,8 @@ export function effects(scene: T.Scene) {
         camera.position.y += Math.sin(age * 92) * kick * 0.28;
       }
       untilPuff -= dt;
-      if (!reduced.matches && car.drift > 0.32 && Math.abs(car.steer) > 0.15 && untilPuff <= 0) {
+      const spray = wet && Math.abs(car.speed) > 10;
+      if (!reduced.matches && (spray || (car.drift > .32 && Math.abs(car.steer) > .15)) && untilPuff <= 0) {
         const f = frame(car.d - 1.4);
         for (const side of [-1, 1]) {
           const puff = puffs[cursor++ % puffs.length];
@@ -82,10 +89,13 @@ export function effects(scene: T.Scene) {
         if (puff.age >= 0.57) continue;
         transform.position.copy(puff.p);
         transform.position.y += puff.age * 1.6;
+        transform.position.x += puff.age * (wet ? .6 : 1.8);
+        smoke.setColorAt(smoke.count, tint.copy(dust).lerp(mist, puff.age / .57));
         transform.scale.setScalar(0.51 * Math.sin((Math.PI * puff.age) / 0.57));
         transform.updateMatrix();
         smoke.setMatrixAt(smoke.count++, transform.matrix);
       }
+      if (smoke.instanceColor && smoke.count) smoke.instanceColor.needsUpdate = true;
       smoke.instanceMatrix.needsUpdate = true;
     },
     dispose() {
