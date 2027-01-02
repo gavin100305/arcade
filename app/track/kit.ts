@@ -64,7 +64,7 @@ export function kit(scene: T.Scene) {
     board.quaternion.copy(q);
     scene.add(board);
   }
-  function finish(cellSize = 0) {
+  function finish(cellSize = 0, leafMaterial?: T.Material) {
     const mat = new T.MeshStandardMaterial({ roughness: 0.78 });
     for (const [kind, list] of batches) {
       // A mesh spanning the whole circuit never leaves the view frustum.
@@ -80,7 +80,7 @@ export function kit(scene: T.Scene) {
         }
       } else groups.set("all", list);
       for (const group of groups.values()) {
-        const mesh = new T.InstancedMesh(shapes[kind], mat, group.length);
+        const mesh = new T.InstancedMesh(shapes[kind], kind === "leaf" && leafMaterial ? leafMaterial : mat, group.length);
         group.forEach(({ matrix, color }, i) => {
           mesh.setMatrixAt(i, matrix);
           mesh.setColorAt(i, new T.Color(color));
