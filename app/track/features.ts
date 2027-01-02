@@ -19,13 +19,14 @@ export function features({ put, sign, rand, beam }: Kit) {
       put("cone", white, f.at(x, 0.71), 0.46, 0.24, 0.46, basis(f));
     }
   }
+  if (circuit === "city") return [];
   const banner = paint(1024, 160, (c) => {
     c.fillStyle = "#17315c";
     c.fillRect(0, 0, 1024, 160);
     c.fillStyle = "#ffcd23";
     c.font = "italic 900 104px Arial Black, sans-serif";
     c.textAlign = "center";
-    c.fillText({ keys: "ARCADE   ///   01", kitsune: "KITSUNE   ///   02", canyon: "EMBER   ///   03" }[circuit], 512, 118);
+    c.fillText({ keys: "ARCADE   ///   01", kitsune: "KITSUNE   ///   02", canyon: "EMBER   ///   03", city: "MERIDIAN   ///   04" }[circuit], 512, 118);
   });
   const sections: Fan[][] = [];
   for (const [start, end, side] of [
