@@ -47,8 +47,8 @@ export function asphaltFinish(material: T.MeshStandardMaterial, headlights: T.Ve
     map.needsUpdate = true;
   }
   // A low sun catches the polished wheel paths in broad, broken bands.
-  const wet = !!water;
-  const define = wet ? "#define WET_ROAD" : weather === "night" ? "#define MOONLIT" : "";
+  const wet = !!water && weather === "rain";
+  const define = wet ? "#define WET_ROAD" : weather === "night" ? (water ? "#define MOONLIT\n#define CITY_GLASS" : "#define MOONLIT") : "";
   material.customProgramCacheKey = () => "asphalt" + define;
   if (wet) {
     material.roughness = .82;
@@ -89,7 +89,11 @@ export function asphaltFinish(material: T.MeshStandardMaterial, headlights: T.Ve
           float beams = exp(-pow(abs(abs(across)-.87)/width,2.)) * smoothstep(1.4,5.,ahead)
                       * (1.-smoothstep(6.,31.,ahead)) * step(.1,lamps.w);
           float edge = min(vMapUv.x,1.-vMapUv.x);
+          #ifdef CITY_GLASS
+          float gap = abs(fract(along/32.+.5)-.5)*1.45;
+          #else
           float gap = abs(fract(along/16.+.5)-.5);
+          #endif
           float pools = exp(-edge*10.-gap*gap*19.);
           #ifdef WET_ROAD
             // Use broad, irregular patches in the aggregate instead of tiled waves.
@@ -117,6 +121,17 @@ export function asphaltFinish(material: T.MeshStandardMaterial, headlights: T.Ve
           #else
             outgoingLight += diffuseColor.rgb * (.08 + .24*(1.-smoothstep(.055,.085,edge)));
             outgoingLight += vec3(.12,.22,.49)*gloss + vec3(.31,.145,.048)*pools;
+            #ifdef CITY_GLASS
+              vec4 projected = mirrorProjection * vec4(roadPosition,1.);
+              vec2 uv = .5+.5*projected.xy/max(.001,projected.w);
+              vec2 border = min(uv,1.-uv);
+              float fade = smoothstep(.0,.06,min(border.x,border.y))*(1.-smoothstep(17.,46.,length(vViewPosition)));
+              vec2 scatter = texture2D(normalMap,vMapUv).rg-.5;
+              vec3 glass = texture2D(reflection,uv+scatter*vec2(.025,.17)).rgb;
+              float grazing = 1.-abs(dot(eye,normal));
+              outgoingLight += glass*fade*mirrorStrength*(.035+.22*grazing*grazing);
+              outgoingLight += vec3(.43,.25,.1)*pools;
+            #endif
             outgoingLight += vec3(.32,.27,.16)*beams*(.48+diffuseColor.rgb);
           #endif
         #else

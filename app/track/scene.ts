@@ -55,7 +55,7 @@ export function createTour(canvas: HTMLCanvasElement, progress: (d: number, cars
   scene.add(sun);
   const world = kit(scene);
   const rainClock = { value: 0 };
-  const water = mode === "rain" ? puddles(tv) : undefined;
+  const water = mode === "rain" || (mode === "night" && circuit === "city") ? puddles(tv) : undefined;
   const headlights = road(world, rainClock, water);
   const lights = gantry(world);
   const weather = atmosphere(scene,circuit,sun,fill,fog);
