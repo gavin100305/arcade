@@ -86,8 +86,22 @@ export function buildKart(id: KartId, driver: DriverParts) {
   wheel.rotation.x = 0.34;
   disc(wheel, ink, 0.144, 0.13, [0, 0, 0]);
   disc(wheel, accent, 0.099, 0.14, [0, 0, 0]);
-  disc(chassis, alloy, 0.055, 0.585, [0, 1.045, 0.279]).rotation.x = 0.55;
-  box(chassis, ink, [0.26, 0.51, 0.26], [0, 0.604, 0.421], 0.05);
+  // The upper shaft shares the hub axis. Steering rotates around local Z,
+  // so the joint stays fixed while the wheel and its collar turn.
+  const reach = 0.28;
+  disc(wheel, alloy, 0.073, reach, [0, 0, reach / 2]).name = "HubShaft";
+  disc(wheel, ink, 0.114, 0.083, [0, 0, 0.105]);
+  disc(wheel, livery, 0.117, 0.031, [0, 0, 0.141]);
+  wheel.updateMatrix();
+  const joint = new T.Vector3(0, 0, reach).applyMatrix4(wheel.matrix);
+  const rack = new T.Vector3(0, 0.68, 0.52);
+  const axis = rack.clone().sub(joint);
+  const column = group(chassis, "SteeringColumn", joint.toArray());
+  column.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), axis.clone().normalize());
+  mesh(column, new T.SphereGeometry(0.076, 16, 10), ink, [0, 0, 0]);
+  disc(column, alloy, 0.037, 0.16, [0, 0, 0], "x");
+  mesh(column, new T.CylinderGeometry(0.049, 0.055, axis.length, 16), alloy, [0, axis.length / 2, 0]);
+  box(chassis, ink, [0.26, 0.55, 0.26], rack.toArray(), 0.05);
   // Bucket seat, floor, rear motor and side impact pods.
   box(chassis, ink, [1.44, 0.15, 2.62], [0, 0.29, -0.01], 0.07);
   box(chassis, ink, [0.96, 0.18, 0.8], [0, 0.58, -0.39], 0.08);
